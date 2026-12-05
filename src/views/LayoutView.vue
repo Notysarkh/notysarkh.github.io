@@ -154,7 +154,6 @@ async function apply() {
           <div class="row links">
             <RouterLink class="btn btn-small" to="/imprimer/plan">🖨️ Plan (PDF)</RouterLink>
             <RouterLink class="btn btn-small" to="/imprimer/etiquettes">🏷️ Étiquettes</RouterLink>
-            <RouterLink class="btn btn-small" to="/sans-code">{{ w.icon }} Sans code-barres</RouterLink>
           </div>
 
           <section v-if="toInsert.length" class="stack">
