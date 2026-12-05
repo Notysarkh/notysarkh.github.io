@@ -44,7 +44,7 @@ const minutes = computed(() => Math.max(1, Math.round((priceable.value * (hasDis
     <p class="small">
       <strong>{{ disques(priceable) }}</strong> à évaluer<template v-if="!hasDiscogsToken()"> (sans jeton : seulement ceux déjà reliés à Discogs)</template>
       <template v-if="last"> · dernière mise à jour le {{ new Date(last).toLocaleDateString('fr-FR') }}</template>
-      <template v-if="total.counted"> · valeur estimée <strong>{{ money(total.eur) }}</strong> ({{ disques(total.counted) }})</template>
+      <template v-if="total.counted"> · valeur estimée <strong>{{ money(total.sum) }}</strong> ({{ disques(total.counted) }})</template>
     </p>
     <button class="btn btn-primary" :disabled="running || !priceable" @click="run">💶 Mettre à jour les prix (environ {{ minutes }} min)</button>
     <template v-if="running && progress">

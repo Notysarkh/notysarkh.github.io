@@ -14,6 +14,7 @@ import { enrichCandidate, searchByText } from '../services/identify'
 import { removeScan } from '../services/scanQueue'
 import { currentMedia, settings } from '../services/settings'
 import { isIsbn, searchBooks } from '../services/books'
+import { sourceLabel } from '../lib/sources'
 import { searchFilms, videoSize } from '../services/films'
 import { hasTmdbKey } from '../services/tmdb'
 import { gameSize, searchGames } from '../services/games'
@@ -112,7 +113,7 @@ async function pick(c: Candidate) {
     status: 'identifie',
     confidence: 85,
     confidenceReasons: [
-      isBook.value ? 'Choisi par toi dans le catalogue de la BnF' : isVideo.value || isGame.value ? 'Choisi par toi après une recherche par titre' : 'Choisi par toi après une recherche texte',
+      isBook.value ? 'Choisi par toi après une recherche par titre' : isVideo.value || isGame.value ? 'Choisi par toi après une recherche par titre' : 'Choisi par toi après une recherche texte',
     ],
   }
   window.scrollTo(0, 0)
@@ -284,19 +285,7 @@ async function save() {
                   </span>
                 </span>
                 <span class="badge badge-info">
-                  {{
-                    picking === c.key
-                      ? '…'
-                      : c.key.startsWith('bnf')
-                        ? 'BnF'
-                        : c.key.startsWith('tmdb')
-                          ? 'TMDB'
-                          : c.key.startsWith('rawg')
-                            ? 'RAWG'
-                          : c.key.startsWith('mb')
-                            ? 'MusicBrainz'
-                            : 'Discogs'
-                  }}
+                  {{ picking === c.key ? '…' : sourceLabel(c.key) }}
                 </span>
               </button>
             </li>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { currencySymbol } from '../lib/region'
 import { computed, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import CoverImage from '../components/CoverImage.vue'
@@ -13,7 +14,7 @@ import { buyItem, checkBarcode, checkFound, marketValue, ownedAs, purchaseSummar
 import { brocante, putItem } from '../services/brocanteStore'
 import { resolveSeenItem } from '../services/photoItems'
 import { estimatedValue, money } from '../services/prices'
-import { currentMedia } from '../services/settings'
+import { currentMedia, settings } from '../services/settings'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { addWish, wishFromDraft } from '../services/wishlist'
 import { unitsOf } from '../services/gaps'
@@ -260,7 +261,7 @@ function clearAll() {
           <template v-if="item.price.suggested != null">
             <strong>{{ money(item.price.suggested, item.price.currency) }}</strong> conseillé (état VG+) ·
           </template>
-          <template v-if="item.price.lowest != null">le moins cher {{ money(item.price.lowest) }} · </template>
+          <template v-if="item.price.lowest != null">le moins cher {{ money(item.price.lowest, item.price.lowestCurrency ?? 'EUR') }} · </template>
           {{ item.price.forSale ?? 0 }} en vente
         </p>
         <p v-if="myValue(item)" class="small">Ta valeur : <strong>{{ myValue(item) }}</strong></p>
@@ -277,7 +278,7 @@ function clearAll() {
         <form v-else-if="buying === item.id" class="stack buy" @submit.prevent="confirmBuy(item)">
           <div class="row">
             <label class="field grow">
-              Prix payé (€)
+              Prix payé ({{ currencySymbol(settings.currency) }})
               <input v-model="paid" inputmode="decimal" placeholder="ex. 2" autocomplete="off" />
             </label>
             <label class="field grow">

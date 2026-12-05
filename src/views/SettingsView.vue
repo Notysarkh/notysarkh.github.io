@@ -11,6 +11,8 @@ import { testTmdbKey } from '../services/tmdb'
 import { testRawgKey } from '../services/rawg'
 import { testOmdbKey } from '../services/omdb'
 import { testAnthropicKey } from '../services/vision'
+import { testGoogleBooksKey } from '../services/googleBooks'
+import { COUNTRIES, CURRENCIES, currencySymbol, type Country, type Currency } from '../lib/region'
 import ApiKeyField from '../components/ApiKeyField.vue'
 import { saveSetting, settings } from '../services/settings'
 import { startProcessing } from '../services/scanQueue'
@@ -24,7 +26,17 @@ import { APP_VERSION } from '../version'
 const cdCount = useLiveQuery(() => db.cds.count(), 0)
 
 /** Clés configurées (pour le titre de la rubrique). */
-const keyCount = computed(() => (["discogsToken", "tmdbKey", "rawgKey", "omdbKey", "anthropicKey"] as const).filter((k) => settings[k].trim()).length)
+const keyCount = computed(() => (['discogsToken', 'tmdbKey', 'rawgKey', 'omdbKey', 'googleBooksKey', 'anthropicKey'] as const).filter((k) => settings[k].trim()).length)
+
+// --- Pays et monnaie ---
+const countryLabel = computed(() => COUNTRIES.find((c) => c.id === settings.country)?.label ?? settings.country)
+/** Changer de pays change aussi la monnaie, si c'était celle du pays précédent (sinon ton choix est gardé). */
+async function setCountry(country: Country) {
+  const before = COUNTRIES.find((c) => c.id === settings.country)
+  const after = COUNTRIES.find((c) => c.id === country)!
+  await saveSetting('country', country)
+  if (before?.currency === settings.currency) await saveSetting('currency', after.currency)
+}
 
 // --- Épaisseurs ---
 const thickness = ref({ ...settings.thickness })
@@ -121,13 +133,34 @@ async function wipeAll() {
     <h1>Réglages</h1>
 
     <details class="card group">
-      <summary>🔑 Clés des services <span class="muted small">({{ keyCount }}/5)</span></summary>
+      <summary>🌍 Pays et monnaie <span class="muted small">({{ countryLabel }} · {{ currencySymbol(settings.currency) }})</span></summary>
+      <div class="stack body">
+        <label class="field">
+          Pays de ma collection
+          <select :value="settings.country" @change="setCountry(($event.target as HTMLSelectElement).value as Country)">
+            <option v-for="c in COUNTRIES" :key="c.id" :value="c.id">{{ c.label }}</option>
+          </select>
+        </label>
+        <p class="small muted">Ses bases sont interrogées en premier (les autres aussi) ; ses sites de vente sont proposés en Brocante.</p>
+        <label class="field">
+          Monnaie
+          <select :value="settings.currency" @change="saveSetting('currency', ($event.target as HTMLSelectElement).value as Currency)">
+            <option v-for="c in CURRENCIES" :key="c.id" :value="c.id">{{ c.label }}</option>
+          </select>
+        </label>
+        <p class="small muted">Prix payés, ma valeur, prix max et prix Discogs. Les montants déjà saisis ne sont pas convertis.</p>
+      </div>
+    </details>
+
+    <details class="card group">
+      <summary>🔑 Clés des services <span class="muted small">({{ keyCount }}/6)</span></summary>
       <div class="stack body">
         <p class="small muted">Gratuites sauf Anthropic. Elles restent sur cet appareil (jamais dans les sauvegardes).</p>
         <ApiKeyField name="discogsToken" title="Discogs" use="Musique : genres précis, plus de disques reconnus, prix." url="https://www.discogs.com/settings/developers" :test="testToken" :on-ok="startProcessing" />
         <ApiKeyField name="tmdbKey" title="TMDB" use="Films : affiche, sagas, recherche par titre." url="https://www.themoviedb.org/settings/api" :test="testTmdbKey" />
         <ApiKeyField name="rawgKey" title="RAWG" use="Jeux : image, recherche par titre, Metacritic." url="https://rawg.io/apidocs" :test="testRawgKey" />
         <ApiKeyField name="omdbKey" title="OMDb" use="Films : Metacritic, IMDb, Rotten Tomatoes (clé à activer par e-mail)." url="https://www.omdbapi.com/apikey.aspx" :test="testOmdbKey" />
+        <ApiKeyField name="googleBooksKey" title="Google Books" use="Livres américains et anglais (marche sans clé, mais souvent saturé)." url="https://console.cloud.google.com/apis/library/books.googleapis.com" :test="testGoogleBooksKey" />
         <ApiKeyField name="anthropicKey" title="Anthropic" use="Reconnaissance par photo (payant, quelques centimes ; photos envoyées à Anthropic)." url="https://console.anthropic.com/settings/keys" :test="testAnthropicKey" />
       </div>
     </details>

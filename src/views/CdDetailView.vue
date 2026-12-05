@@ -162,7 +162,7 @@ async function remove() {
             </template>
             <template v-else>Pas de prix sur Discogs</template>
             <template v-if="live.market?.lowest != null && estimate?.source !== 'plus-bas'">
-              · le moins cher {{ money(live.market.lowest) }}</template>
+              · le moins cher {{ money(live.market.lowest, live.market.lowestCurrency ?? 'EUR') }}</template>
             <template v-if="live.market?.forSale != null"> · {{ live.market.forSale }} en vente</template>
             <template v-if="live.market?.at"> · le {{ new Date(live.market.at).toLocaleDateString('fr-FR') }}</template>
             <a v-if="live.discogsReleaseId" :href="`https://www.discogs.com/sell/release/${live.discogsReleaseId}`" target="_blank" rel="noopener">

@@ -16,13 +16,16 @@ import { draftForPhotoItem } from './photoItems'
 import { SUGGESTED_CONDITION } from './prices'
 import { matchWish, removeWish, sameCreator, workKey, type Wish } from './wishlist'
 import { gapForItem, type ItemGap } from './gaps'
+import { settings } from './settings'
+import type { Country } from '../lib/region'
 
 // Mode Brocante (étape 1, décidée le 05/12/2026) : depuis l'accueil, on scanne (ou photographie, ou cherche par titre)
 // des objets des 4 univers, pour savoir tout de suite :
 // - si on a déjà EXACTEMENT cet objet (même code-barres), ou déjà cette ŒUVRE (même album, film, livre ou jeu,
 //   dans une autre édition ou un autre support) ;
 // - à combien il se vend : prix Discogs pour la musique (automatique), et liens vers les ventes réelles
-//   (eBay « objets vendus », Leboncoin, Vinted) pour tout.
+//   (eBay « objets vendus » du pays de la collection, puis Leboncoin et Vinted en France, CeX et Vinted au
+//   Royaume-Uni, Mercari aux États-Unis) pour tout.
 // La vérification « déjà possédé » marche sans réseau (la collection est sur le téléphone) ;
 // l'identification d'un objet inconnu et les prix demandent le réseau.
 
@@ -42,7 +45,7 @@ export interface BrocanteItem {
   exact: Cd[]
   /** Objets de la collection de la même œuvre (autre édition, autre support). */
   sameWork: Cd[]
-  price?: { lowest?: number; forSale?: number; suggested?: number; currency?: string; releaseId?: number }
+  price?: { lowest?: number; lowestCurrency?: string; forSale?: number; suggested?: number; currency?: string; releaseId?: number }
   state: 'recherche' | 'pret' | 'hors-ligne' | 'erreur'
   error?: string
   /** Dans ma liste d'envies. */
@@ -110,7 +113,7 @@ async function musicPrice(code: string | undefined, releaseId: number | undefine
   if (!id && code && discogs.hasDiscogsToken()) id = (await discogs.searchByBarcode(code)).find((r) => r.type === 'release')?.id
   if (!id) return undefined
   const stats = await discogs.marketStats(id, 'high')
-  const price: NonNullable<BrocanteItem['price']> = { lowest: stats.lowest_price?.value, forSale: stats.num_for_sale, releaseId: id }
+  const price: NonNullable<BrocanteItem['price']> = { lowest: stats.lowest_price?.value, lowestCurrency: stats.lowest_price?.currency, forSale: stats.num_for_sale, releaseId: id }
   if (discogs.hasDiscogsToken()) {
     try {
       const s = (await discogs.priceSuggestions(id, 'high'))[SUGGESTED_CONDITION]
@@ -213,19 +216,30 @@ export interface SaleLink {
 }
 
 /** Liens vers les ventes réelles, à ouvrir soi-même (aucune donnée n'est envoyée sans ton clic). */
-export function saleLinks(item: Pick<BrocanteItem, 'draft' | 'media' | 'code' | 'price'>): SaleLink[] {
+export function saleLinks(item: Pick<BrocanteItem, 'draft' | 'media' | 'code' | 'price'>, country: Country = settings.country): SaleLink[] {
   const q = searchText(item) || item.code || ''
   if (!q) return []
   const e = encodeURIComponent
-  const links: SaleLink[] = [
-    { label: 'eBay : objets vendus', url: `https://www.ebay.fr/sch/i.html?_nkw=${e(q)}&LH_Sold=1&LH_Complete=1` },
-    { label: 'Leboncoin', url: `https://www.leboncoin.fr/recherche?text=${e(q)}` },
-    { label: 'Vinted', url: `https://www.vinted.fr/catalog?search_text=${e(q)}` },
-  ]
+  const ebay = country === 'US' ? 'www.ebay.com' : country === 'GB' ? 'www.ebay.co.uk' : 'www.ebay.fr'
+  const local: SaleLink[] =
+    country === 'US'
+      ? [{ label: 'Mercari', url: `https://www.mercari.com/search/?keyword=${e(q)}` }]
+      : country === 'GB'
+        ? [
+            { label: 'CeX', url: `https://uk.webuy.com/search?stext=${e(q)}` },
+            { label: 'Vinted', url: `https://www.vinted.co.uk/catalog?search_text=${e(q)}` },
+          ]
+        : [
+            { label: 'Leboncoin', url: `https://www.leboncoin.fr/recherche?text=${e(q)}` },
+            { label: 'Vinted', url: `https://www.vinted.fr/catalog?search_text=${e(q)}` },
+          ]
+  const links: SaleLink[] = [{ label: 'eBay : objets vendus', url: `https://${ebay}/sch/i.html?_nkw=${e(q)}&LH_Sold=1&LH_Complete=1` }, ...local]
   // Recherche par code-barres en plus (si la recherche principale se fait déjà par le titre).
   if (item.code && isValidGtin(item.code) && q !== item.code) {
-    links.splice(1, 0, { label: 'eBay : vendus (par code-barres)', url: `https://www.ebay.fr/sch/i.html?_nkw=${e(item.code)}&LH_Sold=1&LH_Complete=1` })
+    links.splice(1, 0, { label: 'eBay : vendus (par code-barres)', url: `https://${ebay}/sch/i.html?_nkw=${e(item.code)}&LH_Sold=1&LH_Complete=1` })
   }
+  // Jeux : la cote PriceCharting (prix moyens constatés, consoles du monde entier).
+  if (item.media === 'jeu') links.push({ label: 'PriceCharting (cote)', url: `https://www.pricecharting.com/search-products?q=${e(q)}&type=prices` })
   if (item.media === 'cd') {
     links.unshift(
       item.price?.releaseId
@@ -280,7 +294,7 @@ export async function purchaseDraft(item: BrocanteItem, choice: BuyChoice, now =
   draft.noBarcode = draft.barcode ? undefined : true
   if (media === 'cd' && item.price?.releaseId) {
     draft.discogsReleaseId = item.price.releaseId
-    draft.market = { lowest: item.price.lowest, forSale: item.price.forSale, suggested: item.price.suggested, suggestedCurrency: item.price.currency, at: now }
+    draft.market = { lowest: item.price.lowest, lowestCurrency: item.price.lowestCurrency, forSale: item.price.forSale, suggested: item.price.suggested, suggestedCurrency: item.price.currency, at: now }
   }
   const place = choice.place?.trim() || 'Brocante'
   draft.purchase = { ...(choice.price != null ? { price: choice.price } : {}), date: now, place }

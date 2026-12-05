@@ -6,8 +6,9 @@ import { hasDiscogsToken } from './discogs'
 import { enrichCandidate, identifyBarcode } from './identify'
 import { currentMedia, settings } from './settings'
 import { identifyBook, isIsbn } from './books'
-import { identifyFilm, videoSize } from './films'
-import { gameSize, identifyGame } from './games'
+import { identifyFilm, searchFilms, videoSize } from './films'
+import { gameSize, identifyGame, searchGames } from './games'
+import { productName, titleFromProductName } from './products'
 import type { MusicFormat, Platform, VideoFormat } from '../db/types'
 import { musicSize } from '../lib/musicFormats'
 import type { MediaKind } from '../lib/media'
@@ -93,15 +94,24 @@ async function processItem(item: ScanItem): Promise<void> {
   if (item.state === 'en_attente') {
     await db.scans.update(item.id, { state: 'recherche' })
     try {
-      const result = isBookScan(item)
+      let result = isBookScan(item)
         ? await identifyBook(item.barcode)
         : item.media === 'video'
           ? await identifyFilm(item.barcode)
           : item.media === 'jeu'
             ? await identifyGame(item.barcode, item.platform)
             : await identifyBarcode(item.barcode)
+      // Film ou jeu inconnu de la BnF (souvent une édition américaine ou britannique) : son nom de produit,
+      // s'il est connu, lance tout seul la recherche par titre ; sinon la file propose de chercher par le titre.
+      let hint: string | undefined
+      if (result.state === 'introuvable' && (item.media === 'video' || item.media === 'jeu')) {
+        const byName = await candidatesFromProductName(item)
+        hint = byName.hint
+        if (byName.candidates.length) result = { state: 'a_choisir', candidates: byName.candidates }
+      }
       item = {
         ...item,
+        hint,
         state: result.state,
         candidates: result.candidates,
         chosenKey: result.state === 'trouve' ? result.candidates[0].key : undefined,
@@ -118,6 +128,26 @@ async function processItem(item: ScanItem): Promise<void> {
     }
   }
   await enrichChosen(item)
+}
+
+/** Nom du produit (Open Products Facts) → titre → recherche (TMDB / RAWG / BnF), avec le code-barres scanné. */
+async function candidatesFromProductName(item: ScanItem): Promise<{ hint?: string; candidates: Candidate[] }> {
+  const name = await productName(item.barcode)
+  const title = name ? titleFromProductName(name, item.media!) : ''
+  if (!title) return { candidates: [] }
+  const found = await (item.media === 'jeu' ? searchGames(title, item.platform) : searchFilms(title)).catch(() => [] as Candidate[])
+  const candidates = found.slice(0, 8).map((c) => ({
+    ...c,
+    draft: {
+      ...c.draft,
+      barcode: item.barcode,
+      noBarcode: undefined,
+      status: 'a_verifier' as const,
+      confidence: Math.min(c.draft.confidence, 70),
+      confidenceReasons: [`Trouvé par le nom du produit (« ${name} ») : vérifie`],
+    },
+  }))
+  return { hint: title, candidates }
 }
 
 async function enrichChosen(item: ScanItem): Promise<void> {

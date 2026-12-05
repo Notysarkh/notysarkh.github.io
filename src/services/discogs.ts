@@ -102,8 +102,8 @@ export interface DgMarketStats {
 
 /** Prix le plus bas en vente (en euros) et nombre d'exemplaires en vente. Marche aussi sans jeton. */
 export function marketStats(releaseId: number, priority: Priority = 'normal'): Promise<DgMarketStats> {
-  if (hasDiscogsToken()) return get<DgMarketStats>(`/marketplace/stats/${releaseId}`, { curr_abbr: 'EUR' }, priority)
-  return throttledJson<DgMarketStats>(dgPublicThrottle, `${API}/marketplace/stats/${releaseId}?curr_abbr=EUR`, {}, priority)
+  if (hasDiscogsToken()) return get<DgMarketStats>(`/marketplace/stats/${releaseId}`, { curr_abbr: settings.currency }, priority)
+  return throttledJson<DgMarketStats>(dgPublicThrottle, `${API}/marketplace/stats/${releaseId}?curr_abbr=${settings.currency}`, {}, priority)
 }
 
 /** Prix conseillés selon l'état (« Very Good Plus (VG+) »…). Jeton + paramètres de vendeur remplis sur Discogs. */

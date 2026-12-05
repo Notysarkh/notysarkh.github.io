@@ -3,9 +3,10 @@ import type { Cd, MarketPrice } from '../db/types'
 import { mediaOf } from '../lib/media'
 import { HttpError } from '../lib/throttle'
 import * as discogs from './discogs'
+import { settings } from './settings'
 
 // Valeur des disques (musique) sur le marché Discogs (étude du 17/11/2026, phase 1) :
-// - sans jeton : prix le plus bas en vente (en euros) et nombre d'exemplaires en vente ;
+// - sans jeton : prix le plus bas en vente (dans la monnaie choisie dans les Réglages) et nombre d'exemplaires en vente ;
 // - avec ton jeton ET tes paramètres de vendeur remplis sur Discogs : prix conseillé pour un exemplaire
 //   en très bon état (VG+), plus proche d'une vraie valeur que l'offre la moins chère.
 // « Ma valeur », saisie à la main sur la fiche (tous univers), passe avant l'estimation.
@@ -20,32 +21,33 @@ export interface Estimate {
 
 /** La valeur retenue d'un objet : la tienne, sinon le prix conseillé, sinon le prix le plus bas. */
 export function estimatedValue(cd: Pick<Cd, 'myValue' | 'market'>): Estimate | undefined {
-  if (cd.myValue != null) return { value: cd.myValue, currency: 'EUR', source: 'moi' }
+  // Les montants saisis sont dans la monnaie de la collection (Réglages → Pays et monnaie).
+  if (cd.myValue != null) return { value: cd.myValue, currency: settings.currency, source: 'moi' }
   const m = cd.market
   if (m?.suggested != null) return { value: m.suggested, currency: m.suggestedCurrency ?? 'EUR', source: 'conseille' }
-  if (m?.lowest != null) return { value: m.lowest, currency: 'EUR', source: 'plus-bas' }
+  if (m?.lowest != null) return { value: m.lowest, currency: m.lowestCurrency ?? 'EUR', source: 'plus-bas' }
   return undefined
 }
 
-/** Montant lisible : « 12,50 € », « 8 $ ». */
-export function money(value: number, currency = 'EUR'): string {
+/** Montant lisible : « 12,50 € », « 8,00 $US » (par défaut dans la monnaie de la collection). */
+export function money(value: number, currency: string = settings.currency): string {
   return new Intl.NumberFormat('fr-FR', { style: 'currency', currency, maximumFractionDigits: value >= 100 ? 0 : 2 }).format(value)
 }
 
-/** Valeur totale d'une liste (en euros ; les rares prix en autre monnaie sont comptés à part). */
-export function totalValue(cds: Cd[]): { eur: number; counted: number; other: number } {
-  let eur = 0
+/** Valeur totale d'une liste (dans la monnaie de la collection ; les prix en autre monnaie sont comptés à part). */
+export function totalValue(cds: Cd[]): { sum: number; counted: number; other: number } {
+  let sum = 0
   let counted = 0
   let other = 0
   for (const cd of cds) {
     const e = estimatedValue(cd)
     if (!e) continue
-    if (e.currency === 'EUR') {
-      eur += e.value
+    if (e.currency === settings.currency) {
+      sum += e.value
       counted++
     } else other++
   }
-  return { eur, counted, other }
+  return { sum, counted, other }
 }
 
 /** Ce disque peut-il avoir un prix Discogs (édition connue, ou code-barres à chercher avec le jeton) ? */
@@ -69,6 +71,7 @@ export async function priceFor(cd: Cd, run: PriceRun): Promise<Partial<Cd>> {
   const stats = await discogs.marketStats(releaseId)
   const market: MarketPrice = {
     lowest: stats.lowest_price?.value,
+    lowestCurrency: stats.lowest_price?.currency,
     forSale: stats.num_for_sale,
     at,
   }

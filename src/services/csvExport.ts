@@ -11,6 +11,7 @@ import { VIDEO_FORMAT_LABELS, videoSize } from './films'
 import { gameSize } from './games'
 import { guessSortName } from '../lib/sortName'
 import { normalizeText } from '../lib/text'
+import { currencySymbol } from '../lib/region'
 import { addCd, updateCd, withoutBarcode } from './collection'
 import { locationLabel } from './layout'
 import { rulesFor, settings } from './settings'
@@ -190,7 +191,10 @@ const COLUMNS: Column[] = [
     },
   },
   {
-    header: 'Prix payé (€)',
+    // La monnaie de la collection dans l'en-tête ; à l'import, le symbole est ignoré (« prix paye »).
+    get header() {
+      return `Prix payé (${currencySymbol(settings.currency)})`
+    },
     get: (c) => (c.purchase?.price != null ? String(c.purchase.price).replace('.', ',') : ''),
     set: (d, v) => {
       const n = num(v)
@@ -211,7 +215,9 @@ const COLUMNS: Column[] = [
     set: (d, v) => (d.purchase = { ...d.purchase, place: v }),
   },
   {
-    header: 'Ma valeur (€)',
+    get header() {
+      return `Ma valeur (${currencySymbol(settings.currency)})`
+    },
     get: (c) => (c.myValue != null ? String(c.myValue).replace('.', ',') : ''),
     set: (d, v) => {
       const n = num(v)
@@ -223,8 +229,8 @@ const COLUMNS: Column[] = [
     get: (c) => (c.market?.suggested != null ? `${String(c.market.suggested).replace('.', ',')} ${c.market.suggestedCurrency ?? 'EUR'}` : ''),
   },
   {
-    header: 'Prix le plus bas Discogs (€)',
-    get: (c) => (c.market?.lowest != null ? String(c.market.lowest).replace('.', ',') : ''),
+    header: 'Prix le plus bas Discogs',
+    get: (c) => (c.market?.lowest != null ? `${String(c.market.lowest).replace('.', ',')} ${c.market.lowestCurrency ?? 'EUR'}` : ''),
   },
   {
     header: 'En vente sur Discogs',

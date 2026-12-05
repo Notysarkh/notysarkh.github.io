@@ -19,7 +19,7 @@ export type CdFormat =
   | 'coffret' // box set
   | 'autre'
 
-export type CdSource = 'musicbrainz' | 'discogs' | 'manuel' | 'bnf' | 'openlibrary' | 'rawg'
+export type CdSource = 'musicbrainz' | 'discogs' | 'manuel' | 'bnf' | 'openlibrary' | 'googlebooks' | 'rawg'
 
 /** Support d'un film (v2) : DVD et Blu-ray sont rangés ensemble. */
 /** Mon achat : prix payé, date et lieu (brocante, magasin…). */
@@ -37,8 +37,10 @@ export interface MarketPrice {
   /** Prix conseillé par Discogs pour un exemplaire en très bon état (VG+). */
   suggested?: number
   suggestedCurrency?: string
-  /** Prix le plus bas actuellement en vente, en euros. */
+  /** Prix le plus bas actuellement en vente. */
   lowest?: number
+  /** Monnaie du prix le plus bas (absent = euros, prix récupérés avant la version internationale). */
+  lowestCurrency?: string
   /** Nombre d'exemplaires en vente. */
   forSale?: number
   at: number
@@ -255,6 +257,8 @@ export interface ScanItem {
   include: boolean
   error?: string
   attempts: number
+  /** Films et jeux au code inconnu de la BnF : nom du produit trouvé ailleurs (Open Products Facts), pour la recherche par titre. */
+  hint?: string
 }
 
 /** Informations sur un artiste récupérées sur MusicBrainz (mises en cache). */

@@ -167,7 +167,7 @@ const total = computed(() => totalValue(filtered.value))
     <p v-if="!media.comingInStep" class="muted small">
       {{ filtered.length }} {{ filtered.length > 1 ? media.many : media.one }}
       <template v-if="total.counted">
-        · valeur estimée <strong>{{ money(total.eur) }}</strong> ({{ total.counted }} avec un prix<template v-if="total.counted < filtered.length">, les autres comptés à 0</template>)
+        · valeur estimée <strong>{{ money(total.sum) }}</strong> ({{ total.counted }} avec un prix<template v-if="total.counted < filtered.length">, les autres comptés à 0</template>)
       </template>
     </p>
 

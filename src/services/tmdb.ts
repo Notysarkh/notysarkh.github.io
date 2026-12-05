@@ -1,6 +1,7 @@
 import { normalizeText } from '../lib/text'
 import { Throttle, throttledJson, type Priority } from '../lib/throttle'
 import { settings } from './settings'
+import { tmdbLanguage } from '../lib/region'
 
 // TMDB (The Movie Database, https://www.themoviedb.org) : complément pour les films et séries.
 // Il ne connaît pas les codes-barres, mais il donne l'affiche, l'année de sortie du film,
@@ -22,7 +23,8 @@ async function get<T>(path: string, params: Record<string, string>, priority: Pr
   const key = settings.tmdbKey.trim()
   // Jeton long (« eyJ… ») : en-tête Authorization ; clé courte : paramètre api_key.
   const bearer = key.length > 40
-  const query = new URLSearchParams({ language: 'fr-FR', ...params, ...(bearer ? {} : { api_key: key }) })
+  // Titres et résumés dans la langue du pays de la collection (français, anglais US ou UK).
+  const query = new URLSearchParams({ language: tmdbLanguage(settings.country), ...params, ...(bearer ? {} : { api_key: key }) })
   return throttledJson<T>(
     tmdbThrottle,
     `${API}/${path}?${query}`,

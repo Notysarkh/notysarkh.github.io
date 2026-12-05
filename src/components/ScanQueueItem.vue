@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Candidate, MusicFormat, Platform, ScanItem, VideoFormat } from '../db/types'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { BOOK_KIND_LABELS, FORMAT_LABELS } from '../lib/formats'
@@ -16,6 +16,7 @@ import CoverImage from './CoverImage.vue'
 import PlatformSelect from './PlatformSelect.vue'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { photoToThumbnail } from '../lib/image'
+import { sourceLabel } from '../lib/sources'
 
 // Un code-barres dans la file d'attente, avec son état et les actions possibles.
 
@@ -50,7 +51,14 @@ const stateInfo = computed(() => {
 
 // --- Code introuvable : recherche par titre directement dans la file ---
 const media = computed(() => (isBookScan(props.item) ? 'livre' : (props.item.media ?? 'cd')))
-const query = ref('')
+const query = ref(props.item.hint ?? '')
+// Nom de produit trouvé pendant l'identification (film ou jeu US / UK) : la recherche par titre est pré-remplie.
+watch(
+  () => props.item.hint,
+  (h) => {
+    if (h && !query.value) query.value = h
+  },
+)
 /** Auteur (livres) ou artiste (CD). */
 const who = ref('')
 const searchPlatform = ref<Platform | undefined>(props.item.platform ?? (settings.scanPlatform || undefined))
@@ -117,8 +125,7 @@ async function pick(c: Candidate) {
     picking.value = ''
   }
 }
-const sourceOf = (key: string) =>
-  key.startsWith('rawg') ? 'RAWG' : key.startsWith('tmdb') ? 'TMDB' : key.startsWith('bnf') ? 'BnF' : key.startsWith('ol') ? 'Open Library' : key.startsWith('mb') ? 'MusicBrainz' : 'Discogs'
+const sourceOf = sourceLabel
 const placeholder = computed(() =>
   media.value === 'jeu' ? 'Titre du jeu' : media.value === 'video' ? 'Titre du film ou de la série' : media.value === 'livre' ? 'Titre du livre' : "Titre de l'album",
 )

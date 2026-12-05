@@ -5,6 +5,7 @@ import { DEFAULT_THICKNESS, type ThicknessTable } from '../lib/formats'
 import type { MediaKind } from '../lib/media'
 import type { Platform } from '../db/types'
 import type { Wish } from './wishlist'
+import { defaultRegion, type Country, type Currency } from '../lib/region'
 import { MY_PLATFORMS, PLATFORMS, PLATFORMS_VERSION } from '../lib/platforms'
 import { addV2Furniture, DEFAULT_LAYOUT_OPTIONS, defaultFurniture, type Furniture, type LayoutOptions } from '../layout/furniture'
 
@@ -24,6 +25,12 @@ export interface Settings {
   omdbKey: string
   /** Clé API Anthropic (reconnaissance des jeux sur photo) : reste sur l'appareil. */
   anthropicKey: string
+  /** Clé Google Books (livres anglais et américains) : facultative, reste sur l'appareil. */
+  googleBooksKey: string
+  /** Pays de la collection : ordre des sources et sites de vente (toutes les sources restent interrogées). */
+  country: Country
+  /** Monnaie des montants saisis et des prix Discogs. */
+  currency: Currency
   thickness: ThicknessTable
   /** Mode rafale : la caméra reste allumée et les scans s'enchaînent. */
   burstMode: boolean
@@ -81,6 +88,8 @@ const DEFAULTS: Settings = {
   rawgKey: '',
   omdbKey: '',
   anthropicKey: '',
+  googleBooksKey: '',
+  ...defaultRegion(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])),
   thickness: { ...DEFAULT_THICKNESS },
   burstMode: true,
   feedback: true,

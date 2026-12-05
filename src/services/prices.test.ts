@@ -36,7 +36,7 @@ describe('valeur des disques', () => {
       disc({ market: { suggested: 8, suggestedCurrency: 'USD', at: 1 } }),
       disc({}),
     ])
-    expect(t).toEqual({ eur: 12.5, counted: 2, other: 1 })
+    expect(t).toEqual({ sum: 12.5, counted: 2, other: 1 })
     expect(money(12.5).replace(/\s/g, ' ')).toBe('12,50 €')
   })
 

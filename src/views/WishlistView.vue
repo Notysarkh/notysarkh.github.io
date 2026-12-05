@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { currencySymbol } from '../lib/region'
 import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import PlatformSelect from '../components/PlatformSelect.vue'
@@ -95,7 +96,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
       <PlatformSelect v-else v-model="platform" empty-label="N'importe quelle console" />
       <div class="row">
         <label class="field grow">
-          Prix max (€)
+          Prix max ({{ currencySymbol(settings.currency) }})
           <input v-model="maxPrice" inputmode="decimal" placeholder="facultatif" autocomplete="off" />
         </label>
         <label class="field grow">
@@ -120,7 +121,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
           <label class="row small max">
             Prix max
             <input :value="w.maxPrice ?? ''" inputmode="decimal" placeholder="—" aria-label="Prix max" @change="setMax(w, ($event.target as HTMLInputElement).value)" />
-            €
+            {{ currencySymbol(settings.currency) }}
           </label>
         </div>
         <button class="btn btn-small btn-danger" :aria-label="`Retirer ${w.title}`" @click="remove(w)">✕</button>

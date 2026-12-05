@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { currencySymbol } from '../lib/region'
 import { computed, ref, watch } from 'vue'
 import type { BookKind, CdDraft, CdFormat, MusicFormat, Platform, Purchase, VideoFormat } from '../db/types'
 import { MUSIC_FORMAT_LABELS, musicFormatInfo, musicSize } from '../lib/musicFormats'
@@ -176,7 +177,7 @@ function toNumber(text: string): number | undefined {
     </div>
     <div class="row full purchase">
       <label class="field grow">
-        Prix payé (€)
+        Prix payé ({{ currencySymbol(settings.currency) }})
         <input :value="model.purchase?.price ?? ''" inputmode="decimal" @change="setPurchase('price', toNumber(($event.target as HTMLInputElement).value))" />
       </label>
       <label class="field grow">
@@ -189,7 +190,7 @@ function toNumber(text: string): number | undefined {
       </label>
     </div>
     <label class="field">
-      Ma valeur (€)
+      Ma valeur ({{ currencySymbol(settings.currency) }})
       <input
         :value="model.myValue ?? ''"
         inputmode="decimal"

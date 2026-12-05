@@ -2,6 +2,9 @@ import type { BookKind, Candidate, CdDraft } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
 import { normalizeText } from '../lib/text'
 import { Throttle, throttledJson, throttledText, type Priority } from '../lib/throttle'
+import { frenchFirst } from '../lib/region'
+import { googleBookByIsbn, isKeylessQuota, searchGoogleBooks } from './googleBooks'
+import { settings } from './settings'
 
 // Livres et BD (v2, étape B) : identification par ISBN et recherche par titre / auteur.
 //
@@ -140,9 +143,11 @@ export function guessBookKind(h: BookHints): BookKind {
   const bd =
     forms.includes('bandes dessinees') ||
     !!h.dewey?.startsWith('741.5') ||
-    subjects.some((s) => s === 'comic books strips' || s === 'graphic novels') ||
+    // Catégorie Google Books « Comics & Graphic Novels » (avec, parfois, « / Manga »).
+    subjects.some((s) => s === 'comic books strips' || s === 'graphic novels' || (s.startsWith('comics and graphic novels') && !s.includes('literary'))) ||
     bdPublisher
   if (h.japaneseReading || has(pub, MANGA_PUBLISHERS)) return 'manga'
+  if (bd && subjects.some((s) => s.startsWith('comics and graphic novels manga'))) return 'manga'
   if (bd && ['jpn', 'kor', 'chi'].includes(h.originalLanguage ?? '')) return 'manga'
   if (bd && pub.includes('glenat') && (h.heightCm ?? 99) <= 19) return 'manga'
   if (has(pub, COMICS_PUBLISHERS) || (bd && h.originalLanguage === 'eng')) return 'comics'
@@ -349,7 +354,7 @@ export function bookDraftFromBnf(r: BnfRecord, isbn?: string): CdDraft {
 }
 
 // ---------------------------------------------------------------------------
-// Open Library (secours)
+// Open Library
 // ---------------------------------------------------------------------------
 
 interface OlBook {
@@ -426,48 +431,140 @@ export interface BookIdentifyResult {
   candidates: Candidate[]
 }
 
-/** Identifie un livre par son ISBN : BnF, sinon Open Library. */
+/** Open Library par ISBN (fiches saisies par des bénévoles : à vérifier). */
+async function openLibraryByIsbn(code: string, priority: Priority): Promise<Candidate[]> {
+  const data = await throttledJson<Record<string, OlBook>>(
+    olThrottle,
+    `https://openlibrary.org/api/books?bibkeys=ISBN:${code}&format=json&jscmd=data`,
+    {},
+    priority,
+  )
+  const book = Object.values(data)[0]
+  return book ? [{ key: `ol:${code}`, draft: bookDraftFromOpenLibrary(book, code), enriched: true }] : []
+}
+
+/**
+ * Identifie un livre par son ISBN. Toutes les bases sont essayées, l'une après l'autre, jusqu'à la première qui
+ * le connaît : la BnF d'abord pour une collection française, Google Books d'abord pour une collection américaine
+ * ou britannique ; Open Library en dernier (fiches moins fiables).
+ */
 export async function identifyBook(isbn: string, priority: Priority = 'normal'): Promise<BookIdentifyResult> {
   const code = canonicalBarcode(isbn)
   const short = isbn10(code)
-  const query = short ? `bib.isbn adj ${cql(code)} or bib.isbn adj ${cql(short)}` : `bib.isbn adj ${cql(code)}`
-  const records = await bnfSearch(query, 5, priority)
-  if (records.length) {
-    const candidates = records.map((r, i) => ({ key: `bnf:${r.ark ?? i}`, draft: bookDraftFromBnf(r, code), enriched: true }))
-    return { state: candidates.length === 1 ? 'trouve' : 'a_choisir', candidates }
+  const bnf = async () => {
+    const query = short ? `bib.isbn adj ${cql(code)} or bib.isbn adj ${cql(short)}` : `bib.isbn adj ${cql(code)}`
+    const records = await bnfSearch(query, 5, priority)
+    return records.map((r, i) => ({ key: `bnf:${r.ark ?? i}`, draft: bookDraftFromBnf(r, code), enriched: true }))
   }
-  try {
-    const data = await throttledJson<Record<string, OlBook>>(
-      olThrottle,
-      `https://openlibrary.org/api/books?bibkeys=ISBN:${code}&format=json&jscmd=data`,
-      {},
-      priority,
-    )
-    const book = Object.values(data)[0]
-    if (book) return { state: 'trouve', candidates: [{ key: `ol:${code}`, draft: bookDraftFromOpenLibrary(book, code), enriched: true }] }
-  } catch {
-    // Open Library indisponible : le livre part « à vérifier ».
+  // Quota Google sans clé épuisé (fréquent) : ce n'est pas une panne, juste « pas de réponse ».
+  const google = () => googleBookByIsbn(code, priority).catch((e: unknown) => (isKeylessQuota(e) ? [] : Promise.reject(e)))
+  const ol = () => openLibraryByIsbn(code, priority)
+  const sources = frenchFirst(settings.country) ? [bnf, google, ol] : [google, bnf, ol]
+  const errors: unknown[] = []
+  for (const source of sources) {
+    try {
+      const candidates = await source()
+      if (candidates.length) return { state: candidates.length === 1 ? 'trouve' : 'a_choisir', candidates }
+    } catch (e) {
+      // Base indisponible (ou quota Google épuisé) : on passe à la suivante.
+      errors.push(e)
+    }
   }
+  // Une base en panne (ou trop lente) et aucune ne le connaît : erreur, le livre pourra être réessayé ;
+  // toutes ont répondu sans le connaître : vraiment inconnu.
+  if (errors.length) throw errors[0]
   return { state: 'introuvable', candidates: [] }
 }
 
-/** Recherche un livre sans ISBN par titre (et auteur) dans le catalogue de la BnF. */
-export async function searchBooks(title: string, author: string): Promise<Candidate[]> {
+interface OlDoc {
+  key: string
+  title?: string
+  subtitle?: string
+  author_name?: string[]
+  first_publish_year?: number
+  publisher?: string[]
+  number_of_pages_median?: number
+  cover_i?: number
+  subject?: string[]
+  isbn?: string[]
+}
+
+/** Fiche à partir d'un résultat de recherche Open Library. */
+export function bookDraftFromOlDoc(d: OlDoc): CdDraft {
+  const isbn = d.isbn?.find((x) => x.length === 13 && /^97[89]/.test(x))
+  const subjects = (d.subject ?? []).slice(0, 30)
+  const hints: BookHints = { publisher: d.publisher?.[0], forms: [], youth: false, japaneseReading: false, pages: d.number_of_pages_median, subjects }
+  const kind = guessBookKind(hints)
+  const genres = guessBookGenres(kind, hints)
+  const authors = d.author_name ?? []
+  return {
+    media: 'livre',
+    barcode: isbn,
+    artist: authors.slice(0, 2).join(' & ') || 'Auteur inconnu',
+    artistSort: authors[0] ? invertPersonName(authors[0]) : 'Inconnu',
+    title: d.title ?? 'Titre inconnu',
+    year: d.first_publish_year,
+    releaseYear: d.first_publish_year,
+    label: hints.publisher,
+    genres,
+    styles: subjects.slice(0, 5),
+    bookKind: kind,
+    pages: d.number_of_pages_median,
+    heightCm: defaultHeight(kind),
+    format: 'autre',
+    discCount: 1,
+    thicknessMm: estimateBookThickness(kind, d.number_of_pages_median),
+    coverUrls: d.cover_i ? [`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg?default=false`] : [],
+    isCompilation: false,
+    status: 'identifie',
+    confidence: 85,
+    confidenceReasons: ['Choisi par toi dans Open Library'],
+    source: 'openlibrary',
+  }
+}
+
+async function searchOpenLibrary(title: string, author: string): Promise<Candidate[]> {
+  const params = new URLSearchParams({
+    limit: '15',
+    fields: 'key,title,subtitle,author_name,first_publish_year,publisher,number_of_pages_median,cover_i,subject,isbn',
+    ...(title.trim() ? { title: title.trim() } : {}),
+    ...(author.trim() ? { author: author.trim() } : {}),
+  })
+  const data = await throttledJson<{ docs?: OlDoc[] }>(olThrottle, `https://openlibrary.org/search.json?${params}`, {}, 'high')
+  return (data.docs ?? []).map((d) => ({ key: `ol:${d.key}`, draft: bookDraftFromOlDoc(d), enriched: true }))
+}
+
+async function searchBnfBooks(title: string, author: string): Promise<Candidate[]> {
   const parts = [title.trim() && `bib.title all ${cql(title)}`, author.trim() && `bib.author all ${cql(author)}`].filter(Boolean)
   if (!parts.length) return []
   const records = await bnfSearch(parts.join(' and '), 30, 'high')
+  return records.map((r, i) => {
+    const draft = bookDraftFromBnf(r)
+    draft.confidenceReasons = ['Choisi par toi dans le catalogue de la BnF']
+    return { key: `bnf:${r.ark ?? i}`, draft, enriched: true }
+  })
+}
+
+/**
+ * Recherche un livre par titre (et auteur) dans toutes les bases à la fois : BnF, Google Books et Open Library.
+ * Les titres exacts d'abord ; à égalité, les bases du pays de la collection d'abord.
+ */
+export async function searchBooks(title: string, author: string): Promise<Candidate[]> {
+  if (!title.trim() && !author.trim()) return []
+  const order = frenchFirst(settings.country) ? [searchBnfBooks, searchGoogleBooks, searchOpenLibrary] : [searchGoogleBooks, searchOpenLibrary, searchBnfBooks]
+  const settled = await Promise.allSettled(order.map((f) => f(title, author)))
+  if (settled.every((r) => r.status === 'rejected')) throw new Error('Aucune base de livres ne répond pour le moment.')
+  const all = settled.flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
+  // Le même livre (même ISBN) dans plusieurs bases : une seule fois.
+  const seen = new Set<string>()
+  const unique = all.filter((c) => !c.draft.barcode || (!seen.has(c.draft.barcode) && !!seen.add(c.draft.barcode)))
   const wanted = normalizeText(title)
   // Le titre exact d'abord (« Le Petit Prince » avant « Le Petit Prince pour les bébés »), puis les titres qui commencent pareil.
   const score = (t: string) => {
     const n = normalizeText(t)
     return !wanted ? 0 : n === wanted || n.endsWith(` ${wanted}`) && n.split(' ').length - wanted.split(' ').length <= 1 ? 2 : n.includes(wanted) ? 1 : 0
   }
-  return records
-    .map((r, i) => {
-      const draft = bookDraftFromBnf(r)
-      draft.confidenceReasons = ['Choisi par toi dans le catalogue de la BnF']
-      return { key: `bnf:${r.ark ?? i}`, draft, enriched: true }
-    })
+  return unique
     .map((c, i) => ({ c, i, s: score(c.draft.title) }))
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((x) => x.c)

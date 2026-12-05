@@ -4,6 +4,7 @@ import type { Furniture, LayoutOptions } from '../layout/furniture'
 import type { Platform } from '../db/types'
 import type { Cd } from '../db/types'
 import { saveSetting, settings } from './settings'
+import type { Country, Currency } from '../lib/region'
 import { addV2Furniture } from '../layout/furniture'
 import { mergeWishlists, type Wish } from './wishlist'
 
@@ -47,6 +48,9 @@ interface BackupFile {
   wishlist?: Wish[]
   /** Manques : nombre total de tomes / saisons par série. */
   seriesTotals?: Record<string, number>
+  /** Pays et monnaie de la collection (les montants saisis sont dans cette monnaie). */
+  country?: Country
+  currency?: Currency
 }
 
 /** Prépare le fichier de sauvegarde. */
@@ -76,6 +80,8 @@ export async function buildBackup(): Promise<File> {
     myPlatforms: [...settings.myPlatforms],
     wishlist: JSON.parse(JSON.stringify(settings.wishlist)),
     seriesTotals: { ...settings.seriesTotals },
+    country: settings.country,
+    currency: settings.currency,
   }
   const date = new Date().toISOString().slice(0, 10)
   return new File([JSON.stringify(data, null, 1)], `mediamwa-${date}.json`, { type: 'application/json' })
@@ -162,6 +168,11 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
   // Nombres totaux des séries : ceux de cet appareil sont gardés, ceux du fichier complètent.
   if (data.seriesTotals && typeof data.seriesTotals === 'object') {
     await saveSetting('seriesTotals', { ...data.seriesTotals, ...settings.seriesTotals })
+  }
+  // Transfert complet (rangement ou règles repris) : la monnaie des montants vient avec eux.
+  if (replaceRules || adoptLayout) {
+    if (data.country && ['FR', 'US', 'GB'].includes(data.country)) await saveSetting('country', data.country)
+    if (data.currency && ['EUR', 'USD', 'GBP'].includes(data.currency)) await saveSetting('currency', data.currency)
   }
   if ((replaceRules || adoptLayout) && data.classification?.themes?.length) {
     await saveSetting('classification', data.classification)
