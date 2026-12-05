@@ -127,11 +127,11 @@ async function unknownToReview() {
         <RouterLink to="/ajouter" class="btn btn-primary btn-big grow">
           🔎 Recherche par titre{{ media.id === 'video' ? ' ou coffret' : '' }}
         </RouterLink>
-        <RouterLink v-if="media.id === 'jeu'" to="/jeux/photo" class="btn btn-big grow">📸 Par photo</RouterLink>
+        <RouterLink to="/photo" class="btn btn-big grow">📸 Par photo</RouterLink>
       </div>
       <p class="small muted">
-        {{ media.id === 'livre' ? 'Livre sans ISBN' : 'Pas de code-barres' }}, code inconnu<template v-if="media.id === 'video'">, coffret de films ou de série</template><template v-if="media.id === 'jeu'">, jeu sans boîte, ou toute une rangée de tranches en photo</template> :
-        ajoute-le par son titre.
+        {{ media.id === 'livre' ? 'Livre sans ISBN' : 'Pas de code-barres' }}, code inconnu<template v-if="media.id === 'video'">, coffret de films ou de série</template><template v-if="media.id === 'jeu'">, jeu sans boîte</template> :
+        ajoute-le par son titre. Ou photographie toute une rangée de {{ media.many }} vus par la tranche : l'IA les reconnaît.
       </p>
     </section>
 

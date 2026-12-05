@@ -1,11 +1,16 @@
-import type { Platform } from '../db/types'
+import type { MusicFormat, Platform, VideoFormat } from '../db/types'
+import type { MediaKind } from '../lib/media'
+import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { PLATFORMS, platformFromText } from '../lib/platforms'
+import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { settings } from './settings'
 
-// Reconnaissance des jeux vidéo sur une photo, par Claude (modèle Claude Haiku 5.5, choisi le 17/11/2026).
+// Reconnaissance par photo, par Claude (modèle Claude Haiku 5.5, choisi le 17/11/2026), dans les 4 univers :
+// jeux vidéo, livres / BD, musique (CD, vinyles, cassettes…) et films (DVD, Blu-ray, VHS…).
 //
-// - Une photo de jaquette (un jeu) ou d'une rangée de tranches (20 à 30 jeux d'un coup) : Claude lit les titres
-//   et la console ; l'appli cherche ensuite chaque titre dans RAWG et la BnF.
+// - Une photo de couverture / jaquette (un objet) ou d'une rangée vue par la tranche (20 à 30 d'un coup) :
+//   Claude lit les titres (et l'auteur, l'artiste, la console ou le support) ; l'appli cherche ensuite chaque
+//   objet dans les bases habituelles de l'univers.
 // - Il faut une clé API Anthropic personnelle (payante, quelques centimes pour des centaines de photos), saisie dans
 //   les Réglages : elle reste sur l'appareil (jamais dans le code, jamais dans les sauvegardes).
 // - La photo est envoyée à Anthropic pour être lue ; rien n'est envoyé sans que tu prennes une photo.
@@ -17,23 +22,84 @@ export function hasAnthropicKey(): boolean {
   return !!settings.anthropicKey.trim()
 }
 
-export interface SeenGame {
-  /** Titre tel qu'écrit sur la boîte, sans mention d'édition (« Platinum », « Essentials »…). */
+/** Un objet lu sur la photo. */
+export interface SeenItem {
+  /** Titre tel qu'écrit (jeu, livre, album, film), sans mention d'édition. */
   title: string
+  /** Auteur (livre), artiste (musique) ou réalisateur (film), s'il est lisible. */
+  creator?: string
+  /** Jeux : la console. */
   platform?: Platform
+  /** Films et musique : le support reconnu (Blu-ray, DVD, vinyle…). */
+  support?: VideoFormat | MusicFormat
+  /** Livres : numéro de tome ; séries TV : numéro de saison. */
+  volume?: number
   /** Lecture sûre, probable ou incertaine (tranche abîmée, logo seulement…). */
   confidence: 'haute' | 'moyenne' | 'basse'
 }
 
+/** Ancien nom, pour les jeux. */
+export type SeenGame = SeenItem
+
 const KNOWN = PLATFORMS.filter((p) => p.id !== 'autre')
 const CONSOLES = KNOWN.map((p) => `${p.id} = ${p.label}`).join(', ')
+const list = (labels: Record<string, string>) =>
+  Object.entries(labels)
+    .map(([k, v]) => `${k} = ${v}`)
+    .join(', ')
 
-const SYSTEM = `Tu identifies des jeux vidéo physiques sur une photo prise par un collectionneur (jaquette de face, ou rangée de boîtes vues par la tranche).
+const COMMON = `Liste les objets dans l'ordre de la photo (de gauche à droite, puis de haut en bas). N'invente rien : si un titre est illisible, ne le mets pas. Ignore ce qui n'appartient pas à la catégorie demandée. Si rien n'est visible, renvoie une liste vide.
+- confidence : « haute » si le titre est lisible en entier, « moyenne » si tu le déduis d'un texte partiel ou d'un logo connu, « basse » sinon.
+- Pour un champ inconnu ou illisible, mets une chaîne vide.`
+
+/** Consignes de lecture, propres à chaque univers. */
+const PROMPTS: Record<MediaKind, { system: string; question: string; what: string }> = {
+  jeu: {
+    what: 'jeux',
+    question: 'Quels jeux vidéo vois-tu sur cette photo ?',
+    system: `Tu identifies des jeux vidéo physiques sur une photo prise par un collectionneur (jaquette de face, ou rangée de boîtes vues par la tranche).
 Pour chaque jeu visible, donne :
 - title : le titre du jeu tel qu'il est écrit sur la boîte (langue d'origine de la boîte), sans la console, sans les mentions d'édition ou de gamme (Platinum, Essentials, Player's Choice, Greatest Hits, Nintendo Selects, Classics, Best Of…), sans le nom de l'éditeur sauf s'il fait partie du titre ;
-- platform : l'identifiant de la console parmi cette liste : ${CONSOLES} ; « inconnue » si rien ne permet de la reconnaître (bandeau de couleur, logo, forme et taille de la boîte, typographie de la tranche) ;
-- confidence : « haute » si le titre est lisible en entier, « moyenne » si tu le déduis d'un titre partiel ou d'un logo connu, « basse » sinon.
-Liste les jeux dans l'ordre de la photo (de gauche à droite, puis de haut en bas). N'invente pas de jeu : ignore ce qui n'est pas une boîte de jeu vidéo (films, livres, consoles, manettes). Si aucun jeu n'est visible, renvoie une liste vide.`
+- creator : chaîne vide ;
+- format : l'identifiant de la console parmi cette liste : ${CONSOLES} ; « inconnue » si rien ne permet de la reconnaître (bandeau de couleur, logo, forme et taille de la boîte, typographie de la tranche) ;
+- volume : chaîne vide.
+${COMMON}`,
+  },
+  livre: {
+    what: 'livres',
+    question: 'Quels livres, BD ou mangas vois-tu sur cette photo ?',
+    system: `Tu identifies des livres, bandes dessinées, mangas et comics sur une photo prise par un collectionneur (couverture de face, ou rangée de livres vus par le dos / la tranche).
+Pour chaque livre visible, donne :
+- title : le titre tel qu'il est écrit (pour une BD ou un manga d'une série : le nom de la série, suivi du titre de l'album s'il y en a un) ;
+- creator : l'auteur (ou le scénariste) tel qu'il est écrit, s'il est visible ;
+- format : chaîne vide ;
+- volume : le numéro du tome s'il est visible (chiffres seulement), sinon chaîne vide.
+Ignore les éditeurs et les collections (Folio, Livre de Poche, Pocket…) : ce ne sont pas des titres.
+${COMMON}`,
+  },
+  cd: {
+    what: 'disques',
+    question: 'Quels disques (CD, vinyles, cassettes…) vois-tu sur cette photo ?',
+    system: `Tu identifies des disques de musique sur une photo prise par un collectionneur (pochette de face, ou rangée de boîtiers / pochettes vus par la tranche) : CD, vinyles, cassettes, MiniDisc…
+Pour chaque disque visible, donne :
+- title : le titre de l'album tel qu'il est écrit (sans « Remastered », « Deluxe Edition »…) ;
+- creator : l'artiste ou le groupe tel qu'il est écrit ; « Compilation » pour une compilation de plusieurs artistes ;
+- format : le support parmi cette liste : ${list(MUSIC_FORMAT_LABELS)} ; « inconnue » si tu ne peux pas le dire (taille et forme du boîtier, logo « Compact Disc », pochette carrée de 31 cm…) ;
+- volume : chaîne vide.
+${COMMON}`,
+  },
+  video: {
+    what: 'films',
+    question: 'Quels films ou séries vois-tu sur cette photo ?',
+    system: `Tu identifies des films et des séries sur une photo prise par un collectionneur (jaquette de face, ou rangée de boîtiers vus par la tranche) : DVD, Blu-ray, VHS, LaserDisc…
+Pour chaque boîtier visible, donne :
+- title : le titre tel qu'il est écrit (titre français s'il est en français), sans « Édition collector », « Steelbook »… ;
+- creator : le réalisateur s'il est écrit, sinon chaîne vide ;
+- format : le support parmi cette liste : ${list(VIDEO_FORMAT_LABELS)} ; « inconnue » si tu ne peux pas le dire (bandeau bleu « Blu-ray », noir « 4K Ultra HD », boîtier DVD plus haut, cassette…) ;
+- volume : pour une saison de série, son numéro (chiffres seulement), sinon chaîne vide.
+${COMMON}`,
+  },
+}
 
 /** La console renvoyée par Claude : un identifiant connu, sinon lu dans le texte (« PS2 », « Game Boy »…). */
 export function platformOf(value: string): Platform | undefined {
@@ -42,52 +108,97 @@ export function platformOf(value: string): Platform | undefined {
   return KNOWN.find((p) => p.id === v)?.id ?? platformFromText(value)
 }
 
+/** Le support renvoyé par Claude (identifiant ou libellé), s'il est connu dans cet univers. */
+export function supportOf(value: string, media: MediaKind): VideoFormat | MusicFormat | undefined {
+  const labels: Record<string, string> = media === 'video' ? VIDEO_FORMAT_LABELS : media === 'cd' ? MUSIC_FORMAT_LABELS : {}
+  const v = value.trim().toLowerCase()
+  if (!v || v === 'inconnue') return undefined
+  const hit = Object.entries(labels).find(([k, label]) => k === v || label.toLowerCase() === v)
+  return hit?.[0] as VideoFormat | MusicFormat | undefined
+}
+
 /**
- * Lit les jeux d'une photo (data URL JPEG). `hint` : la console des jeux que tu scannes, si elle est choisie
+ * Lit les objets d'une photo (data URL JPEG). `hint` (jeux) : la console des jeux photographiés, si elle est choisie
  * (utile pour une rangée de tranches d'une seule console).
  */
-export async function readGamesFromPhoto(dataUrl: string, hint?: Platform): Promise<SeenGame[]> {
+export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint?: Platform): Promise<SeenItem[]> {
   const [{ default: Anthropic }, { z }, { zodOutputFormat }] = await Promise.all([
     import('@anthropic-ai/sdk'),
     import('zod'),
     import('@anthropic-ai/sdk/helpers/zod'),
   ])
   const client = new Anthropic({ apiKey: settings.anthropicKey.trim(), dangerouslyAllowBrowser: true })
-  const Games = z.object({
-    games: z.array(
+  const Items = z.object({
+    items: z.array(
       z.object({
         title: z.string(),
-        platform: z.string(),
+        creator: z.string(),
+        format: z.string(),
+        volume: z.string(),
         confidence: z.enum(['haute', 'moyenne', 'basse']),
       }),
     ),
   })
+  const prompt = PROMPTS[media]
   const [header, data] = dataUrl.split(',', 2)
   const mediaType = /image\/png/.test(header) ? 'image/png' : 'image/jpeg'
-  const hintText = hint ? ` Les jeux photographiés sont probablement sur ${PLATFORMS.find((p) => p.id === hint)?.label} (sauf indice contraire).` : ''
-  const response = await client.messages.parse({
+  const hintText =
+    media === 'jeu' && hint ? ` Les jeux photographiés sont probablement sur ${PLATFORMS.find((p) => p.id === hint)?.label} (sauf indice contraire).` : ''
+  const response = await client.messages
+    .parse({
     model: VISION_MODEL,
     max_tokens: 8000,
     // Lecture simple : peu de réflexion suffit (moins cher, plus rapide).
-    output_config: { effort: 'low', format: zodOutputFormat(Games) },
-    system: SYSTEM,
+    output_config: { effort: 'low', format: zodOutputFormat(Items) },
+    system: prompt.system,
     messages: [
       {
         role: 'user',
         content: [
           { type: 'image', source: { type: 'base64', media_type: mediaType, data } },
-          { type: 'text', text: `Quels jeux vidéo vois-tu sur cette photo ?${hintText}` },
+          { type: 'text', text: `${prompt.question}${hintText}` },
         ],
       },
     ],
   })
+    .catch((e: unknown) => {
+      throw new Error(visionErrorMessage(e))
+    })
   if (response.stop_reason === 'refusal') throw new Error('Claude a refusé de lire cette photo.')
-  if (response.stop_reason === 'max_tokens') throw new Error('Trop de jeux sur une seule photo : photographie la rangée en deux fois.')
+  if (response.stop_reason === 'max_tokens') throw new Error(`Trop de ${prompt.what} sur une seule photo : photographie la rangée en deux fois.`)
   const parsed = response.parsed_output
   if (!parsed) throw new Error("La réponse n'a pas pu être lue : réessaie.")
-  return parsed.games
+  return parsed.items
     .filter((g) => g.title.trim())
-    .map((g) => ({ title: g.title.trim(), platform: platformOf(g.platform) ?? hint, confidence: g.confidence }))
+    .map((g) => {
+      const volume = Number.parseInt(g.volume, 10)
+      const creator = g.creator.trim()
+      return {
+        title: g.title.trim(),
+        ...(creator ? { creator } : {}),
+        ...(media === 'jeu' ? { platform: platformOf(g.format) ?? hint } : {}),
+        ...(media === 'video' || media === 'cd' ? { support: supportOf(g.format, media) } : {}),
+        ...(Number.isFinite(volume) && volume > 0 ? { volume } : {}),
+        confidence: g.confidence,
+      }
+    })
+}
+
+/** Message clair pour une erreur d'Anthropic (clé refusée, crédit épuisé, trop de demandes, service surchargé). */
+export function visionErrorMessage(e: unknown): string {
+  const status = e && typeof e === 'object' && 'status' in e ? Number((e as { status: unknown }).status) : 0
+  const text = e instanceof Error ? e.message : String(e)
+  if (status === 401 || status === 403) return 'Anthropic refuse ta clé API : vérifie-la dans les Réglages (section « Reconnaissance par photo »).'
+  if (/credit balance|billing/i.test(text)) return 'Crédit Anthropic épuisé : recharge ton compte (console.anthropic.com → Billing), puis réessaie.'
+  if (status === 429) return 'Trop de photos en peu de temps : attends une minute, puis réessaie.'
+  if (status === 529 || status >= 500) return 'Anthropic est surchargé pour le moment : réessaie dans quelques minutes.'
+  if (!status) return "Pas de réponse d'Anthropic (connexion internet ?)."
+  return `Lecture impossible (erreur ${status}) : réessaie.`
+}
+
+/** Jeux : lecture d'une photo (ancien nom, gardé pour les écrans des jeux). */
+export function readGamesFromPhoto(dataUrl: string, hint?: Platform): Promise<SeenItem[]> {
+  return readItemsFromPhoto(dataUrl, 'jeu', hint)
 }
 
 /** Vérifie la clé (bouton « Tester » des Réglages) : une toute petite demande, sans image. */

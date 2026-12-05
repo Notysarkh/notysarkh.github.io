@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { saveSetting, settings } from '../services/settings'
 import { testAnthropicKey, VISION_MODEL } from '../services/vision'
 
-// Réglages : clé API Anthropic pour la reconnaissance des jeux sur photo (Claude Haiku 5.5).
+// Réglages : clé API Anthropic pour la reconnaissance par photo, dans tous les univers (Claude Haiku 5.5).
 
 const key = ref(settings.anthropicKey)
 const show = ref(false)
@@ -21,10 +21,10 @@ async function save() {
 
 <template>
   <section class="card stack">
-    <h2>Reconnaissance par photo (jeux)</h2>
+    <h2>Reconnaissance par photo</h2>
     <p class="small muted">
-      Pour identifier les jeux sur une photo (jaquette ou rangée de tranches) : Claude ({{ VISION_MODEL }}) lit les
-      titres et la console. Il faut une clé API Anthropic : sur console.anthropic.com, crée un compte, ajoute quelques
+      Pour identifier jeux, livres, disques et films sur une photo (couverture, ou rangée vue par la tranche) : Claude ({{ VISION_MODEL }}) lit les
+      titres (et l’auteur, l’artiste, la console ou le support). Il faut une clé API Anthropic : sur console.anthropic.com, crée un compte, ajoute quelques
       euros de crédit (<em>Billing</em>), puis <em>API Keys</em> → <em>Create Key</em>, et colle-la ici. Coût indicatif :
       moins d'un centime pour des dizaines de photos. La clé reste uniquement sur cet appareil et n'est jamais incluse
       dans les sauvegardes ; les photos sont envoyées à Anthropic pour être lues.
@@ -36,7 +36,7 @@ async function save() {
     </div>
     <button class="btn btn-primary" @click="save">Enregistrer et tester</button>
     <p v-if="status === 'test'" class="notice small">Test en cours…</p>
-    <p v-if="status === 'ok'" class="notice notice-ok small">Clé valide : la reconnaissance par photo est active (Scanner → 📸 Jeux par photo).</p>
+    <p v-if="status === 'ok'" class="notice notice-ok small">Clé valide : la reconnaissance par photo est active (Scanner → 📸 Par photo).</p>
     <p v-if="status === 'ko'" class="notice notice-danger small">Anthropic refuse cette clé (ou est injoignable). Vérifie qu'elle est complète et que ton compte a du crédit.</p>
   </section>
 </template>

@@ -14,7 +14,7 @@ import { settings } from '../services/settings'
 import { platformLabel } from '../lib/platforms'
 import CoverImage from './CoverImage.vue'
 import PlatformSelect from './PlatformSelect.vue'
-import { hasAnthropicKey, readGamesFromPhoto } from '../services/vision'
+import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { photoToThumbnail } from '../lib/image'
 
 // Un code-barres dans la file d'attente, avec son état et les actions possibles.
@@ -59,6 +59,8 @@ const searchSupport = ref<string>(props.item.media === 'video' ? 'dvd' : 'cd')
 const supportLabels = computed<Record<string, string>>(() => (media.value === 'video' ? VIDEO_FORMAT_LABELS : MUSIC_FORMAT_LABELS))
 const hasSupport = computed(() => media.value === 'video' || media.value === 'cd')
 const currentSupport = computed(() => (media.value === 'video' ? (draft.value?.videoFormat ?? 'dvd') : (draft.value?.musicFormat ?? 'cd')))
+/** « la jaquette », « la couverture », « la pochette ». */
+const coverWord = computed(() => (media.value === 'livre' ? 'la couverture' : media.value === 'cd' ? 'la pochette' : 'la jaquette'))
 const results = ref<Candidate[] | null>(null)
 const searching = ref(false)
 const searchError = ref('')
@@ -87,13 +89,17 @@ async function readCover(event: Event) {
   readingPhoto.value = true
   searchError.value = ''
   try {
-    const [g] = await readGamesFromPhoto(await photoToThumbnail(file, 1568), searchPlatform.value)
+    const m = media.value
+    const [g] = await readItemsFromPhoto(await photoToThumbnail(file, 1568), m, m === 'jeu' ? searchPlatform.value : undefined)
     if (!g) {
-      searchError.value = 'Aucun jeu reconnu sur la photo : tape le titre.'
+      searchError.value = 'Rien de reconnu sur la photo : tape le titre.'
       return
     }
     query.value = g.title
+    // Auteur (livres) ou artiste (musique) lus sur la couverture ; console (jeux) ; support (films, musique).
+    if ((m === 'livre' || m === 'cd') && g.creator && !/^compilation$/i.test(g.creator)) who.value = g.creator
     if (g.platform) searchPlatform.value = g.platform
+    if (g.support) searchSupport.value = g.support
     await searchTitle()
   } catch (e) {
     searchError.value = e instanceof Error ? e.message : 'Lecture de la photo impossible.'
@@ -190,8 +196,8 @@ const otherEdition = computed(
           {{ searching ? 'Recherche…' : '🔎 Chercher' }}
         </button>
       </div>
-      <label v-if="media === 'jeu' && hasAnthropicKey()" class="btn btn-small photo-btn">
-        {{ readingPhoto ? 'Lecture de la jaquette…' : '📷 Lire la jaquette (photo)' }}
+      <label v-if="hasAnthropicKey()" class="btn btn-small photo-btn">
+        {{ readingPhoto ? 'Lecture de la photo…' : `📷 Lire ${coverWord} (photo)` }}
         <input type="file" accept="image/*" capture="environment" hidden :disabled="readingPhoto" @change="readCover" />
       </label>
       <p v-if="searchError" class="notice notice-danger small">{{ searchError }}</p>

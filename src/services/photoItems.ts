@@ -1,0 +1,173 @@
+import type { Candidate, Cd, CdDraft, MusicFormat, Platform, VideoFormat } from '../db/types'
+import { mediaOf, type MediaKind } from '../lib/media'
+import { musicSize } from '../lib/musicFormats'
+import { normalizeText, similarity } from '../lib/text'
+import { videoSize } from '../lib/videoFormats'
+import { searchBooks } from './books'
+import { searchFilms } from './films'
+import { gameSize, searchGames } from './games'
+import { searchByText } from './identify'
+import { withSupport } from './scanQueue'
+import { settings } from './settings'
+import type { SeenItem } from './vision'
+
+// Objets lus sur une photo → fiches, dans les 4 univers. Chaque objet lu est cherché dans les bases de son univers
+// (jeux : RAWG + BnF ; livres : BnF + Open Library ; musique : MusicBrainz + Discogs ; films : TMDB + BnF),
+// le résultat le plus proche est retenu (tu peux en choisir un autre), puis ajouté à la collection.
+
+/** Titre comparable : sans accents, ponctuation, article initial ni mention d'édition. */
+export function key(title: string): string {
+  return normalizeText(title)
+    .replace(
+      /\b(platinum|essentials|player s choice|greatest hits|nintendo selects|classics|best of|edition|collector|remastered|remaster|deluxe|steelbook|limited)\b/g,
+      '',
+    )
+    .replace(/^(the|le|la|les|l) /, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const sameCreator = (a?: string, b?: string) => !a || !b || similarity(normalizeText(a), normalizeText(b)) >= 0.6
+
+/**
+ * Le résultat le plus proche de ce qui a été lu : titre identique (et, à égalité, auteur / artiste le plus proche),
+ * sinon le plus ressemblant s'il l'est assez.
+ */
+export function bestCandidate(cands: Candidate[], seen: Pick<SeenItem, 'title' | 'creator'>): Candidate | undefined {
+  const t = key(seen.title)
+  const creatorScore = (c: Candidate) => (seen.creator ? similarity(normalizeText(c.draft.artist), normalizeText(seen.creator)) : 0)
+  const exact = cands.filter((c) => key(c.draft.title) === t)
+  if (exact.length) return [...exact].sort((a, b) => creatorScore(b) - creatorScore(a))[0]
+  const scored = cands
+    .map((c) => {
+      const title = Math.max(similarity(key(c.draft.title), t), key(c.draft.title).startsWith(t) ? 0.8 : 0)
+      return { c, s: title + 0.2 * creatorScore(c), title }
+    })
+    .sort((a, b) => b.s - a.s)
+  return scored[0] && scored[0].title >= 0.6 ? scored[0].c : undefined
+}
+
+/** Deux objets lus sont-ils le même (même titre ; même console, ou même auteur / artiste s'ils sont connus) ? */
+export function sameItem(
+  a: { title: string; platform?: Platform; creator?: string },
+  b: { title: string; platform?: Platform; creator?: string },
+): boolean {
+  return key(a.title) === key(b.title) && (!a.platform || !b.platform || a.platform === b.platform) && sameCreator(a.creator, b.creator)
+}
+
+/** Cet objet (même univers, même titre, même console ou même auteur) est-il déjà dans la collection ? */
+export function alreadyOwnedItem(all: Cd[], media: MediaKind, item: { title: string; platform?: Platform; creator?: string }): Cd | undefined {
+  const t = key(item.title)
+  return all.find(
+    (c) =>
+      mediaOf(c) === media &&
+      key(c.title) === t &&
+      (media !== 'jeu' || !item.platform || !c.platform || c.platform === item.platform) &&
+      (media === 'jeu' || sameCreator(item.creator, c.artist)),
+  )
+}
+
+export interface PhotoItem {
+  seen: SeenItem
+  candidates: Candidate[]
+  chosen?: Candidate
+  error?: string
+}
+
+/** Recherche dans les bases de l'univers, avec un 2e essai plus large si rien n'est trouvé. */
+async function search(seen: SeenItem, media: MediaKind): Promise<Candidate[]> {
+  if (media === 'jeu') {
+    const found = await searchGames(seen.title, seen.platform)
+    // Rien sur cette console : on réessaie sans (la console lue a pu être fausse).
+    return found.length || !seen.platform ? found : searchGames(seen.title)
+  }
+  if (media === 'video') return searchFilms(seen.title)
+  if (media === 'livre') {
+    const found = await searchBooks(seen.title, seen.creator ?? '')
+    // L'auteur lu a pu être mal écrit : on réessaie avec le titre seul.
+    return found.length || !seen.creator ? found : searchBooks(seen.title, '')
+  }
+  const artist = seen.creator && !/^compilation$/i.test(seen.creator) ? seen.creator : ''
+  const found = (await searchByText(artist, seen.title)).candidates
+  return found.length || !artist ? found : (await searchByText('', seen.title)).candidates
+}
+
+/** Cherche un objet lu sur la photo. */
+export async function resolveSeenItem(seen: SeenItem, media: MediaKind): Promise<PhotoItem> {
+  try {
+    const candidates = (await search(seen, media)).slice(0, 8)
+    return { seen, candidates, chosen: bestCandidate(candidates, seen) }
+  } catch (e) {
+    return { seen, candidates: [], error: e instanceof Error ? e.message : 'Recherche impossible.' }
+  }
+}
+
+/** Fiche minimale quand rien n'a été trouvé : le titre lu, à vérifier. */
+function emptyDraft(seen: SeenItem, media: MediaKind): CdDraft {
+  const base = {
+    title: seen.title,
+    genres: [],
+    styles: [],
+    discCount: 1,
+    coverUrls: [],
+    isCompilation: false,
+    status: 'a_verifier' as const,
+    confidence: 0,
+    confidenceReasons: [],
+    source: 'manuel' as const,
+  }
+  if (media === 'jeu') return { ...base, media: 'jeu', artist: 'Éditeur inconnu', artistSort: 'Inconnu', format: 'autre', thicknessMm: 14 }
+  if (media === 'livre') {
+    const author = seen.creator ?? 'Auteur inconnu'
+    return { ...base, media: 'livre', bookKind: 'livre', artist: author, artistSort: author, format: 'autre', thicknessMm: 20, heightCm: 20, volume: seen.volume }
+  }
+  if (media === 'video') {
+    const f = (seen.support as VideoFormat | undefined) ?? 'dvd'
+    return { ...base, media: 'video', videoFormat: f, artist: seen.creator ?? 'Réalisateur inconnu', artistSort: seen.creator ?? 'Inconnu', format: 'autre', ...videoSize(f, 1) }
+  }
+  const artist = seen.creator ?? 'Artiste inconnu'
+  const compilation = /^compilation$/i.test(artist)
+  return {
+    ...base,
+    artist: compilation ? 'Various Artists' : artist,
+    artistSort: compilation ? 'Various Artists' : artist,
+    isCompilation: compilation,
+    format: 'standard',
+    thicknessMm: settings.thickness.standard,
+    ...(musicSize(seen.support as MusicFormat | undefined, 1) ?? {}),
+    ...(seen.support && seen.support !== 'cd' ? { musicFormat: seen.support as MusicFormat } : {}),
+  }
+}
+
+/**
+ * La fiche à ajouter : le résultat retenu (ou le titre lu seul), avec la console (jeux) ou le support (films,
+ * musique) choisis. Identifiée si la lecture est sûre et un résultat trouvé ; sinon « à vérifier ».
+ */
+export function draftForPhotoItem(
+  item: PhotoItem,
+  media: MediaKind,
+  choice: { platform?: Platform; support?: VideoFormat | MusicFormat } = {},
+): CdDraft {
+  let base: CdDraft = item.chosen ? JSON.parse(JSON.stringify(item.chosen.draft)) : emptyDraft(item.seen, media)
+  let missing: string | undefined
+  if (media === 'jeu') {
+    const p = choice.platform ?? base.platform
+    base = { ...base, platform: p, ...gameSize(p, base.discCount) }
+    if (!p) missing = 'Console à choisir'
+  } else if (media === 'video' || media === 'cd') {
+    const support = choice.support ?? item.seen.support
+    if (support) base = withSupport(base, support)
+  }
+  if (media === 'livre' && item.seen.volume && base.volume == null && base.series) base.volume = item.seen.volume
+  const sure = !!item.chosen && item.seen.confidence !== 'basse' && !missing
+  return {
+    ...base,
+    noBarcode: base.barcode ? undefined : true,
+    status: sure ? 'identifie' : 'a_verifier',
+    confidence: sure ? Math.max(base.confidence, 85) : Math.min(base.confidence, 60),
+    confidenceReasons: [
+      `Reconnu sur photo (lecture ${item.seen.confidence})${item.chosen ? ' puis trouvé par son titre' : ', aucun résultat trouvé'}`,
+      ...(missing ? [missing] : []),
+    ],
+  }
+}

@@ -15,7 +15,7 @@ vi.mock('@anthropic-ai/sdk', () => ({
 }))
 
 import { settings } from './settings'
-import { readGamesFromPhoto, VISION_MODEL } from './vision'
+import { readGamesFromPhoto, readItemsFromPhoto, visionErrorMessage, VISION_MODEL } from './vision'
 
 afterEach(() => parse.mockReset())
 
@@ -25,11 +25,11 @@ describe('lecture des jeux sur photo (Claude simulé)', () => {
     parse.mockResolvedValue({
       stop_reason: 'end_turn',
       parsed_output: {
-        games: [
-          { title: 'Ōkami', platform: 'ps2', confidence: 'haute' },
-          { title: 'Pokémon Cristal', platform: 'Game Boy Color', confidence: 'moyenne' },
-          { title: 'Tekken 3', platform: 'inconnue', confidence: 'haute' },
-          { title: ' ', platform: 'ps1', confidence: 'basse' },
+        items: [
+          { title: 'Ōkami', creator: '', format: 'ps2', volume: '', confidence: 'haute' },
+          { title: 'Pokémon Cristal', creator: '', format: 'Game Boy Color', volume: '', confidence: 'moyenne' },
+          { title: 'Tekken 3', creator: '', format: 'inconnue', volume: '', confidence: 'haute' },
+          { title: ' ', creator: '', format: 'ps1', volume: '', confidence: 'basse' },
         ],
       },
     })
@@ -54,5 +54,49 @@ describe('lecture des jeux sur photo (Claude simulé)', () => {
     await expect(readGamesFromPhoto('data:image/jpeg;base64,AAAA')).rejects.toThrow(/refusé/)
     parse.mockResolvedValue({ stop_reason: 'max_tokens', parsed_output: null })
     await expect(readGamesFromPhoto('data:image/jpeg;base64,AAAA')).rejects.toThrow(/deux fois/)
+  })
+})
+
+describe('lecture sur photo dans les autres univers (Claude simulé)', () => {
+  const answer = (items: object[]) => parse.mockResolvedValue({ stop_reason: 'end_turn', parsed_output: { items } })
+
+  it('livres : titre, auteur et tome', async () => {
+    answer([{ title: 'Astérix le Gaulois', creator: 'Goscinny', format: '', volume: '1', confidence: 'haute' }])
+    expect(await readItemsFromPhoto('data:image/jpeg;base64,AAAA', 'livre')).toEqual([
+      { title: 'Astérix le Gaulois', creator: 'Goscinny', volume: 1, confidence: 'haute' },
+    ])
+    expect(parse.mock.calls[0][0].system).toMatch(/livres, bandes dessinées/)
+  })
+
+  it('musique : artiste, album et support', async () => {
+    answer([
+      { title: 'Abbey Road', creator: 'The Beatles', format: 'vinyle', volume: '', confidence: 'haute' },
+      { title: 'Nevermind', creator: 'Nirvana', format: 'inconnue', volume: '', confidence: 'moyenne' },
+    ])
+    expect(await readItemsFromPhoto('data:image/jpeg;base64,AAAA', 'cd')).toEqual([
+      { title: 'Abbey Road', creator: 'The Beatles', support: 'vinyle', confidence: 'haute' },
+      { title: 'Nevermind', creator: 'Nirvana', support: undefined, confidence: 'moyenne' },
+    ])
+  })
+
+  it('films : titre et support (libellé ou identifiant)', async () => {
+    answer([
+      { title: 'Alien', creator: 'Ridley Scott', format: 'Blu-ray', volume: '', confidence: 'haute' },
+      { title: 'Friends', creator: '', format: 'dvd', volume: '3', confidence: 'haute' },
+    ])
+    const films = await readItemsFromPhoto('data:image/jpeg;base64,AAAA', 'video')
+    expect(films[0]).toMatchObject({ title: 'Alien', support: 'bluray' })
+    expect(films[1]).toMatchObject({ title: 'Friends', support: 'dvd', volume: 3 })
+    expect(parse.mock.calls[0][0].messages[0].content[1].text).toMatch(/films ou séries/)
+  })
+})
+
+describe('erreurs d’Anthropic en clair', () => {
+  it('clé refusée, crédit épuisé, trop de demandes, surcharge', () => {
+    expect(visionErrorMessage(Object.assign(new Error('401 invalid x-api-key'), { status: 401 }))).toMatch(/refuse ta clé/)
+    expect(visionErrorMessage(Object.assign(new Error('Your credit balance is too low'), { status: 400 }))).toMatch(/Crédit Anthropic épuisé/)
+    expect(visionErrorMessage(Object.assign(new Error('rate'), { status: 429 }))).toMatch(/attends une minute/)
+    expect(visionErrorMessage(Object.assign(new Error('overloaded'), { status: 529 }))).toMatch(/surchargé/)
+    expect(visionErrorMessage(new Error('Connection error.'))).toMatch(/connexion/)
   })
 })
