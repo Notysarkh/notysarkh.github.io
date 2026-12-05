@@ -37,16 +37,10 @@ const minutes = computed(() => Math.max(1, Math.round((priceable.value * (hasDis
 </script>
 
 <template>
-  <section class="card stack">
-    <h2>Valeur de ta musique (Discogs)</h2>
-    <p class="small muted">
-      Pour chaque disque relié à son édition Discogs : le prix le plus bas actuellement en vente et le nombre
-      d'exemplaires en vente (en euros). Avec ton jeton Discogs, l'appli retrouve aussi l'édition des autres disques par
-      leur code-barres, et demande le <strong>prix conseillé pour un exemplaire en très bon état (VG+)</strong>, plus proche
-      d'une vraie valeur que l'offre la moins chère. Ce prix conseillé demande d'avoir rempli une fois tes
-      <em>paramètres de vendeur</em> sur Discogs (sans rien mettre en vente).
-    </p>
-    <a class="small" href="https://www.discogs.com/settings/seller" target="_blank" rel="noopener">Ouvrir mes paramètres de vendeur Discogs ↗</a>
+  <div class="stack">
+    <h3>Valeur de ta musique (Discogs)</h3>
+    <p class="small muted">Prix le plus bas en vente ; avec ton jeton, prix conseillé état VG+ (paramètres de vendeur Discogs à remplir une fois).</p>
+    <a class="small" href="https://www.discogs.com/settings/seller" target="_blank" rel="noopener">Mes paramètres de vendeur Discogs ↗</a>
     <p class="small">
       <strong>{{ disques(priceable) }}</strong> à évaluer<template v-if="!hasDiscogsToken()"> (sans jeton : seulement ceux déjà reliés à Discogs)</template>
       <template v-if="last"> · dernière mise à jour le {{ new Date(last).toLocaleDateString('fr-FR') }}</template>
@@ -66,8 +60,8 @@ const minutes = computed(() => Math.max(1, Math.round((priceable.value * (hasDis
       <button class="btn btn-small" @click="stop = true">Arrêter</button>
     </template>
     <p v-if="result" class="notice notice-ok small">{{ result }}</p>
-    <p class="small muted">Garde cet écran ouvert pendant la mise à jour. « Ma valeur » (sur la fiche) passe toujours avant l'estimation.</p>
-  </section>
+    <p class="small muted">Garde l'écran ouvert pendant la mise à jour.</p>
+  </div>
 </template>
 
 <style scoped>

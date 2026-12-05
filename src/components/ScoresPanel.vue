@@ -4,29 +4,14 @@ import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
-import { testOmdbKey } from '../services/omdb'
 import { needsScores, refreshScores, scoresAvailable, type ScoresProgress } from '../services/scores'
-import { saveSetting, settings } from '../services/settings'
 
-// Réglages : avis extérieurs (clé OMDb) et récupération des notes pour les objets déjà dans la collection.
-
-const omdbKey = ref(settings.omdbKey)
-const showKey = ref(false)
-const status = ref<'' | 'test' | 'ok' | 'ko'>('')
-async function saveKey() {
-  await saveSetting('omdbKey', omdbKey.value.trim())
-  if (!omdbKey.value.trim()) {
-    status.value = ''
-    return
-  }
-  status.value = 'test'
-  status.value = (await testOmdbKey()) ? 'ok' : 'ko'
-}
+// Réglages : récupération des avis extérieurs (Metacritic, IMDb, Rotten Tomatoes, MusicBrainz) de la collection.
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const UNIVERSES: { id: MediaKind; label: string; source: string; need: string }[] = [
-  { id: 'jeu', label: '🎮 Jeux', source: 'Metacritic (via RAWG)', need: 'Il faut ta clé RAWG (plus haut).' },
-  { id: 'video', label: '🎬 Films', source: 'Metacritic, IMDb, Rotten Tomatoes (via OMDb)', need: 'Il faut une clé OMDb (ci-dessus).' },
+  { id: 'jeu', label: '🎮 Jeux', source: 'Metacritic (via RAWG)', need: 'clé RAWG requise' },
+  { id: 'video', label: '🎬 Films', source: 'Metacritic, IMDb, Rotten Tomatoes (via OMDb)', need: 'clé OMDb requise' },
   { id: 'cd', label: '🎵 Musique', source: 'note MusicBrainz', need: '' },
 ]
 /** Par univers : objets qui peuvent avoir une note, et date de la dernière mise à jour. */
@@ -58,31 +43,9 @@ async function run(media: MediaKind, everything = true) {
 </script>
 
 <template>
-  <section class="card stack">
-    <h2>Avis extérieurs</h2>
-    <p class="small muted">
-      Notes de la critique et du public, affichées sur la fiche et dans la collection : Metacritic pour les jeux (via
-      RAWG), Metacritic + IMDb + Rotten Tomatoes pour les films (via OMDb), note des utilisateurs de MusicBrainz pour la
-      musique (affichée à partir de 3 votes). Metacritic n'a pas d'accès libre pour la musique.
-    </p>
-    <h3>Clé OMDb (films)</h3>
-    <p class="small muted">
-      Gratuite (1000 demandes par jour) : sur omdbapi.com, page <em>API Key</em>, choisis <em>FREE</em>, entre ton
-      e-mail, puis clique le lien d'activation reçu. Colle ici la clé reçue. Elle reste uniquement sur cet appareil et
-      n'est jamais incluse dans les sauvegardes.
-    </p>
-    <a class="small" href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">Ouvrir la page OMDb des clés ↗</a>
-    <div class="row">
-      <input v-model="omdbKey" class="grow" :type="showKey ? 'text' : 'password'" autocomplete="off" placeholder="Colle ta clé OMDb ici" aria-label="Clé OMDb" />
-      <button class="btn btn-small" @click="showKey = !showKey">{{ showKey ? 'Masquer' : 'Afficher' }}</button>
-    </div>
-    <button class="btn btn-primary" @click="saveKey">Enregistrer et tester</button>
-    <p v-if="status === 'test'" class="notice small">Test en cours…</p>
-    <p v-if="status === 'ok'" class="notice notice-ok small">Clé valide : OMDb est actif.</p>
-    <p v-if="status === 'ko'" class="notice notice-danger small">OMDb refuse cette clé (ou est injoignable). As-tu cliqué le lien d'activation reçu par e-mail ?</p>
-
-    <h3>Récupérer les notes de ta collection</h3>
-    <p class="small muted">Les nouveaux objets reçoivent leurs notes au scan. Ce bouton récupère les notes de TOUS les objets de l'univers (les notes évoluent avec le temps). Garde cet écran ouvert pendant la recherche.</p>
+  <div class="stack">
+    <h3>Avis extérieurs</h3>
+    <p class="small muted">Jeux : Metacritic (RAWG) · Films : Metacritic, IMDb, Rotten Tomatoes (OMDb) · Musique : MusicBrainz. Garde l'écran ouvert pendant la mise à jour.</p>
     <div v-for="u in UNIVERSES" :key="u.id" class="row universe">
       <span class="grow small">
         <strong>{{ u.label }}</strong> · {{ u.source }}<br />
@@ -101,7 +64,7 @@ async function run(media: MediaKind, everything = true) {
       <button class="btn btn-small" @click="stop = true">Arrêter</button>
     </template>
     <p v-if="lastResult" class="notice notice-ok small">{{ lastResult }}</p>
-  </section>
+  </div>
 </template>
 
 <style scoped>

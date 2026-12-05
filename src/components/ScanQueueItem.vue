@@ -159,11 +159,11 @@ const otherEdition = computed(
     </div>
 
     <p v-if="item.duplicateOfIds.length" class="notice notice-warn small">
-      Déjà dans ta collection : il ne sera pas ajouté, sauf si tu coches la case (2e exemplaire).
+      Déjà dans ta collection (coche pour un 2e exemplaire).
     </p>
     <p v-else-if="otherEdition" class="notice small">Tu as déjà cet album dans une autre édition.</p>
     <label v-if="draft?.media === 'jeu' && (item.state === 'trouve' || item.state === 'a_choisir') && !draft.platform" class="field small">
-      La BnF n'indique pas la console de ce jeu : laquelle ?
+      Console ?
       <PlatformSelect :model-value="undefined" @update:model-value="$event && setScanPlatform(item.id, $event)" />
     </label>
     <label v-if="hasSupport && draft && (item.state === 'trouve' || item.state === 'a_choisir')" class="row small support">
@@ -175,9 +175,7 @@ const otherEdition = computed(
     <p v-if="item.state === 'erreur'" class="notice notice-danger small">{{ item.error }}</p>
     <!-- Code introuvable : on cherche par le titre, sans quitter la file -->
     <form v-if="item.state === 'introuvable'" class="stack find" @submit.prevent="searchTitle">
-      <p class="muted small">
-        Code-barres inconnu (souvent une réédition ou un import). Cherche-le par son titre : le code-barres sera gardé.
-      </p>
+      <p class="muted small">Code inconnu : cherche par le titre (le code est gardé).</p>
       <input v-model="query" type="search" :placeholder="placeholder" :aria-label="placeholder" autocomplete="off" enterkeyhint="search" />
       <div class="row">
         <input
@@ -201,7 +199,7 @@ const otherEdition = computed(
         <input type="file" accept="image/*" capture="environment" hidden :disabled="readingPhoto" @change="readCover" />
       </label>
       <p v-if="searchError" class="notice notice-danger small">{{ searchError }}</p>
-      <p v-if="results && !results.length" class="small muted">Aucun résultat : essaie avec moins de mots, ou une autre console.</p>
+      <p v-if="results && !results.length" class="small muted">Aucun résultat : moins de mots ?</p>
       <div v-if="results?.length" class="choices">
         <button v-for="c in results.slice(0, 8)" :key="c.key" type="button" class="choice" :disabled="!!picking" @click="pick(c)">
           <CoverImage :urls="c.draft.coverUrls" :label="c.draft.title" :size="44" />
@@ -215,12 +213,11 @@ const otherEdition = computed(
           <span class="badge badge-info">{{ picking === c.key ? '…' : sourceOf(c.key) }}</span>
         </button>
       </div>
-      <p class="small muted">Toujours rien ? Le bouton « Introuvables → À vérifier » (en haut de la file) le garde pour plus tard.</p>
     </form>
 
     <!-- Plusieurs albums possibles : tu choisis -->
     <fieldset v-if="item.state === 'a_choisir'" class="choices">
-      <legend class="small muted">Plusieurs fiches portent ce code. Laquelle as-tu en main ?</legend>
+      <legend class="small muted">Plusieurs fiches : laquelle as-tu ?</legend>
       <button
         v-for="c in item.candidates"
         :key="c.key"

@@ -115,63 +115,45 @@ async function unknownToReview() {
   const n = await sendUnknownToReview()
   show(`${n} code${n > 1 ? 's' : ''} envoyé${n > 1 ? 's' : ''} dans « À vérifier ».`, 'notice-ok')
 }
+
+/** La clé de service qui améliorerait la reconnaissance dans cet univers, si elle manque. */
+const missingKey = computed(() =>
+  media.value.id === 'cd' && !hasDiscogsToken() ? 'Discogs' : media.value.id === 'video' && !hasTmdbKey() ? 'TMDB' : media.value.id === 'jeu' && !hasRawgKey() ? 'RAWG' : '',
+)
 </script>
 
 <template>
   <main class="page stack">
-    <h1>Scanner mes {{ media.many }}</h1>
-
-    <!-- Plan B bien visible : sans code-barres, code inconnu, coffret… -->
-    <section v-if="mode === 'ajouter'" class="card stack by-title">
-      <div class="row">
-        <RouterLink to="/ajouter" class="btn btn-primary btn-big grow">
-          🔎 Recherche par titre{{ media.id === 'video' ? ' ou coffret' : '' }}
-        </RouterLink>
-        <RouterLink to="/photo" class="btn btn-big grow">📸 Par photo</RouterLink>
+    <div class="row head">
+      <h1 class="grow">Scanner</h1>
+      <div class="modes" role="tablist" aria-label="Mode du scanner">
+        <button role="tab" class="chip" :class="{ active: mode === 'ajouter' }" :aria-selected="mode === 'ajouter'" @click="mode = 'ajouter'">
+          ➕ Ajouter
+        </button>
+        <button role="tab" class="chip" :class="{ active: mode === 'ranger' }" :aria-selected="mode === 'ranger'" @click="mode = 'ranger'">
+          📦 Ranger
+        </button>
       </div>
-      <p class="small muted">
-        {{ media.id === 'livre' ? 'Livre sans ISBN' : 'Pas de code-barres' }}, code inconnu<template v-if="media.id === 'video'">, coffret de films ou de série</template><template v-if="media.id === 'jeu'">, jeu sans boîte</template> :
-        ajoute-le par son titre. Ou photographie toute une rangée de {{ media.many }} vus par la tranche : l'IA les reconnaît.
-      </p>
-    </section>
-
-    <p v-if="media.id === 'livre'" class="notice small">
-      Scanne le code-barres au dos du livre (l'ISBN, qui commence par 978 ou 979). L'appli le cherche dans le
-      catalogue de la BnF, puis sur Open Library.
-    </p>
-    <p v-if="media.id === 'video'" class="notice small">
-      Scanne le code-barres au dos du boîtier. L'appli le cherche dans le catalogue de la BnF (DVD et Blu-ray édités en
-      France)<template v-if="!hasTmdbKey()">, puis complète avec TMDB si tu ajoutes ta clé dans les
-      <RouterLink to="/reglages">Réglages</RouterLink></template>.
-    </p>
-    <template v-if="media.id === 'jeu'">
-      <p class="notice small">
-        Scanne le code-barres au dos de la boîte. L'appli le cherche dans le catalogue de la BnF (jeux édités en
-        France)<template v-if="!hasRawgKey()">, puis complète avec RAWG si tu ajoutes ta clé dans les
-        <RouterLink to="/reglages">Réglages</RouterLink></template>.
-      </p>
-      <label class="stack console-pick">
-        <span class="small"><strong>Console des jeux que tu scannes</strong> (sert quand la BnF ne l'indique pas)</span>
-        <PlatformSelect
-          :model-value="settings.scanPlatform || undefined"
-          empty-label="Je la choisirai pour chaque jeu"
-          @update:model-value="saveSetting('scanPlatform', ($event ?? '') as Platform | '')"
-        />
-      </label>
-    </template>
-
-    <div class="modes" role="tablist" aria-label="Mode du scanner">
-      <button role="tab" class="chip" :class="{ active: mode === 'ajouter' }" :aria-selected="mode === 'ajouter'" @click="mode = 'ajouter'">
-        ➕ Ajouter des {{ media.many }}
-      </button>
-      <button role="tab" class="chip" :class="{ active: mode === 'ranger' }" :aria-selected="mode === 'ranger'" @click="mode = 'ranger'">
-        📦 Ranger mes {{ media.many }}
-      </button>
     </div>
 
-    <p v-if="isCd && mode === 'ajouter' && !hasDiscogsToken()" class="notice small">
-      Astuce : ajoute ton jeton Discogs dans les <RouterLink to="/reglages">Réglages</RouterLink> pour de meilleurs
-      genres et plus de CD reconnus.
+    <!-- Sans code-barres, code inconnu, coffret, rangée de tranches -->
+    <div v-if="mode === 'ajouter'" class="row by-title">
+      <RouterLink to="/ajouter" class="btn btn-primary grow">🔎 Par titre{{ media.id === 'video' ? ' / coffret' : '' }}</RouterLink>
+      <RouterLink to="/photo" class="btn grow">📸 Par photo</RouterLink>
+    </div>
+
+    <label v-if="media.id === 'jeu'" class="row small console-pick">
+      Console
+      <PlatformSelect
+        class="grow"
+        :model-value="settings.scanPlatform || undefined"
+        empty-label="à choisir par jeu"
+        @update:model-value="saveSetting('scanPlatform', ($event ?? '') as Platform | '')"
+      />
+    </label>
+
+    <p v-if="mode === 'ajouter' && missingKey" class="small muted">
+      Astuce : clé {{ missingKey }} dans les <RouterLink to="/reglages">Réglages</RouterLink> pour mieux reconnaître.
     </p>
 
     <BarcodeScanner :paused="paused" :compact="mode === 'ranger'" @detected="onCode" @resume="paused = false" />
@@ -194,7 +176,7 @@ async function unknownToReview() {
         :checked="settings.burstMode"
         @change="saveSetting('burstMode', ($event.target as HTMLInputElement).checked)"
       />
-      Mode rafale : la caméra reste active, les scans s'enchaînent
+      Mode rafale (scans à la chaîne)
     </label>
 
     <ShelvingPanel v-if="mode === 'ranger'" ref="shelving" @add="addFromShelving" @open="paused = $event" />
@@ -212,7 +194,7 @@ async function unknownToReview() {
       </p>
 
       <button class="btn btn-primary btn-big" :disabled="!counts.prets || busy" @click="validate">
-        ✓ Ajouter {{ counts.prets }} élément{{ counts.prets > 1 ? 's' : '' }} à ma collection
+        ✓ Ajouter {{ counts.prets }} à ma collection
       </button>
       <div class="row">
         <button v-if="counts.introuvables" class="btn btn-small" @click="unknownToReview">
@@ -225,7 +207,7 @@ async function unknownToReview() {
         <ScanQueueItem v-for="item in queue" :key="item.id" :item="item" :owned-albums="ownedAlbums" />
       </ul>
     </section>
-    <p v-else-if="mode === 'ajouter'" class="muted">La file est vide. Scanne un premier {{ media.one }} !</p>
+    <p v-else-if="mode === 'ajouter'" class="muted small">File vide.</p>
   </main>
 </template>
 
@@ -243,14 +225,21 @@ async function unknownToReview() {
   font-weight: 600;
 }
 .by-title {
-  border: 2px solid var(--primary);
-  gap: 6px;
-}
-.by-title p {
-  margin: 0;
+  gap: 8px;
 }
 .by-title .btn {
   text-align: center;
   justify-content: center;
+}
+.head {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.head h1 {
+  margin: 0;
+}
+.console-pick {
+  flex-wrap: nowrap;
+  align-items: center;
 }
 </style>

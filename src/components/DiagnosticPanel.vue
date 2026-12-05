@@ -77,8 +77,7 @@ async function copy() {
 </script>
 
 <template>
-  <section class="card stack">
-    <h2>Diagnostic</h2>
+  <div class="stack">
     <p class="small muted">
       Si l'appli est lente : utilise-la normalement quelques minutes (scan, recherche…), reviens ici, lance le test de la
       base, puis « Copier le diagnostic » et envoie-le.
@@ -86,7 +85,7 @@ async function copy() {
     <button class="btn btn-small" @click="testDb">Tester la base locale</button>
     <pre class="report">{{ report }}</pre>
     <button class="btn btn-primary" @click="copy">{{ copied ? '✓ Copié' : '📋 Copier le diagnostic' }}</button>
-  </section>
+  </div>
 </template>
 
 <style scoped>

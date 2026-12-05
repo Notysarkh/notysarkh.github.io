@@ -1,0 +1,67 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { saveSetting, settings } from '../services/settings'
+
+// Une clé de service (Discogs, TMDB, RAWG, OMDb, Anthropic) : saisie, enregistrement et test.
+// La clé reste sur l'appareil (jamais dans les sauvegardes).
+
+type KeyName = 'discogsToken' | 'tmdbKey' | 'rawgKey' | 'omdbKey' | 'anthropicKey'
+
+const props = defineProps<{
+  name: KeyName
+  title: string
+  /** À quoi sert la clé, en une ligne. */
+  use: string
+  url: string
+  test: () => Promise<boolean>
+  /** Appelé après un test réussi. */
+  onOk?: () => void
+}>()
+
+const value = ref(settings[props.name])
+const show = ref(false)
+const status = ref<'' | 'test' | 'ok' | 'ko'>('')
+
+async function save() {
+  await saveSetting(props.name, value.value.trim())
+  if (!value.value.trim()) {
+    status.value = ''
+    return
+  }
+  status.value = 'test'
+  status.value = (await props.test()) ? 'ok' : 'ko'
+  if (status.value === 'ok') props.onOk?.()
+}
+</script>
+
+<template>
+  <div class="stack key">
+    <div class="row head">
+      <strong class="grow">{{ title }}</strong>
+      <span v-if="settings[name].trim()" class="badge badge-ok">✓</span>
+    </div>
+    <p class="small muted">
+      {{ use }} <a :href="url" target="_blank" rel="noopener">Obtenir la clé ↗</a>
+    </p>
+    <div class="row">
+      <input v-model="value" class="grow" :type="show ? 'text' : 'password'" autocomplete="off" :placeholder="`Clé ${title}`" :aria-label="`Clé ${title}`" />
+      <button class="btn btn-small" type="button" :aria-label="show ? 'Masquer' : 'Afficher'" @click="show = !show">{{ show ? '🙈' : '👁️' }}</button>
+      <button class="btn btn-small btn-primary" type="button" @click="save">Tester</button>
+    </div>
+    <p v-if="status === 'test'" class="small muted">Test…</p>
+    <p v-if="status === 'ok'" class="notice notice-ok small">Clé valide.</p>
+    <p v-if="status === 'ko'" class="notice notice-danger small">Clé refusée (ou service injoignable).</p>
+  </div>
+</template>
+
+<style scoped>
+.key {
+  gap: 6px;
+}
+.key p {
+  margin: 0;
+}
+.head {
+  flex-wrap: nowrap;
+}
+</style>

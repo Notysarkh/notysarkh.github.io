@@ -188,7 +188,7 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
 export function visionErrorMessage(e: unknown): string {
   const status = e && typeof e === 'object' && 'status' in e ? Number((e as { status: unknown }).status) : 0
   const text = e instanceof Error ? e.message : String(e)
-  if (status === 401 || status === 403) return 'Anthropic refuse ta clé API : vérifie-la dans les Réglages (section « Reconnaissance par photo »).'
+  if (status === 401 || status === 403) return 'Anthropic refuse ta clé API : vérifie-la dans Réglages → Clés des services.'
   if (/credit balance|billing/i.test(text)) return 'Crédit Anthropic épuisé : recharge ton compte (console.anthropic.com → Billing), puis réessaie.'
   if (status === 429) return 'Trop de photos en peu de temps : attends une minute, puis réessaie.'
   if (status === 529 || status >= 500) return 'Anthropic est surchargé pour le moment : réessaie dans quelques minutes.'

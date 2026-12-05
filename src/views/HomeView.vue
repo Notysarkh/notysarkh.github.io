@@ -63,14 +63,12 @@ async function open(media: MediaKind) {
       </button>
     </div>
 
-    <div class="row brocante">
-      <RouterLink to="/brocante" class="btn btn-primary btn-big grow">🛍️ Mode Brocante</RouterLink>
-      <RouterLink to="/envies" class="btn btn-big">⭐ Mes envies<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink>
-      <RouterLink to="/manques" class="btn btn-big">🧩 Mes manques</RouterLink>
-    </div>
-    <p class="small muted brocante-hint">Scanne en brocante : tu sais tout de suite si tu l'as déjà, et à combien ça se vend.</p>
-
-    <RouterLink to="/reglages" class="btn">⚙️ Réglages et sauvegarde</RouterLink>
+    <nav class="shortcuts" aria-label="Raccourcis">
+      <RouterLink to="/brocante" class="btn btn-primary shortcut"><span aria-hidden="true">🛍️</span>Brocante</RouterLink>
+      <RouterLink to="/envies" class="btn shortcut"><span aria-hidden="true">⭐</span>Envies<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink>
+      <RouterLink to="/manques" class="btn shortcut"><span aria-hidden="true">🧩</span>Manques</RouterLink>
+      <RouterLink to="/reglages" class="btn shortcut"><span aria-hidden="true">⚙️</span>Réglages</RouterLink>
+    </nav>
   </main>
 </template>
 
@@ -78,9 +76,11 @@ async function open(media: MediaKind) {
 .home {
   max-width: 640px;
   margin: 0 auto;
+  gap: 14px;
 }
 .brand {
-  font-size: 2rem;
+  margin: 0;
+  font-size: 1.8rem;
   letter-spacing: 0.02em;
 }
 .stack-tight > * + * {
@@ -89,15 +89,15 @@ async function open(media: MediaKind) {
 .tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 .tile {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  min-height: 150px;
-  padding: 16px;
+  gap: 4px;
+  min-height: 124px;
+  padding: 14px;
   text-align: left;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -111,7 +111,7 @@ async function open(media: MediaKind) {
   box-shadow: 0 0 0 2px var(--primary) inset;
 }
 .tile-icon {
-  font-size: 2.4rem;
+  font-size: 2.1rem;
   line-height: 1;
 }
 .tile-label {
@@ -142,5 +142,23 @@ async function open(media: MediaKind) {
   display: block;
   height: 100%;
   background: var(--ok, #2e7d32);
+}
+/* Raccourcis : 4 boutons sur une ligne (icône au-dessus du mot). */
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.shortcut {
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 4px;
+  font-size: 0.85rem;
+  text-align: center;
+  white-space: nowrap;
+}
+.shortcut span {
+  font-size: 1.4rem;
+  line-height: 1.2;
 }
 </style>

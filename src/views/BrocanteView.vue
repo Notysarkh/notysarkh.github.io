@@ -176,11 +176,7 @@ function clearAll() {
       <RouterLink to="/envies" class="small">⭐ Mes envies</RouterLink>
       <RouterLink to="/manques" class="small">🧩 Mes manques</RouterLink>
     </div>
-    <h1>🛍️ Mode Brocante</h1>
-    <p class="small muted">
-      Scanne un objet de n'importe quel univers : l'appli te dit tout de suite si tu l'as déjà (même sans réseau), puis
-      à combien il se vend. Rien n'est ajouté à ta collection, sauf si tu touches « 🛒 Je l'achète ».
-    </p>
+    <h1>🛍️ Brocante</h1>
 
     <BarcodeScanner :paused="false" @detected="onCode" />
     <form class="row" @submit.prevent="submitTyped">
@@ -196,7 +192,6 @@ function clearAll() {
         </button>
       </div>
       <template v-if="mode">
-        <p class="small muted">Sans code-barres (vinyle ancien, jeu en loose, vieux livre…) : choisis l'univers.</p>
         <div class="row chips" role="radiogroup" aria-label="Univers">
           <button v-for="m in MEDIA" :key="m.id" type="button" class="chip" :class="{ active: media === m.id }" role="radio" :aria-checked="media === m.id" @click="media = m.id">
             {{ m.icon }} {{ m.label }}
@@ -260,10 +255,10 @@ function clearAll() {
           <span class="small">{{ ' ' }}(tu as {{ seasonsText(item.gap.series.owned) }}<template v-if="item.gap.series.missing.length">, il te manque {{ seasonsText(item.gap.series.missing) }}</template>)</span>
         </p>
         <p v-if="item.state === 'hors-ligne'" class="small notice">
-          Hors connexion : seule ta collection a été vérifiée. Identification et prix au retour du réseau (scanne-le à nouveau).
+          Hors connexion : seule ta collection a été vérifiée. Rescanne au retour du réseau.
         </p>
         <p v-if="item.state === 'erreur'" class="small notice notice-danger">{{ item.error }}</p>
-        <p v-if="item.ambiguous" class="small muted">Plusieurs éditions possibles pour ce code : la première est affichée.</p>
+        <p v-if="item.ambiguous" class="small muted">Plusieurs éditions possibles : la première est affichée.</p>
 
         <p v-if="item.price" class="small price">
           💶 Discogs :
@@ -273,7 +268,7 @@ function clearAll() {
           <template v-if="item.price.lowest != null">le moins cher {{ money(item.price.lowest) }} · </template>
           {{ item.price.forSale ?? 0 }} en vente
         </p>
-        <p v-if="myValue(item)" class="small">Ta valeur pour ton exemplaire : <strong>{{ myValue(item) }}</strong></p>
+        <p v-if="myValue(item)" class="small">Ta valeur : <strong>{{ myValue(item) }}</strong></p>
 
         <!-- Je l'achète -->
         <p v-if="item.bought" class="notice notice-ok small">
@@ -298,7 +293,7 @@ function clearAll() {
           <div v-if="!item.media" class="row chips" role="radiogroup" aria-label="Univers">
             <button v-for="m in MEDIA" :key="m.id" type="button" class="chip" :class="{ active: buyMedia === m.id }" @click="buyMedia = m.id">{{ m.icon }} {{ m.label }}</button>
           </div>
-          <p v-if="!item.draft" class="small muted">Objet non identifié : il sera ajouté « à vérifier », avec son code-barres.</p>
+          <p v-if="!item.draft" class="small muted">Non identifié : ajouté « à vérifier ».</p>
           <p v-if="buyError" class="small notice notice-danger">{{ buyError }}</p>
           <div class="row">
             <button class="btn" type="button" @click="buying = null">Annuler</button>

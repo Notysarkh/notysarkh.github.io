@@ -38,10 +38,10 @@ const supportLabels = computed<Record<string, string> | null>(() =>
 /** Mots de l'écran, selon l'univers. */
 const words = computed(() =>
   ({
-    jeu: { cover: 'une jaquette', row: 'une rangée de jeux vus par la tranche', read: 'les titres et la console' },
-    livre: { cover: 'une couverture', row: 'une rangée de livres vus par le dos', read: 'les titres, les auteurs et les tomes' },
-    cd: { cover: 'une pochette', row: 'une rangée de CD ou de vinyles vus par la tranche', read: 'les artistes, les titres et le support' },
-    video: { cover: 'une jaquette', row: 'une rangée de DVD ou de Blu-ray vus par la tranche', read: 'les titres et le support' },
+    jeu: { cover: 'Une jaquette', row: 'une rangée de jeux vus par la tranche', read: 'les titres et la console' },
+    livre: { cover: 'Une couverture', row: 'une rangée de livres vus par le dos', read: 'les titres, les auteurs et les tomes' },
+    cd: { cover: 'Une pochette', row: 'une rangée de CD ou de vinyles vus par la tranche', read: 'les artistes, les titres et le support' },
+    video: { cover: 'Une jaquette', row: 'une rangée de DVD ou de Blu-ray vus par la tranche', read: 'les titres et le support' },
   })[media.value],
 )
 
@@ -116,17 +116,12 @@ const count = (n: number) => `${n} ${n > 1 ? w.value.many : w.value.one}`
     <RouterLink to="/scan" class="small">← Retour au scanner</RouterLink>
     <h1>📸 {{ w.label }} par photo</h1>
     <p v-if="!hasAnthropicKey()" class="notice notice-warn">
-      Il faut d'abord ta clé API Anthropic dans les <RouterLink to="/reglages">Réglages</RouterLink> (section
-      « Reconnaissance par photo »).
+      Clé Anthropic à saisir dans <RouterLink to="/reglages">Réglages → Clés des services</RouterLink>.
     </p>
     <template v-else>
-      <p class="small muted">
-        Photographie {{ words.cover }}, ou {{ words.row }} (20 à 30 d'un coup, bien droits, sans reflets). Claude lit
-        {{ words.read }}, puis l'appli cherche chaque {{ w.one }}. Vérifie la liste avant d'ajouter. La photo est envoyée à
-        Anthropic pour être lue.
-      </p>
+      <p class="small muted">{{ words.cover }} ou {{ words.row }}, bien droits et sans reflets. Vérifie avant d'ajouter.</p>
       <label v-if="isGame" class="stack">
-        <span class="small"><strong>Console des jeux photographiés</strong> (aide la lecture des tranches)</span>
+        <span class="small"><strong>Console</strong></span>
         <PlatformSelect :model-value="settings.scanPlatform || undefined" empty-label="Plusieurs consoles / à deviner" @update:model-value="saveSetting('scanPlatform', $event ?? '')" />
       </label>
       <PhotoCapture :has-photo="!!photo" hd :label="rows.length ? 'Photo suivante' : 'Prendre la photo'" @photo="onPhoto" />
@@ -149,8 +144,8 @@ const count = (n: number) => `${n} ${n > 1 ? w.value.many : w.value.one}`
             </span>
             <span v-if="row.resolving" class="small muted">Recherche…</span>
             <span v-else-if="row.owned" class="small badge badge-info">Déjà dans ta collection</span>
-            <span v-else-if="row.twin" class="small badge badge-info">Déjà dans la liste (photo précédente)</span>
-            <span v-else-if="!row.chosen" class="small muted">Pas trouvé : il sera ajouté « à vérifier ».</span>
+            <span v-else-if="row.twin" class="small badge badge-info">Déjà dans la liste</span>
+            <span v-else-if="!row.chosen" class="small muted">Pas trouvé : ajouté « à vérifier ».</span>
             <select v-if="row.candidates.length > 1" :value="row.chosen?.key ?? ''" class="small" aria-label="Autre résultat" @change="choose(row, ($event.target as HTMLSelectElement).value)">
               <option value="">— garder le titre lu —</option>
               <option v-for="c in row.candidates" :key="c.key" :value="c.key">
