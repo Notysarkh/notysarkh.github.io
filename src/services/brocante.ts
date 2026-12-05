@@ -11,7 +11,9 @@ import { findByBarcode } from './collection'
 import * as discogs from './discogs'
 import { identifyFilm } from './films'
 import { identifyGame } from './games'
-import { identifyBarcode } from './identify'
+import { enrichCandidate, identifyBarcode } from './identify'
+import { addCd } from './collection'
+import { draftForPhotoItem } from './photoItems'
 import { key } from './photoItems'
 import { SUGGESTED_CONDITION } from './prices'
 
@@ -43,6 +45,8 @@ export interface BrocanteItem {
   price?: { lowest?: number; forSale?: number; suggested?: number; currency?: string; releaseId?: number }
   state: 'recherche' | 'pret' | 'hors-ligne' | 'erreur'
   error?: string
+  /** Acheté : la fiche ajoutée à la collection et le prix payé. */
+  bought?: { id: string; price?: number }
 }
 
 /** Le verdict à afficher en grand. */
@@ -238,4 +242,78 @@ export function universeLabel(media: MediaKind | undefined): string {
   if (!media) return '❓ Univers inconnu'
   const m = mediaInfo(media)
   return `${m.icon} ${m.label}`
+}
+
+// ---------------------------------------------------------------------------
+// Étape 2 : « Je l'achète » (ajout direct à la collection, avec le prix payé)
+// ---------------------------------------------------------------------------
+
+export interface BuyChoice {
+  /** Prix payé, en euros. */
+  price?: number
+  /** Lieu (par défaut « Brocante »). */
+  place?: string
+  /** Univers, si l'objet n'a pas été identifié. */
+  media?: MediaKind
+}
+
+/** Champs propres à ton exemplaire, qu'on ne recopie pas pour un 2e exemplaire. */
+const OWN_FIELDS = ['id', 'createdAt', 'updatedAt', 'location', 'shelvedAt', 'themeId', 'shelfOrder', 'purchase', 'myValue', 'rating', 'notes'] as const
+
+/**
+ * La fiche à ajouter : ce qui a été trouvé (complété en ligne : année d'origine, genres, affiche…), le code-barres
+ * scanné, le prix Discogs déjà lu, et l'achat (prix payé, date, lieu). Objet non identifié : fiche « à vérifier ».
+ */
+export async function purchaseDraft(item: BrocanteItem, choice: BuyChoice, now = Date.now()): Promise<CdDraft> {
+  const media = item.media ?? choice.media ?? 'cd'
+  const fromCollection = !!item.exact.length && !!item.draft && 'id' in item.draft
+  let draft: CdDraft
+  if (item.draft) {
+    draft = JSON.parse(JSON.stringify(item.draft)) as CdDraft
+    for (const k of OWN_FIELDS) delete (draft as unknown as Record<string, unknown>)[k]
+  } else {
+    draft = draftForPhotoItem({ seen: { title: item.code ? `Code ${item.code}` : 'Objet inconnu', confidence: 'basse' }, candidates: [] }, media)
+  }
+  if (!fromCollection && item.draft && typeof navigator !== 'undefined' && navigator.onLine) {
+    draft = (await enrichCandidate({ key: 'brocante', draft, enriched: false }, 'high').catch(() => ({ draft }))).draft
+  }
+  if (item.code) draft.barcode = item.code
+  draft.noBarcode = draft.barcode ? undefined : true
+  if (media === 'cd' && item.price?.releaseId) {
+    draft.discogsReleaseId = item.price.releaseId
+    draft.market = { lowest: item.price.lowest, forSale: item.price.forSale, suggested: item.price.suggested, suggestedCurrency: item.price.currency, at: now }
+  }
+  const place = choice.place?.trim() || 'Brocante'
+  draft.purchase = { ...(choice.price != null ? { price: choice.price } : {}), date: now, place }
+  draft.confidenceReasons = [...(draft.confidenceReasons ?? []), `Acheté : ${place} (mode Brocante)`]
+  return draft
+}
+
+/** « Je l'achète » : ajoute l'objet à la collection et renvoie l'identifiant de sa fiche. */
+export async function buyItem(item: BrocanteItem, choice: BuyChoice): Promise<string> {
+  return addCd(await purchaseDraft(item, choice))
+}
+
+/** Valeur estimée d'un objet vu en brocante : prix conseillé Discogs, sinon le moins cher (musique seulement). */
+export function marketValue(item: Pick<BrocanteItem, 'price'>): number | undefined {
+  return item.price?.suggested ?? item.price?.lowest
+}
+
+/** Récapitulatif des achats de la session : nombre, dépensé, et valeur estimée de ceux qui en ont une. */
+export function purchaseSummary(items: BrocanteItem[]): { count: number; spent: number; valued: number; value: number; paidForValued: number } {
+  const bought = items.filter((i) => i.bought)
+  let spent = 0
+  let value = 0
+  let valued = 0
+  let paidForValued = 0
+  for (const i of bought) {
+    spent += i.bought!.price ?? 0
+    const v = marketValue(i)
+    if (v != null) {
+      value += v
+      valued++
+      paidForValued += i.bought!.price ?? 0
+    }
+  }
+  return { count: bought.length, spent, valued, value, paidForValued }
 }

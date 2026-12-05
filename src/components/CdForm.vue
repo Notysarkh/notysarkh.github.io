@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { BookKind, CdDraft, CdFormat, MusicFormat, Platform, VideoFormat } from '../db/types'
+import type { BookKind, CdDraft, CdFormat, MusicFormat, Platform, Purchase, VideoFormat } from '../db/types'
 import { MUSIC_FORMAT_LABELS, musicFormatInfo, musicSize } from '../lib/musicFormats'
 import RatingInput from './RatingInput.vue'
 import BoxSetBuilder, { type BoxSetResult } from './BoxSetBuilder.vue'
@@ -29,6 +29,23 @@ function setPlatform(platform: Platform | undefined) {
 }
 
 // Films : changer de support (DVD, Blu-ray, VHS…) ou de nombre de disques met à jour épaisseur et hauteur.
+// Mon achat : prix payé, date, lieu (vide partout = pas d'achat enregistré).
+function setPurchase<K extends 'price' | 'date' | 'place'>(field: K, value: Purchase[K] | undefined) {
+  const p: Purchase = { ...model.value.purchase, [field]: value }
+  if (p[field] === undefined) delete p[field]
+  model.value.purchase = Object.keys(p).length ? p : undefined
+}
+const purchaseDate = computed(() => {
+  const d = model.value.purchase?.date
+  if (!d) return ''
+  const x = new Date(d)
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+})
+function setPurchaseDate(v: string) {
+  const [y, m, d] = v.split('-').map(Number)
+  setPurchase('date', y && m && d ? new Date(y, m - 1, d, 12).getTime() : undefined)
+}
+
 /** Coffret : choisir ses films depuis la recherche (saga TMDB + recherche par titre). */
 const boxBuilder = ref(false)
 function fromBoxSet(b: BoxSetResult) {
@@ -156,6 +173,20 @@ function toNumber(text: string): number | undefined {
     <div class="field full">
       Ma note
       <RatingInput v-model="model.rating" />
+    </div>
+    <div class="row full purchase">
+      <label class="field grow">
+        Prix payé (€)
+        <input :value="model.purchase?.price ?? ''" inputmode="decimal" @change="setPurchase('price', toNumber(($event.target as HTMLInputElement).value))" />
+      </label>
+      <label class="field grow">
+        Acheté le
+        <input type="date" :value="purchaseDate" @change="setPurchaseDate(($event.target as HTMLInputElement).value)" />
+      </label>
+      <label class="field grow">
+        Où
+        <input :value="model.purchase?.place ?? ''" placeholder="ex. Brocante" autocomplete="off" @change="setPurchase('place', ($event.target as HTMLInputElement).value.trim() || undefined)" />
+      </label>
     </div>
     <label class="field">
       Ma valeur (€)

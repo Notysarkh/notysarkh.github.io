@@ -9,7 +9,7 @@ import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { signal, unlockAudio } from '../lib/feedback'
 import { MEDIA, itemLabel, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
-import { checkBarcode, checkFound, ownedAs, saleLinks, universeLabel, verdictOf, type BrocanteItem } from '../services/brocante'
+import { buyItem, checkBarcode, checkFound, marketValue, ownedAs, purchaseSummary, saleLinks, universeLabel, verdictOf, type BrocanteItem } from '../services/brocante'
 import { brocante, putItem } from '../services/brocanteStore'
 import { resolveSeenItem } from '../services/photoItems'
 import { estimatedValue, money } from '../services/prices'
@@ -122,6 +122,38 @@ function myValue(item: BrocanteItem): string | undefined {
   const e = [...item.exact, ...item.sameWork].map((c) => estimatedValue(c)).find(Boolean)
   return e ? money(e.value, e.currency) : undefined
 }
+// --- « Je l'achète » ---
+/** Objet dont le formulaire d'achat est ouvert. */
+const buying = ref<number | null>(null)
+const paid = ref('')
+const buyMedia = ref<MediaKind>(currentMedia())
+const buyError = ref('')
+const saving = ref(false)
+function openBuy(item: BrocanteItem) {
+  buying.value = item.id
+  paid.value = ''
+  buyError.value = ''
+  buyMedia.value = item.media ?? currentMedia()
+}
+async function confirmBuy(item: BrocanteItem) {
+  const price = paid.value.trim() ? Number(paid.value.replace(',', '.')) : undefined
+  if (price != null && !(price >= 0)) {
+    buyError.value = 'Prix incompréhensible : tape un nombre (ex. 2 ou 2,50).'
+    return
+  }
+  saving.value = true
+  try {
+    const id = await buyItem(item, { price, place: brocante.place, media: buyMedia.value })
+    putItem({ ...item, media: item.media ?? buyMedia.value, bought: { id, price } })
+    buying.value = null
+  } catch (e) {
+    buyError.value = e instanceof Error ? e.message : 'Ajout impossible.'
+  } finally {
+    saving.value = false
+  }
+}
+const summary = computed(() => purchaseSummary(brocante.items))
+
 function clearAll() {
   if (window.confirm('Effacer la liste de la brocante ? (Rien n\'est retiré de ta collection.)')) brocante.items.splice(0)
 }
@@ -133,7 +165,7 @@ function clearAll() {
     <h1>🛍️ Mode Brocante</h1>
     <p class="small muted">
       Scanne un objet de n'importe quel univers : l'appli te dit tout de suite si tu l'as déjà (même sans réseau), puis
-      à combien il se vend. Rien n'est ajouté à ta collection.
+      à combien il se vend. Rien n'est ajouté à ta collection, sauf si tu touches « 🛒 Je l'achète ».
     </p>
 
     <BarcodeScanner :paused="false" @detected="onCode" />
@@ -171,6 +203,13 @@ function clearAll() {
     </section>
 
     <section v-if="items.length" class="stack">
+      <p v-if="summary.count" class="card small summary">
+        🛒 <strong>{{ summary.count }}</strong> achat{{ summary.count > 1 ? 's' : '' }} · dépensé <strong>{{ money(summary.spent) }}</strong>
+        <template v-if="summary.valued">
+          · valeur Discogs de {{ summary.valued }} disque{{ summary.valued > 1 ? 's' : '' }} : {{ money(summary.value) }} pour {{ money(summary.paidForValued) }} payés
+          <strong>({{ summary.value >= summary.paidForValued ? '+' : '' }}{{ money(summary.value - summary.paidForValued) }})</strong>
+        </template>
+      </p>
       <div class="row">
         <h2 class="grow">Vérifiés ({{ items.length }})</h2>
         <button class="btn btn-small" @click="clearAll">Effacer la liste</button>
@@ -214,6 +253,39 @@ function clearAll() {
         </p>
         <p v-if="myValue(item)" class="small">Ta valeur pour ton exemplaire : <strong>{{ myValue(item) }}</strong></p>
 
+        <!-- Je l'achète -->
+        <p v-if="item.bought" class="notice notice-ok small">
+          🛒 Acheté{{ item.bought.price != null ? ` ${money(item.bought.price)}` : '' }} : ajouté à ta collection ·
+          <RouterLink :to="{ name: 'cd', params: { id: item.bought.id } }">voir la fiche</RouterLink>
+          <template v-if="item.bought.price != null && marketValue(item) != null">
+            · {{ marketValue(item)! > item.bought.price ? 'bonne affaire 👍' : 'au-dessus du prix Discogs' }}
+          </template>
+        </p>
+        <form v-else-if="buying === item.id" class="stack buy" @submit.prevent="confirmBuy(item)">
+          <div class="row">
+            <label class="field grow">
+              Prix payé (€)
+              <input v-model="paid" inputmode="decimal" placeholder="ex. 2" autocomplete="off" />
+            </label>
+            <label class="field grow">
+              Où
+              <input v-model="brocante.place" autocomplete="off" />
+            </label>
+          </div>
+          <div v-if="!item.media" class="row chips" role="radiogroup" aria-label="Univers">
+            <button v-for="m in MEDIA" :key="m.id" type="button" class="chip" :class="{ active: buyMedia === m.id }" @click="buyMedia = m.id">{{ m.icon }} {{ m.label }}</button>
+          </div>
+          <p v-if="!item.draft" class="small muted">Objet non identifié : il sera ajouté « à vérifier », avec son code-barres.</p>
+          <p v-if="buyError" class="small notice notice-danger">{{ buyError }}</p>
+          <div class="row">
+            <button class="btn" type="button" @click="buying = null">Annuler</button>
+            <button class="btn btn-primary grow" type="submit" :disabled="saving || item.state === 'recherche'">
+              {{ saving ? 'Ajout…' : item.exact.length ? 'Ajouter un 2e exemplaire' : 'Ajouter à ma collection' }}
+            </button>
+          </div>
+        </form>
+        <button v-else class="btn btn-primary" :disabled="item.state === 'recherche'" @click="openBuy(item)">🛒 Je l'achète</button>
+
         <div v-if="saleLinks(item).length" class="links">
           <a v-for="(l, i) in saleLinks(item)" :key="`${i}-${l.label}`" :href="l.url" target="_blank" rel="noopener" class="btn btn-small">{{ l.label }} ↗</a>
         </div>
@@ -254,6 +326,15 @@ function clearAll() {
   gap: 2px;
 }
 .price {
+  margin: 0;
+}
+.buy {
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.summary {
   margin: 0;
 }
 .links {

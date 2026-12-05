@@ -18,7 +18,7 @@ vi.mock('./games', async (orig) => ({ ...(await orig<object>()), identifyGame: m
 vi.mock('./books', async (orig) => ({ ...(await orig<object>()), identifyBook: m.identifyBook }))
 vi.mock('./discogs', async (orig) => ({ ...(await orig<object>()), hasDiscogsToken: () => false, marketStats: m.marketStats }))
 
-import { checkBarcode, findSameWork, ownedAs, saleLinks, searchText, verdictOf, type BrocanteItem } from './brocante'
+import { checkBarcode, findSameWork, ownedAs, purchaseDraft, purchaseSummary, saleLinks, searchText, verdictOf, type BrocanteItem } from './brocante'
 
 const none = { state: 'introuvable', candidates: [] }
 const cd = (extra: Partial<Cd>): Cd =>
@@ -104,5 +104,51 @@ describe('mode Brocante', () => {
     expect(item.media).toBe('cd')
     expect(verdictOf(item)).toBe('nouveau')
     expect(item.price).toMatchObject({ lowest: 8.5, forSale: 12, releaseId: 9 })
+  })
+})
+
+describe('mode Brocante : « Je l’achète »', () => {
+  const item = (extra: Partial<BrocanteItem>): BrocanteItem => ({ id: 1, at: 0, exact: [], sameWork: [], state: 'pret', ...extra })
+
+  it('disque trouvé : code-barres, prix Discogs et achat (prix, date, lieu)', async () => {
+    vi.stubGlobal('navigator', { onLine: false })
+    const d = await purchaseDraft(
+      item({ media: 'cd', code: '0077774644020', draft: cd({}) as CdDraft, price: { releaseId: 7, lowest: 4, suggested: 12, currency: 'EUR', forSale: 3 } }),
+      { price: 2, place: 'Brocante de Vincennes' },
+      1000,
+    )
+    expect(d).toMatchObject({
+      barcode: '0077774644020',
+      discogsReleaseId: 7,
+      market: { suggested: 12, lowest: 4, at: 1000 },
+      purchase: { price: 2, date: 1000, place: 'Brocante de Vincennes' },
+    })
+    expect(d.noBarcode).toBeUndefined()
+  })
+
+  it('2e exemplaire : on ne recopie pas l’emplacement, la note ni l’achat du premier', async () => {
+    vi.stubGlobal('navigator', { onLine: false })
+    const mine = cd({ id: 'm', rating: 90, myValue: 30, shelvedAt: 5, location: { furnitureId: 'f', slotId: 'f:1-1-1-1', position: 3 }, purchase: { price: 9 } })
+    const d = await purchaseDraft(item({ media: 'cd', code: '1', draft: JSON.parse(JSON.stringify(mine)), exact: [mine] }), {})
+    expect(d).not.toHaveProperty('id')
+    expect(d).not.toHaveProperty('location')
+    expect(d).not.toHaveProperty('rating')
+    expect(d.purchase).toMatchObject({ place: 'Brocante' })
+    expect(d.purchase?.price).toBeUndefined()
+  })
+
+  it('objet non identifié : fiche « à vérifier » avec son code, dans l’univers choisi', async () => {
+    vi.stubGlobal('navigator', { onLine: false })
+    const d = await purchaseDraft(item({ code: '5055060923825' }), { price: 1, media: 'jeu' })
+    expect(d).toMatchObject({ media: 'jeu', title: 'Code 5055060923825', status: 'a_verifier', barcode: '5055060923825' })
+  })
+
+  it('récapitulatif : dépensé et valeur Discogs des disques achetés', () => {
+    const s = purchaseSummary([
+      item({ bought: { id: 'a', price: 2 }, price: { suggested: 12 } }),
+      item({ bought: { id: 'b', price: 5 } }),
+      item({}),
+    ])
+    expect(s).toEqual({ count: 2, spent: 7, valued: 1, value: 12, paidForValued: 2 })
   })
 })

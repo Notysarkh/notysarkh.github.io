@@ -190,6 +190,27 @@ const COLUMNS: Column[] = [
     },
   },
   {
+    header: 'Prix payé (€)',
+    get: (c) => (c.purchase?.price != null ? String(c.purchase.price).replace('.', ',') : ''),
+    set: (d, v) => {
+      const n = num(v)
+      if (n !== undefined && n >= 0) d.purchase = { ...d.purchase, price: n }
+    },
+  },
+  {
+    header: "Date d'achat",
+    get: (c) => (c.purchase?.date ? new Date(c.purchase.date).toLocaleDateString('fr-FR') : ''),
+    set: (d, v) => {
+      const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+      if (m) d.purchase = { ...d.purchase, date: new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 12).getTime() }
+    },
+  },
+  {
+    header: "Lieu d'achat",
+    get: (c) => c.purchase?.place,
+    set: (d, v) => (d.purchase = { ...d.purchase, place: v }),
+  },
+  {
     header: 'Ma valeur (€)',
     get: (c) => (c.myValue != null ? String(c.myValue).replace('.', ',') : ''),
     set: (d, v) => {

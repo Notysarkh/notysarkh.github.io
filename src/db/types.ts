@@ -22,6 +22,16 @@ export type CdFormat =
 export type CdSource = 'musicbrainz' | 'discogs' | 'manuel' | 'bnf' | 'openlibrary' | 'rawg'
 
 /** Support d'un film (v2) : DVD et Blu-ray sont rangés ensemble. */
+/** Mon achat : prix payé, date et lieu (brocante, magasin…). */
+export interface Purchase {
+  /** Prix payé, en euros. */
+  price?: number
+  /** Date de l'achat (horodatage). */
+  date?: number
+  /** Lieu : « Brocante », « Brocante de Vincennes », « Cash Converters »… */
+  place?: string
+}
+
 /** Valeur sur le marché (Discogs), au moment de la dernière mise à jour. */
 export interface MarketPrice {
   /** Prix conseillé par Discogs pour un exemplaire en très bon état (VG+). */
@@ -109,6 +119,8 @@ export interface Cd {
   myValue?: number
   /** Valeur sur le marché (Discogs, musique). */
   market?: MarketPrice
+  /** Mon achat (prix payé, date, lieu). */
+  purchase?: Purchase
   /** Avis extérieurs (Metacritic, IMDb, Rotten Tomatoes, MusicBrainz). */
   scores?: ExternalScores
   /** Date de la dernière recherche des avis extérieurs (pour ne pas refaire la demande). */

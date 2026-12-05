@@ -53,6 +53,10 @@ async function setPhoto(photo: string | undefined) {
   photoOpen.value = false
 }
 
+/** « Acheté 2,00 € · Brocante · le 05/12/2026 ». */
+const purchaseText = (p: NonNullable<Cd['purchase']>) =>
+  ['Acheté' + (p.price != null ? ` ${money(p.price)}` : ''), p.place, p.date && `le ${new Date(p.date).toLocaleDateString('fr-FR')}`].filter(Boolean).join(' · ')
+
 /** Valeur retenue (la mienne, sinon l'estimation Discogs), lue en direct. */
 const estimate = computed(() => (live.value ? estimatedValue(live.value) : undefined))
 
@@ -144,6 +148,9 @@ async function remove() {
           <h1>{{ edited.title }}</h1>
           <p class="muted">{{ edited.artist }}<template v-if="edited.year"> · {{ edited.year }}</template></p>
           <StatusBadge :status="edited.status" :confidence="edited.confidence" />
+          <p v-if="live?.purchase" class="small">
+            🛒 {{ purchaseText(live.purchase) }}
+          </p>
           <p v-if="edited.rating !== undefined" class="my-rating">Ma note : <strong>{{ edited.rating }}</strong>/100</p>
           <ScoreChips :cd="edited" links />
           <p v-if="live && (live.myValue != null || live.market)" class="value small">
