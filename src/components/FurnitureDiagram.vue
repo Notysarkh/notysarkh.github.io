@@ -48,10 +48,10 @@ const pct = (s: SlotContent) => Math.round((s.usedMm / s.slot.capacityMm) * 100)
           >
             <span class="fill">
               <span
-                v-for="t in s.themes"
-                :key="t.theme.id"
+                v-for="th in s.themes"
+                :key="th.theme.id"
                 class="segment"
-                :style="{ width: `${(t.mm / s.slot.capacityMm) * 100}%`, background: t.theme.color }"
+                :style="{ width: `${(th.mm / s.slot.capacityMm) * 100}%`, background: th.theme.color }"
               ></span>
             </span>
             <span class="text">

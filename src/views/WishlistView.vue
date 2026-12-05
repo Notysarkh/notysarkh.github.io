@@ -12,6 +12,7 @@ import { resolveSeenItem } from '../services/photoItems'
 import { money } from '../services/prices'
 import { currentMedia, settings } from '../services/settings'
 import { activeWishes, addWish, ownedForWish, removeWish, updateWish, wishFromDraft, type Wish } from '../services/wishlist'
+import { t } from '../i18n'
 
 // « Mes envies » : ce que tu cherches, avec le prix maximum que tu es prêt à payer.
 // En mode Brocante, l'appli te prévient quand tu tombes dessus.
@@ -100,7 +101,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
           <input v-model="maxPrice" inputmode="decimal" placeholder="facultatif" autocomplete="off" />
         </label>
         <label class="field grow">
-          Note
+          {{ t('Note') }}
           <input v-model="note" placeholder="ex. édition originale" autocomplete="off" />
         </label>
       </div>
@@ -119,7 +120,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
           <span v-if="w.note" class="small">{{ w.note }}</span>
           <span v-if="ownedForWish(w, all).length" class="small badge badge-info">Déjà dans ta collection ? (« {{ ownedForWish(w, all)[0].title }} »)</span>
           <label class="row small max">
-            Prix max
+            {{ t('Prix max') }}
             <input :value="w.maxPrice ?? ''" inputmode="decimal" placeholder="—" aria-label="Prix max" @change="setMax(w, ($event.target as HTMLInputElement).value)" />
             {{ currencySymbol(settings.currency) }}
           </label>

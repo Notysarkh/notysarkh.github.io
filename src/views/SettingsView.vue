@@ -20,6 +20,8 @@ import DiagnosticPanel from '../components/DiagnosticPanel.vue'
 import ScoresPanel from '../components/ScoresPanel.vue'
 import PricesPanel from '../components/PricesPanel.vue'
 import { APP_VERSION } from '../version'
+import { plural, t } from '../i18n'
+import type { Lang } from '../i18n/lang'
 
 // Réglages, en rubriques dépliables : clés des services, avis et prix, sauvegarde, scan et rangement, diagnostic, effacement.
 
@@ -29,7 +31,12 @@ const cdCount = useLiveQuery(() => db.cds.count(), 0)
 const keyCount = computed(() => (['discogsToken', 'tmdbKey', 'rawgKey', 'omdbKey', 'googleBooksKey', 'anthropicKey'] as const).filter((k) => settings[k].trim()).length)
 
 // --- Pays et monnaie ---
-const countryLabel = computed(() => COUNTRIES.find((c) => c.id === settings.country)?.label ?? settings.country)
+const countryLabel = computed(() => t(COUNTRIES.find((c) => c.id === settings.country)?.label ?? settings.country))
+/** Langues proposées (chacune écrite dans sa propre langue). */
+const LANGUAGES: { id: Lang; label: string }[] = [
+  { id: 'fr', label: 'Français' },
+  { id: 'en', label: 'English' },
+]
 /** Changer de pays change aussi la monnaie, si c'était celle du pays précédent (sinon ton choix est gardé). */
 async function setCountry(country: Country) {
   const before = COUNTRIES.find((c) => c.id === settings.country)
@@ -56,7 +63,7 @@ async function exportData() {
   const file = await buildBackup()
   const how = await shareOrDownload(file)
   backupMessage.value = {
-    text: how === 'partage' ? 'Sauvegarde prête à être partagée.' : `Fichier « ${file.name} » téléchargé.`,
+    text: how === 'partage' ? t('Sauvegarde prête à être partagée.') : t('Fichier « {name} » téléchargé.', { name: file.name }),
     cls: 'notice-ok',
   }
 }
@@ -69,11 +76,13 @@ async function importData(event: Event) {
   try {
     const r = await importBackup(file, replaceRules.value)
     backupMessage.value = {
-      text: `Import terminé : ${r.added} ajouté(s), ${r.updated} mis à jour, ${r.unchanged} inchangé(s).${r.layoutAdopted ? ' Rangement, meubles et thèmes de l’autre appareil repris.' : r.rulesReplaced ? ' Thèmes, règles et meubles remplacés.' : ''}`,
+      text:
+        t('Import terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s).', { added: r.added, updated: r.updated, unchanged: r.unchanged }) +
+        (r.layoutAdopted ? ' ' + t('Rangement, meubles et thèmes de l’autre appareil repris.') : r.rulesReplaced ? ' ' + t('Thèmes, règles et meubles remplacés.') : ''),
       cls: 'notice-ok',
     }
   } catch (e) {
-    backupMessage.value = { text: e instanceof Error ? e.message : 'Import impossible.', cls: 'notice-danger' }
+    backupMessage.value = { text: e instanceof Error ? t(e.message) : t('Import impossible.'), cls: 'notice-danger' }
   }
 }
 
@@ -82,7 +91,7 @@ async function exportCsv() {
   const file = await buildCsv()
   const how = await shareOrDownload(file)
   backupMessage.value = {
-    text: how === 'partage' ? 'Fichier CSV prêt à être partagé.' : `Fichier « ${file.name} » téléchargé.`,
+    text: how === 'partage' ? t('Fichier CSV prêt à être partagé.') : t('Fichier « {name} » téléchargé.', { name: file.name }),
     cls: 'notice-ok',
   }
 }
@@ -94,11 +103,13 @@ async function importCsvFile(event: Event) {
   try {
     const r = await importCsv(file)
     backupMessage.value = {
-      text: `Import CSV terminé : ${r.added} ajouté(s), ${r.updated} mis à jour, ${r.unchanged} inchangé(s)${r.skipped ? `, ${r.skipped} ligne(s) ignorée(s)` : ''}.`,
+      text: r.skipped
+        ? t('Import CSV terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s), {skipped} ligne(s) ignorée(s).', { ...r })
+        : t('Import CSV terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s).', { ...r }),
       cls: 'notice-ok',
     }
   } catch (e) {
-    backupMessage.value = { text: e instanceof Error ? e.message : 'Import impossible.', cls: 'notice-danger' }
+    backupMessage.value = { text: e instanceof Error ? t(e.message) : t('Import impossible.'), cls: 'notice-danger' }
   }
 }
 
@@ -113,15 +124,14 @@ async function askPersist() {
 
 // --- Effacement ---
 async function clearQueue() {
-  if (window.confirm("Vider la file d'attente du scan ? Les CD déjà ajoutés à la collection ne sont pas touchés.")) {
+  if (window.confirm(t('Vider la file d’attente du scan ? Les objets déjà ajoutés à la collection ne sont pas touchés.'))) {
     await db.scans.clear()
   }
 }
 async function wipeAll() {
-  const answer = window.prompt(
-    'Cela efface TOUTE la collection sur cet appareil. Pense à exporter une sauvegarde avant.\nTape EFFACER pour confirmer.',
-  )
-  if (answer?.trim().toUpperCase() === 'EFFACER') {
+  const answer = window.prompt(t('Cela efface TOUTE la collection sur cet appareil. Pense à exporter une sauvegarde avant. Tape EFFACER pour confirmer.'))
+  // Le mot à taper dépend de la langue (EFFACER, DELETE) ; le mot français marche toujours.
+  if (['EFFACER', t('EFFACER')].includes(answer?.trim().toUpperCase() ?? '')) {
     await db.cds.clear()
     await db.scans.clear()
   }
@@ -130,43 +140,49 @@ async function wipeAll() {
 
 <template>
   <main class="page stack">
-    <h1>Réglages</h1>
+    <h1>{{ t('Réglages') }}</h1>
 
     <details class="card group">
-      <summary>🌍 Pays et monnaie <span class="muted small">({{ countryLabel }} · {{ currencySymbol(settings.currency) }})</span></summary>
+      <summary>🌍 {{ t('Langue, pays et monnaie') }} <span class="muted small">({{ countryLabel }} · {{ currencySymbol(settings.currency) }})</span></summary>
       <div class="stack body">
         <label class="field">
-          Pays de ma collection
+          {{ t('Langue') }}
+          <select :value="settings.language" @change="saveSetting('language', ($event.target as HTMLSelectElement).value as Lang)">
+            <option v-for="l in LANGUAGES" :key="l.id" :value="l.id">{{ l.label }}</option>
+          </select>
+        </label>
+        <label class="field">
+          {{ t('Pays de ma collection') }}
           <select :value="settings.country" @change="setCountry(($event.target as HTMLSelectElement).value as Country)">
-            <option v-for="c in COUNTRIES" :key="c.id" :value="c.id">{{ c.label }}</option>
+            <option v-for="c in COUNTRIES" :key="c.id" :value="c.id">{{ t(c.label) }}</option>
           </select>
         </label>
-        <p class="small muted">Ses bases sont interrogées en premier (les autres aussi) ; ses sites de vente sont proposés en Brocante.</p>
+        <p class="small muted">{{ t('Ses bases sont interrogées en premier (les autres aussi) ; ses sites de vente sont proposés en Brocante.') }}</p>
         <label class="field">
-          Monnaie
+          {{ t('Monnaie') }}
           <select :value="settings.currency" @change="saveSetting('currency', ($event.target as HTMLSelectElement).value as Currency)">
-            <option v-for="c in CURRENCIES" :key="c.id" :value="c.id">{{ c.label }}</option>
+            <option v-for="c in CURRENCIES" :key="c.id" :value="c.id">{{ t(c.label) }}</option>
           </select>
         </label>
-        <p class="small muted">Prix payés, ma valeur, prix max et prix Discogs. Les montants déjà saisis ne sont pas convertis.</p>
+        <p class="small muted">{{ t('Prix payés, ma valeur, prix max et prix Discogs. Les montants déjà saisis ne sont pas convertis.') }}</p>
       </div>
     </details>
 
     <details class="card group">
-      <summary>🔑 Clés des services <span class="muted small">({{ keyCount }}/6)</span></summary>
+      <summary>🔑 {{ t('Clés des services') }} <span class="muted small">({{ keyCount }}/6)</span></summary>
       <div class="stack body">
-        <p class="small muted">Gratuites sauf Anthropic. Elles restent sur cet appareil (jamais dans les sauvegardes).</p>
-        <ApiKeyField name="discogsToken" title="Discogs" use="Musique : genres précis, plus de disques reconnus, prix." url="https://www.discogs.com/settings/developers" :test="testToken" :on-ok="startProcessing" />
-        <ApiKeyField name="tmdbKey" title="TMDB" use="Films : affiche, sagas, recherche par titre." url="https://www.themoviedb.org/settings/api" :test="testTmdbKey" />
-        <ApiKeyField name="rawgKey" title="RAWG" use="Jeux : image, recherche par titre, Metacritic." url="https://rawg.io/apidocs" :test="testRawgKey" />
-        <ApiKeyField name="omdbKey" title="OMDb" use="Films : Metacritic, IMDb, Rotten Tomatoes (clé à activer par e-mail)." url="https://www.omdbapi.com/apikey.aspx" :test="testOmdbKey" />
-        <ApiKeyField name="googleBooksKey" title="Google Books" use="Livres américains et anglais (marche sans clé, mais souvent saturé)." url="https://console.cloud.google.com/apis/library/books.googleapis.com" :test="testGoogleBooksKey" />
-        <ApiKeyField name="anthropicKey" title="Anthropic" use="Reconnaissance par photo (payant, quelques centimes ; photos envoyées à Anthropic)." url="https://console.anthropic.com/settings/keys" :test="testAnthropicKey" />
+        <p class="small muted">{{ t('Gratuites sauf Anthropic. Elles restent sur cet appareil (jamais dans les sauvegardes).') }}</p>
+        <ApiKeyField name="discogsToken" title="Discogs" :use="t('Musique : genres précis, plus de disques reconnus, prix.')" url="https://www.discogs.com/settings/developers" :test="testToken" :on-ok="startProcessing" />
+        <ApiKeyField name="tmdbKey" title="TMDB" :use="t('Films : affiche, sagas, recherche par titre.')" url="https://www.themoviedb.org/settings/api" :test="testTmdbKey" />
+        <ApiKeyField name="rawgKey" title="RAWG" :use="t('Jeux : image, recherche par titre, Metacritic.')" url="https://rawg.io/apidocs" :test="testRawgKey" />
+        <ApiKeyField name="omdbKey" title="OMDb" :use="t('Films : Metacritic, IMDb, Rotten Tomatoes (clé à activer par e-mail).')" url="https://www.omdbapi.com/apikey.aspx" :test="testOmdbKey" />
+        <ApiKeyField name="googleBooksKey" title="Google Books" :use="t('Livres américains et anglais (marche sans clé, mais souvent saturé).')" url="https://console.cloud.google.com/apis/library/books.googleapis.com" :test="testGoogleBooksKey" />
+        <ApiKeyField name="anthropicKey" title="Anthropic" :use="t('Reconnaissance par photo (payant, quelques centimes ; photos envoyées à Anthropic).')" url="https://console.anthropic.com/settings/keys" :test="testAnthropicKey" />
       </div>
     </details>
 
     <details class="card group">
-      <summary>⭐ Avis et prix</summary>
+      <summary>⭐ {{ t('Avis et prix') }}</summary>
       <div class="stack body">
         <ScoresPanel />
         <PricesPanel />
@@ -174,80 +190,79 @@ async function wipeAll() {
     </details>
 
     <details class="card group">
-      <summary>💾 Sauvegarde et export <span class="muted small">({{ cdCount }} objets)</span></summary>
+      <summary>💾 {{ t('Sauvegarde et export') }} <span class="muted small">({{ plural(cdCount, '{n} objet', '{n} objets') }})</span></summary>
       <div class="stack body">
-        <p class="small muted">Données sur cet appareil uniquement. Exporte ici, importe sur l'autre appareil : l'import fusionne, sans rien supprimer.</p>
+        <p class="small muted">{{ t('Données sur cet appareil uniquement. Exporte ici, importe sur l’autre appareil : l’import fusionne, sans rien supprimer.') }}</p>
         <div class="row">
-          <button class="btn btn-primary" @click="exportData">⬆️ Exporter</button>
+          <button class="btn btn-primary" @click="exportData">⬆️ {{ t('Exporter') }}</button>
           <label class="btn">
-            ⬇️ Importer
+            ⬇️ {{ t('Importer') }}
             <input type="file" accept="application/json,.json" hidden @change="importData" />
           </label>
         </div>
-        <h3>Tableur (CSV)</h3>
-        <p class="small muted">Tous les univers. À l'import, une ligne avec un « id » connu met l'objet à jour ; sans id, elle l'ajoute.</p>
+        <h3>{{ t('Tableur (CSV)') }}</h3>
+        <p class="small muted">{{ t('Tous les univers. À l’import, une ligne avec un « id » connu met l’objet à jour ; sans id, elle l’ajoute.') }}</p>
         <div class="row">
-          <button class="btn" @click="exportCsv">📊 Exporter</button>
+          <button class="btn" @click="exportCsv">📊 {{ t('Exporter') }}</button>
           <label class="btn">
-            📥 Importer
+            📥 {{ t('Importer') }}
             <input type="file" accept=".csv,text/csv" hidden @change="importCsvFile" />
           </label>
         </div>
         <label class="row small">
           <input v-model="replaceRules" type="checkbox" />
-          À l'import : remplacer aussi thèmes, règles et meubles
+          {{ t('À l’import : remplacer aussi thèmes, règles et meubles') }}
         </label>
         <p v-if="backupMessage" class="notice small" :class="backupMessage.cls">{{ backupMessage.text }}</p>
         <p v-if="persisted === false" class="notice notice-warn small">
-          Le navigateur pourrait effacer les données si l'appareil manque de place.
-          <button class="btn btn-small" @click="askPersist">Protéger mes données</button>
+          {{ t('Le navigateur pourrait effacer les données si l’appareil manque de place.') }}
+          <button class="btn btn-small" @click="askPersist">{{ t('Protéger mes données') }}</button>
         </p>
-        <p v-else-if="persisted" class="small muted">✓ Données protégées contre l'effacement automatique.</p>
+        <p v-else-if="persisted" class="small muted">{{ t('✓ Données protégées contre l’effacement automatique.') }}</p>
       </div>
     </details>
 
     <details class="card group">
-      <summary>⚙️ Scan et rangement</summary>
+      <summary>⚙️ {{ t('Scan et rangement') }}</summary>
       <div class="stack body">
         <label class="row small">
           <input type="checkbox" :checked="settings.feedback" @change="saveSetting('feedback', ($event.target as HTMLInputElement).checked)" />
-          Bip et vibration à chaque code lu
+          {{ t('Bip et vibration à chaque code lu') }}
         </label>
         <label class="field">
-          « Où le ranger » : voisins affichés
+          {{ t('« Où le ranger » : voisins affichés') }}
           <select :value="settings.whereWindow" @change="saveSetting('whereWindow', Number(($event.target as HTMLSelectElement).value))">
-            <option v-for="n in [1, 2, 3, 4, 5]" :key="n" :value="n">{{ n }} avant / {{ n }} après</option>
+            <option v-for="n in [1, 2, 3, 4, 5]" :key="n" :value="n">{{ t('{n} avant / {n} après', { n }) }}</option>
           </select>
         </label>
-        <h3>Épaisseur des CD par boîtier (mm)</h3>
-        <p class="small muted">Pour les CD ajoutés ensuite. Standard et slim sont fiables ; mesure les autres.</p>
+        <h3>{{ t('Épaisseur des CD par boîtier (mm)') }}</h3>
+        <p class="small muted">{{ t('Pour les CD ajoutés ensuite. Standard et slim sont fiables ; mesure les autres.') }}</p>
         <div class="form-grid">
           <label v-for="(label, key) in FORMAT_LABELS" :key="key" class="field">
-            {{ label }}
+            {{ t(label) }}
             <input v-model.number="thickness[key as CdFormat]" type="number" step="0.1" min="1" inputmode="decimal" @change="saveThickness" />
           </label>
         </div>
-        <button class="btn btn-small" @click="resetThickness">Valeurs par défaut</button>
+        <button class="btn btn-small" @click="resetThickness">{{ t('Valeurs par défaut') }}</button>
       </div>
     </details>
 
     <details class="card group">
-      <summary>🛠️ Diagnostic</summary>
+      <summary>🛠️ {{ t('Diagnostic') }}</summary>
       <div class="stack body"><DiagnosticPanel /></div>
     </details>
 
     <details class="card group">
-      <summary>🗑️ Effacer</summary>
+      <summary>🗑️ {{ t('Effacer') }}</summary>
       <div class="row body">
-        <button class="btn" @click="clearQueue">Vider la file de scan</button>
-        <button class="btn btn-danger" @click="wipeAll">Effacer toute la collection</button>
+        <button class="btn" @click="clearQueue">{{ t('Vider la file de scan') }}</button>
+        <button class="btn btn-danger" @click="wipeAll">{{ t('Effacer toute la collection') }}</button>
       </div>
     </details>
 
-    <p class="small center">Mediamwa · version <strong>{{ APP_VERSION }}</strong></p>
+    <p class="small center">{{ t('Mediamwa · version') }} <strong>{{ APP_VERSION }}</strong></p>
     <p class="small muted center">
-      Données : MusicBrainz, Discogs, Cover Art Archive, BnF, Open Library, TMDB (non approuvé ni certifié par TMDB),
-      RAWG, OMDb. Sans compte ni serveur.
+      {{ t('Données : MusicBrainz, Discogs, Cover Art Archive, BnF, Open Library, Google Books, Open Products Facts, TMDB (non approuvé ni certifié par TMDB), RAWG, OMDb. Sans compte ni serveur.') }}
     </p>
   </main>
 </template>

@@ -15,6 +15,7 @@ import {
 } from '../layout/furniture'
 import { currentMedia, saveSetting, settings } from '../services/settings'
 import { MEDIA, type MediaKind } from '../lib/media'
+import { t } from '../i18n'
 
 // Configurateur de meubles : dimensions, nombre de niveaux, double rangée, univers de chaque case
 // (CD, livres, films, jeux, ou réservée à autre chose), ordre de remplissage.
@@ -143,7 +144,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         </p>
 
         <label class="field">
-          Univers
+          {{ t('Univers') }}
           <select :value="f.media ?? 'cd'" @change="setMedia(f, ($event.target as HTMLSelectElement).value as MediaKind)">
             <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.icon }} {{ m.label }}</option>
           </select>
@@ -151,40 +152,40 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
 
         <div class="form-grid">
           <label class="field">
-            Niveaux
+            {{ t('Niveaux') }}
             <input v-model.number="f.levels" type="number" min="1" max="30" @change="commit" />
           </label>
           <label class="field">
-            Cases par niveau
+            {{ t('Cases par niveau') }}
             <input v-model.number="f.columns" type="number" min="1" max="10" @change="commit" />
           </label>
           <label class="field">
-            Largeur d'une case (cm)
+            {{ t("Largeur d'une case (cm)") }}
             <input v-model.number="f.innerWidthCm" type="number" step="0.5" min="1" @change="commit" />
           </label>
           <label class="field">
-            Hauteur d'une case (cm)
+            {{ t("Hauteur d'une case (cm)") }}
             <input v-model.number="f.innerHeightCm" type="number" step="0.5" min="1" @change="commit" />
           </label>
           <label class="field">
-            Profondeur (cm)
+            {{ t('Profondeur (cm)') }}
             <input v-model.number="f.depthCm" type="number" step="0.5" min="1" @change="commit" />
           </label>
           <label class="field">
-            Rangées en profondeur
+            {{ t('Rangées en profondeur') }}
             <select v-model.number="f.depthRows" @change="commit">
               <option :value="1">1 rangée</option>
               <option :value="2">2 (devant + derrière)</option>
             </select>
           </label>
           <label class="field">
-            Position
+            {{ t('Position') }}
             <select :value="f.orientation ?? 'debout'" @change="setOrientation(f, ($event.target as HTMLSelectElement).value as Orientation)">
               <option v-for="o in ORIENTATIONS" :key="o.id" :value="o.id">{{ o.label }}</option>
             </select>
           </label>
           <label class="field">
-            Couches en hauteur
+            {{ t('Couches en hauteur') }}
             <select v-model.number="f.layers" @change="commit">
               <option :value="1">1 couche</option>
               <option :value="2">2 (avec plateau)</option>

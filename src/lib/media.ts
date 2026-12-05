@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 // Les « univers » de Mediamwa : chaque type de média a sa propre collection, ses écrans et ses règles.
 // Une fiche sans univers (créée avant la v2) est de la musique (identifiant « cd », gardé pour la compatibilité).
 
@@ -18,11 +20,34 @@ export interface MediaInfo {
   comingInStep?: string
 }
 
+/** Les mots d'un univers, traduits à chaque lecture (ils suivent la langue choisie). */
+function words(id: MediaKind, icon: string, fr: { label: string; one: string; many: string; creator: string; creators: string }): MediaInfo {
+  return {
+    id,
+    icon,
+    get label() {
+      return t(fr.label)
+    },
+    get one() {
+      return t(fr.one)
+    },
+    get many() {
+      return t(fr.many)
+    },
+    get creator() {
+      return t(fr.creator)
+    },
+    get creators() {
+      return t(fr.creators)
+    },
+  }
+}
+
 export const MEDIA: MediaInfo[] = [
-  { id: 'cd', icon: '🎵', label: 'Musique', one: 'disque', many: 'disques', creator: 'artiste', creators: 'artistes' },
-  { id: 'livre', icon: '📚', label: 'Livres / BD', one: 'livre', many: 'livres', creator: 'auteur ou série', creators: 'auteurs et séries' },
-  { id: 'video', icon: '🎬', label: 'Films', one: 'film', many: 'films', creator: 'film ou série', creators: 'films et séries' },
-  { id: 'jeu', icon: '🎮', label: 'Jeux vidéo', one: 'jeu', many: 'jeux', creator: 'jeu', creators: 'jeux' },
+  words('cd', '🎵', { label: 'Musique', one: 'disque', many: 'disques', creator: 'artiste', creators: 'artistes' }),
+  words('livre', '📚', { label: 'Livres / BD', one: 'livre', many: 'livres', creator: 'auteur ou série', creators: 'auteurs et séries' }),
+  words('video', '🎬', { label: 'Films', one: 'film', many: 'films', creator: 'film ou série', creators: 'films et séries' }),
+  words('jeu', '🎮', { label: 'Jeux vidéo', one: 'jeu', many: 'jeux', creator: 'jeu', creators: 'jeux' }),
 ]
 
 export function mediaInfo(id: MediaKind): MediaInfo {

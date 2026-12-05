@@ -5,10 +5,12 @@ import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { needsScores, refreshScores, scoresAvailable, type ScoresProgress } from '../services/scores'
+import { fmtDate, t } from '../i18n'
 
 // Réglages : récupération des avis extérieurs (Metacritic, IMDb, Rotten Tomatoes, MusicBrainz) de la collection.
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+// Libellés en français, traduits à l'affichage (traductions : « 🎮 Jeux », « clé RAWG requise »… dans en.ts).
 const UNIVERSES: { id: MediaKind; label: string; source: string; need: string }[] = [
   { id: 'jeu', label: '🎮 Jeux', source: 'Metacritic (via RAWG)', need: 'clé RAWG requise' },
   { id: 'video', label: '🎬 Films', source: 'Metacritic, IMDb, Rotten Tomatoes (via OMDb)', need: 'clé OMDb requise' },
@@ -26,7 +28,7 @@ const stats = computed(() => {
   }
   return m
 })
-const dateOf = (t: number) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+const dateOf = (at: number) => fmtDate(at, { day: 'numeric', month: 'long' })
 
 const running = ref<MediaKind | null>(null)
 const progress = ref<ScoresProgress | null>(null)
@@ -38,30 +40,30 @@ async function run(media: MediaKind, everything = true) {
   stop = false
   const p = await refreshScores(media, (x) => (progress.value = x), { all: everything, shouldStop: () => stop })
   running.value = null
-  lastResult.value = `${p.done} vérifiés, ${p.found} avec une note.`
+  lastResult.value = t('{done} vérifiés, {found} avec une note.', { done: p.done, found: p.found })
 }
 </script>
 
 <template>
   <div class="stack">
-    <h3>Avis extérieurs</h3>
-    <p class="small muted">Jeux : Metacritic (RAWG) · Films : Metacritic, IMDb, Rotten Tomatoes (OMDb) · Musique : MusicBrainz. Garde l'écran ouvert pendant la mise à jour.</p>
+    <h3>{{ t('Avis extérieurs') }}</h3>
+    <p class="small muted">{{ t('Jeux : Metacritic (RAWG) · Films : Metacritic, IMDb, Rotten Tomatoes (OMDb) · Musique : MusicBrainz. Garde l’écran ouvert pendant la mise à jour.') }}</p>
     <div v-for="u in UNIVERSES" :key="u.id" class="row universe">
       <span class="grow small">
-        <strong>{{ u.label }}</strong> · {{ u.source }}<br />
+        <strong>{{ t(u.label) }}</strong> · {{ t(u.source) }}<br />
         <span class="muted">
-          {{ stats.get(u.id)?.count ?? 0 }} à noter<template v-if="stats.get(u.id)?.last"> · dernière mise à jour le {{ dateOf(stats.get(u.id)!.last) }}</template>
+          {{ t('{n} à noter', { n: stats.get(u.id)?.count ?? 0 }) }}<template v-if="stats.get(u.id)?.last"> · {{ t('dernière mise à jour le {date}', { date: dateOf(stats.get(u.id)!.last) }) }}</template>
         </span>
-        <span v-if="!scoresAvailable(u.id)" class="muted"> · {{ u.need }}</span>
+        <span v-if="!scoresAvailable(u.id)" class="muted"> · {{ t(u.need) }}</span>
       </span>
       <button class="btn btn-small" :disabled="!!running || !scoresAvailable(u.id) || !stats.get(u.id)?.count" @click="run(u.id)">
-        Récupérer toutes les notes
+        {{ t('Récupérer toutes les notes') }}
       </button>
     </div>
     <template v-if="running && progress">
       <progress :value="progress.done" :max="progress.total || 1"></progress>
-      <p class="small">{{ progress.done }} / {{ progress.total }} · {{ progress.found }} avec une note</p>
-      <button class="btn btn-small" @click="stop = true">Arrêter</button>
+      <p class="small">{{ t('{done} / {total} · {found} avec une note', { done: progress.done, total: progress.total, found: progress.found }) }}</p>
+      <button class="btn btn-small" @click="stop = true">{{ t('Arrêter') }}</button>
     </template>
     <p v-if="lastResult" class="notice notice-ok small">{{ lastResult }}</p>
   </div>

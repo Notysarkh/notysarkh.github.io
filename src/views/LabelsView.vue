@@ -9,6 +9,7 @@ import { itemsOf } from '../db/database'
 import type { Cd } from '../db/types'
 import { buildLabels, type LabelMode } from '../layout/labels'
 import { settings } from '../services/settings'
+import { t } from '../i18n'
 
 // Étiquettes intercalaires imprimables : « Rock — A à D », d'après les emplacements enregistrés.
 //
@@ -48,13 +49,13 @@ const MODES: Record<LabelMode, string> = {
       <h1>Étiquettes intercalaires</h1>
       <div class="form-grid">
         <label class="field">
-          Découpage
+          {{ t('Découpage') }}
           <select v-model="mode">
             <option v-for="(label, key) in MODES" :key="key" :value="key">{{ label }}</option>
           </select>
         </label>
         <label class="field">
-          Format
+          {{ t('Format') }}
           <select v-model="format">
             <option value="etiquette">Étiquettes 63,5 × 33,9 mm (24 par page)</option>
             <option value="intercalaire">Intercalaires 12 × 14 cm (2 par page)</option>
@@ -71,7 +72,7 @@ const MODES: Record<LabelMode, string> = {
         Aucun {{ w.one }} n'a encore d'emplacement : applique d'abord le rangement (onglet Rangement).
       </p>
       <p v-else class="small muted">
-        Dans la fenêtre d'impression : format A4, échelle 100 % (« taille réelle »), marges « par défaut ».
+        {{ t("Dans la fenêtre d'impression : format A4, échelle 100 % (« taille réelle »), marges « par défaut ».") }}
       </p>
     </div>
 

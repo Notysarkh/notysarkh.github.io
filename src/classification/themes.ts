@@ -61,7 +61,7 @@ const GAME_KEYWORDS = [
 ]
 
 export function defaultRules(): ClassificationRules {
-  const t = (
+  const def = (
     id: string,
     name: string,
     color: string,
@@ -77,64 +77,64 @@ export function defaultRules(): ClassificationRules {
     artistOverrides: {},
     cdOverrides: {},
     themes: [
-      t('rock', 'Rock', '#c0392b', [
+      def('rock', 'Rock', '#c0392b', [
         'rock', 'pop rock', 'punk', 'punk rock', 'indie rock', 'alternative rock', 'grunge', 'new wave', 'post punk',
         'garage rock', 'psychedelic rock', 'prog rock', 'progressive rock', 'classic rock', 'blues rock',
         'rock and roll', 'rockabilly', 'britpop', 'shoegaze', 'emo', 'indie', 'alternative', 'art rock', 'krautrock',
         'surf', 'folk rock', 'power pop', 'glam', 'glam rock', 'arena rock', 'rock opera', 'latin rock',
       ]),
-      t('metal', 'Metal / Hard rock', '#7f8c8d', [
+      def('metal', 'Metal / Hard rock', '#7f8c8d', [
         'metal', 'heavy metal', 'hard rock', 'thrash', 'death metal', 'black metal', 'doom metal', 'power metal',
         'nu metal', 'metalcore', 'speed metal', 'glam metal', 'stoner rock', 'sludge metal', 'grindcore',
         'industrial metal', 'progressive metal',
       ], { mergeInto: 'rock' }),
-      t('pop', 'Pop', '#e67e22', [
+      def('pop', 'Pop', '#e67e22', [
         'pop', 'synth pop', 'synthpop', 'europop', 'ballad', 'vocal', 'soft rock', 'easy listening', 'schlager',
         'dance pop', 'teen pop', 'chanson', 'variete', 'j pop', 'k pop', 'adult contemporary', 'new romantic',
         'baroque pop', 'chamber pop',
       ], { mergeInto: 'rock' }),
-      t('francaise', 'Musique française', '#2e86de', [
+      def('francaise', 'Musique française', '#2e86de', [
         'chanson', 'chanson francaise', 'variete francaise', 'french pop', 'nouvelle chanson francaise',
       ], { special: 'francaise' }),
-      t('electro', 'Électro', '#8e44ad', [
+      def('electro', 'Électro', '#8e44ad', [
         'electronic', 'electro', 'house', 'techno', 'trance', 'ambient', 'downtempo', 'trip hop', 'drum n bass',
         'drum and bass', 'idm', 'dubstep', 'breakbeat', 'electronica', 'french house', 'big beat', 'synthwave',
         'edm', 'eurodance', 'dance', 'industrial', 'electropop', 'chillout', 'lounge',
       ], { mergeInto: 'pop' }),
-      t('hiphop', 'Hip-hop / Rap', '#16a085', [
+      def('hiphop', 'Hip-hop / Rap', '#16a085', [
         'hip hop', 'rap', 'trap', 'gangsta', 'conscious', 'boom bap', 'french hip hop', 'pop rap',
         'instrumental hip hop', 'cloud rap', 'hardcore hip hop',
       ], { mergeInto: 'soul' }),
-      t('soul', 'Soul / Funk / R&B', '#d35400', [
+      def('soul', 'Soul / Funk / R&B', '#d35400', [
         'funk soul', 'soul', 'funk', 'rhythm and blues', 'r and b', 'rnb', 'contemporary r and b', 'disco', 'gospel',
         'motown', 'neo soul', 'northern soul', 'p funk', 'new jack swing',
       ], { mergeInto: 'pop' }),
-      t('jazz', 'Jazz / Blues', '#b7950b', [
+      def('jazz', 'Jazz / Blues', '#b7950b', [
         'jazz', 'bebop', 'hard bop', 'cool jazz', 'swing', 'big band', 'fusion', 'jazz funk', 'jazz rock', 'free jazz',
         'modal', 'soul jazz', 'smooth jazz', 'vocal jazz', 'latin jazz', 'contemporary jazz', 'blues', 'delta blues',
         'chicago blues', 'electric blues', 'country blues', 'piano blues',
       ]),
-      t('folk', 'Folk / Country', '#27ae60', [
+      def('folk', 'Folk / Country', '#27ae60', [
         'folk', 'country', 'bluegrass', 'americana', 'singer songwriter', 'contemporary folk', 'country rock',
         'acoustic', 'alt country', 'folk pop', 'indie folk',
       ], { mergeInto: 'rock' }),
-      t('monde', 'Musiques du monde', '#1abc9c', [
+      def('monde', 'Musiques du monde', '#1abc9c', [
         'folk world and country', 'world', 'world music', 'latin', 'latin pop', 'reggae', 'ska', 'dub', 'dancehall',
         'salsa', 'cumbia', 'flamenco', 'bossa nova', 'samba', 'mpb', 'african', 'afrobeat', 'afro cuban', 'celtic',
         'fado', 'tango', 'zouk', 'rai', 'klezmer', 'reggaeton', 'bolero', 'rumba',
       ], { mergeInto: 'divers' }),
-      t('classique', 'Classique', '#6c5ce7', [
+      def('classique', 'Classique', '#6c5ce7', [
         'classical', 'baroque', 'romantic', 'opera', 'modern classical', 'contemporary classical', 'chamber music',
         'symphony', 'choral', 'early music', 'medieval', 'renaissance', 'impressionist', 'orchestral', 'classique',
         'post romantic', 'neo romantic', 'art song', 'lieder',
       ], { special: 'classique', sortBy: 'compositeur' }),
-      t('bo', BO_NAME, '#34495e', ['stage and screen', 'score', 'film score', 'musical', 'original score',
+      def('bo', BO_NAME, '#34495e', ['stage and screen', 'score', 'film score', 'musical', 'original score',
         'bande originale', 'film soundtrack', ...GAME_KEYWORDS], { special: 'bo', sortBy: 'titre' }),
-      t('enfants', 'Enfants', '#e84393', [
+      def('enfants', 'Enfants', '#e84393', [
         'children s', 'childrens', 'children s music', 'nursery rhymes', 'comptines', 'educational', 'lullaby',
       ], { special: 'enfants' }),
-      t('compilations', 'Compilations / Multi-artistes', '#f39c12', [], { special: 'compilations', sortBy: 'titre' }),
-      t('divers', 'Divers', '#95a5a6', [
+      def('compilations', 'Compilations / Multi-artistes', '#f39c12', [], { special: 'compilations', sortBy: 'titre' }),
+      def('divers', 'Divers', '#95a5a6', [
         'non music', 'brass and military', 'spoken word', 'comedy', 'field recording', 'audiobook', 'poetry',
         'humour', 'military', 'new age', 'experimental', 'noise',
       ], { special: 'divers' }),
@@ -156,7 +156,7 @@ export function defaultRules(): ClassificationRules {
  * collection de l'éditeur, public jeunesse…) ; le reste se corrige par auteur ou sur la fiche.
  */
 export function defaultBookRules(): ClassificationRules {
-  const t = (id: string, name: string, color: string, keywords: string[], extra: Partial<ThemeDef> = {}): ThemeDef => ({
+  const def = (id: string, name: string, color: string, keywords: string[], extra: Partial<ThemeDef> = {}): ThemeDef => ({
     id,
     name,
     color,
@@ -172,17 +172,17 @@ export function defaultBookRules(): ClassificationRules {
     artistOverrides: {},
     cdOverrides: {},
     themes: [
-      t('roman', 'Romans', '#c0392b', ['roman', 'romans', 'fiction', 'litterature', 'nouvelles', 'poesie', 'theatre']),
-      t('polar', 'Polars / Thrillers', '#34495e', ['polar', 'policier', 'roman policier', 'romans policiers', 'thriller', 'noir', 'suspense', 'espionnage']),
-      t('sf', 'SF / Fantasy', '#8e44ad', ['science fiction', 'sf', 'fantasy', 'fantastique', 'anticipation']),
-      t('jeunesse', 'Jeunesse', '#e84393', ['jeunesse', 'enfants', 'livres pour enfants', 'album jeunesse']),
-      t('histoire', 'Histoire', '#b7950b', ['histoire', 'biographie', 'memoires', 'geographie']),
-      t('pratique', 'Pratique', '#27ae60', ['pratique', 'cuisine', 'bricolage', 'jardinage', 'sante', 'loisirs', 'sport', 'tourisme', 'guide']),
-      t('beaux', 'Beaux livres', '#d35400', ['beaux livres', 'art', 'arts', 'photographie', 'architecture']),
-      t('divers', 'Divers', '#95a5a6', ['essai', 'philosophie', 'sciences', 'religion', 'societe', 'dictionnaire', 'langues'], { special: 'divers' }),
-      t('bd', 'BD', '#2e86de', ['bd', 'bandes dessinees', 'bande dessinee'], { sortBy: 'serie' }),
-      t('manga', 'Mangas', '#16a085', ['manga', 'mangas'], { sortBy: 'serie' }),
-      t('comics', 'Comics', '#e67e22', ['comics'], { sortBy: 'serie' }),
+      def('roman', 'Romans', '#c0392b', ['roman', 'romans', 'fiction', 'litterature', 'nouvelles', 'poesie', 'theatre']),
+      def('polar', 'Polars / Thrillers', '#34495e', ['polar', 'policier', 'roman policier', 'romans policiers', 'thriller', 'noir', 'suspense', 'espionnage']),
+      def('sf', 'SF / Fantasy', '#8e44ad', ['science fiction', 'sf', 'fantasy', 'fantastique', 'anticipation']),
+      def('jeunesse', 'Jeunesse', '#e84393', ['jeunesse', 'enfants', 'livres pour enfants', 'album jeunesse']),
+      def('histoire', 'Histoire', '#b7950b', ['histoire', 'biographie', 'memoires', 'geographie']),
+      def('pratique', 'Pratique', '#27ae60', ['pratique', 'cuisine', 'bricolage', 'jardinage', 'sante', 'loisirs', 'sport', 'tourisme', 'guide']),
+      def('beaux', 'Beaux livres', '#d35400', ['beaux livres', 'art', 'arts', 'photographie', 'architecture']),
+      def('divers', 'Divers', '#95a5a6', ['essai', 'philosophie', 'sciences', 'religion', 'societe', 'dictionnaire', 'langues'], { special: 'divers' }),
+      def('bd', 'BD', '#2e86de', ['bd', 'bandes dessinees', 'bande dessinee'], { sortBy: 'serie' }),
+      def('manga', 'Mangas', '#16a085', ['manga', 'mangas'], { sortBy: 'serie' }),
+      def('comics', 'Comics', '#e67e22', ['comics'], { sortBy: 'serie' }),
     ],
   }
 }
@@ -192,7 +192,7 @@ export function defaultBookRules(): ClassificationRules {
  * Mots-clés : vocabulaire des genres de la BnF (« film policier, thriller, espionnage »…) et de TMDB (« Crime », « Familial »…).
  */
 export function defaultVideoRules(): ClassificationRules {
-  const t = (id: string, name: string, color: string, keywords: string[], extra: Partial<ThemeDef> = {}): ThemeDef => ({
+  const def = (id: string, name: string, color: string, keywords: string[], extra: Partial<ThemeDef> = {}): ThemeDef => ({
     id,
     name,
     color,
@@ -208,18 +208,18 @@ export function defaultVideoRules(): ClassificationRules {
     artistOverrides: {},
     cdOverrides: {},
     themes: [
-      t('action', 'Action / Aventure', '#c0392b', ['action', 'aventure', 'aventures', 'film d aventures et d action', 'arts martiaux', 'western', 'film de guerre', 'guerre']),
-      t('comedie', 'Comédie', '#e67e22', ['comedie', 'film burlesque', 'burlesque', 'comedie musicale']),
-      t('drame', 'Drame', '#8e44ad', ['drame', 'film dramatique', 'film historique', 'histoire', 'biographie', 'romance']),
-      t('policier', 'Policier / Thriller', '#34495e', ['policier', 'film policier', 'thriller', 'espionnage', 'crime', 'mystere']),
-      t('sf', 'SF / Fantastique', '#2e86de', ['science fiction', 'film fantastique', 'fantastique', 'fantasy']),
-      t('horreur', 'Horreur', '#7f8c8d', ['horreur', 'film d horreur', 'epouvante']),
-      t('animation', 'Animation', '#16a085', ['animation', 'images de synthese', 'dessin anime']),
-      t('famille', 'Jeunesse / Famille', '#e84393', ['familial', 'famille', 'enfance', 'jeunesse', 'film pour enfants']),
-      t('documentaire', 'Documentaires', '#b7950b', ['documentaire', 'reportage']),
-      t('series', 'Séries TV', '#27ae60', ['serie tv', 'serie televisee', 'serie']),
-      t('musique', 'Musique / Concerts', '#d35400', ['musique', 'film musical', 'videomusique', 'concert', 'rock', 'musique classique']),
-      t('divers', 'Divers', '#95a5a6', ['telefilm'], { special: 'divers' }),
+      def('action', 'Action / Aventure', '#c0392b', ['action', 'aventure', 'aventures', 'film d aventures et d action', 'arts martiaux', 'western', 'film de guerre', 'guerre']),
+      def('comedie', 'Comédie', '#e67e22', ['comedie', 'film burlesque', 'burlesque', 'comedie musicale']),
+      def('drame', 'Drame', '#8e44ad', ['drame', 'film dramatique', 'film historique', 'histoire', 'biographie', 'romance']),
+      def('policier', 'Policier / Thriller', '#34495e', ['policier', 'film policier', 'thriller', 'espionnage', 'crime', 'mystere']),
+      def('sf', 'SF / Fantastique', '#2e86de', ['science fiction', 'film fantastique', 'fantastique', 'fantasy']),
+      def('horreur', 'Horreur', '#7f8c8d', ['horreur', 'film d horreur', 'epouvante']),
+      def('animation', 'Animation', '#16a085', ['animation', 'images de synthese', 'dessin anime']),
+      def('famille', 'Jeunesse / Famille', '#e84393', ['familial', 'famille', 'enfance', 'jeunesse', 'film pour enfants']),
+      def('documentaire', 'Documentaires', '#b7950b', ['documentaire', 'reportage']),
+      def('series', 'Séries TV', '#27ae60', ['serie tv', 'serie televisee', 'serie']),
+      def('musique', 'Musique / Concerts', '#d35400', ['musique', 'film musical', 'videomusique', 'concert', 'rock', 'musique classique']),
+      def('divers', 'Divers', '#95a5a6', ['telefilm'], { special: 'divers' }),
     ],
   }
 }

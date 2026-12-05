@@ -17,6 +17,7 @@ import { locationLabel, releasePlacement } from '../services/layout'
 import { layoutAppliedAtFor } from '../services/settings'
 import { artistKey, groupKeyOf } from '../classification/engine'
 import { mediaOf } from '../lib/media'
+import { fmtDate, plural, t } from '../i18n'
 
 // Fiche d'un CD : consultation et modification.
 
@@ -55,7 +56,13 @@ async function setPhoto(photo: string | undefined) {
 
 /** « Acheté 2,00 € · Brocante · le 05/12/2026 ». */
 const purchaseText = (p: NonNullable<Cd['purchase']>) =>
-  ['Acheté' + (p.price != null ? ` ${money(p.price)}` : ''), p.place, p.date && `le ${new Date(p.date).toLocaleDateString('fr-FR')}`].filter(Boolean).join(' · ')
+  [
+    p.price != null ? t('Acheté {price}', { price: money(p.price) }) : t('Acheté'),
+    p.place && t(p.place),
+    p.date && t('le {date}', { date: fmtDate(p.date) }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
 /** Valeur retenue (la mienne, sinon l'estimation Discogs), lue en direct. */
 const estimate = computed(() => (live.value ? estimatedValue(live.value) : undefined))
@@ -123,7 +130,7 @@ async function save(status?: CdStatus) {
 
 async function remove() {
   if (!edited.value) return
-  if (!window.confirm(`Supprimer « ${edited.value.title} » de ta collection ?`)) return
+  if (!window.confirm(t('Supprimer « {title} » de ta collection ?', { title: edited.value.title }))) return
   await deleteCd(props.id)
   await router.push('/collection')
 }
@@ -131,17 +138,17 @@ async function remove() {
 
 <template>
   <main class="page stack">
-    <p v-if="loaded && !edited" class="notice notice-danger">Cet élément n'existe plus dans ta collection.</p>
+    <p v-if="loaded && !edited" class="notice notice-danger">{{ t('Cet élément n’existe plus dans ta collection.') }}</p>
 
     <template v-if="edited">
       <div class="row head">
         <div class="stack cover-col">
           <CoverImage :urls="edited.coverUrls" :photo="edited.coverPhoto" :label="edited.title" :size="120" />
           <button v-if="!photoOpen" class="btn btn-small" @click="photoOpen = true">
-            📷 {{ edited.coverPhoto ? 'Changer ma photo' : 'Ma photo' }}
+            📷 {{ edited.coverPhoto ? t('Changer ma photo') : t('Ma photo') }}
           </button>
           <button v-if="edited.coverPhoto && !photoOpen && edited.coverUrls.length" class="linkish small" @click="setPhoto(undefined)">
-            Remettre l'image trouvée
+            {{ t('Remettre l’image trouvée') }}
           </button>
         </div>
         <div class="grow">
@@ -151,49 +158,49 @@ async function remove() {
           <p v-if="live?.purchase" class="small">
             🛒 {{ purchaseText(live.purchase) }}
           </p>
-          <p v-if="edited.rating !== undefined" class="my-rating">Ma note : <strong>{{ edited.rating }}</strong>/100</p>
+          <p v-if="edited.rating !== undefined" class="my-rating">{{ t('Ma note :') }} <strong>{{ edited.rating }}</strong>/100</p>
           <ScoreChips :cd="edited" links />
           <p v-if="live && (live.myValue != null || live.market)" class="value small">
             💶
             <template v-if="estimate">
               <strong>{{ money(estimate.value, estimate.currency) }}</strong>
               <span class="muted">
-                ({{ estimate.source === 'moi' ? 'ma valeur' : estimate.source === 'conseille' ? 'prix conseillé Discogs, état VG+' : 'le moins cher sur Discogs' }})</span>
+                ({{ estimate.source === 'moi' ? t('ma valeur') : estimate.source === 'conseille' ? t('prix conseillé Discogs, état VG+') : t('le moins cher sur Discogs') }})</span>
             </template>
-            <template v-else>Pas de prix sur Discogs</template>
+            <template v-else>{{ t('Pas de prix sur Discogs') }}</template>
             <template v-if="live.market?.lowest != null && estimate?.source !== 'plus-bas'">
-              · le moins cher {{ money(live.market.lowest, live.market.lowestCurrency ?? 'EUR') }}</template>
-            <template v-if="live.market?.forSale != null"> · {{ live.market.forSale }} en vente</template>
-            <template v-if="live.market?.at"> · le {{ new Date(live.market.at).toLocaleDateString('fr-FR') }}</template>
+              · {{ t('le moins cher {price}', { price: money(live.market.lowest, live.market.lowestCurrency ?? 'EUR') }) }}</template>
+            <template v-if="live.market?.forSale != null"> · {{ t('{n} en vente', { n: live.market.forSale }) }}</template>
+            <template v-if="live.market?.at"> · {{ t('le {date}', { date: fmtDate(live.market.at) }) }}</template>
             <a v-if="live.discogsReleaseId" :href="`https://www.discogs.com/sell/release/${live.discogsReleaseId}`" target="_blank" rel="noopener">
-              · voir sur Discogs ↗</a>
+              · {{ t('voir sur Discogs ↗') }}</a>
           </p>
         </div>
       </div>
 
       <section v-if="photoOpen" class="card stack">
-        <h2>Ma photo pour cette fiche</h2>
-        <p class="small muted">Elle remplace l'image trouvée automatiquement (tu pourras la remettre).</p>
+        <h2>{{ t('Ma photo pour cette fiche') }}</h2>
+        <p class="small muted">{{ t('Elle remplace l’image trouvée automatiquement (tu pourras la remettre).') }}</p>
         <PhotoCapture :has-photo="!!edited.coverPhoto" :max-size="480" @photo="setPhoto" />
-        <button class="btn btn-small" @click="photoOpen = false">Annuler</button>
+        <button class="btn btn-small" @click="photoOpen = false">{{ t('Annuler') }}</button>
       </section>
 
       <details v-if="live && (live.location || live.noBox || layoutAppliedAtFor(mediaOf(live)))" class="card" :open="!live.shelvedAt">
         <summary>
-          <strong>📦 Où le ranger</strong>
-          <span v-if="live.shelvedAt" class="badge badge-ok">✓ rangé le {{ shelvedDate(live) }}</span>
-          <span v-else-if="live.noBox" class="small muted"> · à part (sans boîte)</span>
+          <strong>📦 {{ t('Où le ranger') }}</strong>
+          <span v-if="live.shelvedAt" class="badge badge-ok">{{ t('✓ rangé le {date}', { date: shelvedDate(live) }) }}</span>
+          <span v-else-if="live.noBox" class="small muted"> · {{ t('à part (sans boîte)') }}</span>
           <span v-else-if="live.location" class="small muted"> · {{ locationLabel(live) }}</span>
         </summary>
-        <WhereToShelve :cd-id="live.id" done-label="Fermer" class="embedded" />
+        <WhereToShelve :cd-id="live.id" :done-label="t('Fermer')" class="embedded" />
       </details>
 
       <div v-if="edited.status === 'a_verifier'" class="notice notice-warn stack">
-        <span>À vérifier : {{ edited.confidenceReasons.join(' · ') }}</span>
+        <span>{{ t('À vérifier : {reasons}', { reasons: edited.confidenceReasons.map((r) => t(r)).join(' · ') }) }}</span>
         <div class="row">
-          <button class="btn btn-small" @click="save('identifie')">✓ C'est bon</button>
+          <button class="btn btn-small" @click="save('identifie')">{{ t('✓ C’est bon') }}</button>
           <RouterLink class="btn btn-small" :to="{ name: 'ajouter', query: { cd: id, code: edited.barcode } }">
-            🔎 {{ mediaOf(edited) === 'livre' ? 'Rechercher le bon livre' : mediaOf(edited) === 'video' ? 'Rechercher le bon film' : 'Rechercher le bon album' }}
+            🔎 {{ mediaOf(edited) === 'livre' ? t('Rechercher le bon livre') : mediaOf(edited) === 'video' ? t('Rechercher le bon film') : t('Rechercher le bon album') }}
           </RouterLink>
         </div>
       </div>
@@ -201,41 +208,40 @@ async function remove() {
       <CdForm v-model="edited" />
 
       <label class="field">
-        Statut
+        {{ t('Statut') }}
         <select v-model="edited.status">
-          <option value="identifie">Identifié</option>
-          <option value="a_verifier">À vérifier</option>
-          <option value="manuel">Manuel</option>
+          <option value="identifie">{{ t('Identifié') }}</option>
+          <option value="a_verifier">{{ t('À vérifier') }}</option>
+          <option value="manuel">{{ t('Manuel') }}</option>
         </select>
       </label>
 
       <p class="muted small links">
         <a v-if="edited.mbReleaseId" :href="`https://musicbrainz.org/release/${edited.mbReleaseId}`" target="_blank" rel="noopener">
-          Voir sur MusicBrainz
+          {{ t('Voir sur {site}', { site: 'MusicBrainz' }) }}
         </a>
         <a v-if="edited.discogsReleaseId" :href="`https://www.discogs.com/release/${edited.discogsReleaseId}`" target="_blank" rel="noopener">
-          Voir sur Discogs
+          {{ t('Voir sur {site}', { site: 'Discogs' }) }}
         </a>
-        <a v-if="edited.tmdbId" :href="`https://www.themoviedb.org/${edited.tmdbId.replace(':', '/')}`" target="_blank" rel="noopener">Voir sur TMDB</a>
-        <a v-if="edited.rawgId" :href="`https://rawg.io/games/${edited.rawgId}`" target="_blank" rel="noopener">Voir sur RAWG</a>
-        <a v-if="edited.bnfArk" :href="`https://catalogue.bnf.fr/${edited.bnfArk}`" target="_blank" rel="noopener">Voir à la BnF</a>
-        <span v-if="edited.releaseYear && edited.releaseYear !== edited.year">Cette édition : {{ edited.releaseYear }}</span>
-        <span v-if="edited.catalogNumber">Réf. {{ edited.catalogNumber }}</span>
+        <a v-if="edited.tmdbId" :href="`https://www.themoviedb.org/${edited.tmdbId.replace(':', '/')}`" target="_blank" rel="noopener">{{ t('Voir sur {site}', { site: 'TMDB' }) }}</a>
+        <a v-if="edited.rawgId" :href="`https://rawg.io/games/${edited.rawgId}`" target="_blank" rel="noopener">{{ t('Voir sur {site}', { site: 'RAWG' }) }}</a>
+        <a v-if="edited.bnfArk" :href="`https://catalogue.bnf.fr/${edited.bnfArk}`" target="_blank" rel="noopener">{{ t('Voir à la BnF') }}</a>
+        <span v-if="edited.releaseYear && edited.releaseYear !== edited.year">{{ t('Cette édition : {year}', { year: edited.releaseYear }) }}</span>
+        <span v-if="edited.catalogNumber">{{ t('Réf. {ref}', { ref: edited.catalogNumber }) }}</span>
       </p>
 
-      <p v-if="saved" class="notice notice-ok" role="status">Modifications enregistrées.</p>
+      <p v-if="saved" class="notice notice-ok" role="status">{{ t('Modifications enregistrées.') }}</p>
       <p v-if="sortSpread" class="notice notice-ok" role="status">
-        Nom de tri appliqué aussi aux {{ sortSpread }} autre(s) {{ mediaOf(edited) === 'livre' ? 'livre(s) de cet auteur ou de cette série' : 'CD de cet artiste' }}.
+        {{ mediaOf(edited) === 'livre' ? t('Nom de tri appliqué aussi aux {n} autre(s) livre(s) de cet auteur ou de cette série.', { n: sortSpread }) : t('Nom de tri appliqué aussi aux {n} autre(s) CD de cet artiste.', { n: sortSpread }) }}
       </p>
       <p v-if="moved" class="notice notice-warn" role="status">
-        Changement de thème : {{ moved }} CD à déplacer. {{ moved > 1 ? 'Ils sont' : 'Il est' }} maintenant « à ranger » ; la
-        fiche « Où le ranger » indique la nouvelle place, sans rien décaler ailleurs.
+        {{ plural(moved, 'Changement de thème : {n} objet à déplacer. Il est maintenant « à ranger » ; la fiche « Où le ranger » indique la nouvelle place, sans rien décaler ailleurs.', 'Changement de thème : {n} objets à déplacer. Ils sont maintenant « à ranger » ; la fiche « Où le ranger » indique la nouvelle place, sans rien décaler ailleurs.') }}
       </p>
 
       <div class="row">
-        <button class="btn btn-danger" @click="remove">Supprimer</button>
+        <button class="btn btn-danger" @click="remove">{{ t('Supprimer') }}</button>
         <span class="grow"></span>
-        <button class="btn btn-primary" :disabled="!dirty" @click="save()">Enregistrer</button>
+        <button class="btn btn-primary" :disabled="!dirty" @click="save()">{{ t('Enregistrer') }}</button>
       </div>
     </template>
   </main>

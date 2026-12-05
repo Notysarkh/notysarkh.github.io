@@ -4,6 +4,7 @@ import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { unlockAudio } from '../lib/feedback'
 import { perf, recordScanFrame } from '../services/perf'
 import { cameraErrorMessage, closeCamera, openCamera } from '../lib/camera'
+import { t } from '../i18n'
 
 // Lecteur de code-barres par la caméra.
 //
@@ -214,22 +215,22 @@ defineExpose({ start, stop })
       <div class="guide" :class="{ ok: !!flash }"></div>
       <div v-if="flash" class="flash">✓ {{ flash }}</div>
       <button v-if="paused && status === 'running'" class="paused" @click="emit('resume')">
-        Touchez pour scanner le CD suivant
+        {{ t('Touchez pour scanner le suivant') }}
       </button>
-      <div v-if="status === 'starting'" class="starting">Démarrage de la caméra…</div>
+      <div v-if="status === 'starting'" class="starting">{{ t('Démarrage de la caméra…') }}</div>
     </div>
 
     <button v-if="status === 'idle' || status === 'error'" class="btn btn-primary btn-big" @click="start">
-      📷 {{ status === 'error' ? 'Réessayer' : 'Démarrer la caméra' }}
+      📷 {{ status === 'error' ? t('Réessayer') : t('Démarrer la caméra') }}
     </button>
     <p v-if="status === 'error'" class="notice notice-danger">{{ errorMessage }}</p>
 
     <div v-if="status === 'running'" class="row controls">
-      <span class="muted small grow">Place le code-barres dans le cadre.</span>
+      <span class="muted small grow">{{ t('Place le code-barres dans le cadre.') }}</span>
       <button v-if="torchAvailable" class="btn btn-small" @click="toggleTorch">
-        {{ torchOn ? '🔦 Éteindre' : '🔦 Lampe' }}
+        {{ torchOn ? t('🔦 Éteindre') : t('🔦 Lampe') }}
       </button>
-      <button class="btn btn-small" @click="stop">Arrêter</button>
+      <button class="btn btn-small" @click="stop">{{ t('Arrêter') }}</button>
     </div>
   </div>
 </template>

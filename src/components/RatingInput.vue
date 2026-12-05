@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Ma note personnelle, sur 100 : curseur (pas de 5) + valeur ; « Effacer » retire la note.
+import { t } from '../i18n'
 
 const props = defineProps<{ modelValue: number | undefined }>()
 const emit = defineEmits<{ 'update:modelValue': [number | undefined] }>()
@@ -19,7 +20,7 @@ function set(v: string) {
       max="100"
       step="5"
       class="grow"
-      aria-label="Ma note sur 100"
+      :aria-label="t('Ma note sur 100')"
       :value="props.modelValue ?? 50"
       :class="{ unset: props.modelValue === undefined }"
       @input="set(($event.target as HTMLInputElement).value)"
@@ -27,14 +28,14 @@ function set(v: string) {
     <input
       class="value"
       inputmode="numeric"
-      aria-label="Ma note (nombre)"
+      :aria-label="t('Ma note (nombre)')"
       :value="props.modelValue ?? ''"
       placeholder="–"
       @change="set(($event.target as HTMLInputElement).value)"
     />
     <span class="muted small">/ 100</span>
     <button v-if="props.modelValue !== undefined" type="button" class="btn btn-small" @click="emit('update:modelValue', undefined)">
-      Effacer
+      {{ t('Effacer') }}
     </button>
   </div>
 </template>

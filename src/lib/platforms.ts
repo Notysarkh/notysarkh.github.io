@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import type { Platform } from '../db/types'
 
 // Les consoles de jeux vidéo (v2, étape D).
@@ -155,7 +156,8 @@ export function platformInfo(id: Platform | undefined): PlatformInfo | undefined
 }
 
 export function platformLabel(id: Platform | undefined): string {
-  return platformInfo(id)?.label ?? 'Console inconnue'
+  // Les noms de consoles sont des noms propres ; seuls « Autre console » et « Console inconnue » se traduisent.
+  return t(platformInfo(id)?.label ?? 'Console inconnue')
 }
 
 /**

@@ -8,6 +8,7 @@ import { mediaOf } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { updateCd } from '../services/collection'
 import { currentMedia } from '../services/settings'
+import { t } from '../i18n'
 
 // Mode « À vérifier » du Scanner : les objets reconnus avec un doute, ou pas reconnus du tout.
 // On ouvre la fiche pour corriger, ou on confirme d'un clic.
@@ -18,14 +19,15 @@ const items = computed(() =>
 )
 
 async function confirm(cd: Cd) {
+  // Les raisons restent en français dans la fiche (donnée) ; elles sont traduites à l'affichage.
   await updateCd(cd.id, { status: 'identifie', confidenceReasons: [...cd.confidenceReasons, 'Vérifié par toi'] })
 }
 </script>
 
 <template>
-  <p v-if="!items.length" class="notice notice-ok">Rien à vérifier, tout est en ordre !</p>
+  <p v-if="!items.length" class="notice notice-ok">{{ t('Rien à vérifier, tout est en ordre !') }}</p>
   <template v-else>
-    <p class="small muted">Ouvre la fiche pour corriger, ou confirme si c'est bon.</p>
+    <p class="small muted">{{ t('Ouvre la fiche pour corriger, ou confirme si c’est bon.') }}</p>
     <ul class="cd-list">
       <li v-for="cd in items" :key="cd.id">
         <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cd-row">
@@ -35,11 +37,11 @@ async function confirm(cd: Cd) {
             <div class="artist">
               <template v-if="cd.media === 'jeu'">{{ platformLabel(cd.platform) }} · </template>{{ cd.artist }}<template v-if="cd.year"> · {{ cd.year }}</template>
             </div>
-            <div v-if="cd.confidenceReasons.length" class="muted small reasons">{{ cd.confidenceReasons.join(' · ') }}</div>
+            <div v-if="cd.confidenceReasons.length" class="muted small reasons">{{ cd.confidenceReasons.map((r) => t(r)).join(' · ') }}</div>
           </div>
         </RouterLink>
         <div v-if="cd.artist !== 'Inconnu'" class="row confirm">
-          <button class="btn btn-small" @click="confirm(cd)">✓ C'est bon</button>
+          <button class="btn btn-small" @click="confirm(cd)">{{ t('✓ C’est bon') }}</button>
         </div>
       </li>
     </ul>

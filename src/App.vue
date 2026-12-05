@@ -7,6 +7,7 @@ import { useLiveQuery } from './composables/useLiveQuery'
 import { mediaInfo, mediaOf } from './lib/media'
 import { currentMedia, settings } from './services/settings'
 import { activeWishes } from './services/wishlist'
+import { t } from './i18n'
 
 // Cadre général : le bandeau de l'univers en haut, l'écran courant, la barre de navigation en bas.
 
@@ -38,9 +39,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="!online" class="offline">Hors connexion : consultation possible, les identifications reprendront au retour du réseau.</div>
+  <div v-if="!online" class="offline">{{ t('Hors connexion : consultation possible, les identifications reprendront au retour du réseau.') }}</div>
 
-  <RouterLink v-if="!onHome" to="/" class="universe" :aria-label="`Univers ${media.label} : changer d'univers`">
+  <RouterLink v-if="!onHome" to="/" class="universe" :aria-label="t('Univers {name} : changer d’univers', { name: media.label })">
     <span class="universe-name"><span aria-hidden="true">{{ media.icon }}</span> {{ media.label }} ▾</span>
     <span class="universe-brand">Mediamwa</span>
   </RouterLink>
@@ -48,57 +49,54 @@ onBeforeUnmount(() => {
   <main v-if="notYet" class="page stack">
     <h1>{{ media.icon }} {{ media.label }}</h1>
     <div class="card stack">
-      <p>
-        Cet écran arrive pour les {{ media.many }} à l'étape {{ stepForScreen }} de la version 2. En attendant, il ne sert
-        que pour les CD.
-      </p>
-      <RouterLink to="/" class="btn">← Choisir un autre univers</RouterLink>
+      <p>{{ t('Cet écran arrive pour les {many} à l’étape {step} de la version 2. En attendant, il ne sert que pour les CD.', { many: media.many, step: stepForScreen }) }}</p>
+      <RouterLink to="/" class="btn">{{ t('← Choisir un autre univers') }}</RouterLink>
     </div>
   </main>
   <RouterView v-else />
 
-  <nav v-if="!onHome" class="tabbar" aria-label="Navigation principale">
+  <nav v-if="!onHome" class="tabbar" :aria-label="t('Navigation principale')">
     <RouterLink to="/collection" class="tab" exact-active-class="active">
       <span class="icon" aria-hidden="true">{{ media.icon }}</span>
-      <span>Collection</span>
+      <span>{{ t('Collection') }}</span>
     </RouterLink>
     <RouterLink to="/scan" class="tab tab-scan" active-class="active">
       <span class="icon" aria-hidden="true">📷</span>
-      <span>Scanner</span>
-      <span v-if="inQueue + toReview" class="count" :title="`${inQueue} dans la file, ${toReview} à vérifier`">{{ inQueue + toReview }}</span>
+      <span>{{ t('Scanner') }}</span>
+      <span v-if="inQueue + toReview" class="count" :title="t('{queue} dans la file, {review} à vérifier', { queue: inQueue, review: toReview })">{{ inQueue + toReview }}</span>
     </RouterLink>
     <RouterLink to="/classement" class="tab" active-class="active">
       <span class="icon" aria-hidden="true">🗂️</span>
-      <span>Classement</span>
+      <span>{{ t('Classement') }}</span>
     </RouterLink>
     <RouterLink to="/rangement" class="tab" active-class="active">
       <span class="icon" aria-hidden="true">📦</span>
-      <span>Rangement</span>
+      <span>{{ t('Rangement') }}</span>
     </RouterLink>
     <RouterLink to="/reglages" class="tab" active-class="active">
       <span class="icon" aria-hidden="true">⚙️</span>
-      <span>Réglages</span>
+      <span>{{ t('Réglages') }}</span>
     </RouterLink>
   </nav>
 
   <!-- Brocante, Envies, À compléter : même barre du bas, avec le retour à l'accueil. -->
-  <nav v-if="onHub" class="tabbar" aria-label="Navigation Brocante">
+  <nav v-if="onHub" class="tabbar" :aria-label="t('Navigation Brocante')">
     <RouterLink to="/" class="tab">
       <span class="icon" aria-hidden="true">🏠</span>
-      <span>Accueil</span>
+      <span>{{ t('Accueil') }}</span>
     </RouterLink>
     <RouterLink to="/brocante" class="tab" active-class="active">
       <span class="icon" aria-hidden="true">🛍️</span>
-      <span>Brocante</span>
+      <span>{{ t('Brocante') }}</span>
     </RouterLink>
     <RouterLink to="/envies" class="tab" active-class="active">
       <span class="icon" aria-hidden="true">⭐</span>
-      <span>Envies</span>
+      <span>{{ t('Envies') }}</span>
       <span v-if="wishCount" class="count">{{ wishCount }}</span>
     </RouterLink>
     <RouterLink to="/a-completer" class="tab" active-class="active">
       <span class="icon" aria-hidden="true">🧩</span>
-      <span>À compléter</span>
+      <span>{{ t('À compléter') }}</span>
     </RouterLink>
   </nav>
 </template>

@@ -20,6 +20,7 @@ import {
 } from '../services/classification'
 import { appliedAtFor, currentMedia, rulesFor } from '../services/settings'
 import { hasTmdbKey } from '../services/tmdb'
+import { t } from '../i18n'
 
 // Écran « Classement » : l'appli propose un plan (thème → artiste → albums), tu l'ajustes, puis tu l'appliques.
 // Le même écran sert aux livres (thème → auteur ou série → livres), avec leurs propres règles.
@@ -135,10 +136,10 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
         </p>
         <div class="bar" aria-hidden="true">
           <span
-            v-for="t in plan.themes"
-            :key="t.theme.id"
-            :style="{ background: t.theme.color, flexGrow: t.cds.length }"
-            :title="`${t.theme.name} : ${t.cds.length} ${info.many}`"
+            v-for="th in plan.themes"
+            :key="th.theme.id"
+            :style="{ background: th.theme.color, flexGrow: th.cds.length }"
+            :title="`${th.theme.name} : ${th.cds.length} ${info.many}`"
           ></span>
         </div>
         <p v-if="changes.theme || changes.order || !appliedAt" class="small">
@@ -153,7 +154,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
           :disabled="applying || (!!appliedAt && !changes.theme && !changes.order)"
           @click="apply"
         >
-          ✓ Appliquer ce classement
+          {{ t('✓ Appliquer ce classement') }}
         </button>
         <p v-if="message" class="notice notice-ok small" role="status">{{ message }}</p>
       </section>
@@ -188,7 +189,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
         </template>
         <template v-else>
           <p class="small">
-            Pour un classement plus juste, l'appli peut compléter ta collection :
+            {{ t("Pour un classement plus juste, l'appli peut compléter ta collection :") }}
             <template v-if="missingSorts"><br />· {{ missingSorts }} artiste(s) au nom de tri à vérifier (ex. « Joan Baez » au lieu de « Baez, Joan ») ;</template>
             <template v-if="missingDetails"><br />· {{ missingDetails }} CD sans langue des textes ni type d'album (scannés avant la mise à jour) ;</template>
             <template v-if="missingArtists"><br />· {{ missingArtists }} fiche(s) d'artiste MusicBrainz (genres, pays → artistes français) ;</template>
@@ -242,42 +243,42 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
         aria-label="Chercher"
       />
 
-      <section v-for="t in plan.themes" :key="t.theme.id" class="theme" :style="{ '--theme': t.theme.color }">
-        <button class="theme-head" :aria-expanded="isOpen(t.theme.id)" @click="toggle(open, t.theme.id)">
+      <section v-for="th in plan.themes" :key="th.theme.id" class="theme" :style="{ '--theme': th.theme.color }">
+        <button class="theme-head" :aria-expanded="isOpen(th.theme.id)" @click="toggle(open, th.theme.id)">
           <span class="swatch"></span>
           <span class="grow">
-            <strong>{{ t.theme.name }}</strong><br />
+            <strong>{{ th.theme.name }}</strong><br />
             <span class="small muted">
-              {{ count(t.cds.length) }} · {{ t.artists.length }}
-              {{ isCd ? `artiste${t.artists.length > 1 ? 's' : ''}` : media === 'video' || media === 'jeu' ? `titre${t.artists.length > 1 ? 's' : ''}` : t.theme.sortBy === 'serie' ? `série${t.artists.length > 1 ? 's' : ''} ou auteur${t.artists.length > 1 ? 's' : ''}` : `auteur${t.artists.length > 1 ? 's' : ''}` }}
-              · {{ cdLabel(t, t.cds[0]) }}<template v-if="cdLabel(t, t.cds.at(-1)) !== cdLabel(t, t.cds[0])"> → {{ cdLabel(t, t.cds.at(-1)) }}</template>
+              {{ count(th.cds.length) }} · {{ th.artists.length }}
+              {{ isCd ? `artiste${th.artists.length > 1 ? 's' : ''}` : media === 'video' || media === 'jeu' ? `titre${th.artists.length > 1 ? 's' : ''}` : th.theme.sortBy === 'serie' ? `série${th.artists.length > 1 ? 's' : ''} ou auteur${th.artists.length > 1 ? 's' : ''}` : `auteur${th.artists.length > 1 ? 's' : ''}` }}
+              · {{ cdLabel(th, th.cds[0]) }}<template v-if="cdLabel(th, th.cds.at(-1)) !== cdLabel(th, th.cds[0])"> → {{ cdLabel(th, th.cds.at(-1)) }}</template>
             </span>
           </span>
-          <span aria-hidden="true">{{ isOpen(t.theme.id) ? '▾' : '▸' }}</span>
+          <span aria-hidden="true">{{ isOpen(th.theme.id) ? '▾' : '▸' }}</span>
         </button>
 
-        <div v-if="isOpen(t.theme.id)" class="theme-body">
-          <button class="btn btn-small" @click="toggle(showOrder, t.theme.id)">
-            {{ showOrder.has(t.theme.id) ? `Voir les ${info.creators}` : `Voir l'ordre de rangement (${count(t.cds.length)})` }}
+        <div v-if="isOpen(th.theme.id)" class="theme-body">
+          <button class="btn btn-small" @click="toggle(showOrder, th.theme.id)">
+            {{ showOrder.has(th.theme.id) ? `Voir les ${info.creators}` : `Voir l'ordre de rangement (${count(th.cds.length)})` }}
           </button>
 
-          <ol v-if="showOrder.has(t.theme.id)" class="order small">
-            <li v-for="cd in t.cds" :key="cd.id">
-              <template v-if="t.theme.sortBy === 'serie' && cd.series">
+          <ol v-if="showOrder.has(th.theme.id)" class="order small">
+            <li v-for="cd in th.cds" :key="cd.id">
+              <template v-if="th.theme.sortBy === 'serie' && cd.series">
                 <strong>{{ seriesLabel(cd.series) }}</strong><template v-if="cd.volume"> {{ cd.volume }}</template> — {{ cd.title }}
               </template>
               <template v-else-if="mediaOf(cd) === 'video'">
                 <strong>{{ cd.title }}</strong><template v-if="cd.year"> ({{ cd.year }})</template> — {{ cd.artist }}
               </template>
               <template v-else>
-                <strong>{{ t.theme.sortBy === 'compositeur' ? cd.composer || cd.artistSort : cd.artistSort }}</strong>
+                <strong>{{ th.theme.sortBy === 'compositeur' ? cd.composer || cd.artistSort : cd.artistSort }}</strong>
                 — {{ cd.title }}<template v-if="cd.year"> ({{ cd.year }})</template>
               </template>
             </li>
           </ol>
 
           <ul v-else class="artists">
-            <li v-for="a in visibleArtists(t)" :key="a.key" class="artist">
+            <li v-for="a in visibleArtists(th)" :key="a.key" class="artist">
               <div class="grow">
                 <div>
                   <strong>{{ a.name }}</strong>

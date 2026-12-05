@@ -4,6 +4,7 @@ import type { VideoFormat } from '../db/types'
 import { seasonContent } from '../lib/seasons'
 import { searchFilms, VIDEO_FORMAT_LABELS } from '../services/films'
 import { hasTmdbKey, sagaName, searchTmdbSaga, searchTmdbShows, tmdbShow, type TmdbResult, type TmdbShow } from '../services/tmdb'
+import { t } from '../i18n'
 
 // Création d'un coffret :
 // - de FILMS : tu donnes son nom, l'appli propose les films de la saga (TMDB) déjà cochés ; tu en ajoutes d'autres
@@ -222,14 +223,14 @@ function done() {
     <h2>📦 Coffret</h2>
     <div class="row kinds" role="tablist" aria-label="Type de coffret">
       <button type="button" role="tab" class="chip" :class="{ active: kind === 'films' }" :aria-selected="kind === 'films'" @click="kind = 'films'">
-        🎬 Films (saga)
+        {{ t('🎬 Films (saga)') }}
       </button>
       <button type="button" role="tab" class="chip" :class="{ active: kind === 'serie' }" :aria-selected="kind === 'serie'" @click="kind = 'serie'">
-        📺 Série TV (saisons)
+        {{ t('📺 Série TV (saisons)') }}
       </button>
     </div>
     <label class="field">
-      Nom du coffret
+      {{ t('Nom du coffret') }}
       <input
         v-model="name"
         :placeholder="kind === 'films' ? 'ex. Harry Potter : l\'intégrale' : 'ex. Friends : l\'intégrale'"
@@ -239,7 +240,7 @@ function done() {
     </label>
     <div class="row">
       <label class="field grow">
-        Support
+        {{ t('Support') }}
         <select v-model="format">
           <option v-for="(label, key) in VIDEO_FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
         </select>
@@ -287,11 +288,11 @@ function done() {
       </ul>
       <p v-if="show" class="small"><strong>{{ show.name }}</strong><span v-if="show.year" class="muted"> ({{ show.year }})</span> : coche les saisons qui sont dans ton coffret.</p>
       <label v-else class="field">
-        Nom de la série
+        {{ t('Nom de la série') }}
         <input v-model="seriesName" :placeholder="baseName() || 'ex. Friends'" autocomplete="off" />
       </label>
       <label v-if="!show" class="field">
-        Nombre de saisons de la série
+        {{ t('Nombre de saisons de la série') }}
         <input :value="seasonCount || ''" inputmode="numeric" placeholder="ex. 10" @change="manualSeasons(Number(($event.target as HTMLInputElement).value))" />
       </label>
       <div v-if="seasonList.length" class="seasons">

@@ -1,3 +1,4 @@
+import { labels } from '../i18n'
 import type { VideoFormat } from '../db/types'
 
 // Les supports des films : nom affiché et dimensions par défaut du boîtier.
@@ -34,9 +35,9 @@ export const VIDEO_FORMATS: Record<VideoFormat, VideoFormatInfo> = {
   betamax: { label: 'Betamax', thicknessMm: perItem(27), heightCm: 16.5, widthCm: 10.5 },
 }
 
-export const VIDEO_FORMAT_LABELS = Object.fromEntries(
+export const VIDEO_FORMAT_LABELS = labels(Object.fromEntries(
   Object.entries(VIDEO_FORMATS).map(([k, v]) => [k, v.label]),
-) as Record<VideoFormat, string>
+) as Record<VideoFormat, string>)
 
 /** Épaisseur (mm) et hauteur (cm) par défaut d'un film, selon son support et son nombre de disques. */
 export function videoSize(format: VideoFormat, discCount: number): { thicknessMm: number; heightCm: number } {

@@ -20,6 +20,7 @@ import { VIDEO_FORMAT_LABELS } from '../services/films'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { platformLabel } from '../lib/platforms'
 import { mediaInfo, mediaOf } from '../lib/media'
+import { isOne, plural, t } from '../i18n'
 
 // Liste de la collection, avec recherche, filtre, tri et thème.
 // (« À vérifier » est désormais un mode du Scanner.)
@@ -45,7 +46,7 @@ const themes = computed(() => new Map(themeList.value.map((t) => [t.id, t])))
 const isBook = computed(() => currentMedia() === 'livre')
 const isVideo = computed(() => currentMedia() === 'video')
 const isGame = computed(() => currentMedia() === 'jeu')
-const themeLabel = (id: string | undefined) => (id ? (themes.value.get(id)?.name ?? 'À classer') : '')
+const themeLabel = (id: string | undefined) => (id ? (themes.value.get(id)?.name ?? t('À classer')) : '')
 const themeColor = (id: string | undefined) => (id ? (themes.value.get(id)?.color ?? '#9aa0a6') : 'transparent')
 
 const counts = computed(() => {
@@ -120,54 +121,55 @@ const total = computed(() => totalValue(filtered.value))
 
 <template>
   <main class="page stack">
-    <h1>Mes {{ media.many }}</h1>
+    <h1>{{ t('Mes {many}', { many: media.many }) }}</h1>
 
-    <input v-if="!media.comingInStep" v-model="search" type="search" :placeholder="isBook ? 'Auteur, titre, série, ISBN…' : isVideo ? 'Titre, réalisateur, code-barres…' : isGame ? 'Titre, éditeur, code-barres…' : 'Artiste, titre, code-barres…'" aria-label="Rechercher" />
+    <input v-if="!media.comingInStep" v-model="search" type="search" :placeholder="isBook ? t('Auteur, titre, série, ISBN…') : isVideo ? t('Titre, réalisateur, code-barres…') : isGame ? t('Titre, éditeur, code-barres…') : t('Artiste, titre, code-barres…')" :aria-label="t('Rechercher')" />
 
     <!-- Filtre, tri et thème : trois menus identiques sur une ligne ; celui qui n'est pas « par défaut » est surligné. -->
     <div v-if="!media.comingInStep && cds.length" class="controls">
       <label :class="{ on: filter !== 'tous' }">
-        <span>Filtre</span>
+        <span>{{ t('Filtre') }}</span>
         <select v-model="filter">
-          <option value="tous">Tous ({{ counts.tous }})</option>
-          <optgroup label="Fiche">
-            <option value="identifie">Identifiés ({{ counts.identifie }})</option>
-            <option value="a_verifier">À vérifier ({{ counts.a_verifier }})</option>
-            <option value="manuel">Manuels ({{ counts.manuel }})</option>
-            <option value="sansCode">Sans code-barres ({{ counts.sansCode }})</option>
+          <option value="tous">{{ t('Tous ({n})', { n: counts.tous }) }}</option>
+          <optgroup :label="t('Fiche')">
+            <option value="identifie">{{ t('Identifiés ({n})', { n: counts.identifie }) }}</option>
+            <option value="a_verifier">{{ t('À vérifier ({n})', { n: counts.a_verifier }) }}</option>
+            <option value="manuel">{{ t('Manuels ({n})', { n: counts.manuel }) }}</option>
+            <option value="sansCode">{{ t('Sans code-barres ({n})', { n: counts.sansCode }) }}</option>
           </optgroup>
-          <optgroup label="Rangement">
-            <option value="aRanger">À ranger ({{ counts.aRanger }})</option>
-            <option value="ranges">Rangés ({{ counts.ranges }})</option>
+          <optgroup :label="t('Rangement')">
+            <option value="aRanger">{{ t('À ranger ({n})', { n: counts.aRanger }) }}</option>
+            <option value="ranges">{{ t('Rangés ({n})', { n: counts.ranges }) }}</option>
           </optgroup>
         </select>
       </label>
       <label :class="{ on: sort !== 'artiste' }">
-        <span>Tri</span>
+        <span>{{ t('Tri') }}</span>
         <select v-model="sort">
-          <option value="artiste">{{ isBook ? 'Auteur' : isVideo ? 'Réalisateur' : isGame ? 'Éditeur' : 'Artiste' }}</option>
-          <option value="recent">Derniers ajouts</option>
-          <option value="note">Ma note</option>
-          <option value="avis">Avis extérieurs</option>
-          <option value="prix">Prix</option>
-          <option value="rangement">Ordre de rangement</option>
+          <option value="artiste">{{ isBook ? t('Auteur') : isVideo ? t('Réalisateur') : isGame ? t('Éditeur') : t('Artiste') }}</option>
+          <option value="recent">{{ t('Derniers ajouts') }}</option>
+          <option value="note">{{ t('Ma note') }}</option>
+          <option value="avis">{{ t('Avis extérieurs') }}</option>
+          <option value="prix">{{ t('Prix') }}</option>
+          <option value="rangement">{{ t('Ordre de rangement') }}</option>
         </select>
       </label>
       <label :class="{ on: themeFilter !== 'tous' }">
-        <span>Thème</span>
+        <span>{{ t('Thème') }}</span>
         <select v-model="themeFilter">
-          <option value="tous">Tous</option>
-          <option v-for="t in themeList" :key="t.id" :value="t.id">{{ t.name }}</option>
-          <option value="a_classer">À classer</option>
-          <option value="aucun">Pas classés</option>
+          <option value="tous">{{ t('Tous') }}</option>
+          <option v-for="th in themeList" :key="th.id" :value="th.id">{{ th.name }}</option>
+          <option value="a_classer">{{ t('À classer') }}</option>
+          <option value="aucun">{{ t('Pas classés') }}</option>
         </select>
       </label>
     </div>
 
     <p v-if="!media.comingInStep" class="muted small">
-      {{ filtered.length }} {{ filtered.length > 1 ? media.many : media.one }}
+      {{ filtered.length }} {{ isOne(filtered.length) ? media.one : media.many }}
       <template v-if="total.counted">
-        · valeur estimée <strong>{{ money(total.sum) }}</strong> ({{ total.counted }} avec un prix<template v-if="total.counted < filtered.length">, les autres comptés à 0</template>)
+        · {{ t('valeur estimée') }} <strong>{{ money(total.sum) }}</strong>
+        ({{ total.counted < filtered.length ? t('{n} avec un prix, les autres comptés à 0', { n: total.counted }) : t('{n} avec un prix', { n: total.counted }) }})
       </template>
     </p>
 
@@ -181,8 +183,8 @@ const total = computed(() => totalValue(filtered.value))
               <template v-if="cd.media === 'jeu'">{{ platformLabel(cd.platform) }} · </template>
               <template v-if="cd.videoFormat">{{ VIDEO_FORMAT_LABELS[cd.videoFormat] }} · </template>
               <template v-if="cd.musicFormat">{{ MUSIC_FORMAT_LABELS[cd.musicFormat] }} · </template>
-              <template v-if="cd.boxSet && cd.seasons?.length">Coffret {{ seasonsLabel(cd.seasons) }} · </template>
-              <template v-else-if="cd.boxSet">Coffret<template v-if="cd.contents?.length"> de {{ cd.contents.length }} films</template> · </template>
+              <template v-if="cd.boxSet && cd.seasons?.length">{{ t('Coffret {seasons}', { seasons: seasonsLabel(cd.seasons) }) }} · </template>
+              <template v-else-if="cd.boxSet">{{ cd.contents?.length ? plural(cd.contents.length, 'Coffret de {n} film', 'Coffret de {n} films') : t('Coffret') }} · </template>
               <template v-if="cd.series && !cd.videoFormat">{{ seriesLabel(cd.series) }}<template v-if="cd.volume"> {{ cd.volume }}</template> · </template>
               {{ cd.artist }}<template v-if="cd.year"> · {{ cd.year }}</template>
               <template v-if="cd.genres.length"> · {{ cd.genres.join(', ') }}</template>
@@ -193,17 +195,17 @@ const total = computed(() => totalValue(filtered.value))
             </div>
             <div v-if="shortLocation(cd)" class="small where">
               📍 {{ shortLocation(cd) }}
-              <span v-if="cd.shelvedAt" class="badge badge-ok">✓ rangé le {{ shelvedDate(cd) }}</span>
-              <span v-else class="badge badge-warn">à ranger</span>
+              <span v-if="cd.shelvedAt" class="badge badge-ok">{{ t('✓ rangé le {date}', { date: shelvedDate(cd) }) }}</span>
+              <span v-else class="badge badge-warn">{{ t('à ranger') }}</span>
             </div>
-            <div v-else-if="layoutAppliedAtFor(currentMedia())" class="small muted">📍 à ranger (voir la fiche)</div>
-            <span v-if="withoutBarcode(cd)" class="badge badge-info nocode">sans code-barres</span>
+            <div v-else-if="layoutAppliedAtFor(currentMedia())" class="small muted">{{ t('📍 à ranger (voir la fiche)') }}</div>
+            <span v-if="withoutBarcode(cd)" class="badge badge-info nocode">{{ t('sans code-barres') }}</span>
           </div>
           <div class="side">
-            <span class="score" :class="scoreClass(cd.rating)" :title="cd.rating === undefined ? 'Pas encore noté' : 'Ma note'">
+            <span class="score" :class="scoreClass(cd.rating)" :title="cd.rating === undefined ? t('Pas encore noté') : t('Ma note')">
               {{ cd.rating ?? '–' }}<small>/100</small>
             </span>
-            <span v-if="valueOf(cd)" class="small value" :title="valueOf(cd)!.source === 'moi' ? 'Ma valeur' : 'Estimation Discogs'">
+            <span v-if="valueOf(cd)" class="small value" :title="valueOf(cd)!.source === 'moi' ? t('Ma valeur') : t('Estimation Discogs')">
               {{ valueOf(cd)!.source === 'moi' ? '' : '≈ ' }}{{ money(valueOf(cd)!.value, valueOf(cd)!.currency) }}
             </span>
             <StatusBadge v-if="cd.status === 'a_verifier'" :status="cd.status" />
@@ -213,19 +215,16 @@ const total = computed(() => totalValue(filtered.value))
     </ul>
 
     <button v-if="filtered.length > limit" class="btn" @click="limit += 200">
-      Afficher plus ({{ filtered.length - limit }} restants)
+      {{ t('Afficher plus ({n} restants)', { n: filtered.length - limit }) }}
     </button>
 
     <div v-if="!cds.length && media.comingInStep" class="card stack">
-      <p>
-        {{ media.icon }} L'univers <strong>{{ media.label }}</strong> arrive à l'étape {{ media.comingInStep }} de la version 2 :
-        scan, identification, classement et rangement.
-      </p>
-      <RouterLink to="/" class="btn">← Choisir un autre univers</RouterLink>
+      <p>{{ media.icon }} {{ t('L’univers {label} arrive à l’étape {step} de la version 2 : scan, identification, classement et rangement.', { label: media.label, step: media.comingInStep }) }}</p>
+      <RouterLink to="/" class="btn">{{ t('← Choisir un autre univers') }}</RouterLink>
     </div>
     <div v-else-if="!cds.length" class="card stack">
-      <p>Ta collection est vide pour l'instant.</p>
-      <RouterLink to="/scan" class="btn btn-primary btn-big">📷 Scanner mes premiers {{ media.many }}</RouterLink>
+      <p>{{ t('Ta collection est vide pour l’instant.') }}</p>
+      <RouterLink to="/scan" class="btn btn-primary btn-big">📷 {{ t('Scanner mes premiers {many}', { many: media.many }) }}</RouterLink>
     </div>
   </main>
 </template>

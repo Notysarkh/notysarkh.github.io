@@ -1,3 +1,4 @@
+import { labels } from '../i18n'
 import type { BookKind, CdFormat } from '../db/types'
 
 // Formats physiques et épaisseurs par défaut.
@@ -9,7 +10,7 @@ import type { BookKind, CdFormat } from '../db/types'
 // - digipak 7 mm : varie de 5 à 12 mm selon le nombre de volets → à mesurer ;
 // - pochette carton 4 mm ; coffret 30 mm : pure estimation → à mesurer.
 
-export const FORMAT_LABELS: Record<CdFormat, string> = {
+export const FORMAT_LABELS: Record<CdFormat, string> = labels({
   standard: 'Boîtier standard',
   slim: 'Boîtier slim',
   double: 'Boîtier double épais',
@@ -17,17 +18,17 @@ export const FORMAT_LABELS: Record<CdFormat, string> = {
   carton: 'Pochette carton',
   coffret: 'Coffret',
   autre: 'Autre',
-}
+})
 
 export type ThicknessTable = Record<CdFormat, number>
 
 /** Types de livres (v2). */
-export const BOOK_KIND_LABELS: Record<BookKind, string> = {
+export const BOOK_KIND_LABELS: Record<BookKind, string> = labels({
   livre: 'Livre',
   bd: 'BD',
   manga: 'Manga',
   comics: 'Comics',
-}
+})
 
 export const DEFAULT_THICKNESS: ThicknessTable = {
   standard: 10.4,

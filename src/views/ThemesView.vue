@@ -16,6 +16,7 @@ import type { ArtistInfo, Cd } from '../db/types'
 import { normalizeText } from '../lib/text'
 import { moveCdThemeChoices, resetRules, saveRules } from '../services/classification'
 import { currentMedia, rulesFor } from '../services/settings'
+import { t } from '../i18n'
 
 // Écran « Thèmes et règles » : renommer, réordonner, fusionner, scinder les thèmes,
 // régler les regroupements automatiques et gérer les artistes forcés.
@@ -215,7 +216,7 @@ const SORTS: Record<ThemeSort, string> = media === 'jeu'
       <h2>Regroupements automatiques</h2>
       <div class="form-grid">
         <label class="field">
-          Nombre maximum de thèmes
+          {{ t('Nombre maximum de thèmes') }}
           <input v-model.number="rules.maxThemes" type="number" min="3" max="30" @change="commit" />
         </label>
         <label class="field">
@@ -241,49 +242,49 @@ const SORTS: Record<ThemeSort, string> = media === 'jeu'
     </p>
 
     <ul class="themes">
-      <li v-for="(t, i) in rules.themes" :key="t.id" class="card theme" :style="{ borderLeftColor: t.color }">
+      <li v-for="(th, i) in rules.themes" :key="th.id" class="card theme" :style="{ borderLeftColor: th.color }">
         <div class="row head">
-          <input v-model="t.color" type="color" class="color" :aria-label="`Couleur de ${t.name}`" @change="commit" />
-          <input v-model="t.name" class="grow name" :aria-label="`Nom du thème ${t.name}`" @change="commit" />
-          <span class="muted small count">{{ countByTheme.get(t.id) ?? 0 }} {{ info.many }}</span>
+          <input v-model="th.color" type="color" class="color" :aria-label="`Couleur de ${th.name}`" @change="commit" />
+          <input v-model="th.name" class="grow name" :aria-label="`Nom du thème ${th.name}`" @change="commit" />
+          <span class="muted small count">{{ countByTheme.get(th.id) ?? 0 }} {{ info.many }}</span>
           <button class="btn btn-small" :disabled="i === 0" aria-label="Monter" @click="move(i, -1)">↑</button>
           <button class="btn btn-small" :disabled="i === rules.themes.length - 1" aria-label="Descendre" @click="move(i, 1)">
             ↓
           </button>
-          <button class="btn btn-small" :aria-expanded="open === t.id" @click="open = open === t.id ? null : t.id">
-            {{ open === t.id ? 'Fermer' : 'Modifier' }}
+          <button class="btn btn-small" :aria-expanded="open === th.id" @click="open = open === th.id ? null : th.id">
+            {{ open === th.id ? 'Fermer' : 'Modifier' }}
           </button>
         </div>
 
-        <div v-if="open === t.id" class="stack body">
+        <div v-if="open === th.id" class="stack body">
           <div class="form-grid">
             <label class="field">
               Ordre des {{ info.many }} dans ce thème
-              <select v-model="t.sortBy" @change="commit">
+              <select v-model="th.sortBy" @change="commit">
                 <option v-for="(label, key) in SORTS" :key="key" :value="key">{{ label }}</option>
               </select>
             </label>
             <label class="field">
-              Thème parent (si trop petit)
-              <select :value="t.mergeInto ?? ''" @change="t.mergeInto = ($event.target as HTMLSelectElement).value || undefined; commit()">
+              {{ t('Thème parent (si trop petit)') }}
+              <select :value="th.mergeInto ?? ''" @change="th.mergeInto = ($event.target as HTMLSelectElement).value || undefined; commit()">
                 <option value="">Jamais regroupé</option>
-                <option v-for="o in rules.themes.filter((x) => x.id !== t.id)" :key="o.id" :value="o.id">{{ o.name }}</option>
+                <option v-for="o in rules.themes.filter((x) => x.id !== th.id)" :key="o.id" :value="o.id">{{ o.name }}</option>
               </select>
             </label>
           </div>
 
           <div>
-            <p class="small muted label">Mots-clés ({{ t.keywords.length }})</p>
-            <p v-if="t.special === 'compilations'" class="small muted">
-              Ce thème reçoit automatiquement les compilations multi-artistes.
+            <p class="small muted label">Mots-clés ({{ th.keywords.length }})</p>
+            <p v-if="th.special === 'compilations'" class="small muted">
+              {{ t('Ce thème reçoit automatiquement les compilations multi-artistes.') }}
             </p>
             <div class="chips-wrap">
-              <span v-for="k in t.keywords" :key="k" class="kw">
+              <span v-for="k in th.keywords" :key="k" class="kw">
                 {{ k }}
-                <button :aria-label="`Retirer ${k}`" @click="removeKeyword(t, k)">×</button>
+                <button :aria-label="`Retirer ${k}`" @click="removeKeyword(th, k)">×</button>
               </span>
             </div>
-            <form class="row add" @submit.prevent="addKeyword(t)">
+            <form class="row add" @submit.prevent="addKeyword(th)">
               <input v-model="newKeyword" class="grow" placeholder="Ajouter un genre ou style (ex. shoegaze)" />
               <button class="btn btn-small" type="submit">Ajouter</button>
             </form>
@@ -292,29 +293,29 @@ const SORTS: Record<ThemeSort, string> = media === 'jeu'
           <details>
             <summary class="small"><strong>Scinder ce thème</strong></summary>
             <p class="small muted">
-              Coche les styles à sortir de « {{ t.name }} » et donne un nom au nouveau thème. Les artistes dont ces styles
+              Coche les styles à sortir de « {{ th.name }} » et donne un nom au nouveau thème. Les artistes dont ces styles
               sont majoritaires y passeront.
             </p>
             <div class="chips-wrap">
-              <label v-for="x in tagsOf(t.id)" :key="x.tag" class="kw pick">
+              <label v-for="x in tagsOf(th.id)" :key="x.tag" class="kw pick">
                 <input v-model="splitTags" type="checkbox" :value="x.tag" />
                 {{ x.tag }} <span class="muted">({{ x.count }})</span>
               </label>
-              <span v-if="!tagsOf(t.id).length" class="small muted">Aucun {{ info.one }} dans ce thème pour l'instant.</span>
+              <span v-if="!tagsOf(th.id).length" class="small muted">Aucun {{ info.one }} dans ce thème pour l'instant.</span>
             </div>
-            <form class="row add" @submit.prevent="split(t, i)">
+            <form class="row add" @submit.prevent="split(th, i)">
               <input v-model="splitName" class="grow" placeholder="Nom du nouveau thème (ex. Punk)" />
               <button class="btn btn-small" type="submit" :disabled="!splitName.trim() || !splitTags.length">Créer</button>
             </form>
           </details>
 
           <div class="row">
-            <select v-model="mergeTarget" class="grow" :aria-label="`Fusionner ${t.name} dans…`">
+            <select v-model="mergeTarget" class="grow" :aria-label="`Fusionner ${th.name} dans…`">
               <option value="">Fusionner dans…</option>
-              <option v-for="o in rules.themes.filter((x) => x.id !== t.id)" :key="o.id" :value="o.id">{{ o.name }}</option>
+              <option v-for="o in rules.themes.filter((x) => x.id !== th.id)" :key="o.id" :value="o.id">{{ o.name }}</option>
             </select>
-            <button class="btn btn-small" :disabled="!mergeTarget" @click="merge(t)">Fusionner</button>
-            <button class="btn btn-small btn-danger" @click="remove(t)">Supprimer</button>
+            <button class="btn btn-small" :disabled="!mergeTarget" @click="merge(th)">Fusionner</button>
+            <button class="btn btn-small btn-danger" @click="remove(th)">Supprimer</button>
           </div>
         </div>
       </li>

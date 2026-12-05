@@ -11,6 +11,7 @@ import { itemsOf } from '../db/database'
 import type { Cd } from '../db/types'
 import { buildSlots } from '../layout/furniture'
 import { settings } from '../services/settings'
+import { t } from '../i18n'
 
 // Plan de rangement imprimable : meuble par meuble, rangée par rangée, la liste ordonnée des CD.
 // Il s'appuie sur les emplacements ENREGISTRÉS (dernier rangement appliqué + CD insérés depuis).
@@ -61,7 +62,7 @@ const print = () => window.print()
         <label class="row small"><input v-model="pagePerFurniture" type="checkbox" /> Une page par meuble</label>
       </div>
       <p class="small muted">
-        Dans la fenêtre d'impression, choisis « Enregistrer au format PDF » comme imprimante pour obtenir un fichier.
+        {{ t("Dans la fenêtre d'impression, choisis « Enregistrer au format PDF » comme imprimante pour obtenir un fichier.") }}
       </p>
       <p v-if="!placedCount" class="notice notice-warn">
         Aucun {{ w.one }} n'a encore d'emplacement : applique d'abord le rangement (onglet Rangement).
@@ -87,8 +88,8 @@ const print = () => window.print()
             <span class="small muted">· {{ r.cds.length }} {{ r.cds.length > 1 ? w.many : w.one }}</span>
           </h3>
           <p v-if="r.cds.length" class="themes small">
-            <span v-for="t in rowThemes(r.cds)" :key="t.id" class="theme-chip">
-              <span class="dot" :style="{ background: t.color }"></span>{{ t.name }}
+            <span v-for="th in rowThemes(r.cds)" :key="th.id" class="theme-chip">
+              <span class="dot" :style="{ background: th.color }"></span>{{ th.name }}
             </span>
           </p>
           <ol v-if="r.cds.length" class="list">

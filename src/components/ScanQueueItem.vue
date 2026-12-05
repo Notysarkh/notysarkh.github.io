@@ -17,6 +17,7 @@ import PlatformSelect from './PlatformSelect.vue'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { photoToThumbnail } from '../lib/image'
 import { sourceLabel } from '../lib/sources'
+import { t } from '../i18n'
 
 // Un code-barres dans la file d'attente, avec son état et les actions possibles.
 
@@ -32,20 +33,20 @@ const draft = computed(() => finalDraft(props.item))
 const stateInfo = computed(() => {
   switch (props.item.state) {
     case 'en_attente':
-      return { cls: 'badge-info', text: 'En attente' }
+      return { cls: 'badge-info', text: t('En attente') }
     case 'recherche':
-      return { cls: 'badge-info', text: 'Recherche…' }
+      return { cls: 'badge-info', text: t('Recherche…') }
     case 'trouve':
-      if (!isReady(props.item)) return { cls: 'badge-info', text: 'Finalisation…' }
+      if (!isReady(props.item)) return { cls: 'badge-info', text: t('Finalisation…') }
       return (draft.value?.confidence ?? 0) >= CONFIDENCE_THRESHOLD
-        ? { cls: 'badge-ok', text: `Trouvé · ${draft.value?.confidence}%` }
-        : { cls: 'badge-warn', text: `Douteux · ${draft.value?.confidence}%` }
+        ? { cls: 'badge-ok', text: t('Trouvé · {n}%', { n: draft.value?.confidence }) }
+        : { cls: 'badge-warn', text: t('Douteux · {n}%', { n: draft.value?.confidence }) }
     case 'a_choisir':
-      return { cls: 'badge-warn', text: 'À choisir' }
+      return { cls: 'badge-warn', text: t('À choisir') }
     case 'introuvable':
-      return { cls: 'badge-danger', text: 'Introuvable' }
+      return { cls: 'badge-danger', text: t('Introuvable') }
     default:
-      return { cls: 'badge-danger', text: 'Erreur' }
+      return { cls: 'badge-danger', text: t('Erreur') }
   }
 })
 
@@ -68,7 +69,9 @@ const supportLabels = computed<Record<string, string>>(() => (media.value === 'v
 const hasSupport = computed(() => media.value === 'video' || media.value === 'cd')
 const currentSupport = computed(() => (media.value === 'video' ? (draft.value?.videoFormat ?? 'dvd') : (draft.value?.musicFormat ?? 'cd')))
 /** « la jaquette », « la couverture », « la pochette ». */
-const coverWord = computed(() => (media.value === 'livre' ? 'la couverture' : media.value === 'cd' ? 'la pochette' : 'la jaquette'))
+const photoLabel = computed(() =>
+  media.value === 'livre' ? t('📷 Lire la couverture (photo)') : media.value === 'cd' ? t('📷 Lire la pochette (photo)') : t('📷 Lire la jaquette (photo)'),
+)
 const results = ref<Candidate[] | null>(null)
 const searching = ref(false)
 const searchError = ref('')
@@ -84,7 +87,7 @@ async function searchTitle() {
     else if (media.value === 'livre') results.value = await searchBooks(query.value, who.value)
     else results.value = (await searchByText(who.value, query.value)).candidates
   } catch (e) {
-    searchError.value = e instanceof Error ? e.message : 'Recherche impossible pour le moment.'
+    searchError.value = e instanceof Error ? t(e.message) : t('Recherche impossible pour le moment.')
   } finally {
     searching.value = false
   }
@@ -100,7 +103,7 @@ async function readCover(event: Event) {
     const m = media.value
     const [g] = await readItemsFromPhoto(await photoToThumbnail(file, 1568), m, m === 'jeu' ? searchPlatform.value : undefined)
     if (!g) {
-      searchError.value = 'Rien de reconnu sur la photo : tape le titre.'
+      searchError.value = t('Rien de reconnu sur la photo : tape le titre.')
       return
     }
     query.value = g.title
@@ -110,7 +113,7 @@ async function readCover(event: Event) {
     if (g.support) searchSupport.value = g.support
     await searchTitle()
   } catch (e) {
-    searchError.value = e instanceof Error ? e.message : 'Lecture de la photo impossible.'
+    searchError.value = e instanceof Error ? t(e.message) : t('Lecture de la photo impossible.')
   } finally {
     readingPhoto.value = false
   }
@@ -127,7 +130,7 @@ async function pick(c: Candidate) {
 }
 const sourceOf = sourceLabel
 const placeholder = computed(() =>
-  media.value === 'jeu' ? 'Titre du jeu' : media.value === 'video' ? 'Titre du film ou de la série' : media.value === 'livre' ? 'Titre du livre' : "Titre de l'album",
+  media.value === 'jeu' ? t('Titre du jeu') : media.value === 'video' ? t('Titre du film ou de la série') : media.value === 'livre' ? t('Titre du livre') : t('Titre de l’album'),
 )
 
 const otherEdition = computed(
@@ -145,16 +148,16 @@ const otherEdition = computed(
         v-if="item.state === 'trouve'"
         type="checkbox"
         :checked="item.include"
-        :aria-label="item.include ? 'Ne pas l’ajouter à la collection' : 'L’ajouter à la collection'"
+        :aria-label="item.include ? t('Ne pas l’ajouter à la collection') : t('L’ajouter à la collection')"
         @change="setInclude(item.id, ($event.target as HTMLInputElement).checked)"
       />
       <CoverImage :urls="draft?.coverUrls" :label="draft?.title" :size="56" />
       <div class="grow">
-        <div class="title">{{ draft?.title ?? `Code ${item.barcode}` }}</div>
+        <div class="title">{{ draft?.title ?? t('Code {code}', { code: item.barcode }) }}</div>
         <div class="muted small">
           <template v-if="draft">
             {{ draft.artist }}<template v-if="draft.year"> · {{ draft.year }}</template>
-            <template v-if="draft.media === 'jeu'"> · {{ draft.platform ? platformLabel(draft.platform) : 'Console ?' }}</template>
+            <template v-if="draft.media === 'jeu'"> · {{ draft.platform ? platformLabel(draft.platform) : t('Console ?') }}</template>
             <template v-else-if="draft.media === 'video'"> · {{ VIDEO_FORMAT_LABELS[draft.videoFormat ?? 'dvd'] }}<template v-if="draft.discCount > 1"> × {{ draft.discCount }}</template></template>
             <template v-else-if="draft.media === 'livre'"> · {{ BOOK_KIND_LABELS[draft.bookKind ?? 'livre'] }}<template v-if="draft.label"> · {{ draft.label }}</template></template>
             <template v-else> · {{ FORMAT_LABELS[draft.format] }}</template>
@@ -166,54 +169,54 @@ const otherEdition = computed(
     </div>
 
     <p v-if="item.duplicateOfIds.length" class="notice notice-warn small">
-      Déjà dans ta collection (coche pour un 2e exemplaire).
+      {{ t('Déjà dans ta collection (coche pour un 2e exemplaire).') }}
     </p>
-    <p v-else-if="otherEdition" class="notice small">Tu as déjà cet album dans une autre édition.</p>
+    <p v-else-if="otherEdition" class="notice small">{{ t('Tu as déjà cet album dans une autre édition.') }}</p>
     <label v-if="draft?.media === 'jeu' && (item.state === 'trouve' || item.state === 'a_choisir') && !draft.platform" class="field small">
-      Console ?
+      {{ t('Console ?') }}
       <PlatformSelect :model-value="undefined" @update:model-value="$event && setScanPlatform(item.id, $event)" />
     </label>
     <label v-if="hasSupport && draft && (item.state === 'trouve' || item.state === 'a_choisir')" class="row small support">
-      Support :
-      <select :value="currentSupport" aria-label="Support" @change="setScanSupport(item.id, ($event.target as HTMLSelectElement).value as VideoFormat | MusicFormat)">
+      {{ t('Support :') }}
+      <select :value="currentSupport" :aria-label="t('Support')" @change="setScanSupport(item.id, ($event.target as HTMLSelectElement).value as VideoFormat | MusicFormat)">
         <option v-for="(label, key) in supportLabels" :key="key" :value="key">{{ label }}</option>
       </select>
     </label>
-    <p v-if="item.state === 'erreur'" class="notice notice-danger small">{{ item.error }}</p>
+    <p v-if="item.state === 'erreur'" class="notice notice-danger small">{{ item.error && t(item.error) }}</p>
     <!-- Code introuvable : on cherche par le titre, sans quitter la file -->
     <form v-if="item.state === 'introuvable'" class="stack find" @submit.prevent="searchTitle">
-      <p class="muted small">Code inconnu : cherche par le titre (le code est gardé).</p>
+      <p class="muted small">{{ t('Code inconnu : cherche par le titre (le code est gardé).') }}</p>
       <input v-model="query" type="search" :placeholder="placeholder" :aria-label="placeholder" autocomplete="off" enterkeyhint="search" />
       <div class="row">
         <input
           v-if="media === 'cd' || media === 'livre'"
           v-model="who"
           class="grow"
-          :placeholder="media === 'cd' ? 'Artiste' : 'Auteur (facultatif)'"
-          :aria-label="media === 'cd' ? 'Artiste' : 'Auteur'"
+          :placeholder="media === 'cd' ? t('Artiste') : t('Auteur (facultatif)')"
+          :aria-label="media === 'cd' ? t('Artiste') : t('Auteur')"
           autocomplete="off"
         />
-        <PlatformSelect v-if="media === 'jeu'" v-model="searchPlatform" class="grow" empty-label="Toutes les consoles" />
-        <select v-if="hasSupport" v-model="searchSupport" aria-label="Support" class="support-select">
+        <PlatformSelect v-if="media === 'jeu'" v-model="searchPlatform" class="grow" :empty-label="t('Toutes les consoles')" />
+        <select v-if="hasSupport" v-model="searchSupport" :aria-label="t('Support')" class="support-select">
           <option v-for="(label, key) in supportLabels" :key="key" :value="key">{{ label }}</option>
         </select>
         <button class="btn btn-small btn-primary" type="submit" :disabled="searching || (!query.trim() && !who.trim())">
-          {{ searching ? 'Recherche…' : '🔎 Chercher' }}
+          {{ searching ? t('Recherche…') : t('🔎 Chercher') }}
         </button>
       </div>
       <label v-if="hasAnthropicKey()" class="btn btn-small photo-btn">
-        {{ readingPhoto ? 'Lecture de la photo…' : `📷 Lire ${coverWord} (photo)` }}
+        {{ readingPhoto ? t('Lecture de la photo…') : photoLabel }}
         <input type="file" accept="image/*" capture="environment" hidden :disabled="readingPhoto" @change="readCover" />
       </label>
       <p v-if="searchError" class="notice notice-danger small">{{ searchError }}</p>
-      <p v-if="results && !results.length" class="small muted">Aucun résultat : moins de mots ?</p>
+      <p v-if="results && !results.length" class="small muted">{{ t('Aucun résultat : moins de mots ?') }}</p>
       <div v-if="results?.length" class="choices">
         <button v-for="c in results.slice(0, 8)" :key="c.key" type="button" class="choice" :disabled="!!picking" @click="pick(c)">
           <CoverImage :urls="c.draft.coverUrls" :label="c.draft.title" :size="44" />
           <span class="grow">
             <strong>{{ c.draft.title }}</strong><br />
             <span class="muted small">
-              <template v-if="c.draft.media === 'jeu'">{{ c.draft.platform ? platformLabel(c.draft.platform) : 'Console ?' }} · </template>
+              <template v-if="c.draft.media === 'jeu'">{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} · </template>
               {{ c.draft.artist }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
             </span>
           </span>
@@ -224,7 +227,7 @@ const otherEdition = computed(
 
     <!-- Plusieurs albums possibles : tu choisis -->
     <fieldset v-if="item.state === 'a_choisir'" class="choices">
-      <legend class="small muted">Plusieurs fiches : laquelle as-tu ?</legend>
+      <legend class="small muted">{{ t('Plusieurs fiches : laquelle as-tu ?') }}</legend>
       <button
         v-for="c in item.candidates"
         :key="c.key"
@@ -243,25 +246,25 @@ const otherEdition = computed(
     </fieldset>
 
     <details v-if="draft && item.state === 'trouve'" class="small">
-      <summary class="muted">Pourquoi {{ draft.confidence }}% ?</summary>
+      <summary class="muted">{{ t('Pourquoi {n}% ?', { n: draft.confidence }) }}</summary>
       <ul>
-        <li v-for="r in draft.confidenceReasons" :key="r">{{ r }}</li>
+        <li v-for="r in draft.confidenceReasons" :key="r">{{ t(r) }}</li>
       </ul>
       <p v-if="draft.genres.length || draft.styles.length" class="muted">
-        Genres : {{ [...draft.genres, ...draft.styles].join(', ') }}
+        {{ t('Genres : {list}', { list: [...draft.genres, ...draft.styles].join(', ') }) }}
       </p>
     </details>
 
     <div class="row actions">
-      <button v-if="item.state === 'erreur'" class="btn btn-small" @click="retryErrors()">Réessayer</button>
+      <button v-if="item.state === 'erreur'" class="btn btn-small" @click="retryErrors()">{{ t('Réessayer') }}</button>
       <RouterLink
         v-if="item.state !== 'en_attente' && item.state !== 'recherche'"
         class="btn btn-small"
         :to="{ name: 'ajouter', query: { code: item.barcode, scan: item.id } }"
       >
-        {{ item.state === 'introuvable' ? 'Recherche complète' : 'Chercher par texte' }}
+        {{ item.state === 'introuvable' ? t('Recherche complète') : t('Chercher par texte') }}
       </RouterLink>
-      <button class="btn btn-small btn-danger" @click="removeScan(item.id)">Retirer</button>
+      <button class="btn btn-small btn-danger" @click="removeScan(item.id)">{{ t('Retirer') }}</button>
     </div>
   </li>
 </template>

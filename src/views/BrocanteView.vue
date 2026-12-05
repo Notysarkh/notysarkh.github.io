@@ -19,6 +19,7 @@ import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { addWish, wishFromDraft } from '../services/wishlist'
 import { unitsOf } from '../services/gaps'
 import { seasonsText } from '../lib/seasons'
+import { t } from '../i18n'
 
 // Mode Brocante : scanne (ou photographie, ou cherche par titre) des objets des 4 univers, pour savoir tout de suite
 // si tu les as déjà, et à combien ils se vendent. Rien n'est ajouté à ta collection.
@@ -184,7 +185,7 @@ function clearAll() {
       <div class="row">
         <button class="btn grow" :class="{ 'btn-primary': mode === 'titre' }" @click="mode = mode === 'titre' ? '' : 'titre'">🔎 Par titre</button>
         <button v-if="hasAnthropicKey()" class="btn grow" :class="{ 'btn-primary': mode === 'photo' }" @click="mode = mode === 'photo' ? '' : 'photo'">
-          📸 Par photo
+          {{ t('📸 Par photo') }}
         </button>
       </div>
       <template v-if="mode">
@@ -251,13 +252,13 @@ function clearAll() {
           <span class="small">{{ ' ' }}(tu as {{ seasonsText(item.gap.series.owned) }}<template v-if="item.gap.series.missing.length">, il te manque {{ seasonsText(item.gap.series.missing) }}</template>)</span>
         </p>
         <p v-if="item.state === 'hors-ligne'" class="small notice">
-          Hors connexion : seule ta collection a été vérifiée. Rescanne au retour du réseau.
+          {{ t('Hors connexion : seule ta collection a été vérifiée. Rescanne au retour du réseau.') }}
         </p>
         <p v-if="item.state === 'erreur'" class="small notice notice-danger">{{ item.error }}</p>
         <p v-if="item.ambiguous" class="small muted">Plusieurs éditions possibles : la première est affichée.</p>
 
         <p v-if="item.price" class="small price">
-          💶 Discogs :
+          {{ t('💶 Discogs :') }}
           <template v-if="item.price.suggested != null">
             <strong>{{ money(item.price.suggested, item.price.currency) }}</strong> conseillé (état VG+) ·
           </template>
@@ -282,7 +283,7 @@ function clearAll() {
               <input v-model="paid" inputmode="decimal" placeholder="ex. 2" autocomplete="off" />
             </label>
             <label class="field grow">
-              Où
+              {{ t('Où') }}
               <input v-model="brocante.place" autocomplete="off" />
             </label>
           </div>

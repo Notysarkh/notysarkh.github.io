@@ -1,3 +1,4 @@
+import { fmtDate } from '../i18n'
 import { db, newId } from '../db/database'
 import type { Cd, CdDraft } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
@@ -46,5 +47,5 @@ export function withoutBarcode(cd: Cd): boolean {
 
 /** Date de rangement lisible, ex. « 14/11 ». */
 export function shelvedDate(cd: Cd): string {
-  return cd.shelvedAt ? new Date(cd.shelvedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) : ''
+  return cd.shelvedAt ? fmtDate(cd.shelvedAt, { day: '2-digit', month: '2-digit' }) : ''
 }

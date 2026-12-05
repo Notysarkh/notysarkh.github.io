@@ -8,6 +8,7 @@ import { itemLabel } from '../lib/media'
 import { useMedia } from '../composables/useMedia'
 import { lookupForShelving, resetShelved, type ShelvingLookup } from '../services/shelving'
 import WhereToShelve from './WhereToShelve.vue'
+import { t } from '../i18n'
 
 // Mode « Ranger mes CD » du scanner :
 // scan → fiche « Où le ranger » (caméra en pause) → « Rangé ✓ » → retour direct au scanner.
@@ -41,11 +42,11 @@ function close() {
   window.scrollTo({ top: 0 })
 }
 function done(cd: Cd) {
-  lastDone.value = `✓ « ${cd.personalCompilation ? cd.title : itemLabel(cd)} » rangé.`
+  lastDone.value = t('✓ « {title} » rangé.', { title: cd.personalCompilation ? cd.title : itemLabel(cd) })
   close()
 }
 async function reset() {
-  if (window.confirm('Remettre le compteur « rangés » à zéro ?')) await resetShelved(media.value)
+  if (window.confirm(t('Remettre le compteur « rangés » à zéro ?'))) await resetShelved(media.value)
 }
 </script>
 
@@ -54,32 +55,32 @@ async function reset() {
     <!-- Fiche « Où le ranger » du CD scanné -->
     <template v-if="cardId">
       <p v-if="lookup && lookup.cds.length > 1" class="notice small">
-        {{ lookup.cds.length }} exemplaires de ce {{ w.one }} : voici celui qui n'est pas encore rangé.
+        {{ t('{n} exemplaires de ce {one} : voici celui qui n’est pas encore rangé.', { n: lookup.cds.length, one: w.one }) }}
       </p>
-      <WhereToShelve :cd-id="cardId" done-label="Scanner le suivant" @done="done" @close="close" />
+      <WhereToShelve :cd-id="cardId" :done-label="t('Scanner le suivant')" @done="done" @close="close" />
     </template>
 
     <template v-else>
-      <p v-if="lastDone" class="notice notice-ok" role="status">{{ lastDone }} Scanne le {{ w.one }} suivant.</p>
+      <p v-if="lastDone" class="notice notice-ok" role="status">{{ lastDone }} {{ t('Scanne le {one} suivant.', { one: w.one }) }}</p>
 
       <div v-if="lookup && !lookup.cds.length" class="card stack">
-        <p class="notice notice-warn">Le code {{ lookup.code }} n'est pas dans tes {{ w.many }}.</p>
-        <button class="btn" @click="emit('add', lookup.code)">+ L'ajouter à la collection</button>
+        <p class="notice notice-warn">{{ t('Le code {code} n’est pas dans tes {many}.', { code: lookup.code, many: w.many }) }}</p>
+        <button class="btn" @click="emit('add', lookup.code)">{{ t('+ L’ajouter à la collection') }}</button>
       </div>
 
       <div class="card stack">
         <div class="row">
-          <strong class="grow">{{ shelvedCount }} / {{ located.length }} {{ w.many }} rangés</strong>
-          <button v-if="shelvedCount" class="btn btn-small" @click="reset">Remettre à zéro</button>
+          <strong class="grow">{{ t('{done} / {n} {many} rangés', { done: shelvedCount, n: located.length, many: w.many }) }}</strong>
+          <button v-if="shelvedCount" class="btn btn-small" @click="reset">{{ t('Remettre à zéro') }}</button>
         </div>
         <progress :value="shelvedCount" :max="located.length || 1"></progress>
         <p v-if="!layoutAppliedAtFor(media)" class="notice notice-warn small">
-          Aucun rangement appliqué : va d'abord dans l'onglet Rangement et appuie sur « Appliquer ce rangement ».
+          {{ t('Aucun rangement appliqué : va d’abord dans l’onglet Rangement et appuie sur « Appliquer ce rangement ».') }}
         </p>
         <p v-else class="small muted">
-          Scanne un {{ w.one }} de ta pile : sa fiche « Où le ranger » s'ouvre. Pose-le, puis appuie sur « Rangé ✓ ».
+          {{ t('Scanne un {one} de ta pile : sa fiche « Où le ranger » s’ouvre. Pose-le, puis appuie sur « Rangé ✓ ».', { one: w.one }) }}
         </p>
-        <RouterLink class="btn btn-small" to="/sans-code">{{ w.icon }} {{ w.many.charAt(0).toUpperCase() + w.many.slice(1) }} sans code-barres : méthode de la pile triée</RouterLink>
+        <RouterLink class="btn btn-small" to="/sans-code">{{ w.icon }} {{ t('{Many} sans code-barres : méthode de la pile triée', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) }) }}</RouterLink>
       </div>
     </template>
   </section>

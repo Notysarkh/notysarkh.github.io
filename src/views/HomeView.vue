@@ -7,6 +7,7 @@ import type { Cd } from '../db/types'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { saveSetting, settings } from '../services/settings'
 import { activeWishes } from '../services/wishlist'
+import { isOne, plural, t } from '../i18n'
 
 // Accueil de Mediamwa : on choisit l'univers (CD, livres, films, jeux).
 // Chaque univers a sa collection, son scanner, son classement et son rangement.
@@ -50,21 +51,21 @@ async function open(media: MediaKind) {
         <span class="tile-icon" aria-hidden="true">{{ m.icon }}</span>
         <span class="tile-label">{{ m.label }}</span>
         <span v-if="stats.get(m.id)!.total" class="tile-count">
-          {{ stats.get(m.id)!.total }} {{ stats.get(m.id)!.total > 1 ? m.many : m.one }}
+          {{ stats.get(m.id)!.total }} {{ isOne(stats.get(m.id)!.total) ? m.one : m.many }}
         </span>
         <span v-if="stats.get(m.id)!.placed" class="tile-progress">
           <span class="bar"><span :style="{ width: `${(100 * stats.get(m.id)!.shelved) / stats.get(m.id)!.placed}%` }"></span></span>
-          {{ stats.get(m.id)!.shelved }} / {{ stats.get(m.id)!.placed }} rangés
+          {{ plural(stats.get(m.id)!.placed, '{shelved} / {n} rangé', '{shelved} / {n} rangés', { shelved: stats.get(m.id)!.shelved }) }}
         </span>
-        <span v-else-if="m.comingInStep" class="tile-soon">Bientôt (étape {{ m.comingInStep }})</span>
+        <span v-else-if="m.comingInStep" class="tile-soon">{{ t('Bientôt (étape {step})', { step: m.comingInStep }) }}</span>
       </button>
     </div>
 
-    <RouterLink to="/brocante" class="btn btn-primary btn-big brocante"><span aria-hidden="true">🛍️</span> Brocante</RouterLink>
-    <nav class="shortcuts" aria-label="Raccourcis">
-      <RouterLink to="/envies" class="btn shortcut"><span aria-hidden="true">⭐</span>Envies<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink>
-      <RouterLink to="/a-completer" class="btn shortcut"><span aria-hidden="true">🧩</span>À compléter</RouterLink>
-      <RouterLink to="/reglages" class="btn shortcut"><span aria-hidden="true">⚙️</span>Réglages</RouterLink>
+    <RouterLink to="/brocante" class="btn btn-primary btn-big brocante"><span aria-hidden="true">🛍️</span> {{ t('Brocante') }}</RouterLink>
+    <nav class="shortcuts" :aria-label="t('Raccourcis')">
+      <RouterLink to="/envies" class="btn shortcut"><span aria-hidden="true">⭐</span>{{ t('Envies') }}<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink>
+      <RouterLink to="/a-completer" class="btn shortcut"><span aria-hidden="true">🧩</span>{{ t('À compléter') }}</RouterLink>
+      <RouterLink to="/reglages" class="btn shortcut"><span aria-hidden="true">⚙️</span>{{ t('Réglages') }}</RouterLink>
     </nav>
   </main>
 </template>

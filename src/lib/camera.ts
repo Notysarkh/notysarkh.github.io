@@ -9,6 +9,7 @@
 //    « Could not start video source » (NotReadableError). Avant d'ouvrir la caméra, on referme TOUT ce que
 //    l'appli a encore ouvert ; si elle est occupée, on réessaie après une courte pause.
 
+import { t } from '../i18n'
 const open = new Set<MediaStream>()
 const SAVED_KEY = 'mediamwa-camera-principale'
 
@@ -147,10 +148,10 @@ export async function openCamera(size: { width: number; height: number }): Promi
 /** Message clair pour une erreur de caméra. */
 export function cameraErrorMessage(e: unknown): string {
   const name = errName(e)
-  if (name === 'NotAllowedError') return "L'accès à la caméra a été refusé. Autorise-le dans les réglages du navigateur, puis réessaie."
-  if (name === 'NotFoundError') return 'Aucune caméra trouvée sur cet appareil.'
+  if (name === 'NotAllowedError') return t("L'accès à la caméra a été refusé. Autorise-le dans les réglages du navigateur, puis réessaie.")
+  if (name === 'NotFoundError') return t('Aucune caméra trouvée sur cet appareil.')
   if (isBusyError(e)) {
-    return "La caméra est occupée (appareil photo du téléphone ou autre appli encore ouverts). Ferme-les, puis touche « Réessayer ». Si ça continue, ferme complètement Mediamwa (glisse-la hors des applis récentes) et rouvre-la."
+    return t('La caméra est occupée (appareil photo du téléphone ou autre appli encore ouverts). Ferme-les, puis touche « Réessayer ». Si ça continue, ferme complètement Mediamwa (glisse-la hors des applis récentes) et rouvre-la.')
   }
-  return e instanceof Error ? e.message : 'Impossible de démarrer la caméra.'
+  return e instanceof Error ? t(e.message) : t('Impossible de démarrer la caméra.')
 }

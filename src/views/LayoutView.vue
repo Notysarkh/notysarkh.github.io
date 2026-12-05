@@ -11,6 +11,7 @@ import { itemLabel } from '../lib/media'
 import { useMedia } from '../composables/useMedia'
 import { applyLayout, computeLayout, countMoves, insertionFor, placeCd } from '../services/layout'
 import { layoutAppliedAtFor, layoutOptionsFor, layoutOptionsKey, rulesFor, saveSetting, settings } from '../services/settings'
+import { t } from '../i18n'
 
 // Écran « Rangement » : répartition des objets de l'univers en cours dans ses meubles, case par case.
 
@@ -110,7 +111,7 @@ async function apply() {
       <!-- 1. Rangement : état, application, nouveaux à glisser, alertes -->
       <details class="card group" open>
         <summary>
-          📐 Rangement
+          {{ t('📐 Rangement') }}
           <span class="muted small">
             <template v-if="!appliedAt">· pas encore appliqué</template>
             <template v-else-if="moves.total">· {{ moves.total }} changement{{ moves.total > 1 ? 's' : '' }}</template>
@@ -140,7 +141,7 @@ async function apply() {
             <summary>Options<template v-if="layout.suggestions.length"> et conseils ({{ layout.suggestions.length }})</template></summary>
             <div class="stack opts">
               <label class="row small inline">
-                Place libre par rangée
+                {{ t('Place libre par rangée') }}
                 <input v-model.number="margin" class="pct" type="number" min="0" max="300" aria-label="Place libre par rangée, en %" @change="saveMargin" /> %
               </label>
               <label class="row small inline">
@@ -149,7 +150,7 @@ async function apply() {
                   :checked="options.themeStartsNewSlot"
                   @change="setNewSlot(($event.target as HTMLInputElement).checked)"
                 />
-                Chaque thème dans une nouvelle rangée
+                {{ t('Chaque thème dans une nouvelle rangée') }}
               </label>
               <ul v-if="layout.suggestions.length" class="small plain muted">
                 <li v-for="s in layout.suggestions" :key="s">{{ s }}</li>
@@ -181,10 +182,10 @@ async function apply() {
             <summary>Trop hauts pour leur case ({{ layout.tooTall.length }})</summary>
             <p class="small muted">Remonte la tablette, corrige la hauteur sur la fiche, ou passe le meuble en « Couchés ».</p>
             <ul class="small plain">
-              <li v-for="t in layout.tooTall.slice(0, 50)" :key="t.cd.id">
-                <RouterLink :to="{ name: 'cd', params: { id: t.cd.id } }">{{ neighbour(t.cd) }}</RouterLink> :
-                {{ String(t.heightCm).replace('.', ',') }} cm{{ t.lying ? ' de large (couché)' : '' }} pour
-                {{ String(t.shelfCm).replace('.', ',') }} cm ({{ t.slotLabel }})
+              <li v-for="th in layout.tooTall.slice(0, 50)" :key="th.cd.id">
+                <RouterLink :to="{ name: 'cd', params: { id: th.cd.id } }">{{ neighbour(th.cd) }}</RouterLink> :
+                {{ String(th.heightCm).replace('.', ',') }} cm{{ th.lying ? ' de large (couché)' : '' }} pour
+                {{ String(th.shelfCm).replace('.', ',') }} cm ({{ th.slotLabel }})
               </li>
             </ul>
           </details>

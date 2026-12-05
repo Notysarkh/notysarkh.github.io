@@ -13,6 +13,7 @@ import { inShelfOrder, type ShelfEntry } from '../services/layout'
 import { layoutAppliedAtFor, rulesFor } from '../services/settings'
 import { useMedia } from '../composables/useMedia'
 import { platformLabel } from '../lib/platforms'
+import { t } from '../i18n'
 
 // CD sans code-barres : méthode de la « pile triée ».
 // 1) L'appli affiche ces CD dans l'ordre exact du rangement final ; tu tries ta pile physique dans cet ordre.
@@ -119,7 +120,7 @@ function next(done: Cd) {
     <div class="row filters">
       <select v-model="themeFilter" class="grow" aria-label="Filtrer par thème">
         <option value="tous">Tous les thèmes</option>
-        <option v-for="t in themesPresent" :key="t.id" :value="t.id">{{ t.name }}</option>
+        <option v-for="th in themesPresent" :key="th.id" :value="th.id">{{ th.name }}</option>
       </select>
       <label class="row small"><input v-model="showShelved" type="checkbox" /> Afficher aussi les rangés</label>
     </div>
@@ -155,7 +156,7 @@ function next(done: Cd) {
         {{ search ? `Aucun ${w.one} ne correspond.` : `Aucun ${w.one} sans code-barres à ranger. 🎉` }}
       </p>
       <button v-if="shown.length && !search" class="btn btn-primary btn-big" @click="step = 'ranger'">
-        Pile triée : commencer le rangement →
+        {{ t('Pile triée : commencer le rangement →') }}
       </button>
     </template>
 

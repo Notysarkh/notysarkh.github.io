@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { saveSetting, settings } from '../services/settings'
+import { t } from '../i18n'
 
 // Une clé de service (Discogs, TMDB, RAWG, OMDb, Anthropic) : saisie, enregistrement et test.
 // La clé reste sur l'appareil (jamais dans les sauvegardes).
@@ -41,16 +42,16 @@ async function save() {
       <span v-if="settings[name].trim()" class="badge badge-ok">✓</span>
     </div>
     <p class="small muted">
-      {{ use }} <a :href="url" target="_blank" rel="noopener">Obtenir la clé ↗</a>
+      {{ use }} <a :href="url" target="_blank" rel="noopener">{{ t('Obtenir la clé ↗') }}</a>
     </p>
     <div class="row">
-      <input v-model="value" class="grow" :type="show ? 'text' : 'password'" autocomplete="off" :placeholder="`Clé ${title}`" :aria-label="`Clé ${title}`" />
-      <button class="btn btn-small" type="button" :aria-label="show ? 'Masquer' : 'Afficher'" @click="show = !show">{{ show ? '🙈' : '👁️' }}</button>
-      <button class="btn btn-small btn-primary" type="button" @click="save">Tester</button>
+      <input v-model="value" class="grow" :type="show ? 'text' : 'password'" autocomplete="off" :placeholder="t('Clé {name}', { name: title })" :aria-label="t('Clé {name}', { name: title })" />
+      <button class="btn btn-small" type="button" :aria-label="show ? t('Masquer') : t('Afficher')" @click="show = !show">{{ show ? '🙈' : '👁️' }}</button>
+      <button class="btn btn-small btn-primary" type="button" @click="save">{{ t('Tester') }}</button>
     </div>
-    <p v-if="status === 'test'" class="small muted">Test…</p>
-    <p v-if="status === 'ok'" class="notice notice-ok small">Clé valide.</p>
-    <p v-if="status === 'ko'" class="notice notice-danger small">Clé refusée (ou service injoignable).</p>
+    <p v-if="status === 'test'" class="small muted">{{ t('Test…') }}</p>
+    <p v-if="status === 'ok'" class="notice notice-ok small">{{ t('Clé valide.') }}</p>
+    <p v-if="status === 'ko'" class="notice notice-danger small">{{ t('Clé refusée (ou service injoignable).') }}</p>
   </div>
 </template>
 

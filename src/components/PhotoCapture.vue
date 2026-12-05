@@ -2,6 +2,7 @@
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { photoToThumbnail, videoToThumbnail } from '../lib/image'
 import { cameraErrorMessage, closeCamera, openCamera } from '../lib/camera'
+import { t } from '../i18n'
 
 // Photo de pochette : ouvre directement la caméra DANS l'appli (au lieu du sélecteur de fichiers,
 // que certains téléphones Android affichent même quand on demande la caméra).
@@ -43,7 +44,7 @@ async function start() {
   } catch (e) {
     stop()
     open.value = false
-    error.value = `${cameraErrorMessage(e)} Tu peux aussi choisir une image existante.`
+    error.value = `${cameraErrorMessage(e)} ${t('Tu peux aussi choisir une image existante.')}`
   }
 }
 
@@ -79,14 +80,14 @@ onBeforeUnmount(stop)
     <div v-if="open" class="camera">
       <video ref="video" muted playsinline></video>
       <div class="row actions">
-        <button class="btn btn-primary grow" @click="shoot">📸 Déclencher</button>
-        <button class="btn" @click="cancel">Annuler</button>
+        <button class="btn btn-primary grow" @click="shoot">📸 {{ t('Déclencher') }}</button>
+        <button class="btn" @click="cancel">{{ t('Annuler') }}</button>
       </div>
     </div>
     <div v-else class="row">
-      <button class="btn" @click="start">📷 {{ props.label ?? (props.hasPhoto ? 'Reprendre la photo' : 'Prendre une photo') }}</button>
+      <button class="btn" @click="start">📷 {{ props.label ?? (props.hasPhoto ? t('Reprendre la photo') : t('Prendre une photo')) }}</button>
       <label class="btn btn-small">
-        🖼️ Choisir une image
+        🖼️ {{ t('Choisir une image') }}
         <input type="file" accept="image/*" hidden @change="onFile" />
       </label>
     </div>

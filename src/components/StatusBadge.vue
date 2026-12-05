@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { CdStatus } from '../db/types'
+import { t } from '../i18n'
 
 // Petite pastille colorée : statut du CD et indice de confiance.
 const props = defineProps<{ status: CdStatus; confidence?: number }>()
@@ -8,11 +9,11 @@ const props = defineProps<{ status: CdStatus; confidence?: number }>()
 const info = computed(() => {
   switch (props.status) {
     case 'identifie':
-      return { cls: 'badge-ok', text: 'Identifié' }
+      return { cls: 'badge-ok', text: t('Identifié') }
     case 'a_verifier':
-      return { cls: 'badge-warn', text: 'À vérifier' }
+      return { cls: 'badge-warn', text: t('À vérifier') }
     default:
-      return { cls: 'badge-info', text: 'Manuel' }
+      return { cls: 'badge-info', text: t('Manuel') }
   }
 })
 </script>

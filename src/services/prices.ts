@@ -4,6 +4,7 @@ import { mediaOf } from '../lib/media'
 import { HttpError } from '../lib/throttle'
 import * as discogs from './discogs'
 import { settings } from './settings'
+import { locale } from '../i18n'
 
 // Valeur des disques (musique) sur le marché Discogs (étude du 17/11/2026, phase 1) :
 // - sans jeton : prix le plus bas en vente (dans la monnaie choisie dans les Réglages) et nombre d'exemplaires en vente ;
@@ -31,7 +32,7 @@ export function estimatedValue(cd: Pick<Cd, 'myValue' | 'market'>): Estimate | u
 
 /** Montant lisible : « 12,50 € », « 8,00 $US » (par défaut dans la monnaie de la collection). */
 export function money(value: number, currency: string = settings.currency): string {
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency, maximumFractionDigits: value >= 100 ? 0 : 2 }).format(value)
+  return new Intl.NumberFormat(locale(), { style: 'currency', currency, maximumFractionDigits: value >= 100 ? 0 : 2 }).format(value)
 }
 
 /** Valeur totale d'une liste (dans la monnaie de la collection ; les prix en autre monnaie sont comptés à part). */

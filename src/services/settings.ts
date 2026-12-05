@@ -1,4 +1,5 @@
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
+import { lang, type Lang } from '../i18n/lang'
 import { db } from '../db/database'
 import { defaultBookRules, defaultGameRules, defaultRules, defaultVideoRules, migrateRules, withNewPlatforms, type ClassificationRules } from '../classification/themes'
 import { DEFAULT_THICKNESS, type ThicknessTable } from '../lib/formats'
@@ -27,6 +28,8 @@ export interface Settings {
   anthropicKey: string
   /** Clé Google Books (livres anglais et américains) : facultative, reste sur l'appareil. */
   googleBooksKey: string
+  /** Langue de l'appli (français par défaut ; l'anglais se choisit dans les Réglages). */
+  language: Lang
   /** Pays de la collection : ordre des sources et sites de vente (toutes les sources restent interrogées). */
   country: Country
   /** Monnaie des montants saisis et des prix Discogs. */
@@ -89,6 +92,8 @@ const DEFAULTS: Settings = {
   omdbKey: '',
   anthropicKey: '',
   googleBooksKey: '',
+  // Français pour tous tant que la traduction n'est pas complète (la langue du téléphone sera suivie ensuite).
+  language: 'fr',
   ...defaultRegion(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])),
   thickness: { ...DEFAULT_THICKNESS },
   burstMode: true,
@@ -122,6 +127,17 @@ const DEFAULTS: Settings = {
 
 /** Les réglages en mémoire ; l'interface se met à jour toute seule quand ils changent. */
 export const settings = reactive<Settings>(structuredClone(DEFAULTS))
+
+// La langue et le pays alimentent les traductions et le format des dates.
+watch(
+  () => [settings.language, settings.country] as const,
+  ([l, c]) => {
+    lang.current = l
+    lang.country = c
+    if (typeof document !== 'undefined') document.documentElement.lang = l
+  },
+  { immediate: true },
+)
 
 let loaded: Promise<void> | null = null
 

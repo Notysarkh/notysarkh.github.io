@@ -132,6 +132,7 @@ async function throttledResponse(
             e instanceof DOMException && e.name === 'TimeoutError'
               ? 'Le service met trop de temps à répondre.'
               : 'Pas de réponse du service (connexion internet ?)',
+          // Messages en français : traduits à l'affichage (t(e.message)), et reconnus par isRateLimited().
           )
         }),
       priority,

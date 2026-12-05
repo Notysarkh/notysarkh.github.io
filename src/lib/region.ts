@@ -1,4 +1,5 @@
 // Pays de la collection et monnaie (version internationale, étape 1).
+// Les libellés sont en français : ils passent par t() à l'affichage.
 // Le pays règle l'ordre des sources (France d'abord, ou US / UK d'abord) et les sites de vente proposés ;
 // toutes les sources restent interrogées, quel que soit le pays. La monnaie est celle des montants saisis
 // (prix payé, ma valeur, prix max des envies) et des prix Discogs.
