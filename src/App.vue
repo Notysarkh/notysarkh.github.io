@@ -5,14 +5,18 @@ import { db } from './db/database'
 import type { Cd } from './db/types'
 import { useLiveQuery } from './composables/useLiveQuery'
 import { mediaInfo, mediaOf } from './lib/media'
-import { currentMedia } from './services/settings'
+import { currentMedia, settings } from './services/settings'
+import { activeWishes } from './services/wishlist'
 
 // Cadre général : le bandeau de l'univers en haut, l'écran courant, la barre de navigation en bas.
 
 const route = useRoute()
 const media = computed(() => mediaInfo(currentMedia()))
 /** Écrans sans bandeau d'univers ni barre du bas : l'accueil et le mode Brocante (tous univers). */
-const onHome = computed(() => route.name === 'accueil' || route.name === 'brocante' || route.name === 'envies' || route.name === 'manques')
+const onHub = computed(() => route.name === 'brocante' || route.name === 'envies' || route.name === 'manques')
+const onHome = computed(() => route.name === 'accueil' || onHub.value)
+/** Envies en cours (pastille de l'onglet Envies). */
+const wishCount = computed(() => activeWishes(settings.wishlist).length)
 /** Écran pas encore disponible dans cet univers (il arrive à son étape de la v2). */
 const notYet = computed(() => !!route.meta.onlyFor && !route.meta.onlyFor.includes(currentMedia()))
 /** Étape de la v2 qui apporte cet écran à l'univers en cours (le rangement arrive à l'étape E). */
@@ -76,6 +80,27 @@ onBeforeUnmount(() => {
       <span>Réglages</span>
     </RouterLink>
   </nav>
+
+  <!-- Brocante, Envies, À compléter : même barre du bas, avec le retour à l'accueil. -->
+  <nav v-if="onHub" class="tabbar" aria-label="Navigation Brocante">
+    <RouterLink to="/" class="tab">
+      <span class="icon" aria-hidden="true">🏠</span>
+      <span>Accueil</span>
+    </RouterLink>
+    <RouterLink to="/brocante" class="tab" active-class="active">
+      <span class="icon" aria-hidden="true">🛍️</span>
+      <span>Brocante</span>
+    </RouterLink>
+    <RouterLink to="/envies" class="tab" active-class="active">
+      <span class="icon" aria-hidden="true">⭐</span>
+      <span>Envies</span>
+      <span v-if="wishCount" class="count">{{ wishCount }}</span>
+    </RouterLink>
+    <RouterLink to="/a-completer" class="tab" active-class="active">
+      <span class="icon" aria-hidden="true">🧩</span>
+      <span>À compléter</span>
+    </RouterLink>
+  </nav>
 </template>
 
 <style scoped>
@@ -118,8 +143,10 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   bottom: 0;
+  /* Autant de colonnes égales que d'onglets : la barre est toujours centrée. */
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   background: var(--surface);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);

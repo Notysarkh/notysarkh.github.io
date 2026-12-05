@@ -63,7 +63,7 @@ async function open(media: MediaKind) {
     <RouterLink to="/brocante" class="btn btn-primary btn-big brocante"><span aria-hidden="true">🛍️</span> Brocante</RouterLink>
     <nav class="shortcuts" aria-label="Raccourcis">
       <RouterLink to="/envies" class="btn shortcut"><span aria-hidden="true">⭐</span>Envies<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink>
-      <RouterLink to="/manques" class="btn shortcut"><span aria-hidden="true">🧩</span>Manques</RouterLink>
+      <RouterLink to="/a-completer" class="btn shortcut"><span aria-hidden="true">🧩</span>À compléter</RouterLink>
       <RouterLink to="/reglages" class="btn shortcut"><span aria-hidden="true">⚙️</span>Réglages</RouterLink>
     </nav>
   </main>

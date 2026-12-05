@@ -8,7 +8,7 @@ import { seasonsText } from '../lib/seasons'
 import { collectSeries, GAP_MEDIA, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
 import { settings } from '../services/settings'
 
-// « Mes manques » : les numéros qui manquent dans tes séries (tomes de BD, épisodes d'une saga, saisons).
+// « À compléter » : les numéros qui manquent dans tes séries (tomes de BD, épisodes d'une saga, saisons).
 // À consulter avant d'aller en brocante ; le mode Brocante te signale aussi un objet qui complète une série.
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
@@ -29,11 +29,7 @@ function setTotal(s: SeriesGaps, v: string) {
 
 <template>
   <main class="page stack">
-    <div class="row">
-      <RouterLink to="/" class="small grow">← Accueil</RouterLink>
-      <RouterLink to="/brocante" class="small">🛍️ Mode Brocante</RouterLink>
-    </div>
-    <h1>🧩 Mes manques</h1>
+    <h1>🧩 À compléter</h1>
     <p class="small muted">
       Les numéros qui manquent dans tes séries : tomes de livres et BD, films d'une saga, saisons d'une série TV
       (coffrets compris). L'appli voit les trous jusqu'au plus grand numéro que tu as ; indique le nombre total d'une série

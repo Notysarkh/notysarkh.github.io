@@ -79,11 +79,6 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
 
 <template>
   <main class="page stack">
-    <div class="row">
-      <RouterLink to="/" class="small grow">← Accueil</RouterLink>
-      <RouterLink to="/manques" class="small">🧩 Mes manques</RouterLink>
-      <RouterLink to="/brocante" class="small">🛍️ Mode Brocante</RouterLink>
-    </div>
     <h1>⭐ Mes envies</h1>
     <p class="small muted">
       Ce que tu cherches, avec le prix maximum que tu es prêt à payer. En mode Brocante, l'appli te prévient quand tu

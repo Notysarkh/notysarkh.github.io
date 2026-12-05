@@ -171,11 +171,6 @@ function clearAll() {
 
 <template>
   <main class="page stack">
-    <div class="row">
-      <RouterLink to="/" class="small grow">← Accueil</RouterLink>
-      <RouterLink to="/envies" class="small">⭐ Mes envies</RouterLink>
-      <RouterLink to="/manques" class="small">🧩 Mes manques</RouterLink>
-    </div>
     <h1>🛍️ Brocante</h1>
 
     <BarcodeScanner :paused="false" @detected="onCode" />
