@@ -35,6 +35,7 @@ const labels = computed(() =>
 )
 const print = () => window.print()
 
+// Libellés en français, traduits à l'affichage.
 const MODES: Record<LabelMode, string> = {
   rangee: 'Une par thème et par rangée (ex. Rock — A à D)',
   lettre: 'Une par lettre dans chaque thème (ex. Rock — B)',
@@ -45,31 +46,31 @@ const MODES: Record<LabelMode, string> = {
 <template>
   <main class="page">
     <div class="no-print stack controls">
-      <RouterLink to="/rangement" class="small">← Retour au rangement</RouterLink>
-      <h1>Étiquettes intercalaires</h1>
+      <RouterLink to="/rangement" class="small">{{ t('← Retour au rangement') }}</RouterLink>
+      <h1>{{ t('Étiquettes intercalaires') }}</h1>
       <div class="form-grid">
         <label class="field">
           {{ t('Découpage') }}
           <select v-model="mode">
-            <option v-for="(label, key) in MODES" :key="key" :value="key">{{ label }}</option>
+            <option v-for="(label, key) in MODES" :key="key" :value="key">{{ t(label) }}</option>
           </select>
         </label>
         <label class="field">
           {{ t('Format') }}
           <select v-model="format">
-            <option value="etiquette">Étiquettes 63,5 × 33,9 mm (24 par page)</option>
-            <option value="intercalaire">Intercalaires 12 × 14 cm (2 par page)</option>
+            <option value="etiquette">{{ t('Étiquettes 63,5 × 33,9 mm (24 par page)') }}</option>
+            <option value="intercalaire">{{ t('Intercalaires 12 × 14 cm (2 par page)') }}</option>
           </select>
         </label>
       </div>
-      <label class="row small"><input v-model="showWhere" type="checkbox" /> Indiquer l'emplacement sur l'étiquette</label>
+      <label class="row small"><input v-model="showWhere" type="checkbox" /> {{ t('Indiquer l’emplacement sur l’étiquette') }}</label>
       <div class="row">
         <button class="btn btn-primary" :disabled="!labels.length" @click="print">
-          🖨️ Imprimer {{ labels.length }} étiquette(s) / PDF
+          🖨️ {{ t('Imprimer {n} étiquette(s) / PDF', { n: labels.length }) }}
         </button>
       </div>
       <p v-if="!labels.length" class="notice notice-warn">
-        Aucun {{ w.one }} n'a encore d'emplacement : applique d'abord le rangement (onglet Rangement).
+        {{ t('Aucun {one} n’a encore d’emplacement : applique d’abord le rangement (onglet Rangement).', { one: w.one }) }}
       </p>
       <p v-else class="small muted">
         {{ t("Dans la fenêtre d'impression : format A4, échelle 100 % (« taille réelle »), marges « par défaut ».") }}

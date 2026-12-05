@@ -3,6 +3,7 @@ import { useMedia } from '../composables/useMedia'
 import { computed } from 'vue'
 import type { Furniture } from '../layout/furniture'
 import type { SlotContent } from '../layout/packer'
+import { isOne, t } from '../i18n'
 
 // Dessin d'un meuble : chaque case montre ses rangées, colorées par thème,
 // avec le premier et le dernier artiste, et le taux de remplissage.
@@ -37,13 +38,13 @@ const pct = (s: SlotContent) => Math.round((s.usedMm / s.slot.capacityMm) * 100)
       <template v-for="level in furniture.levels" :key="level">
         <div v-for="column in furniture.columns" :key="`${level}-${column}`" class="case">
           <span class="case-name">Niv. {{ level }}<template v-if="furniture.columns > 1"> · {{ column }}</template></span>
-          <div v-if="!byCase.get(`${level}-${column}`)" class="reserved">réservée</div>
+          <div v-if="!byCase.get(`${level}-${column}`)" class="reserved">{{ t('réservée') }}</div>
           <button
             v-for="s in byCase.get(`${level}-${column}`)"
             :key="s.slot.id"
             class="row-band"
             :class="{ selected: selected === s.slot.id, empty: !s.cds.length }"
-            :aria-label="`${s.slot.label} : ${s.cds.length} ${s.cds.length > 1 ? w.many : w.one}`"
+            :aria-label="`${s.slot.label} : ${s.cds.length} ${isOne(s.cds.length) ? w.one : w.many}`"
             @click="emit('select', s.slot.id)"
           >
             <span class="fill">
@@ -57,10 +58,10 @@ const pct = (s: SlotContent) => Math.round((s.usedMm / s.slot.capacityMm) * 100)
             <span class="text">
               <span class="who">
                 <template v-if="s.cds.length">{{ s.first }}<template v-if="s.last !== s.first"> → {{ s.last }}</template></template>
-                <template v-else>vide</template>
+                <template v-else>{{ t('vide') }}</template>
               </span>
               <span class="meta">
-                <template v-if="rowName(s)">{{ rowName(s) }} · </template>{{ s.cds.length }} {{ s.cds.length > 1 ? w.many : w.one }} · {{ pct(s) }} %
+                <template v-if="rowName(s)">{{ rowName(s) }} · </template>{{ s.cds.length }} {{ isOne(s.cds.length) ? w.one : w.many }} · {{ pct(s) }} %
               </span>
             </span>
           </button>

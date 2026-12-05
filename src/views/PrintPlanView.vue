@@ -11,7 +11,7 @@ import { itemsOf } from '../db/database'
 import type { Cd } from '../db/types'
 import { buildSlots } from '../layout/furniture'
 import { settings } from '../services/settings'
-import { t } from '../i18n'
+import { fmtDate, t } from '../i18n'
 
 // Plan de rangement imprimable : meuble par meuble, rangée par rangée, la liste ordonnée des CD.
 // Il s'appuie sur les emplacements ENREGISTRÉS (dernier rangement appliqué + CD insérés depuis).
@@ -48,30 +48,30 @@ const placedCount = computed(() => cds.value.length - unplaced.value.length)
 
 /** Thèmes présents dans une rangée (pour l'en-tête). */
 const rowThemes = (list: Cd[]) => [...new Map(list.map((cd) => [themeOf(cd).id, themeOf(cd)])).values()]
-const today = new Date().toLocaleDateString('fr-FR', { dateStyle: 'long' })
+const today = fmtDate(Date.now(), { dateStyle: 'long' })
 const print = () => window.print()
 </script>
 
 <template>
   <main class="page print-plan">
     <div class="no-print stack controls">
-      <RouterLink to="/rangement" class="small">← Retour au rangement</RouterLink>
+      <RouterLink to="/rangement" class="small">{{ t('← Retour au rangement') }}</RouterLink>
       <div class="row">
-        <button class="btn btn-primary" @click="print">🖨️ Imprimer / enregistrer en PDF</button>
-        <label class="row small"><input v-model="showYears" type="checkbox" /> Années</label>
-        <label class="row small"><input v-model="pagePerFurniture" type="checkbox" /> Une page par meuble</label>
+        <button class="btn btn-primary" @click="print">🖨️ {{ t('Imprimer / enregistrer en PDF') }}</button>
+        <label class="row small"><input v-model="showYears" type="checkbox" /> {{ t('Années') }}</label>
+        <label class="row small"><input v-model="pagePerFurniture" type="checkbox" /> {{ t('Une page par meuble') }}</label>
       </div>
       <p class="small muted">
         {{ t("Dans la fenêtre d'impression, choisis « Enregistrer au format PDF » comme imprimante pour obtenir un fichier.") }}
       </p>
       <p v-if="!placedCount" class="notice notice-warn">
-        Aucun {{ w.one }} n'a encore d'emplacement : applique d'abord le rangement (onglet Rangement).
+        {{ t('Aucun {one} n’a encore d’emplacement : applique d’abord le rangement (onglet Rangement).', { one: w.one }) }}
       </p>
     </div>
 
     <header class="doc-head">
-      <h1>Plan de rangement</h1>
-      <p class="small">{{ placedCount }} {{ w.many }} rangés · {{ today }}</p>
+      <h1>{{ t('Plan de rangement') }}</h1>
+      <p class="small">{{ t('{n} {many} rangés · {date}', { n: placedCount, many: w.many, date: today }) }}</p>
     </header>
 
     <section
@@ -104,14 +104,14 @@ const print = () => window.print()
               <span v-if="showYears && cd.year" class="muted"> ({{ cd.year }})</span>
             </li>
           </ol>
-          <p v-else class="small muted">(vide)</p>
+          <p v-else class="small muted">({{ t('vide') }})</p>
         </article>
       </div>
     </section>
 
     <section v-if="unplaced.length && placedCount" class="furniture new-page">
-      <h2>À ranger ({{ unplaced.length }})</h2>
-      <p class="small muted">{{ w.many.charAt(0).toUpperCase() + w.many.slice(1) }} ajoutés depuis le dernier rangement : l'onglet Rangement indique où les glisser.</p>
+      <h2>{{ t('À ranger ({n})', { n: unplaced.length }) }}</h2>
+      <p class="small muted">{{ t('{Many} ajoutés depuis le dernier rangement : l’onglet Rangement indique où les glisser.', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) }) }}</p>
       <ul class="list">
         <li v-for="cd in unplaced" :key="cd.id">{{ itemLabel(cd) }}</li>
       </ul>

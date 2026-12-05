@@ -105,35 +105,34 @@ function next(done: Cd) {
 
 <template>
   <main class="page stack">
-    <RouterLink to="/rangement" class="small">← Retour au rangement</RouterLink>
-    <h1>{{ w.many.charAt(0).toUpperCase() + w.many.slice(1) }} sans code-barres</h1>
+    <RouterLink to="/rangement" class="small">{{ t('← Retour au rangement') }}</RouterLink>
+    <h1>{{ t('{Many} sans code-barres', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) }) }}</h1>
     <p class="small muted">
-      {{ toShelve }} à ranger sur {{ noBarcode.length }}.
-      <template v-if="!layoutAppliedAtFor(media)"> Applique d'abord le rangement (onglet Rangement) pour connaître leur place.</template>
+      {{ t('{n} à ranger sur {total}.', { n: toShelve, total: noBarcode.length }) }}
+      <template v-if="!layoutAppliedAtFor(media)"> {{ t('Applique d’abord le rangement (onglet Rangement) pour connaître leur place.') }}</template>
     </p>
 
     <div class="steps" role="tablist">
-      <button role="tab" class="chip" :class="{ active: step === 'trier' }" @click="step = 'trier'">1. Trier la pile</button>
-      <button role="tab" class="chip" :class="{ active: step === 'ranger' }" @click="step = 'ranger'">2. Ranger</button>
+      <button role="tab" class="chip" :class="{ active: step === 'trier' }" @click="step = 'trier'">{{ t('1. Trier la pile') }}</button>
+      <button role="tab" class="chip" :class="{ active: step === 'ranger' }" @click="step = 'ranger'">{{ t('2. Ranger') }}</button>
     </div>
 
     <div class="row filters">
-      <select v-model="themeFilter" class="grow" aria-label="Filtrer par thème">
-        <option value="tous">Tous les thèmes</option>
+      <select v-model="themeFilter" class="grow" :aria-label="t('Filtrer par thème')">
+        <option value="tous">{{ t('Tous les thèmes') }}</option>
         <option v-for="th in themesPresent" :key="th.id" :value="th.id">{{ th.name }}</option>
       </select>
-      <label class="row small"><input v-model="showShelved" type="checkbox" /> Afficher aussi les rangés</label>
+      <label class="row small"><input v-model="showShelved" type="checkbox" /> {{ t('Afficher aussi les rangés') }}</label>
     </div>
 
     <!-- 1. Trier la pile -->
     <template v-if="step === 'trier'">
       <p class="notice small">
-        Trie ta pile dans cet ordre : le n° 1 sur le dessus. Ensuite, passe à « 2. Ranger ». Tu peux aussi toucher un {{ w.one }}
-        pour ouvrir directement sa fiche.
+        {{ t('Trie ta pile dans cet ordre : le n° 1 sur le dessus. Ensuite, passe à « 2. Ranger ». Tu peux aussi toucher un {one} pour ouvrir directement sa fiche.', { one: w.one }) }}
       </p>
       <div class="row">
-        <input v-model="search" type="search" class="grow" :placeholder="`Retrouver un ${w.one} (titre, ${w.creator}…)`" aria-label="Rechercher" />
-        <RouterLink class="btn" to="/imprimer/sans-code">🖨️ Liste à cocher</RouterLink>
+        <input v-model="search" type="search" class="grow" :placeholder="t('Retrouver un {one} (titre, {creator}…)', { one: w.one, creator: w.creator })" :aria-label="t('Rechercher')" />
+        <RouterLink class="btn" to="/imprimer/sans-code">🖨️ {{ t('Liste à cocher') }}</RouterLink>
       </div>
       <ol class="pile">
         <li v-for="e in shown" :key="e.cd.id" :style="{ '--theme': themeOf(e.cd).color }">
@@ -145,7 +144,7 @@ function next(done: Cd) {
               <span v-if="sub(e.cd)" class="title">{{ sub(e.cd) }}</span>
               <span class="meta">
                 <span class="theme">{{ themeOf(e.cd).name }}</span>
-                <template v-if="e.slotLabel"> · {{ e.slotLabel }} · n° {{ e.position }}</template>
+                <template v-if="e.slotLabel"> · {{ e.slotLabel }} · {{ t('n° {n}', { n: e.position }) }}</template>
               </span>
             </span>
             <span v-if="e.cd.shelvedAt" class="badge badge-ok">✓</span>
@@ -153,7 +152,7 @@ function next(done: Cd) {
         </li>
       </ol>
       <p v-if="!shown.length" class="notice notice-ok">
-        {{ search ? `Aucun ${w.one} ne correspond.` : `Aucun ${w.one} sans code-barres à ranger. 🎉` }}
+        {{ search ? t('Aucun {one} ne correspond.', { one: w.one }) : t('Aucun {one} sans code-barres à ranger. 🎉', { one: w.one }) }}
       </p>
       <button v-if="shown.length && !search" class="btn btn-primary btn-big" @click="step = 'ranger'">
         {{ t('Pile triée : commencer le rangement →') }}
@@ -165,17 +164,17 @@ function next(done: Cd) {
       <template v-if="current">
         <div class="row nav">
           <button class="btn btn-small" :disabled="currentIndex <= 0" @click="go(-1)">◀</button>
-          <span class="grow center">{{ w.one.charAt(0).toUpperCase() + w.one.slice(1) }} <strong>{{ currentIndex + 1 }}</strong> / {{ pile.length }} de la pile</span>
+          <span class="grow center">{{ t('{One} {n} / {total} de la pile', { One: w.one.charAt(0).toUpperCase() + w.one.slice(1), n: currentIndex + 1, total: pile.length }) }}</span>
           <button class="btn btn-small" :disabled="currentIndex >= pile.length - 1" @click="go(1)">▶</button>
         </div>
         <button v-if="lastDone" class="btn btn-small undo" @click="undoLast">
-          ↩ Annuler le dernier : « {{ name(lastDone) }} »
+          {{ t('↩ Annuler le dernier : « {name} »', { name: name(lastDone) }) }}
         </button>
-        <WhereToShelve :key="current.cd.id" :cd-id="current.cd.id" :done-label="`${w.one.charAt(0).toUpperCase() + w.one.slice(1)} suivant`" @done="next" @close="step = 'trier'" />
+        <WhereToShelve :key="current.cd.id" :cd-id="current.cd.id" :done-label="t('{One} suivant', { One: w.one.charAt(0).toUpperCase() + w.one.slice(1) })" @done="next" @close="step = 'trier'" />
       </template>
       <template v-else>
-        <p class="notice notice-ok">Tous les {{ w.many }} sans code-barres de cette sélection sont rangés. 🎉</p>
-        <button v-if="lastDone" class="btn btn-small" @click="undoLast">↩ Annuler le dernier : « {{ name(lastDone) }} »</button>
+        <p class="notice notice-ok">{{ t('Tous les {many} sans code-barres de cette sélection sont rangés. 🎉', { many: w.many }) }}</p>
+        <button v-if="lastDone" class="btn btn-small" @click="undoLast">{{ t('↩ Annuler le dernier : « {name} »', { name: name(lastDone) }) }}</button>
       </template>
     </template>
   </main>

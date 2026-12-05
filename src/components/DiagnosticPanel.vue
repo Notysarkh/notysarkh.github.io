@@ -4,6 +4,7 @@ import { db } from '../db/database'
 import { dgThrottle } from '../services/discogs'
 import { mbThrottle } from '../services/musicbrainz'
 import { perf } from '../services/perf'
+import { t } from '../i18n'
 
 // Diagnostic : mesures prises sur CET appareil, à copier et envoyer en cas de lenteur.
 
@@ -79,12 +80,12 @@ async function copy() {
 <template>
   <div class="stack">
     <p class="small muted">
-      Si l'appli est lente : utilise-la normalement quelques minutes (scan, recherche…), reviens ici, lance le test de la
-      base, puis « Copier le diagnostic » et envoie-le.
+      {{ t('Si l’appli est lente : utilise-la normalement quelques minutes (scan, recherche…), reviens ici, lance le test de la base, puis « Copier le diagnostic » et envoie-le.') }}
     </p>
-    <button class="btn btn-small" @click="testDb">Tester la base locale</button>
+    <button class="btn btn-small" @click="testDb">{{ t('Tester la base locale') }}</button>
+    <!-- Le rapport reste en français : il est destiné au développeur. -->
     <pre class="report">{{ report }}</pre>
-    <button class="btn btn-primary" @click="copy">{{ copied ? '✓ Copié' : '📋 Copier le diagnostic' }}</button>
+    <button class="btn btn-primary" @click="copy">{{ copied ? t('✓ Copié') : t('📋 Copier le diagnostic') }}</button>
   </div>
 </template>
 

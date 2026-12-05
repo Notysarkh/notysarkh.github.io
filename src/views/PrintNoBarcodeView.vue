@@ -8,6 +8,7 @@ import { db, itemsOf } from '../db/database'
 import type { ArtistInfo, Cd } from '../db/types'
 import { withoutBarcode } from '../services/collection'
 import { inShelfOrder } from '../services/layout'
+import { fmtDate, isOne, t } from '../i18n'
 
 // Liste imprimable des CD sans code-barres, dans l'ordre du rangement, avec une case à cocher par CD.
 // « Imprimer » ouvre la fenêtre d'impression : choisis « Enregistrer au format PDF » pour un fichier.
@@ -34,30 +35,30 @@ const themeOf = (cd: Cd) => {
   return (id && rulesFor(media.value).themes.find((t) => t.id === id)) || UNCLASSIFIED_THEME
 }
 const print = () => window.print()
-const today = new Date().toLocaleDateString('fr-FR', { dateStyle: 'long' })
+const today = fmtDate(Date.now(), { dateStyle: 'long' })
 </script>
 
 <template>
   <main class="page">
     <div class="no-print stack controls">
-      <RouterLink to="/sans-code" class="small">← Retour aux {{ w.many }} sans code-barres</RouterLink>
+      <RouterLink to="/sans-code" class="small">{{ t('← Retour aux {many} sans code-barres', { many: w.many }) }}</RouterLink>
       <div class="row">
-        <button class="btn btn-primary" @click="print">🖨️ Imprimer / enregistrer en PDF</button>
-        <label class="row small"><input v-model="includeShelved" type="checkbox" /> Inclure les {{ w.many }} déjà rangés</label>
+        <button class="btn btn-primary" @click="print">🖨️ {{ t('Imprimer / enregistrer en PDF') }}</button>
+        <label class="row small"><input v-model="includeShelved" type="checkbox" /> {{ t('Inclure les {many} déjà rangés', { many: w.many }) }}</label>
       </div>
     </div>
 
-    <h1>{{ w.many.charAt(0).toUpperCase() + w.many.slice(1) }} sans code-barres à ranger</h1>
-    <p class="small">{{ entries.length }} {{ entries.length > 1 ? w.many : w.one }}, dans l'ordre du rangement · {{ today }}</p>
+    <h1>{{ t('{Many} sans code-barres à ranger', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) }) }}</h1>
+    <p class="small">{{ t('{n} {word}, dans l’ordre du rangement · {date}', { n: entries.length, word: isOne(entries.length) ? w.one : w.many, date: today }) }}</p>
 
     <table class="list">
       <thead>
         <tr>
           <th>✓</th>
           <th>N°</th>
-          <th>Artiste — titre</th>
-          <th>Thème</th>
-          <th>Emplacement</th>
+          <th>{{ t('Artiste — titre') }}</th>
+          <th>{{ t('Thème') }}</th>
+          <th>{{ t('Emplacement') }}</th>
         </tr>
       </thead>
       <tbody>

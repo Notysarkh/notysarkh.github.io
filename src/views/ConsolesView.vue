@@ -5,6 +5,7 @@ import type { Platform } from '../db/types'
 import { byMaker, PLATFORMS, platformLabel } from '../lib/platforms'
 import { setMyPlatforms } from '../services/classification'
 import { settings } from '../services/settings'
+import { t } from '../i18n'
 
 // « Mes consoles » : les consoles dont tu as des jeux, dans l'ordre de rangement.
 // Demandé à la première ouverture de l'univers Jeux vidéo (chaque personne a ses propres consoles),
@@ -45,46 +46,43 @@ async function save() {
 
 <template>
   <main class="page stack">
-    <RouterLink v-if="!firstTime" to="/classement/themes" class="small">← Retour aux thèmes</RouterLink>
-    <h1>🎮 Mes consoles</h1>
+    <RouterLink v-if="!firstTime" to="/classement/themes" class="small">{{ t('← Retour aux thèmes') }}</RouterLink>
+    <h1>🎮 {{ t('Mes consoles') }}</h1>
     <p v-if="firstTime" class="notice">
-      Bienvenue dans les jeux vidéo ! Choisis d'abord les consoles dont tu as des jeux : chacune aura sa place dans le
-      classement et dans tes meubles, dans l'ordre que tu choisis. Tu pourras changer ce réglage plus tard (Classement →
-      Thèmes et règles).
+      {{ t('Bienvenue dans les jeux vidéo ! Choisis d’abord les consoles dont tu as des jeux : chacune aura sa place dans le classement et dans tes meubles, dans l’ordre que tu choisis. Tu pourras changer ce réglage plus tard (Classement → Thèmes et règles).') }}
     </p>
     <p v-else class="small muted">
-      Chaque console de la liste a sa place dans le classement, dans cet ordre. Les jeux des autres consoles vont dans
-      « Autres consoles ».
+      {{ t('Chaque console de la liste a sa place dans le classement, dans cet ordre. Les jeux des autres consoles vont dans « Autres consoles ».') }}
     </p>
 
     <section class="card stack">
-      <h2>Ordre de rangement</h2>
-      <p v-if="!chosen.length" class="muted small">Aucune console pour l'instant : touche celles que tu possèdes ci-dessous.</p>
+      <h2>{{ t('Ordre de rangement') }}</h2>
+      <p v-if="!chosen.length" class="muted small">{{ t('Aucune console pour l’instant : touche celles que tu possèdes ci-dessous.') }}</p>
       <ol class="chosen">
         <li v-for="(id, i) in chosen" :key="id" class="row">
           <span class="badge badge-info">{{ i + 1 }}</span>
           <strong class="grow">{{ platformLabel(id) }}</strong>
-          <button class="btn btn-small" :disabled="i === 0" :aria-label="`Monter ${platformLabel(id)}`" @click="move(i, -1)">↑</button>
-          <button class="btn btn-small" :disabled="i === chosen.length - 1" :aria-label="`Descendre ${platformLabel(id)}`" @click="move(i, 1)">↓</button>
-          <button class="btn btn-small btn-danger" :aria-label="`Retirer ${platformLabel(id)}`" @click="remove(i)">✕</button>
+          <button class="btn btn-small" :disabled="i === 0" :aria-label="t('Monter {name}', { name: platformLabel(id) })" @click="move(i, -1)">↑</button>
+          <button class="btn btn-small" :disabled="i === chosen.length - 1" :aria-label="t('Descendre {name}', { name: platformLabel(id) })" @click="move(i, 1)">↓</button>
+          <button class="btn btn-small btn-danger" :aria-label="t('Retirer {title}', { title: platformLabel(id) })" @click="remove(i)">✕</button>
         </li>
       </ol>
     </section>
 
     <section class="card stack">
-      <h2>Ajouter une console</h2>
+      <h2>{{ t('Ajouter une console') }}</h2>
       <div v-for="g in available" :key="g.maker" class="group">
-        <h3 class="small muted">{{ g.maker }}</h3>
+        <h3 class="small muted">{{ t(g.maker) }}</h3>
         <div class="choices">
-          <button v-for="p in g.platforms" :key="p.id" class="chip" @click="add(p.id)">+ {{ p.label }}</button>
+          <button v-for="p in g.platforms" :key="p.id" class="chip" @click="add(p.id)">+ {{ t(p.label) }}</button>
         </div>
       </div>
     </section>
 
     <button class="btn btn-primary btn-big" :disabled="!chosen.length || saving" @click="save">
-      <template v-if="!chosen.length">Choisis au moins une console</template>
-      <template v-else-if="chosen.length === 1">✓ Valider ma console</template>
-      <template v-else>✓ Valider mes {{ chosen.length }} consoles</template>
+      <template v-if="!chosen.length">{{ t('Choisis au moins une console') }}</template>
+      <template v-else-if="chosen.length === 1">{{ t('✓ Valider ma console') }}</template>
+      <template v-else>{{ t('✓ Valider mes {n} consoles', { n: chosen.length }) }}</template>
     </button>
   </main>
 </template>

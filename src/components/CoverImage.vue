@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { t } from '../i18n'
 
 // Affiche une pochette. On essaie chaque adresse dans l'ordre jusqu'à en trouver une qui marche ;
 // à défaut, on affiche les initiales de l'album.
@@ -31,7 +32,7 @@ const initials = computed(
       v-if="current"
       :key="current"
       :src="current"
-      :alt="label ? `Pochette de ${label}` : 'Pochette'"
+      :alt="label ? t('Image de {label}', { label }) : t('Image')"
       loading="lazy"
       @error="index++"
     />

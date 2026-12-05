@@ -3,6 +3,7 @@ import { mediaOf } from '../lib/media'
 import type { ThemeDef } from '../classification/themes'
 import type { Cd } from '../db/types'
 import { buildSlots, type Furniture } from './furniture'
+import { t } from '../i18n'
 
 // Étiquettes intercalaires : « Rock — A à D », d'après les emplacements enregistrés.
 
@@ -79,7 +80,7 @@ export function buildLabels(
     const lastSlot = slots[slotIndex.get(current.cds.at(-1)!.location!.slotId)!]
     labels.push({
       theme,
-      range: from === to ? from : `${from} à ${to}`,
+      range: from === to ? from : t('{from} à {to}', { from, to }),
       where: firstSlot.id === lastSlot.id ? firstSlot.label : `${firstSlot.label} → ${lastSlot.label}`,
       cdCount: current.cds.length,
     })

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Furniture } from '../layout/furniture'
+import { t } from '../i18n'
 
 // Petit dessin d'un meuble avec la rangée d'un CD en surbrillance : pour le retrouver d'un coup d'œil.
 
@@ -16,7 +17,7 @@ const rowIndex = computed(() => (target.value.layer - 1) * props.furniture.depth
 </script>
 
 <template>
-  <div class="map" :aria-label="`Position dans ${furniture.name}`">
+  <div class="map" :aria-label="t('Position dans {name}', { name: furniture.name })">
     <div class="grid" :style="{ gridTemplateColumns: `repeat(${furniture.columns}, minmax(0, 1fr))` }">
       <template v-for="level in furniture.levels" :key="level">
         <div

@@ -12,6 +12,7 @@ import { shortLocation } from '../services/layout'
 import { currentMedia } from '../services/settings'
 import { itemLabel, mediaInfo, mediaOf } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
+import { t } from '../i18n'
 
 // « Où est ce CD ? » : tu tapes quelques lettres (même avec une faute), tu touches le CD,
 // et la fiche montre son emplacement et ses voisins (prévus par le plan et réellement posés).
@@ -50,7 +51,7 @@ onMounted(() => input.value?.focus())
 
 <template>
   <main class="page stack">
-    <h1>Où est ce {{ w.one }} ?</h1>
+    <h1>{{ t('Où est ce {one} ?', { one: w.one }) }}</h1>
 
     <template v-if="!selectedId">
       <input
@@ -58,8 +59,8 @@ onMounted(() => input.value?.focus())
         v-model="query"
         type="search"
         class="big-input"
-        :placeholder="`${currentMedia() === 'cd' ? 'Artiste' : currentMedia() === 'livre' ? 'Auteur, série' : currentMedia() === 'jeu' ? 'Console' : 'Réalisateur'}, titre, année… (les fautes passent)`"
-        :aria-label="`Rechercher un ${w.one}`"
+        :placeholder="currentMedia() === 'cd' ? t('Artiste, titre, année… (les fautes passent)') : currentMedia() === 'livre' ? t('Auteur, série, titre, année… (les fautes passent)') : currentMedia() === 'jeu' ? t('Console, titre, année… (les fautes passent)') : t('Réalisateur, titre, année… (les fautes passent)')"
+        :aria-label="t('Rechercher un {one}', { one: w.one })"
         autocomplete="off"
       />
       <ul class="results">
@@ -69,20 +70,20 @@ onMounted(() => input.value?.focus())
             <span class="grow text">
               <strong>{{ name(cd) }}</strong>
               <span class="small muted">
-                {{ shortLocation(cd) ?? 'pas encore d’emplacement' }}
+                {{ shortLocation(cd) ?? t('pas encore d’emplacement') }}
               </span>
             </span>
-            <span v-if="cd.shelvedAt" class="badge badge-ok">rangé {{ shelvedDate(cd) }}</span>
-            <span v-else class="badge badge-warn">à ranger</span>
+            <span v-if="cd.shelvedAt" class="badge badge-ok">{{ t('rangé {date}', { date: shelvedDate(cd) }) }}</span>
+            <span v-else class="badge badge-warn">{{ t('à ranger') }}</span>
           </button>
         </li>
       </ul>
-      <p v-if="query.trim().length >= 2 && !results.length" class="notice">Aucun {{ w.one }} ne correspond.</p>
-      <p v-else-if="query.trim().length < 2" class="small muted">Tape au moins 2 lettres, ou un code-barres.</p>
+      <p v-if="query.trim().length >= 2 && !results.length" class="notice">{{ t('Aucun {one} ne correspond.', { one: w.one }) }}</p>
+      <p v-else-if="query.trim().length < 2" class="small muted">{{ t('Tape au moins 2 lettres, ou un code-barres.') }}</p>
     </template>
 
     <template v-else>
-      <button class="btn" @click="again">← Autre recherche</button>
+      <button class="btn" @click="again">{{ t('← Autre recherche') }}</button>
       <WhereToShelve :key="selectedId" :cd-id="selectedId" done-label="Nouvelle recherche" @done="again" @close="again" />
     </template>
   </main>
