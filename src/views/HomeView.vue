@@ -6,12 +6,16 @@ import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { saveSetting, settings } from '../services/settings'
+import { activeWishes } from '../services/wishlist'
 
 // Accueil de Mediamwa : on choisit l'univers (CD, livres, films, jeux).
 // Chaque univers a sa collection, son scanner, son classement et son rangement.
 
 const router = useRouter()
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+
+/** Nombre d'envies en cours (bouton « Mes envies »). */
+const wishCount = computed(() => activeWishes(settings.wishlist).length)
 
 const stats = computed(() => {
   const s = new Map<MediaKind, { total: number; placed: number; shelved: number }>()
@@ -59,7 +63,10 @@ async function open(media: MediaKind) {
       </button>
     </div>
 
-    <RouterLink to="/brocante" class="btn btn-primary btn-big">🛍️ Mode Brocante</RouterLink>
+    <div class="row brocante">
+      <RouterLink to="/brocante" class="btn btn-primary btn-big grow">🛍️ Mode Brocante</RouterLink>
+      <RouterLink to="/envies" class="btn btn-big">⭐ Mes envies<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink>
+    </div>
     <p class="small muted brocante-hint">Scanne en brocante : tu sais tout de suite si tu l'as déjà, et à combien ça se vend.</p>
 
     <RouterLink to="/reglages" class="btn">⚙️ Réglages et sauvegarde</RouterLink>

@@ -4,6 +4,7 @@ import { defaultBookRules, defaultGameRules, defaultRules, defaultVideoRules, mi
 import { DEFAULT_THICKNESS, type ThicknessTable } from '../lib/formats'
 import type { MediaKind } from '../lib/media'
 import type { Platform } from '../db/types'
+import type { Wish } from './wishlist'
 import { MY_PLATFORMS, PLATFORMS, PLATFORMS_VERSION } from '../lib/platforms'
 import { addV2Furniture, DEFAULT_LAYOUT_OPTIONS, defaultFurniture, type Furniture, type LayoutOptions } from '../layout/furniture'
 
@@ -47,6 +48,8 @@ export interface Settings {
   scanPlatform: Platform | ''
   /** Tes consoles, dans l'ordre de rangement (écran « Mes consoles »). */
   myPlatforms: Platform[]
+  /** Liste d'envies (mode Brocante). */
+  wishlist: Wish[]
   /** « Mes consoles » réglé : 0 = à demander à la première ouverture de l'univers Jeux vidéo. */
   platformsSetupDone: number
   /** Les meubles, dans l'ordre de remplissage (le premier est rempli en premier). */
@@ -90,6 +93,7 @@ const DEFAULTS: Settings = {
   gameClassificationAppliedAt: 0,
   scanPlatform: '',
   myPlatforms: [],
+  wishlist: [],
   platformsSetupDone: 0,
   furniture: defaultFurniture(),
   layout: { ...DEFAULT_LAYOUT_OPTIONS },

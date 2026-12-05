@@ -15,6 +15,7 @@ import { resolveSeenItem } from '../services/photoItems'
 import { estimatedValue, money } from '../services/prices'
 import { currentMedia } from '../services/settings'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
+import { addWish, wishFromDraft } from '../services/wishlist'
 
 // Mode Brocante : scanne (ou photographie, ou cherche par titre) des objets des 4 univers, pour savoir tout de suite
 // si tu les as déjà, et à combien ils se vendent. Rien n'est ajouté à ta collection.
@@ -154,6 +155,13 @@ async function confirmBuy(item: BrocanteItem) {
 }
 const summary = computed(() => purchaseSummary(brocante.items))
 
+// --- Liste d'envies ---
+async function wishIt(item: BrocanteItem) {
+  if (!item.draft || !item.media) return
+  const wish = await addWish(wishFromDraft(item.draft, item.media))
+  putItem({ ...item, wish })
+}
+
 function clearAll() {
   if (window.confirm('Effacer la liste de la brocante ? (Rien n\'est retiré de ta collection.)')) brocante.items.splice(0)
 }
@@ -161,7 +169,10 @@ function clearAll() {
 
 <template>
   <main class="page stack">
-    <RouterLink to="/" class="small">← Accueil</RouterLink>
+    <div class="row">
+      <RouterLink to="/" class="small grow">← Accueil</RouterLink>
+      <RouterLink to="/envies" class="small">⭐ Mes envies</RouterLink>
+    </div>
     <h1>🛍️ Mode Brocante</h1>
     <p class="small muted">
       Scanne un objet de n'importe quel univers : l'appli te dit tout de suite si tu l'as déjà (même sans réseau), puis
@@ -237,6 +248,9 @@ function clearAll() {
             </li>
           </ul>
         </template>
+        <p v-if="item.wish && !item.bought" class="wish-alert">
+          ⭐ Dans ta liste d'envies<template v-if="item.wish.maxPrice != null"> · prix max {{ money(item.wish.maxPrice) }}</template><template v-if="item.wish.note"> · {{ item.wish.note }}</template>
+        </p>
         <p v-if="item.state === 'hors-ligne'" class="small notice">
           Hors connexion : seule ta collection a été vérifiée. Identification et prix au retour du réseau (scanne-le à nouveau).
         </p>
@@ -257,6 +271,7 @@ function clearAll() {
         <p v-if="item.bought" class="notice notice-ok small">
           🛒 Acheté{{ item.bought.price != null ? ` ${money(item.bought.price)}` : '' }} : ajouté à ta collection ·
           <RouterLink :to="{ name: 'cd', params: { id: item.bought.id } }">voir la fiche</RouterLink>
+          <template v-if="item.wish"> · ⭐ retiré de tes envies</template>
           <template v-if="item.bought.price != null && marketValue(item) != null">
             · {{ marketValue(item)! > item.bought.price ? 'bonne affaire 👍' : 'au-dessus du prix Discogs' }}
           </template>
@@ -284,7 +299,10 @@ function clearAll() {
             </button>
           </div>
         </form>
-        <button v-else class="btn btn-primary" :disabled="item.state === 'recherche'" @click="openBuy(item)">🛒 Je l'achète</button>
+        <div v-else class="row">
+          <button class="btn btn-primary grow" :disabled="item.state === 'recherche'" @click="openBuy(item)">🛒 Je l'achète</button>
+          <button v-if="!item.wish && item.draft && item.media && !item.exact.length" class="btn" @click="wishIt(item)">⭐ À mes envies</button>
+        </div>
 
         <div v-if="saleLinks(item).length" class="links">
           <a v-for="(l, i) in saleLinks(item)" :key="`${i}-${l.label}`" :href="l.url" target="_blank" rel="noopener" class="btn btn-small">{{ l.label }} ↗</a>
@@ -333,6 +351,14 @@ function clearAll() {
   padding: 8px;
   border-radius: 8px;
   background: var(--surface-2);
+}
+.wish-alert {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-weight: 700;
+  background: var(--warn-bg);
+  color: var(--warn);
 }
 .summary {
   margin: 0;

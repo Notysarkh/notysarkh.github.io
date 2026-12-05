@@ -4,7 +4,6 @@ import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { platformLabel } from '../lib/platforms'
-import { normalizeText, similarity } from '../lib/text'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { identifyBook, isIsbn } from './books'
 import { findByBarcode } from './collection'
@@ -14,8 +13,8 @@ import { identifyGame } from './games'
 import { enrichCandidate, identifyBarcode } from './identify'
 import { addCd } from './collection'
 import { draftForPhotoItem } from './photoItems'
-import { key } from './photoItems'
 import { SUGGESTED_CONDITION } from './prices'
+import { matchWish, removeWish, sameCreator, workKey, type Wish } from './wishlist'
 
 // Mode Brocante (étape 1, décidée le 05/12/2026) : depuis l'accueil, on scanne (ou photographie, ou cherche par titre)
 // des objets des 4 univers, pour savoir tout de suite :
@@ -45,6 +44,8 @@ export interface BrocanteItem {
   price?: { lowest?: number; forSale?: number; suggested?: number; currency?: string; releaseId?: number }
   state: 'recherche' | 'pret' | 'hors-ligne' | 'erreur'
   error?: string
+  /** Dans ma liste d'envies. */
+  wish?: Wish
   /** Acheté : la fiche ajoutée à la collection et le prix payé. */
   bought?: { id: string; price?: number }
 }
@@ -64,16 +65,6 @@ export function ownedAs(cd: Cd): string {
   if (m === 'cd') return `en ${MUSIC_FORMAT_LABELS[cd.musicFormat ?? 'cd']}`
   return cd.year ? `(édition ${cd.year})` : '(autre édition)'
 }
-
-/** Titre d'une œuvre : comme pour la recherche, et en plus sans « HD », « GOTY », « Definitive »… (Okami HD = Okami). */
-const workKey = (title: string) =>
-  key(title)
-    .replace(/\b(hd|4k|game of the year|goty|definitive|complete|anniversary)\b/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-const sameCreator = (a?: string, b?: string) =>
-  !a || !b || /inconnu|divers|various/i.test(a + b) || similarity(normalizeText(a), normalizeText(b)) >= 0.6
 
 /**
  * Les objets de la collection qui sont la même œuvre : même album MusicBrainz, sinon même titre (sans les mentions
@@ -144,6 +135,7 @@ export async function checkBarcode(raw: string, id: number, update: (item: Broca
     draft: exact[0] ? (JSON.parse(JSON.stringify(exact[0])) as CdDraft) : undefined,
     exact,
     sameWork: exact[0] ? findSameWork(all, exact[0], exact) : [],
+    wish: exact[0] ? matchWish({ ...exact[0], media: mediaOf(exact[0]) }) : matchWish({ title: '', artist: '', barcode: code, media: isIsbn(code) ? 'livre' : undefined }),
     state: 'recherche',
   }
   update(item)
@@ -162,6 +154,7 @@ export async function checkBarcode(raw: string, id: number, update: (item: Broca
         draft,
         ambiguous: found.candidates.length > 1,
         sameWork: draft ? findSameWork(all, draft) : [],
+        wish: draft ? matchWish({ ...draft, barcode: code, media: found.media }) : item.wish,
       }
       update(item)
     }
@@ -189,6 +182,7 @@ export async function checkFound(draft: CdDraft, media: MediaKind, id: number): 
     draft: { ...draft, media: media === 'cd' ? undefined : media },
     exact,
     sameWork: findSameWork(all, { ...draft, media: media === 'cd' ? undefined : media }, exact),
+    wish: matchWish({ ...draft, media }),
     state: 'pret',
   }
   if (media === 'cd' && navigator.onLine) item = { ...item, price: await musicPrice(draft.barcode, draft.discogsReleaseId).catch(() => undefined) }
@@ -291,7 +285,10 @@ export async function purchaseDraft(item: BrocanteItem, choice: BuyChoice, now =
 
 /** « Je l'achète » : ajoute l'objet à la collection et renvoie l'identifiant de sa fiche. */
 export async function buyItem(item: BrocanteItem, choice: BuyChoice): Promise<string> {
-  return addCd(await purchaseDraft(item, choice))
+  const id = await addCd(await purchaseDraft(item, choice))
+  // Trouvé ! L'envie quitte la liste (marquée « trouvée »).
+  if (item.wish) await removeWish(item.wish.id, true)
+  return id
 }
 
 /** Valeur estimée d'un objet vu en brocante : prix conseillé Discogs, sinon le moins cher (musique seulement). */

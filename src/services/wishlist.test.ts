@@ -1,0 +1,59 @@
+import 'fake-indexeddb/auto'
+import { describe, expect, it } from 'vitest'
+import type { Cd } from '../db/types'
+import { settings } from './settings'
+import { activeWishes, addWish, matchWish, mergeWishlists, ownedForWish, removeWish, wishFromDraft, type Wish } from './wishlist'
+
+// Liste d'envies (mode Brocante, étape 3).
+
+const wish = (extra: Partial<Wish>): Wish => ({ id: 'w', media: 'cd', title: 'Abbey Road', addedAt: 0, updatedAt: 0, ...extra })
+
+describe('liste d’envies', () => {
+  it('correspondance : même album, même œuvre (titre + artiste), jeu sur la console voulue', () => {
+    const list = [
+      wish({ id: 'a', title: 'Abbey Road', creator: 'The Beatles' }),
+      wish({ id: 'o', media: 'jeu', title: 'Okami', platform: 'ps2' }),
+      wish({ id: 'r', title: 'Revolver', mbReleaseGroupId: 'rg-rev' }),
+    ]
+    expect(matchWish({ title: 'Abbey Road (Remastered)', artist: 'Beatles' }, list)?.id).toBe('a')
+    expect(matchWish({ title: 'Abbey Road', artist: 'Tribute Band' }, list)).toBeUndefined()
+    expect(matchWish({ media: 'jeu', title: 'Ōkami', artist: 'Capcom', platform: 'ps2' }, list)?.id).toBe('o')
+    // Okami HD sur Switch : pas la console voulue.
+    expect(matchWish({ media: 'jeu', title: 'Okami HD', artist: 'Capcom', platform: 'switch' }, list)).toBeUndefined()
+    expect(matchWish({ title: 'Revolver (Deluxe)', artist: 'X', mbReleaseGroupId: 'rg-rev' }, list)?.id).toBe('r')
+    // Une envie retirée ne compte plus.
+    expect(matchWish({ title: 'Abbey Road', artist: 'The Beatles' }, [wish({ creator: 'The Beatles', removedAt: 1 })])).toBeUndefined()
+  })
+
+  it('fusion à l’import : chaque envie garde sa version la plus récente (une envie retirée ne revient pas)', () => {
+    const local = [wish({ id: 'x', removedAt: 5, updatedAt: 5 }), wish({ id: 'y', updatedAt: 1, maxPrice: 3 })]
+    const incoming = [wish({ id: 'x', updatedAt: 2 }), wish({ id: 'y', updatedAt: 4, maxPrice: 8 }), wish({ id: 'z', updatedAt: 1 })]
+    const merged = mergeWishlists(local, incoming)
+    expect(merged.find((w) => w.id === 'x')?.removedAt).toBe(5)
+    expect(merged.find((w) => w.id === 'y')?.maxPrice).toBe(8)
+    expect(activeWishes(merged).map((w) => w.id).sort()).toEqual(['y', 'z'])
+  })
+
+  it('ajout, doublon fusionné, retrait « trouvée »', async () => {
+    settings.wishlist = []
+    const a = await addWish({ media: 'livre', title: 'Le Horla', creator: 'Maupassant', maxPrice: 2 }, 10)
+    const again = await addWish({ media: 'livre', title: 'le horla', creator: 'Guy de Maupassant', maxPrice: 3 }, 20)
+    expect(again.id).toBe(a.id)
+    expect(activeWishes()).toHaveLength(1)
+    expect(activeWishes()[0].maxPrice).toBe(3)
+    await removeWish(a.id, true, 30)
+    expect(activeWishes()).toEqual([])
+    expect(settings.wishlist[0]).toMatchObject({ removedAt: 30, foundAt: 30 })
+  })
+
+  it('envie à partir d’un objet trouvé ; déjà dans la collection ?', () => {
+    const w = wishFromDraft(
+      { title: 'Okami', artist: 'Capcom', platform: 'ps2', genres: [], styles: [], format: 'autre', discCount: 1, thicknessMm: 14, coverUrls: ['x.jpg'], isCompilation: false, status: 'identifie', confidence: 90, confidenceReasons: [], source: 'rawg', media: 'jeu' },
+      'jeu',
+      { maxPrice: 10 },
+    )
+    expect(w).toEqual({ media: 'jeu', title: 'Okami', platform: 'ps2', coverUrl: 'x.jpg', maxPrice: 10 })
+    const all = [{ id: 'c', media: 'jeu', title: 'Okami', artist: 'Capcom', platform: 'ps2' }] as Cd[]
+    expect(ownedForWish({ ...w, id: 'w', addedAt: 0, updatedAt: 0 }, all).map((c) => c.id)).toEqual(['c'])
+  })
+})

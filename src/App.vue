@@ -12,7 +12,7 @@ import { currentMedia } from './services/settings'
 const route = useRoute()
 const media = computed(() => mediaInfo(currentMedia()))
 /** Écrans sans bandeau d'univers ni barre du bas : l'accueil et le mode Brocante (tous univers). */
-const onHome = computed(() => route.name === 'accueil' || route.name === 'brocante')
+const onHome = computed(() => route.name === 'accueil' || route.name === 'brocante' || route.name === 'envies')
 /** Écran pas encore disponible dans cet univers (il arrive à son étape de la v2). */
 const notYet = computed(() => !!route.meta.onlyFor && !route.meta.onlyFor.includes(currentMedia()))
 /** Étape de la v2 qui apporte cet écran à l'univers en cours (le rangement arrive à l'étape E). */

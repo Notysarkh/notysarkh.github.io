@@ -5,6 +5,7 @@ import type { Platform } from '../db/types'
 import type { Cd } from '../db/types'
 import { saveSetting, settings } from './settings'
 import { addV2Furniture } from '../layout/furniture'
+import { mergeWishlists, type Wish } from './wishlist'
 
 const OTHER_LAYOUTS = ['bookLayoutAppliedAt', 'videoLayoutAppliedAt', 'gameLayoutAppliedAt'] as const
 const OPTIONS_OF = { bookLayoutAppliedAt: 'bookLayout', videoLayoutAppliedAt: 'videoLayout', gameLayoutAppliedAt: 'gameLayout' } as const
@@ -42,6 +43,8 @@ interface BackupFile {
   gameClassification?: ClassificationRules
   gameClassificationAppliedAt?: number
   myPlatforms?: Platform[]
+  /** Liste d'envies (mode Brocante), avec les envies retirées (pour qu'elles ne reviennent pas). */
+  wishlist?: Wish[]
 }
 
 /** Prépare le fichier de sauvegarde. */
@@ -69,6 +72,7 @@ export async function buildBackup(): Promise<File> {
     gameClassification: JSON.parse(JSON.stringify(settings.gameClassification)),
     gameClassificationAppliedAt: settings.gameClassificationAppliedAt,
     myPlatforms: [...settings.myPlatforms],
+    wishlist: JSON.parse(JSON.stringify(settings.wishlist)),
   }
   const date = new Date().toISOString().slice(0, 10)
   return new File([JSON.stringify(data, null, 1)], `mediamwa-${date}.json`, { type: 'application/json' })
@@ -148,6 +152,10 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
       }
     }
   })
+  // Liste d'envies : toujours fusionnée (chaque envie garde sa version la plus récente).
+  if (Array.isArray(data.wishlist) && data.wishlist.length) {
+    await saveSetting('wishlist', mergeWishlists(settings.wishlist, data.wishlist))
+  }
   if ((replaceRules || adoptLayout) && data.classification?.themes?.length) {
     await saveSetting('classification', data.classification)
     report.rulesReplaced = true
