@@ -3,7 +3,7 @@ import type { Cd } from '../db/types'
 import { mbScores } from '../services/identify'
 import { toOmdbScores } from '../services/omdb'
 import { toRawgResult } from '../services/rawg'
-import { scoreChips } from './scores'
+import { externalScore, scoreChips } from './scores'
 
 // Avis extérieurs : Metacritic (RAWG, OMDb), IMDb, Rotten Tomatoes, MusicBrainz.
 
@@ -45,5 +45,16 @@ describe('avis extérieurs', () => {
     expect(scoreChips(cd).map((c) => `${c.short} ${c.text}`)).toEqual(['MC 89', 'IMDb 8,5', 'RT 93 %'])
     expect(scoreChips(cd)[1].url).toBe('https://www.imdb.com/title/tt0078748/')
     expect(scoreChips({ title: 'X', scores: { musicbrainz: 80, musicbrainzVotes: 2 } } as Cd)).toEqual([])
+  })
+})
+
+describe('avis extérieur unique (tri)', () => {
+  it('Metacritic, sinon IMDb ×10, sinon Rotten Tomatoes, sinon MusicBrainz (3 votes)', () => {
+    expect(externalScore({ scores: { metacritic: 89, imdb: 8.5 } })).toBe(89)
+    expect(externalScore({ scores: { imdb: 7.8, rottenTomatoes: 90 } })).toBe(78)
+    expect(externalScore({ scores: { rottenTomatoes: 90 } })).toBe(90)
+    expect(externalScore({ scores: { musicbrainz: 86, musicbrainzVotes: 12 } })).toBe(86)
+    expect(externalScore({ scores: { musicbrainz: 86, musicbrainzVotes: 1 } })).toBeUndefined()
+    expect(externalScore({})).toBeUndefined()
   })
 })

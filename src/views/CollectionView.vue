@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import ScoreChips from '../components/ScoreChips.vue'
+import { externalScore } from '../lib/scores'
 import { seasonsLabel } from '../lib/seasons'
 import { estimatedValue, money, totalValue } from '../services/prices'
 import { useLiveQuery } from '../composables/useLiveQuery'
@@ -32,7 +33,9 @@ const media = computed(() => mediaInfo(currentMedia()))
 
 const search = ref('')
 const statusFilter = ref<CdStatus | 'tous'>('tous')
-const sort = ref<'artiste' | 'recent' | 'rangement' | 'note'>('artiste')
+const sort = ref<'artiste' | 'recent' | 'rangement' | 'note' | 'prix' | 'avis'>('artiste')
+/** Tri décroissant ; les objets sans valeur à la fin, par titre. */
+const byDesc = (x: number | undefined, y: number | undefined) => (y ?? -Infinity) - (x ?? -Infinity)
 /** Couleur de ma note : verte à partir de 80, bleue de 50 à 79, orange en dessous ; grise sans note. */
 const scoreClass = (r: number | undefined) => (r === undefined ? 'none' : r >= 80 ? 'high' : r >= 50 ? 'mid' : 'low')
 const themeFilter = ref<string>('tous')
@@ -93,6 +96,10 @@ const filtered = computed(() => {
       ? b.createdAt - a.createdAt
       : sort.value === 'note'
         ? (b.rating ?? -1) - (a.rating ?? -1) || a.title.localeCompare(b.title, 'fr')
+      : sort.value === 'prix'
+        ? byDesc(estimatedValue(a)?.value, estimatedValue(b)?.value) || a.title.localeCompare(b.title, 'fr')
+      : sort.value === 'avis'
+        ? byDesc(externalScore(a), externalScore(b)) || a.title.localeCompare(b.title, 'fr')
       : sort.value === 'rangement'
         ? (a.shelfOrder ?? Infinity) - (b.shelfOrder ?? Infinity)
         : a.artistSort.localeCompare(b.artistSort, 'fr', { sensitivity: 'base' }) ||
@@ -160,6 +167,8 @@ async function confirm(cd: Cd) {
         <option value="artiste">Tri : {{ isBook ? 'auteur' : isVideo ? 'réalisateur' : isGame ? 'éditeur' : 'artiste' }}</option>
         <option value="recent">Tri : derniers ajouts</option>
         <option value="note">Tri : ma note</option>
+        <option value="avis">Tri : avis extérieurs ({{ isGame ? 'Metacritic' : isVideo ? 'Metacritic, IMDb…' : isBook ? 'si disponibles' : 'MusicBrainz' }})</option>
+        <option value="prix">Tri : prix (le plus cher d'abord)</option>
         <option value="rangement">Tri : ordre de rangement</option>
       </select>
       <select v-model="themeFilter" class="sort" aria-label="Filtrer par thème">

@@ -42,3 +42,17 @@ export function scoreChips(cd: Pick<Cd, 'scores' | 'imdbId' | 'mbReleaseGroupId'
   }
   return out
 }
+
+/**
+ * Un seul avis extérieur sur 100, pour trier : Metacritic d'abord (critique), sinon IMDb (×10),
+ * sinon Rotten Tomatoes, sinon MusicBrainz (à partir de 3 votes). undefined = pas d'avis.
+ */
+export function externalScore(cd: Pick<Cd, 'scores'>): number | undefined {
+  const s = cd.scores
+  if (!s) return undefined
+  if (s.metacritic != null) return s.metacritic
+  if (s.imdb != null) return Math.round(s.imdb * 10)
+  if (s.rottenTomatoes != null) return s.rottenTomatoes
+  if (s.musicbrainz != null && (s.musicbrainzVotes ?? 0) >= 3) return s.musicbrainz
+  return undefined
+}

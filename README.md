@@ -137,6 +137,7 @@ Une seule appli, quatre **univers** choisis sur l'écran d'accueil : 🎵 Musiqu
 
 ### Nouveautés du 05/12/2026
 
+- **Tris de la collection** (4 univers) : « prix » (ma valeur, sinon prix conseillé ou le plus bas de Discogs ; le plus cher d’abord) et « avis extérieurs » (Metacritic, sinon IMDb ×10, sinon Rotten Tomatoes, sinon MusicBrainz) ; les objets sans valeur restent à la fin.
 - **Reconnaissance par photo dans tous les univers** (Scanner → « 📸 Par photo ») : couverture, pochette ou jaquette, ou rangée vue par la tranche. Claude Haiku 5.5 lit les titres et, selon l’univers, l’auteur et le tome (livres), l’artiste et le support (musique), le support et la saison (films), la console (jeux). Chaque objet est ensuite cherché dans les bases de l’univers (BnF / Open Library, MusicBrainz / Discogs, TMDB / BnF, RAWG / BnF), avec un 2e essai plus large ; tu vérifies, tu peux choisir un autre résultat ou corriger le support / la console, puis tu ajoutes. Un code-barres inconnu dans la file peut se compléter par « 📷 Lire la couverture / pochette / jaquette ». Erreurs d’Anthropic expliquées en clair (clé refusée, crédit épuisé…).
 
 ### Nouveautés du 17/11/2026 (suite)
