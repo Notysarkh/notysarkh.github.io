@@ -307,6 +307,23 @@ input[type='checkbox'] {
   color: var(--primary-text);
 }
 
+/* Menus déroulants en carte : titre cliquable, contenu en dessous. */
+details.group {
+  padding: 0;
+}
+details.group > summary {
+  padding: 14px 16px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style-position: inside;
+}
+details.group[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+.group-body {
+  padding: 12px 16px 16px;
+}
+
 /* Impression (plan de rangement, étiquettes) : fond blanc, pas de barre de navigation ni de boutons. */
 @media print {
   :root {

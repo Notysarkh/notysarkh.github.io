@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { newId } from '../db/database'
+import ShelfIcon from '../components/ShelfIcon.vue'
 import {
   caseMediaOf,
   furnitureCapacity,
@@ -109,109 +110,114 @@ function setOrientation(f: Furniture, o: Orientation) {
   void commit()
 }
 
+/** Icône de l'univers du meuble (résumé du menu déroulant). */
+const mediaIcon = (f: Furniture) => MEDIA.find((m) => m.id === (f.media ?? 'cd'))?.icon ?? ''
+
 const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.note)
 </script>
 
 <template>
   <main class="page stack">
-    <RouterLink to="/rangement" class="small">← Retour au rangement</RouterLink>
-    <h1>Mes meubles</h1>
+    <RouterLink to="/rangement" class="small">← Rangement</RouterLink>
+    <h1><ShelfIcon /> Mes meubles</h1>
     <p class="small muted">
-      Les meubles sont remplis dans l'ordre de cette liste (le premier d'abord), puis de haut en bas et de gauche à
-      droite. Capacité totale : environ <strong>{{ total }} CD standard</strong>.
+      Remplis dans l'ordre de la liste, puis de haut en bas et de gauche à droite. Capacité : ≈ <strong>{{ total }} CD</strong>.
     </p>
 
-    <section v-for="(f, i) in list" :key="f.id" class="card stack">
-      <div class="row">
+    <!-- Un menu déroulant par meuble : la liste reste lisible, on n'ouvre que celui qu'on modifie. -->
+    <details v-for="(f, i) in list" :key="f.id" class="card group">
+      <summary>
         <span class="badge badge-info">{{ i + 1 }}</span>
-        <input v-model="f.name" class="grow name" :aria-label="`Nom du meuble ${i + 1}`" @change="commit" />
-        <button class="btn btn-small" :disabled="i === 0" aria-label="Remplir avant" @click="move(i, -1)">↑</button>
-        <button class="btn btn-small" :disabled="i === list.length - 1" aria-label="Remplir après" @click="move(i, 1)">↓</button>
-      </div>
-      <p class="small muted">
-        Modèle : {{ f.model }} · {{ meters(f) }} m de rangées
-        <template v-if="(f.media ?? 'cd') === 'cd'">
-          · {{ furnitureCapacity(f).perRow }} CD standard par rangée · <strong>≈ {{ furnitureCapacity(f).standardCds }} CD</strong> au total
-        </template>
-      </p>
-
-      <label class="field">
-        Univers rangé dans ce meuble
-        <select :value="f.media ?? 'cd'" @change="setMedia(f, ($event.target as HTMLSelectElement).value as MediaKind)">
-          <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.icon }} {{ m.label }}</option>
-        </select>
-      </label>
-
-      <div class="form-grid">
-        <label class="field">
-          Niveaux (tablettes)
-          <input v-model.number="f.levels" type="number" min="1" max="30" @change="commit" />
-        </label>
-        <label class="field">
-          Cases par niveau
-          <input v-model.number="f.columns" type="number" min="1" max="10" @change="commit" />
-        </label>
-        <label class="field">
-          Largeur utile d'une case (cm)
-          <input v-model.number="f.innerWidthCm" type="number" step="0.5" min="1" @change="commit" />
-        </label>
-        <label class="field">
-          Hauteur utile d'une case (cm)
-          <input v-model.number="f.innerHeightCm" type="number" step="0.5" min="1" @change="commit" />
-        </label>
-        <label class="field">
-          Profondeur utile (cm)
-          <input v-model.number="f.depthCm" type="number" step="0.5" min="1" @change="commit" />
-        </label>
-        <label class="field">
-          Rangées en profondeur
-          <select v-model.number="f.depthRows" @change="commit">
-            <option :value="1">1 rangée</option>
-            <option :value="2">2 rangées (devant + derrière)</option>
-          </select>
-        </label>
-        <label class="field full">
-          Position des objets
-          <select :value="f.orientation ?? 'debout'" @change="setOrientation(f, ($event.target as HTMLSelectElement).value as Orientation)">
-            <option v-for="o in ORIENTATIONS" :key="o.id" :value="o.id">{{ o.label }}</option>
-          </select>
-        </label>
-        <label class="field">
-          Couches en hauteur
-          <select v-model.number="f.layers" @change="commit">
-            <option :value="1">1 couche</option>
-            <option :value="2">2 couches (avec plateau intermédiaire)</option>
-          </select>
-        </label>
-      </div>
-
-      <ul v-if="furnitureWarnings(f).length" class="warnings small">
-        <li v-for="w in furnitureWarnings(f)" :key="w">⚠️ {{ w }}</li>
-      </ul>
-
-      <div>
-        <p class="small muted label">
-          Ce que contient chaque case (un meuble peut être partagé : ex. un niveau pour les films, les autres pour les CD)
-        </p>
-        <div class="cases" :style="{ gridTemplateColumns: `repeat(${f.columns}, minmax(0, 1fr))` }">
-          <template v-for="level in f.levels" :key="level">
-            <label v-for="column in f.columns" :key="`${level}-${column}`" class="case" :class="{ off: caseUse(f, level, column) === 'reserve' }">
-              <span class="case-name">Niv. {{ level }}<template v-if="f.columns > 1"> · case {{ column }}</template></span>
-              <select
-                :value="caseUse(f, level, column)"
-                :aria-label="`Contenu du niveau ${level}${f.columns > 1 ? ` case ${column}` : ''}`"
-                @change="setCase(f, level, column, ($event.target as HTMLSelectElement).value as CaseUse)"
-              >
-                <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.icon }} {{ m.label }}</option>
-                <option value="reserve">{{ RESERVED_LABEL }}</option>
-              </select>
-            </label>
-          </template>
+        {{ f.name }}
+        <span class="muted small sum">{{ mediaIcon(f) }} · {{ f.levels }} niv.<template v-if="f.columns > 1"> × {{ f.columns }}</template> · {{ meters(f) }} m</span>
+        <span v-if="furnitureWarnings(f).length" aria-label="À vérifier">⚠️</span>
+      </summary>
+      <div class="stack group-body">
+        <div class="row">
+          <input v-model="f.name" class="grow name" :aria-label="`Nom du meuble ${i + 1}`" @change="commit" />
+          <button class="btn btn-small" :disabled="i === 0" aria-label="Remplir avant" @click="move(i, -1)">↑</button>
+          <button class="btn btn-small" :disabled="i === list.length - 1" aria-label="Remplir après" @click="move(i, 1)">↓</button>
         </div>
-      </div>
+        <p class="small muted">
+          {{ f.model }}<template v-if="(f.media ?? 'cd') === 'cd'"> · {{ furnitureCapacity(f).perRow }} CD par rangée · ≈ {{ furnitureCapacity(f).standardCds }} CD</template>
+        </p>
 
-      <button class="btn btn-small btn-danger remove" @click="remove(f)">Retirer ce meuble</button>
-    </section>
+        <label class="field">
+          Univers
+          <select :value="f.media ?? 'cd'" @change="setMedia(f, ($event.target as HTMLSelectElement).value as MediaKind)">
+            <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.icon }} {{ m.label }}</option>
+          </select>
+        </label>
+
+        <div class="form-grid">
+          <label class="field">
+            Niveaux
+            <input v-model.number="f.levels" type="number" min="1" max="30" @change="commit" />
+          </label>
+          <label class="field">
+            Cases par niveau
+            <input v-model.number="f.columns" type="number" min="1" max="10" @change="commit" />
+          </label>
+          <label class="field">
+            Largeur d'une case (cm)
+            <input v-model.number="f.innerWidthCm" type="number" step="0.5" min="1" @change="commit" />
+          </label>
+          <label class="field">
+            Hauteur d'une case (cm)
+            <input v-model.number="f.innerHeightCm" type="number" step="0.5" min="1" @change="commit" />
+          </label>
+          <label class="field">
+            Profondeur (cm)
+            <input v-model.number="f.depthCm" type="number" step="0.5" min="1" @change="commit" />
+          </label>
+          <label class="field">
+            Rangées en profondeur
+            <select v-model.number="f.depthRows" @change="commit">
+              <option :value="1">1 rangée</option>
+              <option :value="2">2 (devant + derrière)</option>
+            </select>
+          </label>
+          <label class="field">
+            Position
+            <select :value="f.orientation ?? 'debout'" @change="setOrientation(f, ($event.target as HTMLSelectElement).value as Orientation)">
+              <option v-for="o in ORIENTATIONS" :key="o.id" :value="o.id">{{ o.label }}</option>
+            </select>
+          </label>
+          <label class="field">
+            Couches en hauteur
+            <select v-model.number="f.layers" @change="commit">
+              <option :value="1">1 couche</option>
+              <option :value="2">2 (avec plateau)</option>
+            </select>
+          </label>
+        </div>
+
+        <ul v-if="furnitureWarnings(f).length" class="warnings small">
+          <li v-for="w in furnitureWarnings(f)" :key="w">⚠️ {{ w }}</li>
+        </ul>
+
+        <div>
+          <p class="small muted label">Contenu de chaque case</p>
+          <div class="cases" :style="{ gridTemplateColumns: `repeat(${f.columns}, minmax(0, 1fr))` }">
+            <template v-for="level in f.levels" :key="level">
+              <label v-for="column in f.columns" :key="`${level}-${column}`" class="case" :class="{ off: caseUse(f, level, column) === 'reserve' }">
+                <span class="case-name">Niv. {{ level }}<template v-if="f.columns > 1"> · case {{ column }}</template></span>
+                <select
+                  :value="caseUse(f, level, column)"
+                  :aria-label="`Contenu du niveau ${level}${f.columns > 1 ? ` case ${column}` : ''}`"
+                  @change="setCase(f, level, column, ($event.target as HTMLSelectElement).value as CaseUse)"
+                >
+                  <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.icon }} {{ m.label }}</option>
+                  <option value="reserve">{{ RESERVED_LABEL }}</option>
+                </select>
+              </label>
+            </template>
+          </div>
+        </div>
+
+        <button class="btn btn-small btn-danger remove" @click="remove(f)">Retirer ce meuble</button>
+      </div>
+    </details>
 
     <section class="card stack">
       <h2>Ajouter un meuble</h2>
@@ -221,7 +227,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         </select>
         <button class="btn btn-primary" @click="add">+ Ajouter</button>
       </div>
-      <p class="small muted">{{ modelNote }} Toutes les dimensions restent modifiables après l'ajout.</p>
+      <p class="small muted">{{ modelNote }} Dimensions modifiables ensuite.</p>
     </section>
   </main>
 </template>
@@ -272,5 +278,8 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
 }
 .remove {
   align-self: flex-start;
+}
+.sum {
+  font-weight: 400;
 }
 </style>

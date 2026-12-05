@@ -54,8 +54,8 @@ export interface Furniture {
 export type Orientation = 'debout' | 'couche'
 
 export const ORIENTATIONS: { id: Orientation; label: string }[] = [
-  { id: 'debout', label: 'Debout (la hauteur de l\'objet occupe la hauteur)' },
-  { id: 'couche', label: 'Couchés, tranche vers le haut (la largeur occupe la hauteur)' },
+  { id: 'debout', label: 'Debout' },
+  { id: 'couche', label: 'Couchés, tranche vers le haut' },
 ]
 
 export const isLying = (f: Pick<Furniture, 'orientation'>): boolean => f.orientation === 'couche'
