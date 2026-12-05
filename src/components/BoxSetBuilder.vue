@@ -4,7 +4,7 @@ import type { VideoFormat } from '../db/types'
 import { seasonContent } from '../lib/seasons'
 import { searchFilms, VIDEO_FORMAT_LABELS } from '../services/films'
 import { hasTmdbKey, sagaName, searchTmdbSaga, searchTmdbShows, tmdbShow, type TmdbResult, type TmdbShow } from '../services/tmdb'
-import { t } from '../i18n'
+import { plural, t } from '../i18n'
 
 // Création d'un coffret :
 // - de FILMS : tu donnes son nom, l'appli propose les films de la saga (TMDB) déjà cochés ; tu en ajoutes d'autres
@@ -77,14 +77,14 @@ async function findSaga() {
   try {
     const s = await searchTmdbSaga(baseName(), 'high')
     if (!s || !s.parts.length) {
-      message.value = 'Aucune saga de films trouvée sous ce nom. Si c\'est une série, choisis « 📺 Série TV » ; sinon ajoute les films avec la recherche ci-dessous.'
+      message.value = t('Aucune saga de films trouvée sous ce nom. Si c’est une série, choisis « 📺 Série TV » ; sinon ajoute les films avec la recherche ci-dessous.')
       return
     }
     saga.value = { name: sagaName(s.name), poster: s.posterUrl }
     for (const p of s.parts) addFilm({ key: `tmdb:${p.id}`, title: p.title, year: p.year, genres: p.genres, poster: p.posterUrl })
-    message.value = `${s.parts.length} films de la saga « ${sagaName(s.name)} » proposés : décoche ceux qui ne sont pas dans ton coffret.`
+    message.value = t('{n} films de la saga « {name} » proposés : décoche ceux qui ne sont pas dans ton coffret.', { n: s.parts.length, name: sagaName(s.name) })
   } catch {
-    message.value = 'TMDB ne répond pas pour le moment : ajoute les films avec la recherche ci-dessous.'
+    message.value = t('TMDB ne répond pas pour le moment : ajoute les films avec la recherche ci-dessous.')
   } finally {
     busy.value = false
   }
@@ -108,7 +108,7 @@ async function search() {
       checked: true,
     }))
   } catch (e) {
-    message.value = e instanceof Error ? e.message : 'Recherche impossible pour le moment.'
+    message.value = e instanceof Error ? t(e.message) : t('Recherche impossible pour le moment.')
   } finally {
     busy.value = false
   }
@@ -131,7 +131,7 @@ const seasonCount = ref<number>(Math.max(0, ...(props.initialSeasons ?? [])) || 
 
 function manualSeasons(n: number) {
   seasonCount.value = Math.max(0, Math.min(60, Math.round(n) || 0))
-  seasonList.value = Array.from({ length: seasonCount.value }, (_, i) => ({ number: i + 1, label: `Saison ${i + 1}` }))
+  seasonList.value = Array.from({ length: seasonCount.value }, (_, i) => ({ number: i + 1, label: t('Saison {n}', { n: i + 1 }) }))
   // Toutes cochées au départ : tu décoches celles qui manquent.
   if (!checkedSeasons.value.length) checkedSeasons.value = seasonList.value.map((s) => s.number)
   else checkedSeasons.value = checkedSeasons.value.filter((n) => n <= seasonCount.value)
@@ -144,9 +144,9 @@ async function findShows() {
   message.value = ''
   try {
     shows.value = await searchTmdbShows(baseName())
-    if (!shows.value.length) message.value = 'Aucune série trouvée sous ce nom : indique le nombre de saisons ci-dessous.'
+    if (!shows.value.length) message.value = t('Aucune série trouvée sous ce nom : indique le nombre de saisons ci-dessous.')
   } catch {
-    message.value = 'TMDB ne répond pas pour le moment : indique le nombre de saisons ci-dessous.'
+    message.value = t('TMDB ne répond pas pour le moment : indique le nombre de saisons ci-dessous.')
   } finally {
     busy.value = false
   }
@@ -158,15 +158,15 @@ async function chooseShow(r: TmdbResult) {
     seriesName.value = show.value.name
     seasonList.value = show.value.seasons.map((s) => ({
       number: s.number,
-      label: s.number === 0 ? 'Épisodes spéciaux' : `Saison ${s.number}`,
+      label: s.number === 0 ? t('Épisodes spéciaux') : t('Saison {n}', { n: s.number }),
       year: s.year,
     }))
     // Tout est coché, sauf les épisodes spéciaux (rarement dans un coffret).
     if (!checkedSeasons.value.length) checkedSeasons.value = show.value.seasons.filter((s) => s.number > 0).map((s) => s.number)
     shows.value = null
-    if (!name.value.trim() || name.value.trim() === baseName()) name.value = `${show.value.name} : l'intégrale`
+    if (!name.value.trim() || name.value.trim() === baseName()) name.value = t('{name} : l’intégrale', { name: show.value.name })
   } catch {
-    message.value = 'TMDB ne répond pas pour le moment : indique le nombre de saisons ci-dessous.'
+    message.value = t('TMDB ne répond pas pour le moment : indique le nombre de saisons ci-dessous.')
   } finally {
     busy.value = false
   }
@@ -186,14 +186,14 @@ function done() {
     const seasons = [...checkedSeasons.value].sort((a, b) => a - b)
     const years = seasonList.value.filter((s) => seasons.includes(s.number) && s.year).map((s) => s.year!)
     emit('done', {
-      name: name.value.trim() || `${series} : l'intégrale`,
+      name: name.value.trim() || t('{name} : l’intégrale', { name: series }),
       saga: series,
       videoFormat: format.value,
       seasons,
       contents: seasons.map((n) => seasonContent(series, n)),
       genres: ['Série TV', ...(show.value?.genres ?? [])],
       year: years.length ? Math.min(...years) : show.value?.year,
-      artist: show.value?.creator ?? 'Créateurs divers',
+      artist: show.value?.creator ?? t('Créateurs divers'),
       artistSort: show.value?.creator ?? 'Divers',
       coverUrls: show.value?.posterUrl ? [show.value.posterUrl] : [],
     })
@@ -205,13 +205,13 @@ function done() {
   // Réalisateur : le même pour tous les films trouvés, sinon « Réalisateurs divers ».
   const sameDirector = director && list.every((f) => !f.artist || f.artist === director.artist)
   emit('done', {
-    name: name.value.trim() || saga.value?.name || 'Coffret',
+    name: name.value.trim() || saga.value?.name || t('Coffret'),
     saga: saga.value?.name ?? (baseName() || undefined),
     videoFormat: format.value,
     contents: list.map((f) => f.title),
     genres: list.find((f) => f.genres.length)?.genres ?? [],
     year: withYear.length ? Math.max(...withYear.map((f) => f.year!)) : undefined,
-    artist: sameDirector ? director.artist! : 'Réalisateurs divers',
+    artist: sameDirector ? director.artist! : t('Réalisateurs divers'),
     artistSort: sameDirector ? (director.artistSort ?? director.artist!) : 'Divers',
     coverUrls: [saga.value?.poster, list[0]?.poster].filter((u): u is string => !!u),
   })
@@ -220,8 +220,8 @@ function done() {
 
 <template>
   <section class="card stack builder">
-    <h2>📦 Coffret</h2>
-    <div class="row kinds" role="tablist" aria-label="Type de coffret">
+    <h2>📦 {{ t('Coffret') }}</h2>
+    <div class="row kinds" role="tablist" :aria-label="t('Type de coffret')">
       <button type="button" role="tab" class="chip" :class="{ active: kind === 'films' }" :aria-selected="kind === 'films'" @click="kind = 'films'">
         {{ t('🎬 Films (saga)') }}
       </button>
@@ -233,7 +233,7 @@ function done() {
       {{ t('Nom du coffret') }}
       <input
         v-model="name"
-        :placeholder="kind === 'films' ? 'ex. Harry Potter : l\'intégrale' : 'ex. Friends : l\'intégrale'"
+        :placeholder="kind === 'films' ? t('ex. Harry Potter : l’intégrale') : t('ex. Friends : l’intégrale')"
         autocomplete="off"
         @keydown.enter.prevent="kind === 'films' ? findSaga() : findShows()"
       />
@@ -246,12 +246,12 @@ function done() {
         </select>
       </label>
       <template v-if="hasTmdbKey()">
-        <button v-if="kind === 'films'" class="btn" type="button" :disabled="busy || !name.trim()" @click="findSaga">🎬 Films de la saga</button>
-        <button v-else class="btn" type="button" :disabled="busy || !name.trim()" @click="findShows">📺 Chercher la série</button>
+        <button v-if="kind === 'films'" class="btn" type="button" :disabled="busy || !name.trim()" @click="findSaga">🎬 {{ t('Films de la saga') }}</button>
+        <button v-else class="btn" type="button" :disabled="busy || !name.trim()" @click="findShows">📺 {{ t('Chercher la série') }}</button>
       </template>
     </div>
     <p v-if="!hasTmdbKey()" class="small muted">
-      Avec une clé TMDB (Réglages), l'appli propose directement {{ kind === 'films' ? 'les films de la saga' : 'la série et ses saisons' }}.
+      {{ kind === 'films' ? t('Avec une clé TMDB (Réglages), l’appli propose directement les films de la saga.') : t('Avec une clé TMDB (Réglages), l’appli propose directement la série et ses saisons.') }}
     </p>
     <p v-if="message" class="small notice">{{ message }}</p>
 
@@ -264,11 +264,11 @@ function done() {
         </label>
       </div>
       <form class="row" @submit.prevent="search">
-        <input v-model="query" type="search" class="grow" placeholder="Ajouter un film : son titre" aria-label="Titre d'un film à ajouter" enterkeyhint="search" />
+        <input v-model="query" type="search" class="grow" :placeholder="t('Ajouter un film : son titre')" :aria-label="t('Titre d’un film à ajouter')" enterkeyhint="search" />
         <button class="btn btn-small" type="submit" :disabled="busy || !query.trim()">🔎</button>
       </form>
       <ul v-if="results" class="plain results">
-        <li v-if="!results.length" class="small muted">Aucun résultat.</li>
+        <li v-if="!results.length" class="small muted">{{ t('Aucun résultat.') }}</li>
         <li v-for="r in results" :key="r.key">
           <button type="button" class="btn btn-small result" @click="pick(r)">
             + {{ r.title }}<span v-if="r.year" class="muted"> ({{ r.year }})</span><span v-if="r.artist" class="muted"> · {{ r.artist }}</span>
@@ -286,14 +286,14 @@ function done() {
           </button>
         </li>
       </ul>
-      <p v-if="show" class="small"><strong>{{ show.name }}</strong><span v-if="show.year" class="muted"> ({{ show.year }})</span> : coche les saisons qui sont dans ton coffret.</p>
+      <p v-if="show" class="small"><strong>{{ show.name }}</strong><span v-if="show.year" class="muted"> ({{ show.year }})</span> : {{ t('coche les saisons qui sont dans ton coffret.') }}</p>
       <label v-else class="field">
         {{ t('Nom de la série') }}
-        <input v-model="seriesName" :placeholder="baseName() || 'ex. Friends'" autocomplete="off" />
+        <input v-model="seriesName" :placeholder="baseName() || t('ex. Friends')" autocomplete="off" />
       </label>
       <label v-if="!show" class="field">
         {{ t('Nombre de saisons de la série') }}
-        <input :value="seasonCount || ''" inputmode="numeric" placeholder="ex. 10" @change="manualSeasons(Number(($event.target as HTMLInputElement).value))" />
+        <input :value="seasonCount || ''" inputmode="numeric" :placeholder="t('ex. 10')" @change="manualSeasons(Number(($event.target as HTMLInputElement).value))" />
       </label>
       <div v-if="seasonList.length" class="seasons">
         <label v-for="s in seasonList" :key="s.number" class="season" :class="{ on: checkedSeasons.includes(s.number) }">
@@ -304,9 +304,9 @@ function done() {
     </template>
 
     <div class="row">
-      <button class="btn" type="button" @click="emit('cancel')">Annuler</button>
+      <button class="btn" type="button" @click="emit('cancel')">{{ t('Annuler') }}</button>
       <button class="btn btn-primary grow" type="button" :disabled="!count" @click="done">
-        {{ doneLabel ?? 'Continuer' }} ({{ count }} {{ kind === 'films' ? (count > 1 ? 'films' : 'film') : count > 1 ? 'saisons' : 'saison' }})
+        {{ doneLabel ?? t('Continuer') }} ({{ kind === 'films' ? plural(count, '{n} film', '{n} films') : plural(count, '{n} saison', '{n} saisons') }})
       </button>
     </div>
   </section>

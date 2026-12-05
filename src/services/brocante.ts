@@ -17,6 +17,7 @@ import { SUGGESTED_CONDITION } from './prices'
 import { matchWish, removeWish, sameCreator, workKey, type Wish } from './wishlist'
 import { gapForItem, type ItemGap } from './gaps'
 import { settings } from './settings'
+import { t } from '../i18n'
 import type { Country } from '../lib/region'
 
 // Mode Brocante (étape 1, décidée le 05/12/2026) : depuis l'accueil, on scanne (ou photographie, ou cherche par titre)
@@ -66,10 +67,10 @@ export function verdictOf(item: Pick<BrocanteItem, 'exact' | 'sameWork' | 'draft
 /** « en CD », « en Blu-ray », « sur PS2 », « (livre) » : sous quelle forme tu l'as déjà. */
 export function ownedAs(cd: Cd): string {
   const m = mediaOf(cd)
-  if (m === 'jeu') return cd.platform ? `sur ${platformLabel(cd.platform)}` : 'en jeu'
-  if (m === 'video') return `en ${VIDEO_FORMAT_LABELS[cd.videoFormat ?? 'dvd']}`
-  if (m === 'cd') return `en ${MUSIC_FORMAT_LABELS[cd.musicFormat ?? 'cd']}`
-  return cd.year ? `(édition ${cd.year})` : '(autre édition)'
+  if (m === 'jeu') return cd.platform ? t('sur {platform}', { platform: platformLabel(cd.platform) }) : t('en jeu')
+  if (m === 'video') return t('en {format}', { format: VIDEO_FORMAT_LABELS[cd.videoFormat ?? 'dvd'] })
+  if (m === 'cd') return t('en {format}', { format: MUSIC_FORMAT_LABELS[cd.musicFormat ?? 'cd'] })
+  return cd.year ? t('(édition {year})', { year: cd.year }) : t('(autre édition)')
 }
 
 /**
@@ -252,7 +253,7 @@ export function saleLinks(item: Pick<BrocanteItem, 'draft' | 'media' | 'code' | 
 
 /** Libellé court de l'univers (« 🎵 Musique »). */
 export function universeLabel(media: MediaKind | undefined): string {
-  if (!media) return '❓ Univers inconnu'
+  if (!media) return t('❓ Univers inconnu')
   const m = mediaInfo(media)
   return `${m.icon} ${m.label}`
 }

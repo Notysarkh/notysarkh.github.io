@@ -1,4 +1,5 @@
 import { seriesLabel, seriesSortKey } from '../classification/engine'
+import { t } from '../i18n'
 import type { Cd, CdDraft } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { normalizeText } from '../lib/text'
@@ -115,7 +116,7 @@ export async function setSeriesTotal(key: string, total: number | undefined): Pr
 
 /** « tomes », « saisons » ou « films » selon la série. */
 export function unitsOf(s: Pick<SeriesGaps, 'media' | 'items'>): { one: string; many: string } {
-  if (s.media === 'livre') return { one: 'tome', many: 'tomes' }
+  if (s.media === 'livre') return { one: t('tome'), many: t('tomes') }
   const tv = s.items.some((c) => c.genres.includes('Série TV') || c.seasons?.length)
-  return tv ? { one: 'saison', many: 'saisons' } : { one: 'film', many: 'films' }
+  return tv ? { one: t('saison'), many: t('saisons') } : { one: t('film'), many: t('films') }
 }

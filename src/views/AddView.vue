@@ -15,6 +15,7 @@ import { removeScan } from '../services/scanQueue'
 import { currentMedia, settings } from '../services/settings'
 import { isIsbn, searchBooks } from '../services/books'
 import { sourceLabel } from '../lib/sources'
+import T from '../components/T.vue'
 import { searchFilms, videoSize } from '../services/films'
 import { hasTmdbKey } from '../services/tmdb'
 import { gameSize, searchGames } from '../services/games'
@@ -24,6 +25,7 @@ import PlatformSelect from '../components/PlatformSelect.vue'
 import BoxSetBuilder, { type BoxSetResult } from '../components/BoxSetBuilder.vue'
 import { canonicalBarcode } from '../lib/barcode'
 import { mediaOf, type MediaKind } from '../lib/media'
+import { t } from '../i18n'
 
 // Plan B quand le code-barres ne suffit pas :
 // 1) photo de la pochette (facultatif, aide-mémoire) ;
@@ -88,7 +90,7 @@ async function search() {
       searchWarnings.value = found.warnings
     }
   } catch (e) {
-    searchError.value = e instanceof Error ? e.message : 'Recherche impossible.'
+    searchError.value = e instanceof Error ? t(e.message) : t('Recherche impossible.')
   } finally {
     searching.value = false
   }
@@ -201,76 +203,72 @@ async function save() {
 
 <template>
   <main class="page stack">
-    <h1 v-if="isGame">{{ cdId ? 'Corriger un jeu' : 'Ajouter un jeu par son titre' }}</h1>
-    <h1 v-else-if="isVideo">{{ cdId ? 'Corriger un film' : 'Ajouter un film par son titre' }}</h1>
-    <h1 v-else-if="isBook">{{ cdId ? 'Corriger un livre' : 'Ajouter un livre sans ISBN' }}</h1>
-    <h1 v-else>{{ cdId ? 'Corriger un CD' : 'Ajouter un CD sans code-barres' }}</h1>
-    <p v-if="barcode" class="muted small">{{ isBook ? 'ISBN' : 'Code-barres' }} : {{ barcode }}</p>
+    <h1 v-if="isGame">{{ cdId ? t('Corriger un jeu') : t('Ajouter un jeu par son titre') }}</h1>
+    <h1 v-else-if="isVideo">{{ cdId ? t('Corriger un film') : t('Ajouter un film par son titre') }}</h1>
+    <h1 v-else-if="isBook">{{ cdId ? t('Corriger un livre') : t('Ajouter un livre sans ISBN') }}</h1>
+    <h1 v-else>{{ cdId ? t('Corriger un CD') : t('Ajouter un CD sans code-barres') }}</h1>
+    <p v-if="barcode" class="muted small">{{ isBook ? 'ISBN' : t('Code-barres') }} : {{ barcode }}</p>
 
     <BoxSetBuilder v-if="boxBuilder && !draft" @done="fromBoxSet" @cancel="boxBuilder = false" />
 
     <template v-if="!draft && !boxBuilder">
       <section v-if="isVideo && !cdId" class="card stack">
-        <h2>📦 Un coffret ?</h2>
+        <h2>📦 {{ t('Un coffret ?') }}</h2>
         <p class="muted small">
-          Plusieurs films (une saga) ou plusieurs saisons d'une série dans une seule boîte : une seule fiche, avec les films
-          ou les saisons choisis depuis la recherche.
+          {{ t('Plusieurs films (une saga) ou plusieurs saisons d’une série dans une seule boîte : une seule fiche, avec les films ou les saisons choisis depuis la recherche.') }}
         </p>
-        <button class="btn" @click="boxBuilder = true">📦 Créer un coffret</button>
+        <button class="btn" @click="boxBuilder = true">📦 {{ t('Créer un coffret') }}</button>
       </section>
       <section class="card stack">
-        <h2>1. Photo {{ isBook ? 'de la couverture' : isVideo ? 'de la jaquette' : isGame ? 'de la boîte' : 'de la pochette' }} (facultatif)</h2>
-        <p class="muted small">Elle te servira de repère et remplacera la pochette si aucune n'est trouvée en ligne.</p>
-        <CoverImage v-if="photo" :photo="photo" :size="96" label="Photo" />
+        <h2>{{ isBook ? t('1. Photo de la couverture (facultatif)') : isVideo ? t('1. Photo de la jaquette (facultatif)') : isGame ? t('1. Photo de la boîte (facultatif)') : t('1. Photo de la pochette (facultatif)') }}</h2>
+        <p class="muted small">{{ t('Elle te servira de repère et remplacera la pochette si aucune n’est trouvée en ligne.') }}</p>
+        <CoverImage v-if="photo" :photo="photo" :size="96" :label="t('Photo')" />
         <PhotoCapture :has-photo="!!photo" @photo="photo = $event" />
       </section>
 
       <section class="card stack">
-        <h2>2. Rechercher par {{ isBook ? 'titre et auteur' : isVideo ? 'titre' : isGame ? 'titre et console' : 'artiste et titre' }}</h2>
+        <h2>{{ isBook ? t('2. Rechercher par titre et auteur') : isVideo ? t('2. Rechercher par titre') : isGame ? t('2. Rechercher par titre et console') : t('2. Rechercher par artiste et titre') }}</h2>
         <p v-if="isVideo" class="muted small">
-          <template v-if="hasTmdbKey()">Sur TMDB (affiches, films du monde entier) et dans le catalogue de la BnF.</template>
+          <template v-if="hasTmdbKey()">{{ t('Sur TMDB (affiches, films du monde entier) et dans le catalogue de la BnF.') }}</template>
           <template v-else>
-            Dans le catalogue de la BnF. Ajoute ta clé TMDB dans les <RouterLink to="/reglages">Réglages</RouterLink> pour
-            chercher aussi sur TMDB (affiches, films étrangers).
+            <T k="Dans le catalogue de la BnF. Ajoute ta clé TMDB dans les {link} pour chercher aussi sur TMDB (affiches, films étrangers)."><template #link><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template></T>
           </template>
         </p>
         <p v-if="isGame" class="muted small">
-          <template v-if="hasRawgKey()">Sur RAWG (images, jeux du monde entier) et dans le catalogue de la BnF.</template>
+          <template v-if="hasRawgKey()">{{ t('Sur RAWG (images, jeux du monde entier) et dans le catalogue de la BnF.') }}</template>
           <template v-else>
-            Dans le catalogue de la BnF (jeux édités en France). Ajoute ta clé RAWG dans les
-            <RouterLink to="/reglages">Réglages</RouterLink> pour chercher aussi sur RAWG (images, jeux importés).
+            <T k="Dans le catalogue de la BnF (jeux édités en France). Ajoute ta clé RAWG dans les {link} pour chercher aussi sur RAWG (images, jeux importés)."><template #link><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template></T>
           </template>
         </p>
         <p v-if="isBook" class="muted small">
-          Dans le catalogue de la BnF (tout ce qui a été publié en France, même les livres anciens sans ISBN). Quelques
-          mots du titre suffisent ; ajoute le nom de l'auteur s'il y a trop de résultats.
+          {{ t('Dans la BnF, Google Books et Open Library (même les livres anciens sans ISBN). Quelques mots du titre suffisent ; ajoute le nom de l’auteur s’il y a trop de résultats.') }}
         </p>
         <form class="stack" @submit.prevent="search">
           <template v-if="isGame">
-            <label class="field">Titre du jeu <input v-model="title" autocomplete="off" /></label>
-            <label class="field">Console <PlatformSelect v-model="platform" empty-label="Toutes les consoles" /></label>
+            <label class="field">{{ t('Titre du jeu') }} <input v-model="title" autocomplete="off" /></label>
+            <label class="field">{{ t('Console') }} <PlatformSelect v-model="platform" :empty-label="t('Toutes les consoles')" /></label>
           </template>
           <template v-else-if="isVideo">
-            <label class="field">Titre du film ou de la série <input v-model="title" autocomplete="off" /></label>
+            <label class="field">{{ t('Titre du film ou de la série') }} <input v-model="title" autocomplete="off" /></label>
           </template>
           <template v-else-if="isBook">
-            <label class="field">Titre <input v-model="title" autocomplete="off" /></label>
-            <label class="field">Auteur (nom de famille) <input v-model="artist" autocomplete="off" /></label>
+            <label class="field">{{ t('Titre') }} <input v-model="title" autocomplete="off" /></label>
+            <label class="field">{{ t('Auteur (nom de famille)') }} <input v-model="artist" autocomplete="off" /></label>
           </template>
           <template v-else>
-            <label class="field">Artiste <input v-model="artist" autocomplete="off" /></label>
-            <label class="field">Titre de l'album <input v-model="title" autocomplete="off" /></label>
+            <label class="field">{{ t('Artiste') }} <input v-model="artist" autocomplete="off" /></label>
+            <label class="field">{{ t('Titre de l’album') }} <input v-model="title" autocomplete="off" /></label>
           </template>
           <button class="btn btn-primary" type="submit" :disabled="searching">
-            {{ searching ? 'Recherche…' : '🔎 Rechercher' }}
+            {{ searching ? t('Recherche…') : t('🔎 Rechercher') }}
           </button>
         </form>
-        <p v-if="!isBook && !isVideo && !isGame && !hasDiscogsToken()" class="muted small">Recherche sur MusicBrainz uniquement (Discogs non configuré).</p>
-        <p v-if="searchError" class="notice notice-danger">{{ searchError }} Réessaie dans quelques secondes.</p>
-        <p v-for="w in searchWarnings" :key="w" class="notice notice-warn small">{{ w }} Résultats partiels.</p>
+        <p v-if="!isBook && !isVideo && !isGame && !hasDiscogsToken()" class="muted small">{{ t('Recherche sur MusicBrainz uniquement (Discogs non configuré).') }}</p>
+        <p v-if="searchError" class="notice notice-danger">{{ searchError }} {{ t('Réessaie dans quelques secondes.') }}</p>
+        <p v-for="w in searchWarnings" :key="w" class="notice notice-warn small">{{ t(w) }} {{ t('Résultats partiels.') }}</p>
 
         <template v-if="results">
-          <p v-if="!results.length" class="notice">Aucun résultat. Essaie avec moins de mots, ou passe à la saisie manuelle.</p>
+          <p v-if="!results.length" class="notice">{{ t('Aucun résultat. Essaie avec moins de mots, ou passe à la saisie manuelle.') }}</p>
           <ul class="cd-list">
             <li v-for="c in results" :key="c.key">
               <button class="cd-row result" :disabled="!!picking" @click="pick(c)">
@@ -278,7 +276,7 @@ async function save() {
                 <span class="grow">
                   <span class="title">{{ c.draft.title }}</span><br />
                   <span class="artist">
-                    <template v-if="c.draft.media === 'jeu'">{{ c.draft.platform ? platformLabel(c.draft.platform) : 'Console ?' }} · </template>
+                    <template v-if="c.draft.media === 'jeu'">{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} · </template>
                     {{ c.draft.artist }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
                     <template v-if="c.draft.label && c.draft.media === 'livre'"> · {{ c.draft.label }}</template>
                     <template v-if="c.draft.genres.length"> · {{ c.draft.genres.join(', ') }}</template>
@@ -294,8 +292,8 @@ async function save() {
       </section>
 
       <section class="card stack">
-        <h2>3. Pas trouvé ?</h2>
-        <button class="btn" @click="manual">✏️ Saisir à la main</button>
+        <h2>{{ t('3. Pas trouvé ?') }}</h2>
+        <button class="btn" @click="manual">✏️ {{ t('Saisir à la main') }}</button>
       </section>
     </template>
 
@@ -303,17 +301,17 @@ async function save() {
       <div class="row">
         <CoverImage :urls="draft.coverUrls" :photo="draft.coverPhoto" :label="draft.title" :size="96" />
         <p class="muted small grow">
-          Vérifie et complète la fiche, puis enregistre.<br />
-          <template v-if="isGame">Vérifie la console : elle décide de la place du jeu.</template>
-          <template v-else-if="isVideo">Vérifie le support (DVD, Blu-ray, VHS…) et le nombre de disques ou de cassettes : ils décident de la place occupée.</template>
-          <template v-else-if="isBook">Épaisseur estimée d'après le nombre de pages : corrige-la si tu l'as mesurée.</template>
-          <template v-else>Format : {{ FORMAT_LABELS[draft.format] }} (par défaut si inconnu — corrige si besoin).</template>
+          {{ t('Vérifie et complète la fiche, puis enregistre.') }}<br />
+          <template v-if="isGame">{{ t('Vérifie la console : elle décide de la place du jeu.') }}</template>
+          <template v-else-if="isVideo">{{ t('Vérifie le support (DVD, Blu-ray, VHS…) et le nombre de disques ou de cassettes : ils décident de la place occupée.') }}</template>
+          <template v-else-if="isBook">{{ t('Épaisseur estimée d’après le nombre de pages : corrige-la si tu l’as mesurée.') }}</template>
+          <template v-else>{{ t('Format : {format} (par défaut si inconnu — corrige si besoin).', { format: FORMAT_LABELS[draft.format] }) }}</template>
         </p>
       </div>
       <CdForm v-model="draft" />
       <div class="row">
-        <button class="btn" @click="draft = null">← Retour</button>
-        <button class="btn btn-primary grow" :disabled="!canSave" @click="save">Enregistrer</button>
+        <button class="btn" @click="draft = null">{{ t('← Retour') }}</button>
+        <button class="btn btn-primary grow" :disabled="!canSave" @click="save">{{ t('Enregistrer') }}</button>
       </div>
     </template>
   </main>

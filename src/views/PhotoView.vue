@@ -14,6 +14,8 @@ import { addCd } from '../services/collection'
 import { alreadyOwnedItem, draftForPhotoItem, resolveSeenItem, sameItem, type PhotoItem } from '../services/photoItems'
 import { saveSetting, settings } from '../services/settings'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
+import T from '../components/T.vue'
+import { isOne, plural, t } from '../i18n'
 
 // Identification par photo, dans tous les univers : une couverture / jaquette / pochette, ou une rangée vue par la
 // tranche. Claude lit les titres (et l'auteur, l'artiste, la console ou le support), l'appli cherche chaque objet
@@ -35,14 +37,15 @@ const isGame = computed(() => media.value === 'jeu')
 const supportLabels = computed<Record<string, string> | null>(() =>
   media.value === 'video' ? VIDEO_FORMAT_LABELS : media.value === 'cd' ? MUSIC_FORMAT_LABELS : null,
 )
-/** Mots de l'écran, selon l'univers. */
-const words = computed(() =>
-  ({
-    jeu: { cover: 'Une jaquette', row: 'une rangée de jeux vus par la tranche', read: 'les titres et la console' },
-    livre: { cover: 'Une couverture', row: 'une rangée de livres vus par le dos', read: 'les titres, les auteurs et les tomes' },
-    cd: { cover: 'Une pochette', row: 'une rangée de CD ou de vinyles vus par la tranche', read: 'les artistes, les titres et le support' },
-    video: { cover: 'Une jaquette', row: 'une rangée de DVD ou de Blu-ray vus par la tranche', read: 'les titres et le support' },
-  })[media.value],
+/** Consigne de l'écran, selon l'univers (phrase entière, pour la traduction). */
+const advice = computed(
+  () =>
+    ({
+      jeu: t('Une jaquette ou une rangée de jeux vus par la tranche, bien droits et sans reflets. Vérifie avant d’ajouter.'),
+      livre: t('Une couverture ou une rangée de livres vus par le dos, bien droits et sans reflets. Vérifie avant d’ajouter.'),
+      cd: t('Une pochette ou une rangée de CD ou de vinyles vus par la tranche, bien droits et sans reflets. Vérifie avant d’ajouter.'),
+      video: t('Une jaquette ou une rangée de DVD ou de Blu-ray vus par la tranche, bien droits et sans reflets. Vérifie avant d’ajouter.'),
+    })[media.value],
 )
 
 const titleOf = (r: Row) => r.chosen?.draft.title ?? r.seen.title
@@ -65,7 +68,7 @@ async function onPhoto(dataUrl: string) {
   const m = media.value
   try {
     const seen = await readItemsFromPhoto(dataUrl, m, isGame.value ? settings.scanPlatform || undefined : undefined)
-    if (!seen.length) error.value = `Aucun ${w.value.one} reconnu sur cette photo : rapproche-toi, évite les reflets, et cadre bien droit.`
+    if (!seen.length) error.value = t('Aucun {one} reconnu sur cette photo : rapproche-toi, évite les reflets, et cadre bien droit.', { one: w.value.one })
     const fresh = seen.map((s) => {
       const row = reactive<Row>({ id: nextId++, seen: s, candidates: [], platform: s.platform, support: s.support, add: false, resolving: true })
       rows.push(row)
@@ -84,7 +87,7 @@ async function onPhoto(dataUrl: string) {
       row.resolving = false
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Lecture impossible pour le moment.'
+    error.value = e instanceof Error ? t(e.message) : t('Lecture impossible pour le moment.')
   } finally {
     reading.value = false
   }
@@ -108,60 +111,60 @@ async function addAll() {
   rows.splice(0, rows.length)
   photo.value = undefined
 }
-const count = (n: number) => `${n} ${n > 1 ? w.value.many : w.value.one}`
+const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
 </script>
 
 <template>
   <main class="page stack">
-    <RouterLink to="/scan" class="small">← Retour au scanner</RouterLink>
-    <h1>📸 {{ w.label }} par photo</h1>
+    <RouterLink to="/scan" class="small">{{ t('← Retour au scanner') }}</RouterLink>
+    <h1>📸 {{ t('{label} par photo', { label: w.label }) }}</h1>
     <p v-if="!hasAnthropicKey()" class="notice notice-warn">
-      Clé Anthropic à saisir dans <RouterLink to="/reglages">Réglages → Clés des services</RouterLink>.
+      <T k="Clé Anthropic à saisir dans {link}."><template #link><RouterLink to="/reglages">{{ t('Réglages → Clés des services') }}</RouterLink></template></T>
     </p>
     <template v-else>
-      <p class="small muted">{{ words.cover }} ou {{ words.row }}, bien droits et sans reflets. Vérifie avant d'ajouter.</p>
+      <p class="small muted">{{ advice }}</p>
       <label v-if="isGame" class="stack">
-        <span class="small"><strong>Console</strong></span>
-        <PlatformSelect :model-value="settings.scanPlatform || undefined" empty-label="Plusieurs consoles / à deviner" @update:model-value="saveSetting('scanPlatform', $event ?? '')" />
+        <span class="small"><strong>{{ t('Console') }}</strong></span>
+        <PlatformSelect :model-value="settings.scanPlatform || undefined" :empty-label="t('Plusieurs consoles / à deviner')" @update:model-value="saveSetting('scanPlatform', $event ?? '')" />
       </label>
-      <PhotoCapture :has-photo="!!photo" hd :label="rows.length ? 'Photo suivante' : 'Prendre la photo'" @photo="onPhoto" />
-      <p v-if="reading" class="notice small">Lecture de la photo…</p>
+      <PhotoCapture :has-photo="!!photo" hd :label="rows.length ? t('Photo suivante') : t('Prendre la photo')" @photo="onPhoto" />
+      <p v-if="reading" class="notice small">{{ t('Lecture de la photo…') }}</p>
       <p v-if="error" class="notice notice-warn small">{{ error }}</p>
-      <p v-if="added" class="notice notice-ok small">{{ count(added) }} ajouté{{ added > 1 ? 's' : '' }} à ta collection.</p>
+      <p v-if="added" class="notice notice-ok small">{{ plural(added, '{n} {word} ajouté à ta collection.', '{n} {word} ajoutés à ta collection.', { word: isOne(added) ? w.one : w.many }) }}</p>
 
       <ul v-if="rows.length" class="plain stack list">
         <li v-for="row in rows" :key="row.id" class="card row item" :class="{ off: !row.add }">
-          <input v-model="row.add" type="checkbox" :aria-label="`Ajouter ${row.seen.title}`" :disabled="row.resolving" />
+          <input v-model="row.add" type="checkbox" :aria-label="t('Ajouter {title}', { title: row.seen.title })" :disabled="row.resolving" />
           <CoverImage :urls="row.chosen?.draft.coverUrls ?? []" :label="row.seen.title" :size="48" />
           <div class="grow stack info">
             <div>
               <strong>{{ titleOf(row) }}</strong>
               <span v-if="!isGame && creatorOf(row)" class="muted"> · {{ creatorOf(row) }}</span>
-              <span v-if="row.seen.confidence !== 'haute'" class="badge badge-warn">lecture {{ row.seen.confidence }}</span>
+              <span v-if="row.seen.confidence !== 'haute'" class="badge badge-warn">{{ row.seen.confidence === 'basse' ? t('lecture basse') : t('lecture moyenne') }}</span>
             </div>
             <span class="small muted">
-              Lu : « {{ row.seen.title }} »<template v-if="row.seen.creator"> · {{ row.seen.creator }}</template><template v-if="row.seen.volume"> · n° {{ row.seen.volume }}</template><template v-if="row.seen.platform"> · {{ platformLabel(row.seen.platform) }}</template>
+              {{ t('Lu : « {title} »', { title: row.seen.title }) }}<template v-if="row.seen.creator"> · {{ row.seen.creator }}</template><template v-if="row.seen.volume"> · {{ t('n° {n}', { n: row.seen.volume }) }}</template><template v-if="row.seen.platform"> · {{ platformLabel(row.seen.platform) }}</template>
             </span>
-            <span v-if="row.resolving" class="small muted">Recherche…</span>
-            <span v-else-if="row.owned" class="small badge badge-info">Déjà dans ta collection</span>
-            <span v-else-if="row.twin" class="small badge badge-info">Déjà dans la liste</span>
-            <span v-else-if="!row.chosen" class="small muted">Pas trouvé : ajouté « à vérifier ».</span>
-            <select v-if="row.candidates.length > 1" :value="row.chosen?.key ?? ''" class="small" aria-label="Autre résultat" @change="choose(row, ($event.target as HTMLSelectElement).value)">
-              <option value="">— garder le titre lu —</option>
+            <span v-if="row.resolving" class="small muted">{{ t('Recherche…') }}</span>
+            <span v-else-if="row.owned" class="small badge badge-info">{{ t('Déjà dans ta collection') }}</span>
+            <span v-else-if="row.twin" class="small badge badge-info">{{ t('Déjà dans la liste') }}</span>
+            <span v-else-if="!row.chosen" class="small muted">{{ t('Pas trouvé : ajouté « à vérifier ».') }}</span>
+            <select v-if="row.candidates.length > 1" :value="row.chosen?.key ?? ''" class="small" :aria-label="t('Autre résultat')" @change="choose(row, ($event.target as HTMLSelectElement).value)">
+              <option value="">{{ t('— garder le titre lu —') }}</option>
               <option v-for="c in row.candidates" :key="c.key" :value="c.key">
                 {{ c.draft.title }}<template v-if="!isGame && c.draft.artist"> · {{ c.draft.artist }}</template><template v-if="c.draft.platform"> · {{ platformLabel(c.draft.platform) }}</template><template v-if="c.draft.year"> · {{ c.draft.year }}</template>
               </option>
             </select>
-            <PlatformSelect v-if="isGame" :model-value="row.platform" empty-label="Console ?" @update:model-value="row.platform = $event" />
-            <select v-if="supportLabels" :value="row.support ?? ''" class="small" aria-label="Support" @change="row.support = (($event.target as HTMLSelectElement).value || undefined) as VideoFormat | MusicFormat | undefined">
-              <option value="">Support : celui de la fiche trouvée</option>
+            <PlatformSelect v-if="isGame" :model-value="row.platform" :empty-label="t('Console ?')" @update:model-value="row.platform = $event" />
+            <select v-if="supportLabels" :value="row.support ?? ''" class="small" :aria-label="t('Support')" @change="row.support = (($event.target as HTMLSelectElement).value || undefined) as VideoFormat | MusicFormat | undefined">
+              <option value="">{{ t('Support : celui de la fiche trouvée') }}</option>
               <option v-for="(label, k) in supportLabels" :key="k" :value="k">{{ label }}</option>
             </select>
           </div>
         </li>
       </ul>
       <button v-if="rows.length" class="btn btn-primary btn-big" :disabled="busy || !toAdd.length" @click="addAll">
-        {{ busy ? 'Recherche en cours…' : `✓ Ajouter ${count(toAdd.length)}` }}
+        {{ busy ? t('Recherche en cours…') : t('✓ Ajouter {what}', { what: count(toAdd.length) }) }}
       </button>
     </template>
   </main>
