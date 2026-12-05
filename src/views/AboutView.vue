@@ -1,21 +1,23 @@
 <script setup lang="ts">
 import { t } from '../i18n'
 import { APP_VERSION } from '../version'
+import googleLogo from '../assets/logos/powered-by-google.png'
+import tmdbLogo from '../assets/logos/tmdb.svg'
 
 // Confidentialité et sources des données (préparation publique, étape 3).
 // La liste des services vient du code (adresses appelées par l'appli, vérifiées le 05/12/2026).
 
 // Libellés en français, traduits à l'affichage.
-const SOURCES: { name: string; url: string; note: string }[] = [
+const SOURCES: { name: string; url: string; note: string; logo?: string; light?: boolean }[] = [
   { name: 'MusicBrainz', url: 'https://musicbrainz.org', note: 'Musique (données CC0 ; notes sous licence CC BY-NC-SA).' },
   { name: 'Cover Art Archive', url: 'https://coverartarchive.org', note: 'Pochettes de disques.' },
   { name: 'Discogs', url: 'https://www.discogs.com', note: 'Musique et prix. Mediamwa n’est ni affilié à Discogs ni approuvé par Discogs.' },
-  { name: 'TMDB', url: 'https://www.themoviedb.org', note: 'Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.' },
+  { name: 'TMDB', url: 'https://www.themoviedb.org', note: 'Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.', logo: tmdbLogo },
   { name: 'OMDb', url: 'https://www.omdbapi.com', note: 'Notes de films.' },
   { name: 'RAWG', url: 'https://rawg.io', note: 'Données et images de jeux vidéo.' },
   { name: 'BnF', url: 'https://catalogue.bnf.fr', note: 'Catalogue général de la Bibliothèque nationale de France.' },
   { name: 'Open Library', url: 'https://openlibrary.org', note: 'Livres et couvertures.' },
-  { name: 'Google Books', url: 'https://books.google.com', note: 'Livres (« Powered by Google »).' },
+  { name: 'Google Books', url: 'https://books.google.com', note: 'Livres (« Powered by Google »).', logo: googleLogo, light: true },
   { name: 'Wikidata', url: 'https://www.wikidata.org', note: 'Films, séries et jeux (données CC0).' },
   { name: 'Open Products Facts', url: 'https://world.openproductsfacts.org', note: 'Noms de produits (base sous licence ODbL).' },
 ]
@@ -54,6 +56,7 @@ const SOURCES: { name: string; url: string; note: string }[] = [
       <ul class="plain sources">
         <li v-for="s in SOURCES" :key="s.name">
           <a :href="s.url" target="_blank" rel="noopener"><strong>{{ s.name }}</strong> ↗</a>
+          <img v-if="s.logo" :src="s.logo" :alt="s.name" class="logo" :class="{ light: s.light }" />
           <span class="small muted"> — {{ t(s.note) }}</span>
         </li>
       </ul>
@@ -70,6 +73,18 @@ const SOURCES: { name: string; url: string; note: string }[] = [
 }
 .card ul:not(.plain) {
   padding-left: 18px;
+}
+.logo {
+  height: 14px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+/* Fond clair : le logo Google reste lisible en thème sombre, sans être modifié. */
+.logo.light {
+  height: 24px;
+  background: #fff;
+  border-radius: 4px;
+  padding: 1px 3px;
 }
 .sources {
   display: flex;
