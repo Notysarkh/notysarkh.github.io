@@ -5,6 +5,7 @@ import type { Priority } from '../lib/throttle'
 import { all, bnfRecords, cleanResponsibility, cql, first, invertPersonName, num, person, type BnfRecord } from './books'
 import { bestTmdbMatch, hasTmdbKey, sagaName, searchTmdb, searchTmdbSaga, tmdbDirector, tmdbMovieDetails, tmdbSagaOfMovie, type TmdbResult } from './tmdb'
 import { hasOmdbKey, omdbScores } from './omdb'
+import { searchWikidataFilms } from './wikidata'
 
 // Films : DVD, Blu-ray, HD DVD, VHS, LaserDisc… (v2, étape C).
 //
@@ -301,12 +302,17 @@ async function enrichBoxSet(d: CdDraft, priority: Priority): Promise<CdDraft> {
   return d
 }
 
-/** Recherche un film par son titre : TMDB (si clé) puis le catalogue vidéo de la BnF. */
+/**
+ * Recherche un film par son titre : TMDB (si clé) ou, sans clé, Wikidata (mondial et libre), puis le catalogue vidéo
+ * de la BnF. Avec une clé, Wikidata sert de secours si TMDB et la BnF ne trouvent rien.
+ */
 export async function searchFilms(title: string): Promise<Candidate[]> {
   if (!title.trim()) return []
-  const [tmdb, bnf] = await Promise.allSettled([
+  const keyless = !hasTmdbKey()
+  const [tmdb, bnf, wd] = await Promise.allSettled([
     searchTmdb(title),
     bnfRecords(`bib.title all ${cql(title)}`, 30, 'high').then((rs) => rs.filter(isVideo)),
+    keyless ? searchWikidataFilms(title) : Promise.resolve([] as Candidate[]),
   ])
   const fromTmdb = tmdb.status === 'fulfilled' ? tmdb.value.map((t) => ({ key: `tmdb:${t.kind}:${t.id}`, draft: filmDraftFromTmdb(t), enriched: false })) : []
   const fromBnf =
@@ -317,6 +323,12 @@ export async function searchFilms(title: string): Promise<Candidate[]> {
           return { key: `bnf:${r.ark ?? i}`, draft, enriched: !hasTmdbKey() }
         })
       : []
-  if (tmdb.status === 'rejected' && bnf.status === 'rejected') throw new Error('Ni TMDB ni la BnF ne répondent pour le moment.')
-  return [...fromTmdb, ...fromBnf]
+  const fromWd = wd.status === 'fulfilled' ? wd.value : []
+  if ((keyless || tmdb.status === 'rejected') && bnf.status === 'rejected' && wd.status === 'rejected') {
+    throw new Error('Aucune base de films ne répond pour le moment.')
+  }
+  const found = [...fromTmdb, ...fromWd, ...fromBnf]
+  if (found.length || keyless) return found
+  // Avec une clé mais rien trouvé : Wikidata en secours.
+  return searchWikidataFilms(title).catch(() => [])
 }

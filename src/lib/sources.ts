@@ -9,6 +9,7 @@ export function sourceLabel(key: string): string {
       tmdb: 'TMDB',
       rawg: 'RAWG',
       mb: 'MusicBrainz',
+      wd: 'Wikidata',
     } as Record<string, string>
   )[prefix] ?? 'Discogs'
 }

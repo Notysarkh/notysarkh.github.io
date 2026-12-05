@@ -5,6 +5,7 @@ import { normalizeText } from '../lib/text'
 import type { Priority } from '../lib/throttle'
 import { all, bnfRecords, cql, first, num, type BnfRecord } from './books'
 import { bestRawgMatch, hasRawgKey, searchRawg, type RawgResult } from './rawg'
+import { searchWikidataGames } from './wikidata'
 
 // Jeux vidéo (v2, étape D).
 //
@@ -183,9 +184,11 @@ export async function searchGames(title: string, platform?: Platform): Promise<C
   const info = platform && platform !== 'autre' ? platformInfo(platform) : undefined
   const words = info ? ` and bib.anywhere all ${cql(info.bnfWords ?? info.label)}` : ''
   const bnfQuery = `bib.title all ${cql(title)} and bib.anywhere all "Ressource électronique"${words}`
-  const [rawg, bnf] = await Promise.allSettled([
+  const keyless = !hasRawgKey()
+  const [rawg, bnf, wd] = await Promise.allSettled([
     searchRawg(title, platform, 'high'),
     bnfRecords(bnfQuery, 40, 'high').then((rs) => rs.filter(isGame)),
+    keyless ? searchWikidataGames(title, platform) : Promise.resolve([] as Candidate[]),
   ])
   const fromRawg = rawg.status === 'fulfilled' ? rawg.value.map((g) => ({ key: `rawg:${g.id}`, draft: gameDraftFromRawg(g, platform), enriched: true })) : []
   const fromBnf =
@@ -199,6 +202,12 @@ export async function searchGames(title: string, platform?: Platform): Promise<C
           // Console choisie : seulement les jeux de cette console (ou dont la console est inconnue).
           .filter((c) => !platform || c.draft.platform === platform)
       : []
-  if (rawg.status === 'rejected' && bnf.status === 'rejected') throw new Error('Ni RAWG ni la BnF ne répondent pour le moment.')
-  return [...fromRawg, ...fromBnf]
+  const fromWd = wd.status === 'fulfilled' ? wd.value : []
+  if ((keyless || rawg.status === 'rejected') && bnf.status === 'rejected' && wd.status === 'rejected') {
+    throw new Error('Aucune base de jeux ne répond pour le moment.')
+  }
+  const found = [...fromRawg, ...fromWd, ...fromBnf]
+  if (found.length || keyless) return found
+  // Avec une clé mais rien trouvé : Wikidata en secours.
+  return searchWikidataGames(title, platform).catch(() => [])
 }

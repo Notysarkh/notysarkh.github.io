@@ -1110,4 +1110,7 @@ export const EN: Record<string, string> = {
   'Compilation perso': 'Personal compilation',
   'Série': 'Series',
   'Console choisie par toi': 'Console chosen by you',
+  'Choisi par toi (Wikidata)': 'Chosen by you (Wikidata)',
+  'Aucune base de films ne répond pour le moment.': 'No movie database is responding right now.',
+  'Aucune base de jeux ne répond pour le moment.': 'No game database is responding right now.',
 }
