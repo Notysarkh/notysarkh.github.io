@@ -4,7 +4,7 @@ import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { PLATFORMS, platformFromText } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { settings } from './settings'
-import { t } from '../i18n'
+import { rawLabels, t } from '../i18n'
 
 // Reconnaissance par photo, par Claude (modèle Claude Haiku 5.5, choisi le 17/11/2026), dans les 4 univers :
 // jeux vidéo, livres / BD, musique (CD, vinyles, cassettes…) et films (DVD, Blu-ray, VHS…).
@@ -114,7 +114,9 @@ export function supportOf(value: string, media: MediaKind): VideoFormat | MusicF
   const labels: Record<string, string> = media === 'video' ? VIDEO_FORMAT_LABELS : media === 'cd' ? MUSIC_FORMAT_LABELS : {}
   const v = value.trim().toLowerCase()
   if (!v || v === 'inconnue') return undefined
-  const hit = Object.entries(labels).find(([k, label]) => k === v || label.toLowerCase() === v)
+  // Libellé français (celui de la consigne envoyée à Claude) ou de la langue choisie.
+  const raw = rawLabels(labels)
+  const hit = Object.entries(labels).find(([k, label]) => k === v || label.toLowerCase() === v || raw[k]?.toLowerCase() === v)
   return hit?.[0] as VideoFormat | MusicFormat | undefined
 }
 

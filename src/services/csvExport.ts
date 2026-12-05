@@ -402,3 +402,8 @@ export async function importCsv(file: File): Promise<CsvReport> {
   }
   return report
 }
+
+/** Pour les tests : le nom français de chaque colonne, et son nom anglais propre au tableur s'il en a un. */
+export function csvColumnNames(): { header: string; en?: string }[] {
+  return COLUMNS.map((c) => ({ header: c.header, en: c.en }))
+}

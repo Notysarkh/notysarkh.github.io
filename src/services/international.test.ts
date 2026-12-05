@@ -70,6 +70,16 @@ describe('pays et monnaie', () => {
     expect(defaultRegion([])).toEqual({ country: 'FR', currency: 'EUR' })
   })
 
+  it('langue au premier lancement : français si le téléphone est en français, sinon anglais', async () => {
+    const { defaultLanguage } = await import('../lib/region')
+    expect(defaultLanguage(['fr-FR'])).toBe('fr')
+    expect(defaultLanguage(['fr-CA', 'en-US'])).toBe('fr')
+    expect(defaultLanguage(['en-GB'])).toBe('en')
+    expect(defaultLanguage(['de-DE', 'en-US'])).toBe('en')
+    expect(defaultLanguage(['de-DE'])).toBe('en')
+    expect(defaultLanguage([])).toBe('fr')
+  })
+
   it('symboles, langue TMDB et nom des sources', () => {
     expect(currencySymbol('GBP')).toBe('£')
     expect(currencySymbol('CHF')).toBe('CHF')

@@ -8,7 +8,7 @@ import { saveSetting, settings } from './settings'
 // « Meuble CD »…) prennent le nom de la nouvelle langue. Un nom choisi par toi n'est jamais touché.
 
 /** Les noms par défaut, en français (thèmes des 4 univers et meubles). */
-function defaultNames(): string[] {
+export function defaultNames(): string[] {
   const rules = [defaultRules(), defaultBookRules(), defaultVideoRules(), defaultGameRules()]
   return [
     ...new Set([

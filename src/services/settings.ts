@@ -6,7 +6,7 @@ import { DEFAULT_THICKNESS, type ThicknessTable } from '../lib/formats'
 import type { MediaKind } from '../lib/media'
 import type { Platform } from '../db/types'
 import type { Wish } from './wishlist'
-import { defaultRegion, type Country, type Currency } from '../lib/region'
+import { defaultLanguage, defaultRegion, type Country, type Currency } from '../lib/region'
 import { MY_PLATFORMS, PLATFORMS, PLATFORMS_VERSION } from '../lib/platforms'
 import { addV2Furniture, DEFAULT_LAYOUT_OPTIONS, defaultFurniture, type Furniture, type LayoutOptions } from '../layout/furniture'
 
@@ -92,8 +92,8 @@ const DEFAULTS: Settings = {
   omdbKey: '',
   anthropicKey: '',
   googleBooksKey: '',
-  // Français pour tous tant que la traduction n'est pas complète (la langue du téléphone sera suivie ensuite).
-  language: 'fr',
+  // Langue du téléphone au premier lancement : français si le téléphone est en français, sinon anglais.
+  language: defaultLanguage(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])),
   ...defaultRegion(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])),
   thickness: { ...DEFAULT_THICKNESS },
   burstMode: true,

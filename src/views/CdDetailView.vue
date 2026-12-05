@@ -58,7 +58,7 @@ async function setPhoto(photo: string | undefined) {
 const purchaseText = (p: NonNullable<Cd['purchase']>) =>
   [
     p.price != null ? t('Acheté {price}', { price: money(p.price) }) : t('Acheté'),
-    p.place && t(p.place),
+    p.place && shown(p.place),
     p.date && t('le {date}', { date: fmtDate(p.date) }),
   ]
     .filter(Boolean)

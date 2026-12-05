@@ -1,7 +1,8 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import { router } from './router'
-import { loadSettings } from './services/settings'
+import { loadSettings, settings } from './services/settings'
+import { setLanguage } from './services/languageDefaults'
 import { recoverQueue } from './services/scanQueue'
 import { requestPersistentStorage } from './db/database'
 import { startPerfMonitoring } from './services/perf'
@@ -11,6 +12,8 @@ import './styles.css'
 async function start() {
   startPerfMonitoring()
   await loadSettings()
+  // Appli en anglais : les thèmes et meubles encore à leur nom par défaut prennent leur nom anglais (sans effet s'ils l'ont déjà).
+  if (settings.language === 'en') await setLanguage('en')
   createApp(App).use(router).mount('#app')
   // Reprend les identifications laissées en suspens à la dernière fermeture.
   void recoverQueue()

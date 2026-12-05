@@ -40,6 +40,12 @@ export function defaultRegion(languages: readonly string[]): { country: Country;
   return { country: 'FR', currency: 'EUR' }
 }
 
+/** Langue de l'appli au premier lancement : français si la première langue connue du téléphone est le français, sinon anglais. */
+export function defaultLanguage(languages: readonly string[]): 'fr' | 'en' {
+  const first = languages.find((l) => /^(fr|en)([-_]|$)/i.test(l)) ?? languages[0] ?? 'fr'
+  return /^fr([-_]|$)/i.test(first) ? 'fr' : 'en'
+}
+
 /** Langue des titres et résumés demandés à TMDB. */
 export function tmdbLanguage(country: Country): string {
   return country === 'US' ? 'en-US' : country === 'GB' ? 'en-GB' : 'fr-FR'

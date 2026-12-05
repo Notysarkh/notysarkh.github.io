@@ -1107,4 +1107,7 @@ export const EN: Record<string, string> = {
   'haute': 'high',
   'moyenne': 'medium',
   'basse': 'low',
+  'Compilation perso': 'Personal compilation',
+  'Série': 'Series',
+  'Console choisie par toi': 'Console chosen by you',
 }
