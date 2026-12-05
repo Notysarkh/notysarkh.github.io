@@ -20,6 +20,7 @@ import { VIDEO_FORMAT_LABELS } from '../services/films'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { platformLabel } from '../lib/platforms'
 import { mediaInfo, mediaOf } from '../lib/media'
+import SourceCredits from '../components/SourceCredits.vue'
 import { shown, isOne, plural, t } from '../i18n'
 
 // Liste de la collection, avec recherche, filtre, tri et thème.
@@ -217,6 +218,8 @@ const total = computed(() => totalValue(filtered.value))
     <button v-if="filtered.length > limit" class="btn" @click="limit += 200">
       {{ t('Afficher plus ({n} restants)', { n: filtered.length - limit }) }}
     </button>
+    <!-- RAWG demande un lien sur chaque page qui montre ses données. -->
+    <SourceCredits :keys="cds.some((c) => c.rawgId) ? ['rawg:'] : []" />
 
     <div v-if="!cds.length && media.comingInStep" class="card stack">
       <p>{{ media.icon }} {{ t('L’univers {label} arrive à l’étape {step} de la version 2 : scan, identification, classement et rangement.', { label: media.label, step: media.comingInStep }) }}</p>

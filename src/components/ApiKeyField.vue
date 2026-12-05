@@ -17,6 +17,8 @@ const props = defineProps<{
   test: () => Promise<boolean>
   /** Appelé après un test réussi. */
   onOk?: () => void
+  /** L'étape propre à ce service, pour le guide « Comment l'obtenir ? » (déjà traduite). */
+  step?: string
 }>()
 
 const value = ref(settings[props.name])
@@ -44,6 +46,15 @@ async function save() {
     <p class="small muted">
       {{ use }} <a :href="url" target="_blank" rel="noopener">{{ t('Obtenir la clé ↗') }}</a>
     </p>
+    <!-- Guide en 3 étapes, volontairement générique : les pages des services changent souvent. -->
+    <details v-if="step" class="small guide">
+      <summary>{{ t('Comment l’obtenir ?') }}</summary>
+      <ol>
+        <li>{{ t('Ouvre « Obtenir la clé » et crée un compte gratuit (ou connecte-toi).') }}</li>
+        <li>{{ step }}</li>
+        <li>{{ t('Copie la clé dans le champ ci-dessous, puis touche « Tester ».') }}</li>
+      </ol>
+    </details>
     <div class="row">
       <input v-model="value" class="grow" :type="show ? 'text' : 'password'" autocomplete="off" :placeholder="t('Clé {name}', { name: title })" :aria-label="t('Clé {name}', { name: title })" />
       <button class="btn btn-small" type="button" :aria-label="show ? t('Masquer') : t('Afficher')" @click="show = !show">{{ show ? '🙈' : '👁️' }}</button>
@@ -64,5 +75,13 @@ async function save() {
 }
 .head {
   flex-wrap: nowrap;
+}
+.guide summary {
+  cursor: pointer;
+  color: var(--primary);
+}
+.guide ol {
+  margin: 6px 0 0;
+  padding-left: 20px;
 }
 </style>

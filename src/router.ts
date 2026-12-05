@@ -38,6 +38,7 @@ export const router = createRouter({
     { path: '/imprimer/plan', name: 'imprimer-plan', component: () => import('./views/PrintPlanView.vue'), meta: cdOnly },
     { path: '/imprimer/etiquettes', name: 'etiquettes', component: () => import('./views/LabelsView.vue'), meta: cdOnly },
     { path: '/reglages', name: 'reglages', component: () => import('./views/SettingsView.vue') },
+    { path: '/a-propos', name: 'a-propos', component: () => import('./views/AboutView.vue') },
     { path: '/brocante', name: 'brocante', component: () => import('./views/BrocanteView.vue') },
     { path: '/envies', name: 'envies', component: () => import('./views/WishlistView.vue') },
     { path: '/a-completer', name: 'manques', component: () => import('./views/GapsView.vue') },
@@ -57,7 +58,7 @@ router.beforeEach((to) => {
   firstNavigation = false
   if (first && to.name === 'accueil' && settings.lastMedia) return { name: 'collection' }
   // Premier passage dans l'univers Jeux vidéo : on choisit d'abord ses consoles.
-  const free = ['accueil', 'consoles', 'reglages', 'brocante', 'envies', 'manques']
+  const free = ['accueil', 'consoles', 'reglages', 'brocante', 'envies', 'manques', 'a-propos']
   if (settings.lastMedia === 'jeu' && !settings.platformsSetupDone && !free.includes(String(to.name))) {
     return { name: 'consoles', query: { suite: to.fullPath } }
   }

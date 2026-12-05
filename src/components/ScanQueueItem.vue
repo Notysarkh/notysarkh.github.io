@@ -17,6 +17,7 @@ import PlatformSelect from './PlatformSelect.vue'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { photoToThumbnail } from '../lib/image'
 import { sourceLabel } from '../lib/sources'
+import SourceCredits from './SourceCredits.vue'
 import { shown, t } from '../i18n'
 
 // Un code-barres dans la file d'attente, avec son état et les actions possibles.
@@ -210,6 +211,7 @@ const otherEdition = computed(
       </label>
       <p v-if="searchError" class="notice notice-danger small">{{ searchError }}</p>
       <p v-if="results && !results.length" class="small muted">{{ t('Aucun résultat : moins de mots ?') }}</p>
+      <SourceCredits v-if="results?.length" :keys="results.map((c) => c.key)" />
       <div v-if="results?.length" class="choices">
         <button v-for="c in results.slice(0, 8)" :key="c.key" type="button" class="choice" :disabled="!!picking" @click="pick(c)">
           <CoverImage :urls="c.draft.coverUrls" :label="c.draft.title" :size="44" />

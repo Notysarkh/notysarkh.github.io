@@ -23,10 +23,11 @@ const SAME = new Set([
   'MiniDisc', 'SA-CD', 'DVD-Audio', 'Blu-ray Pure Audio', 'Digipak', 'Manga', 'Comics', 'Metacritic', 'IMDb', 'Rotten Tomatoes',
   'Billy', 'Kallax', 'Genres', 'Styles', 'Collection', 'Notes', 'Pages', 'Console', 'Format', 'Compilation', 'Discogs',
   'Hip-hop / Rap', 'Jazz / Blues', 'Folk / Country', 'Metal / Hard rock', 'Soul / Funk / R&B', 'Euro (€)', 'Anime',
+  'BnF', 'Cover Art Archive', 'Google Books', 'MusicBrainz', 'OMDb', 'Open Library', 'Open Products Facts', 'RAWG', 'TMDB', 'Wikidata',
 ])
 // Les noms de consoles sont des noms propres.
 for (const p of PLATFORMS) SAME.add(p.label)
-const missing = (list: string[]) => [...new Set(list)].filter((s) => s && !SAME.has(s) && !EN_KEYS.has(normKey(s)))
+const missing = (list: string[]) => [...new Set(list)].filter((s) => s && !/^https?:/.test(s) && !SAME.has(s) && !EN_KEYS.has(normKey(s)))
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

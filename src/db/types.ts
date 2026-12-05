@@ -199,6 +199,8 @@ export interface Cd {
   platform?: Platform
   /** Jeu sur RAWG (identifiant numérique). */
   rawgId?: number
+  /** Livre trouvé sur Google Books : son identifiant (lien vers sa page, exigé par Google). */
+  googleBooksId?: string
   createdAt: number
   updatedAt: number
 }

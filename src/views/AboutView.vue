@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import { t } from '../i18n'
+import { APP_VERSION } from '../version'
+
+// Confidentialité et sources des données (préparation publique, étape 3).
+// La liste des services vient du code (adresses appelées par l'appli, vérifiées le 05/12/2026).
+
+// Libellés en français, traduits à l'affichage.
+const SOURCES: { name: string; url: string; note: string }[] = [
+  { name: 'MusicBrainz', url: 'https://musicbrainz.org', note: 'Musique (données CC0 ; notes sous licence CC BY-NC-SA).' },
+  { name: 'Cover Art Archive', url: 'https://coverartarchive.org', note: 'Pochettes de disques.' },
+  { name: 'Discogs', url: 'https://www.discogs.com', note: 'Musique et prix. Mediamwa n’est ni affilié à Discogs ni approuvé par Discogs.' },
+  { name: 'TMDB', url: 'https://www.themoviedb.org', note: 'Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.' },
+  { name: 'OMDb', url: 'https://www.omdbapi.com', note: 'Notes de films.' },
+  { name: 'RAWG', url: 'https://rawg.io', note: 'Données et images de jeux vidéo.' },
+  { name: 'BnF', url: 'https://catalogue.bnf.fr', note: 'Catalogue général de la Bibliothèque nationale de France.' },
+  { name: 'Open Library', url: 'https://openlibrary.org', note: 'Livres et couvertures.' },
+  { name: 'Google Books', url: 'https://books.google.com', note: 'Livres (« Powered by Google »).' },
+  { name: 'Wikidata', url: 'https://www.wikidata.org', note: 'Films, séries et jeux (données CC0).' },
+  { name: 'Open Products Facts', url: 'https://world.openproductsfacts.org', note: 'Noms de produits (base sous licence ODbL).' },
+]
+</script>
+
+<template>
+  <main class="page stack">
+    <RouterLink to="/reglages" class="small">{{ t('← Réglages') }}</RouterLink>
+    <h1>🔒 {{ t('Confidentialité et sources') }}</h1>
+
+    <section class="card stack">
+      <h2>{{ t('Tes données') }}</h2>
+      <p>{{ t('Ta collection, tes réglages et tes clés restent sur ton appareil, dans le navigateur. Pas de compte, pas de serveur Mediamwa, pas de statistiques, pas de publicité, pas de cookies.') }}</p>
+      <p>{{ t('Une sauvegarde ne quitte l’appareil que si tu l’exportes toi-même ; tes clés n’y sont jamais incluses.') }}</p>
+    </section>
+
+    <section class="card stack">
+      <h2>{{ t('Ce qui est envoyé, et à qui') }}</h2>
+      <p>{{ t('Pour reconnaître un objet, l’appli envoie seulement son code-barres, ou le titre que tu tapes, aux bases ci-dessous. Jamais ta collection ni ton nom.') }}</p>
+      <ul class="small">
+        <li>{{ t('Musique : MusicBrainz et Cover Art Archive ; Discogs avec ton jeton.') }}</li>
+        <li>{{ t('Livres : BnF, Open Library, Google Books.') }}</li>
+        <li>{{ t('Films : BnF et Wikidata ; TMDB et OMDb avec tes clés.') }}</li>
+        <li>{{ t('Jeux : BnF et Wikidata ; RAWG avec ta clé.') }}</li>
+        <li>{{ t('Code-barres inconnu (film ou jeu) : Open Products Facts.') }}</li>
+        <li>{{ t('Photos : seulement si tu as une clé Anthropic et que tu prends une photo à lire ; elle est envoyée à Anthropic.') }}</li>
+        <li>{{ t('Chaque clé n’est envoyée qu’à son propre service.') }}</li>
+        <li>{{ t('Les images (pochettes, couvertures) viennent de ces services : comme tout site web, ils voient ton adresse IP.') }}</li>
+        <li>{{ t('Sites de vente (eBay, Leboncoin, Vinted, CeX, Mercari, PriceCharting) : ouverts seulement quand tu touches un lien.') }}</li>
+        <li>{{ t('Hébergement : l’appli est servie par GitHub Pages, qui voit ton adresse IP quand elle se charge.') }}</li>
+      </ul>
+    </section>
+
+    <section class="card stack">
+      <h2>{{ t('Sources des données') }}</h2>
+      <ul class="plain sources">
+        <li v-for="s in SOURCES" :key="s.name">
+          <a :href="s.url" target="_blank" rel="noopener"><strong>{{ s.name }}</strong> ↗</a>
+          <span class="small muted"> — {{ t(s.note) }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <p class="small muted center">{{ t('Mediamwa · version') }} {{ APP_VERSION }}</p>
+  </main>
+</template>
+
+<style scoped>
+.card p,
+.card ul {
+  margin: 0;
+}
+.card ul:not(.plain) {
+  padding-left: 18px;
+}
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+</style>

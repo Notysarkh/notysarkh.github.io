@@ -104,6 +104,7 @@ export function bookDraftFromGoogle(v: GbVolume, isbn?: string): CdDraft {
     confidence: genres.length ? 90 : 82,
     confidenceReasons: ['Reconnu par Google Books', ...(genres.length ? [] : ['Genre non trouvé : choisis-le dans Classement'])],
     source: 'googlebooks',
+    googleBooksId: v.id,
   }
 }
 

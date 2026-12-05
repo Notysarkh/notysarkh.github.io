@@ -225,6 +225,7 @@ async function remove() {
         </a>
         <a v-if="edited.tmdbId" :href="`https://www.themoviedb.org/${edited.tmdbId.replace(':', '/')}`" target="_blank" rel="noopener">{{ t('Voir sur {site}', { site: 'TMDB' }) }}</a>
         <a v-if="edited.rawgId" :href="`https://rawg.io/games/${edited.rawgId}`" target="_blank" rel="noopener">{{ t('Voir sur {site}', { site: 'RAWG' }) }}</a>
+        <a v-if="edited.googleBooksId" :href="`https://books.google.com/books?id=${encodeURIComponent(edited.googleBooksId)}`" target="_blank" rel="noopener">{{ t('Voir sur {site}', { site: 'Google Books' }) }}</a>
         <a v-if="edited.bnfArk" :href="`https://catalogue.bnf.fr/${edited.bnfArk}`" target="_blank" rel="noopener">{{ t('Voir à la BnF') }}</a>
         <span v-if="edited.releaseYear && edited.releaseYear !== edited.year">{{ t('Cette édition : {year}', { year: edited.releaseYear }) }}</span>
         <span v-if="edited.catalogNumber">{{ t('Réf. {ref}', { ref: edited.catalogNumber }) }}</span>

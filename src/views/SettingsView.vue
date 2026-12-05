@@ -172,13 +172,14 @@ async function wipeAll() {
     <details class="card group">
       <summary>🔑 {{ t('Clés des services') }} <span class="muted small">({{ keyCount }}/6)</span></summary>
       <div class="stack body">
+        <p class="small">{{ t('Aucune clé n’est nécessaire : l’appli marche sans. Chaque clé est un bonus (images, notes, recherches plus précises).') }}</p>
         <p class="small muted">{{ t('Gratuites sauf Anthropic. Elles restent sur cet appareil (jamais dans les sauvegardes).') }}</p>
-        <ApiKeyField name="discogsToken" title="Discogs" :use="t('Musique : genres précis, plus de disques reconnus, prix.')" url="https://www.discogs.com/settings/developers" :test="testToken" :on-ok="startProcessing" />
-        <ApiKeyField name="tmdbKey" title="TMDB" :use="t('Films : affiche, sagas, recherche par titre.')" url="https://www.themoviedb.org/settings/api" :test="testTmdbKey" />
-        <ApiKeyField name="rawgKey" title="RAWG" :use="t('Jeux : image, recherche par titre, Metacritic.')" url="https://rawg.io/apidocs" :test="testRawgKey" />
-        <ApiKeyField name="omdbKey" title="OMDb" :use="t('Films : Metacritic, IMDb, Rotten Tomatoes (clé à activer par e-mail).')" url="https://www.omdbapi.com/apikey.aspx" :test="testOmdbKey" />
-        <ApiKeyField name="googleBooksKey" title="Google Books" :use="t('Livres américains et anglais (marche sans clé, mais souvent saturé).')" url="https://console.cloud.google.com/apis/library/books.googleapis.com" :test="testGoogleBooksKey" />
-        <ApiKeyField name="anthropicKey" title="Anthropic" :use="t('Reconnaissance par photo (payant, quelques centimes ; photos envoyées à Anthropic).')" url="https://console.anthropic.com/settings/keys" :test="testAnthropicKey" />
+        <ApiKeyField name="discogsToken" title="Discogs" :use="t('Musique : genres précis, plus de disques reconnus, prix.')" url="https://www.discogs.com/settings/developers" :test="testToken" :on-ok="startProcessing" :step="t('Sur la page des réglages développeur, génère un jeton personnel (« token »).')" />
+        <ApiKeyField name="tmdbKey" title="TMDB" :use="t('Films : affiches, sagas, recherche par titre plus précise.')" url="https://www.themoviedb.org/settings/api" :test="testTmdbKey" :step="t('Dans les réglages du compte, demande une clé API pour un usage personnel (gratuit).')" />
+        <ApiKeyField name="rawgKey" title="RAWG" :use="t('Jeux : images, recherche par titre plus précise, Metacritic.')" url="https://rawg.io/apidocs" :test="testRawgKey" :step="t('Demande une clé API gratuite (le formulaire demande un nom d’appli : « Mediamwa »).')" />
+        <ApiKeyField name="omdbKey" title="OMDb" :use="t('Films : Metacritic, IMDb, Rotten Tomatoes (clé à activer par e-mail).')" url="https://www.omdbapi.com/apikey.aspx" :test="testOmdbKey" :step="t('Choisis la formule gratuite : la clé arrive par e-mail, active-la avec le lien du message.')" />
+        <ApiKeyField name="googleBooksKey" title="Google Books" :use="t('Livres américains et anglais (marche sans clé, mais souvent saturé).')" url="https://console.cloud.google.com/apis/library/books.googleapis.com" :test="testGoogleBooksKey" :step="t('Crée un projet Google Cloud, active « Books API », puis crée une clé API.')" />
+        <ApiKeyField name="anthropicKey" title="Anthropic" :use="t('Reconnaissance par photo (payant, quelques centimes ; photos envoyées à Anthropic).')" url="https://console.anthropic.com/settings/keys" :test="testAnthropicKey" :step="t('Ajoute un peu de crédit (payant, quelques centimes par photo), puis crée une clé API.')" />
       </div>
     </details>
 
@@ -262,9 +263,10 @@ async function wipeAll() {
     </details>
 
     <p class="small center">{{ t('Mediamwa · version') }} <strong>{{ APP_VERSION }}</strong></p>
-    <p class="small muted center">
-      {{ t('Données : MusicBrainz, Discogs, Cover Art Archive, BnF, Open Library, Google Books, Open Products Facts, TMDB (non approuvé ni certifié par TMDB), RAWG, OMDb. Sans compte ni serveur.') }}
+    <p class="small center">
+      <RouterLink to="/a-propos">🔒 {{ t('Confidentialité et sources des données') }}</RouterLink>
     </p>
+    <p class="small muted center">{{ t('Sans compte ni serveur : ta collection reste sur cet appareil.') }}</p>
   </main>
 </template>
 

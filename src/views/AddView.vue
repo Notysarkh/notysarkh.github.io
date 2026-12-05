@@ -16,6 +16,7 @@ import { currentMedia, settings } from '../services/settings'
 import { isIsbn, searchBooks } from '../services/books'
 import { sourceLabel } from '../lib/sources'
 import T from '../components/T.vue'
+import SourceCredits from '../components/SourceCredits.vue'
 import { searchFilms, videoSize } from '../services/films'
 import { hasTmdbKey } from '../services/tmdb'
 import { gameSize, searchGames } from '../services/games'
@@ -269,6 +270,7 @@ async function save() {
 
         <template v-if="results">
           <p v-if="!results.length" class="notice">{{ t('Aucun résultat. Essaie avec moins de mots, ou passe à la saisie manuelle.') }}</p>
+          <SourceCredits :keys="results.map((c) => c.key)" />
           <ul class="cd-list">
             <li v-for="c in results" :key="c.key">
               <button class="cd-row result" :disabled="!!picking" @click="pick(c)">
