@@ -8,6 +8,7 @@ import { shelvedToKeep } from '../layout/keepShelved'
 import { packLayout, type Layout } from '../layout/packer'
 import { applyPlan } from './classification'
 import { layoutAppliedAtFor, layoutKey, layoutOptionsFor, saveSetting, settings } from './settings'
+import { t } from '../i18n'
 
 // Lien entre l'algorithme de répartition et la base : calcul, application, emplacement d'un CD.
 
@@ -106,11 +107,11 @@ export function shortLocation(cd: Cd): string | null {
   const f = loc && settings.furniture.find((x) => x.id === loc.furnitureId)
   if (!loc || !f) return null
   const [level, column, layer, depthRow] = loc.slotId.split(':')[1].split('-').map(Number)
-  const parts = [f.name, `niv. ${level}`]
-  if (f.columns > 1) parts.push(`case ${column}`)
-  if (f.layers > 1) parts.push(layer === 1 ? 'haut' : 'bas')
-  if (f.depthRows > 1) parts.push(depthRow === 1 ? 'devant' : 'derrière')
-  parts.push(`n° ${loc.position}`)
+  const parts = [f.name, t('niv. {n}', { n: level })]
+  if (f.columns > 1) parts.push(t('case {n}', { n: column }))
+  if (f.layers > 1) parts.push(layer === 1 ? t('haut') : t('bas'))
+  if (f.depthRows > 1) parts.push(depthRow === 1 ? t('devant') : t('derrière'))
+  parts.push(t('n° {n}', { n: loc.position }))
   return parts.join(' · ')
 }
 
@@ -152,11 +153,12 @@ export function locationLabel(cd: Cd): string | null {
   if (!f) return null
   const [, rest] = loc.slotId.split(':')
   const [level, column, layer, depthRow] = rest.split('-').map(Number)
-  const parts = [f.name, `niveau ${level}`]
-  if (f.columns > 1) parts.push(`case ${column}`)
-  if (f.layers > 1) parts.push(layer === 1 ? 'couche du haut' : 'couche du bas')
-  if (f.depthRows > 1) parts.push(depthRow === 1 ? 'devant' : 'derrière')
-  parts.push(`${loc.position}${loc.position === 1 ? 'er' : 'e'} ${mediaInfo(mediaOf(cd)).one} en partant de la gauche`)
+  const parts = [f.name, t('niveau {n}', { n: level })]
+  if (f.columns > 1) parts.push(t('case {n}', { n: column }))
+  if (f.layers > 1) parts.push(layer === 1 ? t('couche du haut') : t('couche du bas'))
+  if (f.depthRows > 1) parts.push(depthRow === 1 ? t('devant') : t('derrière'))
+  const one = mediaInfo(mediaOf(cd)).one
+  parts.push(loc.position === 1 ? t('1er {one} en partant de la gauche', { one }) : t('{n}e {one} en partant de la gauche', { n: loc.position, one }))
   return parts.join(' · ')
 }
 

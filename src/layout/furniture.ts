@@ -1,4 +1,4 @@
-import { t } from '../i18n'
+import { locale, t } from '../i18n'
 import type { Cd } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { platformInfo } from '../lib/platforms'
@@ -318,10 +318,10 @@ export function buildSlots(furniture: Furniture[]): Slot[] {
         if (f.reserved.includes(caseKey(level, column))) continue
         for (let layer = 1; layer <= f.layers; layer++) {
           for (let depthRow = 1; depthRow <= f.depthRows; depthRow++) {
-            const parts = [f.name, `niveau ${level}`]
-            if (f.columns > 1) parts.push(`case ${column}`)
-            if (f.layers > 1) parts.push(layer === 1 ? 'couche du haut' : 'couche du bas')
-            if (f.depthRows > 1) parts.push(depthRow === 1 ? 'devant' : 'derrière')
+            const parts = [f.name, t('niveau {n}', { n: level })]
+            if (f.columns > 1) parts.push(t('case {n}', { n: column }))
+            if (f.layers > 1) parts.push(layer === 1 ? t('couche du haut') : t('couche du bas'))
+            if (f.depthRows > 1) parts.push(depthRow === 1 ? t('devant') : t('derrière'))
             slots.push({
               id: `${f.id}:${level}-${column}-${layer}-${depthRow}`,
               furnitureId: f.id,
@@ -358,28 +358,30 @@ export function furnitureWarnings(f: Furniture): string[] {
   const lying = isLying(f)
   const depthMm = lying ? CD_HEIGHT_MM : CD_DEPTH_MM
   const upMm = lying ? CD_DEPTH_MM : CD_HEIGHT_MM
-  const cm = (mm: number) => String(mm / 10).replace('.', ',')
+  // Nombres au format de la langue (« 22,5 » en français, « 22.5 » en anglais).
+  const num = (n: number) => n.toLocaleString(locale())
+  const cm = (mm: number) => num(mm / 10)
   const neededDepth = (f.depthRows * depthMm) / 10
   if (f.depthCm < neededDepth) {
-    const over = (neededDepth - f.depthCm).toFixed(1).replace('.', ',')
+    const over = num(Math.round((neededDepth - f.depthCm) * 10) / 10)
     w.push(
       f.depthRows > 1
-        ? `Double rangée : il faut ${String(neededDepth).replace('.', ',')} cm de profondeur, il y en a ${f.depthCm} : les CD de devant dépasseront d'environ ${over} cm.`
-        : `Profondeur de ${f.depthCm} cm : un boîtier (${cm(depthMm)} cm) dépassera d'environ ${over} cm.`,
+        ? t('Double rangée : il faut {need} cm de profondeur, il y en a {have} : les CD de devant dépasseront d’environ {over} cm.', { need: num(neededDepth), have: num(f.depthCm), over })
+        : t('Profondeur de {have} cm : un boîtier ({box} cm) dépassera d’environ {over} cm.', { have: num(f.depthCm), box: cm(depthMm), over }),
     )
   }
   const neededHeight = (f.layers * upMm) / 10
   if (f.innerHeightCm < neededHeight) {
     w.push(
       f.layers > 1
-        ? `Deux couches demandent au moins ${String(neededHeight).replace('.', ',')} cm de hauteur utile (il y en a ${f.innerHeightCm}).`
+        ? t('Deux couches demandent au moins {need} cm de hauteur utile (il y en a {have}).', { need: num(neededHeight), have: num(f.innerHeightCm) })
         : lying
-          ? `Hauteur de ${f.innerHeightCm} cm : un boîtier standard couché (14,2 cm de large) dépasse.`
-          : `Hauteur de ${f.innerHeightCm} cm : un boîtier standard (12,5 cm) ne tient pas debout.`,
+          ? t('Hauteur de {have} cm : un boîtier standard couché (14,2 cm de large) dépasse.', { have: num(f.innerHeightCm) })
+          : t('Hauteur de {have} cm : un boîtier standard (12,5 cm) ne tient pas debout.', { have: num(f.innerHeightCm) }),
     )
   }
   if (f.layers === 1 && f.innerHeightCm >= 2 * (upMm / 10) + 1) {
-    w.push(`La hauteur (${f.innerHeightCm} cm) permettrait 2 couches de CD avec un petit plateau intermédiaire.`)
+    w.push(t('La hauteur ({have} cm) permettrait 2 couches de CD avec un petit plateau intermédiaire.', { have: num(f.innerHeightCm) }))
   }
   return w
 }

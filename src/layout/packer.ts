@@ -3,6 +3,7 @@ import type { ThemeDef } from '../classification/themes'
 import type { Cd } from '../db/types'
 import { buildSlots, CD_DEPTH_MM, heightOf, isLying, STANDARD_THICKNESS_MM, thicknessOf, verticalSizeOf, widthOf, type Furniture, type LayoutOptions, type Slot } from './furniture'
 import { mediaInfo, type MediaKind } from '../lib/media'
+import { isOne, locale, plural, t } from '../i18n'
 
 // Répartition des CD dans les meubles, rangée par rangée.
 //
@@ -246,51 +247,58 @@ export function packLayout(fullPlan: Plan, furniture: Furniture[], options: Layo
   const suggestions: string[] = []
   const cm = (mm: number) => Math.round(mm / 10)
   if (overflow.length) {
-    suggestions.push(`${overflow.length} ${overflow.length > 1 ? info.many : info.one} ne trouvent pas de place avec ces réglages.`)
+    suggestions.push(t('{n} {word} ne trouvent pas de place avec ces réglages.', { n: overflow.length, word: isOne(overflow.length) ? info.one : info.many }))
     const m = bestMargin(plan, slots, options, 0, Math.max(0, options.marginPct - 1))
     if (m !== null) {
-      suggestions.push(`Avec une marge de croissance de ${m} % au lieu de ${options.marginPct} %, tout rentre.`)
+      suggestions.push(t('Avec une marge de croissance de {m} % au lieu de {now} %, tout rentre.', { m, now: options.marginPct }))
     } else {
       const atZero = pack(plan, slots, { ...options, marginPct: 0 })
       const missing = width(atZero.overflow)
       suggestions.push(
         media === 'cd'
-          ? `Même sans marge, il manque environ ${cm(missing)} cm de rangée (≈ ${Math.ceil(missing / STANDARD_THICKNESS_MM)} CD standard).`
-          : `Même sans marge, il manque environ ${cm(missing)} cm de rangée.`,
+          ? t('Même sans marge, il manque environ {cm} cm de rangée (≈ {n} CD standard).', { cm: cm(missing), n: Math.ceil(missing / STANDARD_THICKNESS_MM) })
+          : t('Même sans marge, il manque environ {cm} cm de rangée.', { cm: cm(missing) }),
       )
     }
     for (const f of furniture) {
       if (media === 'cd' && f.depthRows === 1 && f.depthCm * 10 >= 2 * CD_DEPTH_MM - 25) {
-        suggestions.push(`Passe « ${f.name} » en double rangée (profondeur ${f.depthCm} cm).`)
+        suggestions.push(t('Passe « {name} » en double rangée (profondeur {depth} cm).', { name: f.name, depth: f.depthCm }))
       }
     }
-    if (options.themeStartsNewSlot) suggestions.push('Décoche « chaque thème dans une nouvelle rangée » pour gagner de la place.')
-    if (furniture.some((f) => f.reserved.length)) suggestions.push('Libère une case réservée à autre chose.')
+    if (options.themeStartsNewSlot) suggestions.push(t('Décoche « chaque thème dans une nouvelle rangée » pour gagner de la place.'))
+    if (furniture.some((f) => f.reserved.length)) suggestions.push(t('Libère une case réservée à autre chose.'))
   } else if (emptySlots >= 2) {
     const m = bestMargin(plan, slots, options, options.marginPct, 300)
-    suggestions.push(`${emptySlots} rangées restent vides à la fin.`)
+    suggestions.push(t('{n} rangées restent vides à la fin.', { n: emptySlots }))
     if (m !== null && m > options.marginPct + 2) {
-      suggestions.push(`Tu peux monter la marge de croissance jusqu'à ${m} % pour aérer toutes les rangées.`)
+      suggestions.push(t("Tu peux monter la marge de croissance jusqu'à {m} % pour aérer toutes les rangées.", { m }))
     }
     if (!options.themeStartsNewSlot) {
-      suggestions.push('Ou coche « chaque thème dans une nouvelle rangée » pour des séparations plus nettes.')
+      suggestions.push(t('Ou coche « chaque thème dans une nouvelle rangée » pour des séparations plus nettes.'))
     }
   }
   if (cuts.length) {
     suggestions.push(
       media === 'cd'
-        ? `${cuts.length} artiste(s) à cheval sur deux rangées (trop grands pour une rangée, ou pour éviter un trou).`
-        : `${cuts.length} ${info.creator}(s) à cheval sur deux rangées (trop grands pour une rangée, ou pour éviter un trou).`,
+        ? t('{n} artiste(s) à cheval sur deux rangées (trop grands pour une rangée, ou pour éviter un trou).', { n: cuts.length })
+        : t('{n} {creators} à cheval sur deux rangées (trop grands pour une rangée, ou pour éviter un trou).', { n: cuts.length, creators: info.creators }),
     )
   }
   if (tooTall.length) {
-    const shelves = [...new Set(tooTall.map((t) => String(t.shelfCm).replace('.', ',')))].join(' ; ')
+    const shelves = [...new Set(tooTall.map((x) => x.shelfCm.toLocaleString(locale())))].join(' ; ')
     suggestions.push(
-      `${tooTall.length} ${tooTall.length > 1 ? info.many : info.one} trop haut${tooTall.length > 1 ? 's' : ''} pour ${tooTall.length > 1 ? "leur" : "son"} étagère (hauteur utile ${shelves} cm) : remonte la tablette, ou corrige la hauteur dans « Mes meubles ».`,
+      plural(tooTall.length, '{n} {word} trop haut pour son étagère (hauteur utile {shelves} cm) : remonte la tablette, ou corrige la hauteur dans « Mes meubles ».', '{n} {word} trop hauts pour leur étagère (hauteur utile {shelves} cm) : remonte la tablette, ou corrige la hauteur dans « Mes meubles ».', {
+        word: isOne(tooTall.length) ? info.one : info.many,
+        shelves,
+      }),
     )
     if (fitLying) {
       suggestions.push(
-        `${fitLying} d'entre eux tiendrai${fitLying > 1 ? 'ent' : 't'} couché${fitLying > 1 ? 's' : ''}, tranche vers le haut : si c'est ainsi que tu les ranges (tiroir, bac), choisis « Couchés » dans « Mes meubles ».`,
+        plural(
+          fitLying,
+          "{n} d'entre eux tiendrait couché, tranche vers le haut : si c'est ainsi que tu les ranges (tiroir, bac), choisis « Couchés » dans « Mes meubles ».",
+          "{n} d'entre eux tiendraient couchés, tranche vers le haut : si c'est ainsi que tu les ranges (tiroir, bac), choisis « Couchés » dans « Mes meubles ».",
+        ),
       )
     }
   }

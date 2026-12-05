@@ -57,7 +57,7 @@ function move(i: number, delta: number) {
 }
 
 function remove(f: Furniture) {
-  if (!window.confirm(`Retirer « ${f.name} » ? Ce qui y était rangé sera réparti ailleurs au prochain calcul.`)) return
+  if (!window.confirm(t('Retirer « {name} » ? Ce qui y était rangé sera réparti ailleurs au prochain calcul.', { name: f.name }))) return
   list.splice(list.indexOf(f), 1)
   void commit()
 }
@@ -119,10 +119,10 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
 
 <template>
   <main class="page stack">
-    <RouterLink to="/rangement" class="small">← Rangement</RouterLink>
-    <h1><ShelfIcon /> Mes meubles</h1>
+    <RouterLink to="/rangement" class="small">{{ t('← Rangement') }}</RouterLink>
+    <h1><ShelfIcon /> {{ t('Mes meubles') }}</h1>
     <p class="small muted">
-      Remplis dans l'ordre de la liste, puis de haut en bas et de gauche à droite. Capacité : ≈ <strong>{{ total }} CD</strong>.
+      {{ t('Remplis dans l’ordre de la liste, puis de haut en bas et de gauche à droite. Capacité : ≈ {n} CD.', { n: total }) }}
     </p>
 
     <!-- Un menu déroulant par meuble : la liste reste lisible, on n'ouvre que celui qu'on modifie. -->
@@ -131,16 +131,16 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         <span class="badge badge-info">{{ i + 1 }}</span>
         {{ f.name }}
         <span class="muted small sum">{{ mediaIcon(f) }} · {{ f.levels }} niv.<template v-if="f.columns > 1"> × {{ f.columns }}</template> · {{ meters(f) }} m</span>
-        <span v-if="furnitureWarnings(f).length" aria-label="À vérifier">⚠️</span>
+        <span v-if="furnitureWarnings(f).length" :aria-label="t('À vérifier')">⚠️</span>
       </summary>
       <div class="stack group-body">
         <div class="row">
-          <input v-model="f.name" class="grow name" :aria-label="`Nom du meuble ${i + 1}`" @change="commit" />
-          <button class="btn btn-small" :disabled="i === 0" aria-label="Remplir avant" @click="move(i, -1)">↑</button>
-          <button class="btn btn-small" :disabled="i === list.length - 1" aria-label="Remplir après" @click="move(i, 1)">↓</button>
+          <input v-model="f.name" class="grow name" :aria-label="t('Nom du meuble {n}', { n: i + 1 })" @change="commit" />
+          <button class="btn btn-small" :disabled="i === 0" :aria-label="t('Remplir avant')" @click="move(i, -1)">↑</button>
+          <button class="btn btn-small" :disabled="i === list.length - 1" :aria-label="t('Remplir après')" @click="move(i, 1)">↓</button>
         </div>
         <p class="small muted">
-          {{ f.model }}<template v-if="(f.media ?? 'cd') === 'cd'"> · {{ furnitureCapacity(f).perRow }} CD par rangée · ≈ {{ furnitureCapacity(f).standardCds }} CD</template>
+          {{ f.model }}<template v-if="(f.media ?? 'cd') === 'cd'"> · {{ t('{n} CD par rangée', { n: furnitureCapacity(f).perRow }) }} · ≈ {{ furnitureCapacity(f).standardCds }} CD</template>
         </p>
 
         <label class="field">
@@ -174,8 +174,8 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
           <label class="field">
             {{ t('Rangées en profondeur') }}
             <select v-model.number="f.depthRows" @change="commit">
-              <option :value="1">1 rangée</option>
-              <option :value="2">2 (devant + derrière)</option>
+              <option :value="1">{{ t('1 rangée') }}</option>
+              <option :value="2">{{ t('2 (devant + derrière)') }}</option>
             </select>
           </label>
           <label class="field">
@@ -187,8 +187,8 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
           <label class="field">
             {{ t('Couches en hauteur') }}
             <select v-model.number="f.layers" @change="commit">
-              <option :value="1">1 couche</option>
-              <option :value="2">2 (avec plateau)</option>
+              <option :value="1">{{ t('1 couche') }}</option>
+              <option :value="2">{{ t('2 (avec plateau)') }}</option>
             </select>
           </label>
         </div>
@@ -198,37 +198,37 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         </ul>
 
         <div>
-          <p class="small muted label">Contenu de chaque case</p>
+          <p class="small muted label">{{ t('Contenu de chaque case') }}</p>
           <div class="cases" :style="{ gridTemplateColumns: `repeat(${f.columns}, minmax(0, 1fr))` }">
             <template v-for="level in f.levels" :key="level">
               <label v-for="column in f.columns" :key="`${level}-${column}`" class="case" :class="{ off: caseUse(f, level, column) === 'reserve' }">
-                <span class="case-name">Niv. {{ level }}<template v-if="f.columns > 1"> · case {{ column }}</template></span>
+                <span class="case-name">{{ t('Niv. {n}', { n: level }) }}<template v-if="f.columns > 1"> · {{ t('case {n}', { n: column }) }}</template></span>
                 <select
                   :value="caseUse(f, level, column)"
-                  :aria-label="`Contenu du niveau ${level}${f.columns > 1 ? ` case ${column}` : ''}`"
+                  :aria-label="f.columns > 1 ? t('Contenu du niveau {level} case {n}', { level, n: column }) : t('Contenu du niveau {level}', { level })"
                   @change="setCase(f, level, column, ($event.target as HTMLSelectElement).value as CaseUse)"
                 >
                   <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.icon }} {{ m.label }}</option>
-                  <option value="reserve">{{ RESERVED_LABEL }}</option>
+                  <option value="reserve">{{ t(RESERVED_LABEL) }}</option>
                 </select>
               </label>
             </template>
           </div>
         </div>
 
-        <button class="btn btn-small btn-danger remove" @click="remove(f)">Retirer ce meuble</button>
+        <button class="btn btn-small btn-danger remove" @click="remove(f)">{{ t('Retirer ce meuble') }}</button>
       </div>
     </details>
 
     <section class="card stack">
-      <h2>Ajouter un meuble</h2>
+      <h2>{{ t('Ajouter un meuble') }}</h2>
       <div class="row">
-        <select v-model="modelKey" class="grow" aria-label="Modèle">
-          <option v-for="m in MODELS" :key="m.key" :value="m.key">{{ m.model }}</option>
+        <select v-model="modelKey" class="grow" :aria-label="t('Modèle')">
+          <option v-for="m in MODELS" :key="m.key" :value="m.key">{{ t(m.model) }}</option>
         </select>
-        <button class="btn btn-primary" @click="add">+ Ajouter</button>
+        <button class="btn btn-primary" @click="add">{{ t('+ Ajouter') }}</button>
       </div>
-      <p class="small muted">{{ modelNote }} Dimensions modifiables ensuite.</p>
+      <p class="small muted">{{ modelNote && t(modelNote) }} {{ t('Dimensions modifiables ensuite.') }}</p>
     </section>
   </main>
 </template>
