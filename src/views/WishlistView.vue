@@ -81,6 +81,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
   <main class="page stack">
     <div class="row">
       <RouterLink to="/" class="small grow">← Accueil</RouterLink>
+      <RouterLink to="/manques" class="small">🧩 Mes manques</RouterLink>
       <RouterLink to="/brocante" class="small">🛍️ Mode Brocante</RouterLink>
     </div>
     <h1>⭐ Mes envies</h1>

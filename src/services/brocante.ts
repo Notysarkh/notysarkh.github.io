@@ -15,6 +15,7 @@ import { addCd } from './collection'
 import { draftForPhotoItem } from './photoItems'
 import { SUGGESTED_CONDITION } from './prices'
 import { matchWish, removeWish, sameCreator, workKey, type Wish } from './wishlist'
+import { gapForItem, type ItemGap } from './gaps'
 
 // Mode Brocante (étape 1, décidée le 05/12/2026) : depuis l'accueil, on scanne (ou photographie, ou cherche par titre)
 // des objets des 4 univers, pour savoir tout de suite :
@@ -46,6 +47,8 @@ export interface BrocanteItem {
   error?: string
   /** Dans ma liste d'envies. */
   wish?: Wish
+  /** Appartient à une de mes séries numérotées (et la complète, ou pas). */
+  gap?: ItemGap
   /** Acheté : la fiche ajoutée à la collection et le prix payé. */
   bought?: { id: string; price?: number }
 }
@@ -155,6 +158,7 @@ export async function checkBarcode(raw: string, id: number, update: (item: Broca
         ambiguous: found.candidates.length > 1,
         sameWork: draft ? findSameWork(all, draft) : [],
         wish: draft ? matchWish({ ...draft, barcode: code, media: found.media }) : item.wish,
+        gap: draft ? gapForItem(all, draft, found.media) : undefined,
       }
       update(item)
     }
@@ -183,6 +187,7 @@ export async function checkFound(draft: CdDraft, media: MediaKind, id: number): 
     exact,
     sameWork: findSameWork(all, { ...draft, media: media === 'cd' ? undefined : media }, exact),
     wish: matchWish({ ...draft, media }),
+    gap: gapForItem(all, draft, media),
     state: 'pret',
   }
   if (media === 'cd' && navigator.onLine) item = { ...item, price: await musicPrice(draft.barcode, draft.discogsReleaseId).catch(() => undefined) }

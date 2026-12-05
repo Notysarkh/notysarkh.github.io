@@ -101,6 +101,12 @@ a {
   flex-direction: column;
   gap: 12px;
 }
+/* Comme .stack, en plus serré (lignes d'une carte). */
+.stack-tight {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
 .row {
   display: flex;
   gap: 8px;

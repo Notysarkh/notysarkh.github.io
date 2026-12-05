@@ -66,6 +66,7 @@ async function open(media: MediaKind) {
     <div class="row brocante">
       <RouterLink to="/brocante" class="btn btn-primary btn-big grow">🛍️ Mode Brocante</RouterLink>
       <RouterLink to="/envies" class="btn btn-big">⭐ Mes envies<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink>
+      <RouterLink to="/manques" class="btn btn-big">🧩 Mes manques</RouterLink>
     </div>
     <p class="small muted brocante-hint">Scanne en brocante : tu sais tout de suite si tu l'as déjà, et à combien ça se vend.</p>
 

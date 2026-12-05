@@ -50,6 +50,8 @@ export interface Settings {
   myPlatforms: Platform[]
   /** Liste d'envies (mode Brocante). */
   wishlist: Wish[]
+  /** Manques : nombre total de tomes / saisons / films indiqué pour une série (clé : « livre:asterix »). */
+  seriesTotals: Record<string, number>
   /** « Mes consoles » réglé : 0 = à demander à la première ouverture de l'univers Jeux vidéo. */
   platformsSetupDone: number
   /** Les meubles, dans l'ordre de remplissage (le premier est rempli en premier). */
@@ -94,6 +96,7 @@ const DEFAULTS: Settings = {
   scanPlatform: '',
   myPlatforms: [],
   wishlist: [],
+  seriesTotals: {},
   platformsSetupDone: 0,
   furniture: defaultFurniture(),
   layout: { ...DEFAULT_LAYOUT_OPTIONS },

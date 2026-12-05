@@ -16,6 +16,8 @@ import { estimatedValue, money } from '../services/prices'
 import { currentMedia } from '../services/settings'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { addWish, wishFromDraft } from '../services/wishlist'
+import { unitsOf } from '../services/gaps'
+import { seasonsText } from '../lib/seasons'
 
 // Mode Brocante : scanne (ou photographie, ou cherche par titre) des objets des 4 univers, pour savoir tout de suite
 // si tu les as déjà, et à combien ils se vendent. Rien n'est ajouté à ta collection.
@@ -172,6 +174,7 @@ function clearAll() {
     <div class="row">
       <RouterLink to="/" class="small grow">← Accueil</RouterLink>
       <RouterLink to="/envies" class="small">⭐ Mes envies</RouterLink>
+      <RouterLink to="/manques" class="small">🧩 Mes manques</RouterLink>
     </div>
     <h1>🛍️ Mode Brocante</h1>
     <p class="small muted">
@@ -250,6 +253,11 @@ function clearAll() {
         </template>
         <p v-if="item.wish && !item.bought" class="wish-alert">
           ⭐ Dans ta liste d'envies<template v-if="item.wish.maxPrice != null"> · prix max {{ money(item.wish.maxPrice) }}</template><template v-if="item.wish.note"> · {{ item.wish.note }}</template>
+        </p>
+        <p v-if="item.gap && !item.bought" class="gap-alert" :class="{ completes: item.gap.completes }">
+          🧩 <template v-if="item.gap.completes">Complète ta série</template><template v-else>Tu as déjà ce numéro de ta série</template>
+          « {{ item.gap.series.name }} »<template v-if="item.gap.numbers.length"> : {{ unitsOf(item.gap.series)[item.gap.numbers.length > 1 ? 'many' : 'one'] }} {{ seasonsText(item.gap.numbers) }}</template>
+          <span class="small">{{ ' ' }}(tu as {{ seasonsText(item.gap.series.owned) }}<template v-if="item.gap.series.missing.length">, il te manque {{ seasonsText(item.gap.series.missing) }}</template>)</span>
         </p>
         <p v-if="item.state === 'hors-ligne'" class="small notice">
           Hors connexion : seule ta collection a été vérifiée. Identification et prix au retour du réseau (scanne-le à nouveau).
@@ -359,6 +367,17 @@ function clearAll() {
   font-weight: 700;
   background: var(--warn-bg);
   color: var(--warn);
+}
+.gap-alert {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.gap-alert.completes {
+  font-weight: 700;
+  background: var(--ok-bg);
+  color: var(--ok);
 }
 .summary {
   margin: 0;

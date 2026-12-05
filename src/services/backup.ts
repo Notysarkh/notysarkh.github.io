@@ -45,6 +45,8 @@ interface BackupFile {
   myPlatforms?: Platform[]
   /** Liste d'envies (mode Brocante), avec les envies retirées (pour qu'elles ne reviennent pas). */
   wishlist?: Wish[]
+  /** Manques : nombre total de tomes / saisons par série. */
+  seriesTotals?: Record<string, number>
 }
 
 /** Prépare le fichier de sauvegarde. */
@@ -73,6 +75,7 @@ export async function buildBackup(): Promise<File> {
     gameClassificationAppliedAt: settings.gameClassificationAppliedAt,
     myPlatforms: [...settings.myPlatforms],
     wishlist: JSON.parse(JSON.stringify(settings.wishlist)),
+    seriesTotals: { ...settings.seriesTotals },
   }
   const date = new Date().toISOString().slice(0, 10)
   return new File([JSON.stringify(data, null, 1)], `mediamwa-${date}.json`, { type: 'application/json' })
@@ -155,6 +158,10 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
   // Liste d'envies : toujours fusionnée (chaque envie garde sa version la plus récente).
   if (Array.isArray(data.wishlist) && data.wishlist.length) {
     await saveSetting('wishlist', mergeWishlists(settings.wishlist, data.wishlist))
+  }
+  // Nombres totaux des séries : ceux de cet appareil sont gardés, ceux du fichier complètent.
+  if (data.seriesTotals && typeof data.seriesTotals === 'object') {
+    await saveSetting('seriesTotals', { ...data.seriesTotals, ...settings.seriesTotals })
   }
   if ((replaceRules || adoptLayout) && data.classification?.themes?.length) {
     await saveSetting('classification', data.classification)

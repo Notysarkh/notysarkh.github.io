@@ -37,7 +37,9 @@ export function bestCandidate(cands: Candidate[], seen: Pick<SeenItem, 'title' |
   const t = key(seen.title)
   const creatorScore = (c: Candidate) => (seen.creator ? similarity(normalizeText(c.draft.artist), normalizeText(seen.creator)) : 0)
   const exact = cands.filter((c) => key(c.draft.title) === t)
-  if (exact.length) return [...exact].sort((a, b) => creatorScore(b) - creatorScore(a))[0]
+  // À titre égal : l'auteur / artiste le plus proche, puis une édition avec un numéro de tome (utile pour les séries).
+  const numbered = (c: Candidate) => (c.draft.series && c.draft.volume ? 1 : 0)
+  if (exact.length) return [...exact].sort((a, b) => creatorScore(b) - creatorScore(a) || numbered(b) - numbered(a))[0]
   const scored = cands
     .map((c) => {
       const title = Math.max(similarity(key(c.draft.title), t), key(c.draft.title).startsWith(t) ? 0.8 : 0)
