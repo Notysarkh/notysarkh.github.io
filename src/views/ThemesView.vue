@@ -84,7 +84,7 @@ const mergeTarget = ref('')
 function merge(source: ThemeDef) {
   const target = rules.themes.find((t) => t.id === mergeTarget.value)
   if (!target || target.id === source.id) return
-  if (!window.confirm(`Fusionner « ${source.name} » dans « ${target.name} » ?`)) return
+  if (!window.confirm(t('Fusionner « {from} » dans « {to} » ?', { from: source.name, to: target.name }))) return
   mergeThemeInto(rules, source.id, target.id)
   void moveCdThemeChoices(source.id, target.id)
   open.value = target.id
@@ -97,9 +97,9 @@ const splitName = ref('')
 const splitTags = ref<string[]>([])
 /** Les genres/styles présents dans les CD de ce thème, du plus fréquent au moins fréquent. */
 function tagsOf(themeId: string): { tag: string; count: number }[] {
-  const t = plan.value.themes.find((x) => x.theme.id === themeId)
+  const pt = plan.value.themes.find((x) => x.theme.id === themeId)
   const counts = new Map<string, number>()
-  for (const cd of t?.cds ?? []) {
+  for (const cd of pt?.cds ?? []) {
     for (const tag of new Set([...cd.genres, ...cd.styles].map(normalizeText))) {
       if (tag) counts.set(tag, (counts.get(tag) ?? 0) + 1)
     }
@@ -109,8 +109,8 @@ function tagsOf(themeId: string): { tag: string; count: number }[] {
 
 /** Refuse un nom déjà utilisé par un autre thème. */
 function nameTaken(name: string): boolean {
-  const taken = rules.themes.some((t) => normalizeText(t.name) === normalizeText(name))
-  if (taken) window.alert(`Un thème « ${name} » existe déjà.`)
+  const taken = rules.themes.some((th) => normalizeText(th.name) === normalizeText(name))
+  if (taken) window.alert(t('Un thème « {name} » existe déjà.', { name }))
   return taken
 }
 
@@ -148,13 +148,13 @@ function addTheme() {
   newThemeName.value = ''
   void commit()
 }
-function remove(t: ThemeDef) {
-  if (!window.confirm(`Supprimer le thème « ${t.name} » ? Ses ${info.many} seront reclassés ailleurs (ou « À classer »).`)) return
-  rules.themes = rules.themes.filter((x) => x.id !== t.id)
+function remove(th: ThemeDef) {
+  if (!window.confirm(t('Supprimer le thème « {name} » ? Ses {many} seront reclassés ailleurs (ou « À classer »).', { name: th.name, many: info.many }))) return
+  rules.themes = rules.themes.filter((x) => x.id !== th.id)
   for (const map of [rules.artistOverrides, rules.cdOverrides]) {
-    for (const k of Object.keys(map)) if (map[k] === t.id) delete map[k]
+    for (const k of Object.keys(map)) if (map[k] === th.id) delete map[k]
   }
-  for (const x of rules.themes) if (x.mergeInto === t.id) x.mergeInto = undefined
+  for (const x of rules.themes) if (x.mergeInto === th.id) x.mergeInto = undefined
   void commit()
 }
 
@@ -169,11 +169,12 @@ function removeOverride(o: { key: string; cd: boolean }) {
 }
 
 async function reset() {
-  if (window.confirm(`Revenir aux thèmes et règles par défaut ? Les choix forcés (${info.creators}) seront oubliés.`)) {
+  if (window.confirm(t('Revenir aux thèmes et règles par défaut ? Les choix forcés ({creators}) seront oubliés.', { creators: info.creators }))) {
     await resetRules(media)
   }
 }
 
+// Libellés en français, traduits à l'affichage.
 const SORTS: Record<ThemeSort, string> = media === 'jeu'
   ? {
       artiste: 'Éditeur (A → Z), puis date',
@@ -205,143 +206,139 @@ const SORTS: Record<ThemeSort, string> = media === 'jeu'
 
 <template>
   <main class="page stack">
-    <RouterLink to="/classement" class="small">← Retour au classement</RouterLink>
-    <h1>Thèmes et règles <span class="muted small">· {{ info.icon }} {{ info.label }}</span></h1>
+    <RouterLink to="/classement" class="small">{{ t('← Retour au classement') }}</RouterLink>
+    <h1>{{ t('Thèmes et règles') }} <span class="muted small">· {{ info.icon }} {{ info.label }}</span></h1>
     <p v-if="media === 'jeu'" class="notice small row">
-      <span class="grow">Un thème par console : choisis tes consoles et leur ordre dans « Mes consoles ».</span>
-      <RouterLink class="btn btn-small" to="/consoles">🎮 Mes consoles</RouterLink>
+      <span class="grow">{{ t('Un thème par console : choisis tes consoles et leur ordre dans « Mes consoles ».') }}</span>
+      <RouterLink class="btn btn-small" to="/consoles">🎮 {{ t('Mes consoles') }}</RouterLink>
     </p>
 
     <section class="card stack">
-      <h2>Regroupements automatiques</h2>
+      <h2>{{ t('Regroupements automatiques') }}</h2>
       <div class="form-grid">
         <label class="field">
           {{ t('Nombre maximum de thèmes') }}
           <input v-model.number="rules.maxThemes" type="number" min="3" max="30" @change="commit" />
         </label>
         <label class="field">
-          Minimum de {{ info.many }} par thème
+          {{ t('Minimum de {many} par thème', { many: info.many }) }}
           <input v-model.number="rules.minCdsPerTheme" type="number" min="0" max="100" @change="commit" />
         </label>
       </div>
       <p class="small muted">
-        Un thème trop petit (ou en trop) est regroupé dans son « thème parent », choisi dans sa fiche ci-dessous. Les
-        thèmes sans parent ne sont jamais regroupés.
+        {{ t('Un thème trop petit (ou en trop) est regroupé dans son « thème parent », choisi dans sa fiche ci-dessous. Les thèmes sans parent ne sont jamais regroupés.') }}
       </p>
       <label v-if="isCd" class="row small">
         <input v-model="rules.frenchTheme" type="checkbox" @change="commit" />
-        Thème « Musique française » : les artistes qui chantent en français y sont rangés, quel que soit leur genre (sauf
-        classique, BO, enfants et compilations)
+        {{ t('Thème « Musique française » : les artistes qui chantent en français y sont rangés, quel que soit leur genre (sauf classique, BO, enfants et compilations)') }}
       </label>
     </section>
 
-    <h2>Thèmes, dans l'ordre de rangement</h2>
+    <h2>{{ t('Thèmes, dans l’ordre de rangement') }}</h2>
     <p class="small muted">
-      Cet ordre sera celui des meubles (de gauche à droite, de haut en bas). Les « mots-clés » sont les genres et styles
-      qui mènent à un thème.
+      {{ t('Cet ordre sera celui des meubles (de gauche à droite, de haut en bas). Les « mots-clés » sont les genres et styles qui mènent à un thème.') }}
     </p>
 
     <ul class="themes">
       <li v-for="(th, i) in rules.themes" :key="th.id" class="card theme" :style="{ borderLeftColor: th.color }">
         <div class="row head">
-          <input v-model="th.color" type="color" class="color" :aria-label="`Couleur de ${th.name}`" @change="commit" />
-          <input v-model="th.name" class="grow name" :aria-label="`Nom du thème ${th.name}`" @change="commit" />
+          <input v-model="th.color" type="color" class="color" :aria-label="t('Couleur de {name}', { name: th.name })" @change="commit" />
+          <input v-model="th.name" class="grow name" :aria-label="t('Nom du thème {name}', { name: th.name })" @change="commit" />
           <span class="muted small count">{{ countByTheme.get(th.id) ?? 0 }} {{ info.many }}</span>
-          <button class="btn btn-small" :disabled="i === 0" aria-label="Monter" @click="move(i, -1)">↑</button>
-          <button class="btn btn-small" :disabled="i === rules.themes.length - 1" aria-label="Descendre" @click="move(i, 1)">
+          <button class="btn btn-small" :disabled="i === 0" :aria-label="t('Monter')" @click="move(i, -1)">↑</button>
+          <button class="btn btn-small" :disabled="i === rules.themes.length - 1" :aria-label="t('Descendre')" @click="move(i, 1)">
             ↓
           </button>
           <button class="btn btn-small" :aria-expanded="open === th.id" @click="open = open === th.id ? null : th.id">
-            {{ open === th.id ? 'Fermer' : 'Modifier' }}
+            {{ open === th.id ? t('Fermer') : t('Modifier') }}
           </button>
         </div>
 
         <div v-if="open === th.id" class="stack body">
           <div class="form-grid">
             <label class="field">
-              Ordre des {{ info.many }} dans ce thème
+              {{ t('Ordre des {many} dans ce thème', { many: info.many }) }}
               <select v-model="th.sortBy" @change="commit">
-                <option v-for="(label, key) in SORTS" :key="key" :value="key">{{ label }}</option>
+                <option v-for="(label, key) in SORTS" :key="key" :value="key">{{ t(label) }}</option>
               </select>
             </label>
             <label class="field">
               {{ t('Thème parent (si trop petit)') }}
               <select :value="th.mergeInto ?? ''" @change="th.mergeInto = ($event.target as HTMLSelectElement).value || undefined; commit()">
-                <option value="">Jamais regroupé</option>
+                <option value="">{{ t('Jamais regroupé') }}</option>
                 <option v-for="o in rules.themes.filter((x) => x.id !== th.id)" :key="o.id" :value="o.id">{{ o.name }}</option>
               </select>
             </label>
           </div>
 
           <div>
-            <p class="small muted label">Mots-clés ({{ th.keywords.length }})</p>
+            <p class="small muted label">{{ t('Mots-clés ({n})', { n: th.keywords.length }) }}</p>
             <p v-if="th.special === 'compilations'" class="small muted">
               {{ t('Ce thème reçoit automatiquement les compilations multi-artistes.') }}
             </p>
             <div class="chips-wrap">
               <span v-for="k in th.keywords" :key="k" class="kw">
                 {{ k }}
-                <button :aria-label="`Retirer ${k}`" @click="removeKeyword(th, k)">×</button>
+                <button :aria-label="t('Retirer {title}', { title: k })" @click="removeKeyword(th, k)">×</button>
               </span>
             </div>
             <form class="row add" @submit.prevent="addKeyword(th)">
-              <input v-model="newKeyword" class="grow" placeholder="Ajouter un genre ou style (ex. shoegaze)" />
-              <button class="btn btn-small" type="submit">Ajouter</button>
+              <input v-model="newKeyword" class="grow" :placeholder="t('Ajouter un genre ou style (ex. shoegaze)')" />
+              <button class="btn btn-small" type="submit">{{ t('Ajouter') }}</button>
             </form>
           </div>
 
           <details>
-            <summary class="small"><strong>Scinder ce thème</strong></summary>
+            <summary class="small"><strong>{{ t('Scinder ce thème') }}</strong></summary>
             <p class="small muted">
-              Coche les styles à sortir de « {{ th.name }} » et donne un nom au nouveau thème. Les artistes dont ces styles
-              sont majoritaires y passeront.
+              {{ t('Coche les styles à sortir de « {name} » et donne un nom au nouveau thème. Les artistes dont ces styles sont majoritaires y passeront.', { name: th.name }) }}
             </p>
             <div class="chips-wrap">
               <label v-for="x in tagsOf(th.id)" :key="x.tag" class="kw pick">
                 <input v-model="splitTags" type="checkbox" :value="x.tag" />
                 {{ x.tag }} <span class="muted">({{ x.count }})</span>
               </label>
-              <span v-if="!tagsOf(th.id).length" class="small muted">Aucun {{ info.one }} dans ce thème pour l'instant.</span>
+              <span v-if="!tagsOf(th.id).length" class="small muted">{{ t('Aucun {one} dans ce thème pour l’instant.', { one: info.one }) }}</span>
             </div>
             <form class="row add" @submit.prevent="split(th, i)">
-              <input v-model="splitName" class="grow" placeholder="Nom du nouveau thème (ex. Punk)" />
-              <button class="btn btn-small" type="submit" :disabled="!splitName.trim() || !splitTags.length">Créer</button>
+              <input v-model="splitName" class="grow" :placeholder="t('Nom du nouveau thème (ex. Punk)')" />
+              <button class="btn btn-small" type="submit" :disabled="!splitName.trim() || !splitTags.length">{{ t('Créer') }}</button>
             </form>
           </details>
 
           <div class="row">
-            <select v-model="mergeTarget" class="grow" :aria-label="`Fusionner ${th.name} dans…`">
-              <option value="">Fusionner dans…</option>
+            <select v-model="mergeTarget" class="grow" :aria-label="t('Fusionner {name} dans…', { name: th.name })">
+              <option value="">{{ t('Fusionner dans…') }}</option>
               <option v-for="o in rules.themes.filter((x) => x.id !== th.id)" :key="o.id" :value="o.id">{{ o.name }}</option>
             </select>
-            <button class="btn btn-small" :disabled="!mergeTarget" @click="merge(th)">Fusionner</button>
-            <button class="btn btn-small btn-danger" @click="remove(th)">Supprimer</button>
+            <button class="btn btn-small" :disabled="!mergeTarget" @click="merge(th)">{{ t('Fusionner') }}</button>
+            <button class="btn btn-small btn-danger" @click="remove(th)">{{ t('Supprimer') }}</button>
           </div>
         </div>
       </li>
     </ul>
 
     <form class="row" @submit.prevent="addTheme">
-      <input v-model="newThemeName" class="grow" placeholder="Nom d'un nouveau thème" />
-      <button class="btn" type="submit">+ Ajouter un thème</button>
+      <input v-model="newThemeName" class="grow" :placeholder="t('Nom d’un nouveau thème')" />
+      <button class="btn" type="submit">{{ t('+ Ajouter un thème') }}</button>
     </form>
 
     <section class="card stack">
-      <h2>Choix forcés : {{ info.creators }} ({{ overrides.length }})</h2>
+      <h2>{{ t('Choix forcés : {creators} ({n})', { creators: info.creators, n: overrides.length }) }}</h2>
       <p v-if="!overrides.length" class="small muted">
-        Aucun. Dans l'écran Classement, choisis un thème dans la liste à côté d'un {{ isCd ? 'artiste' : 'auteur ou d’une série' }} pour le forcer.
+        {{ isCd ? t('Aucun. Dans l’écran Classement, choisis un thème dans la liste à côté d’un artiste pour le forcer.') : t('Aucun. Dans l’écran Classement, choisis un thème dans la liste à côté d’un auteur ou d’une série pour le forcer.') }}
       </p>
       <ul class="plain">
         <li v-for="o in overrides" :key="o.key" class="row small">
           <span class="grow">
             <strong>{{ artistNames.get(o.cd ? `cd:${o.key}` : o.key) ?? o.key }}</strong> → {{ nameOf(o.themeId) }}
           </span>
-          <button class="btn btn-small" @click="removeOverride(o)">Annuler</button>
+          <button class="btn btn-small" @click="removeOverride(o)">{{ t('Annuler') }}</button>
         </li>
       </ul>
     </section>
 
-    <button class="btn btn-danger" @click="reset">Revenir aux réglages par défaut</button>
+    <button class="btn btn-danger" @click="reset">{{ t('Revenir aux réglages par défaut') }}</button>
   </main>
 </template>
 

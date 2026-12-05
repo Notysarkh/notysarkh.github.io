@@ -20,7 +20,7 @@ import {
 } from '../services/classification'
 import { appliedAtFor, currentMedia, rulesFor } from '../services/settings'
 import { hasTmdbKey } from '../services/tmdb'
-import { t } from '../i18n'
+import { fmtDateTime, isOne, plural, t } from '../i18n'
 
 // Écran « Classement » : l'appli propose un plan (thème → artiste → albums), tu l'ajustes, puis tu l'appliques.
 // Le même écran sert aux livres (thème → auteur ou série → livres), avec leurs propres règles.
@@ -32,7 +32,7 @@ const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const cds = computed(() => all.value.filter((c) => mediaOf(c) === media.value))
 const rules = computed(() => rulesFor(media.value))
 /** « 1 livre », « 3 livres », « 2 CD ». */
-const count = (n: number) => `${n} ${n > 1 ? info.value.many : info.value.one}`
+const count = (n: number) => `${n} ${isOne(n) ? info.value.one : info.value.many}`
 const artistInfos = useLiveQuery(
   async () => new Map((await db.artists.toArray()).map((a) => [a.mbArtistId, a])),
   new Map<string, ArtistInfo>(),
@@ -54,16 +54,16 @@ const realThemes = computed(() => plan.value.themes.filter((t) => t.theme.id !==
 
 const appliedAt = computed(() =>
   appliedAtFor(media.value)
-    ? new Date(appliedAtFor(media.value)).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+    ? fmtDateTime(appliedAtFor(media.value), { dateStyle: 'short', timeStyle: 'short' })
     : null,
 )
 
 // --- Recherche d'un artiste dans le plan ---
 const search = ref('')
-function visibleArtists(t: PlanTheme): PlanArtist[] {
+function visibleArtists(pt: PlanTheme): PlanArtist[] {
   const q = normalizeText(search.value)
-  if (!q) return t.artists
-  return t.artists.filter((a) => normalizeText(`${a.name} ${a.cds.map((c) => c.title).join(' ')}`).includes(q))
+  if (!q) return pt.artists
+  return pt.artists.filter((a) => normalizeText(`${a.name} ${a.cds.map((c) => c.title).join(' ')}`).includes(q))
 }
 
 // --- Thèmes dépliés ---
@@ -80,7 +80,7 @@ async function choose(a: PlanArtist, value: string) {
   await setOverride(a.key, a.isCompilation, value || null, media.value)
 }
 const themeName = (id: string) =>
-  id === UNCLASSIFIED ? 'À classer' : (themes.value.find((t) => t.id === id)?.name ?? id)
+  id === UNCLASSIFIED ? t('À classer') : (themes.value.find((th) => th.id === id)?.name ?? id)
 
 // --- Application ---
 const applying = ref(false)
@@ -89,7 +89,7 @@ async function apply() {
   applying.value = true
   try {
     await applyPlan(plan.value, media.value)
-    message.value = `Classement appliqué à ${plan.value.cdCount} ${plan.value.cdCount > 1 ? info.value.many : info.value.one}.`
+    message.value = t('Classement appliqué à {what}.', { what: count(plan.value.cdCount) })
   } finally {
     applying.value = false
   }
@@ -105,6 +105,7 @@ function cdLabel(t: PlanTheme, cd: Cd | undefined): string {
   return cd.isCompilation ? cd.title : cd.artist
 }
 
+// Libellés en français, traduits à l'affichage.
 const PHASES: Record<string, string> = {
   noms: 'Noms de tri des artistes (MusicBrainz)',
   editions: 'Langue et type des albums (MusicBrainz)',
@@ -119,20 +120,20 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
 <template>
   <main class="page stack">
     <div class="row">
-      <h1 class="grow">Classement</h1>
-      <RouterLink class="btn btn-small" to="/classement/themes">⚙️ Thèmes et règles</RouterLink>
+      <h1 class="grow">{{ t('Classement') }}</h1>
+      <RouterLink class="btn btn-small" to="/classement/themes">⚙️ {{ t('Thèmes et règles') }}</RouterLink>
     </div>
 
     <p v-if="!cds.length" class="notice">
-      Scanne d'abord quelques {{ info.many }} : le classement se calcule à partir de ta collection.
+      {{ t('Scanne d’abord quelques {many} : le classement se calcule à partir de ta collection.', { many: info.many }) }}
     </p>
 
     <template v-else>
       <!-- Résumé -->
       <section class="card stack">
         <p class="small muted summary">
-          {{ count(plan.cdCount) }} · {{ realThemes.length }} thèmes · calculé en {{ plan.durationMs }} ms
-          <template v-if="appliedAt"> · dernier classement appliqué le {{ appliedAt }}</template>
+          {{ count(plan.cdCount) }} · {{ plural(realThemes.length, '{n} thème', '{n} thèmes') }}
+          <template v-if="appliedAt"> · {{ t('dernier classement appliqué le {date}', { date: appliedAt }) }}</template>
         </p>
         <div class="bar" aria-hidden="true">
           <span
@@ -143,12 +144,12 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
           ></span>
         </div>
         <p v-if="changes.theme || changes.order || !appliedAt" class="small">
-          <template v-if="!appliedAt">Ce classement n'a pas encore été appliqué.</template>
+          <template v-if="!appliedAt">{{ t('Ce classement n’a pas encore été appliqué.') }}</template>
           <template v-else>
-            {{ changes.theme }} {{ info.many }} changeraient de thème<template v-if="changes.order">, {{ changes.order }} de place</template>.
+            {{ changes.order ? t('{n} {many} changeraient de thème, {order} de place.', { n: changes.theme, many: info.many, order: changes.order }) : t('{n} {many} changeraient de thème.', { n: changes.theme, many: info.many }) }}
           </template>
         </p>
-        <p v-else class="small muted">✓ Le classement appliqué est à jour.</p>
+        <p v-else class="small muted">{{ t('✓ Le classement appliqué est à jour.') }}</p>
         <button
           class="btn btn-primary btn-big"
           :disabled="applying || (!!appliedAt && !changes.theme && !changes.order)"
@@ -161,63 +162,60 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
 
       <!-- Points d'attention -->
       <section v-if="plan.unclassified.length" class="notice notice-warn stack">
-        <strong>{{ plan.unclassified.length }} {{ isCd ? 'artiste(s)' : media === 'video' ? 'film(s) ou série(s)' : media === 'jeu' ? 'jeu(x)' : 'auteur(s) ou série(s)' }} {{ media === 'jeu' ? 'sans console connue' : 'sans genre connu' }}</strong>
+        <strong>{{ isCd ? t('{n} artiste(s) sans genre connu', { n: plan.unclassified.length }) : media === 'video' ? t('{n} film(s) ou série(s) sans genre connu', { n: plan.unclassified.length }) : media === 'jeu' ? t('{n} jeu(x) sans console connue', { n: plan.unclassified.length }) : t('{n} auteur(s) ou série(s) sans genre connu', { n: plan.unclassified.length }) }}</strong>
         <span v-if="isCd" class="small">
-          Ils sont dans « À classer » (en fin de liste). Choisis leur thème ci-dessous, ou laisse l'appli chercher les
-          genres des artistes sur MusicBrainz.
+          {{ t('Ils sont dans « À classer » (en fin de liste). Choisis leur thème ci-dessous, ou laisse l’appli chercher les genres des artistes sur MusicBrainz.') }}
         </span>
         <span v-else-if="media === 'livre'" class="small">
-          Ils sont dans « À classer » (en fin de liste). Choisis leur genre ci-dessous : il vaudra pour tous les livres de
-          cet auteur (ou de cette série), y compris les prochains.
+          {{ t('Ils sont dans « À classer » (en fin de liste). Choisis leur genre ci-dessous : il vaudra pour tous les livres de cet auteur (ou de cette série), y compris les prochains.') }}
         </span>
         <span v-else-if="media === 'jeu'" class="small">
-          Ils sont dans « À classer » (en fin de liste). Indique leur console sur leur fiche (ou choisis leur thème ci-dessous).
+          {{ t('Ils sont dans « À classer » (en fin de liste). Indique leur console sur leur fiche (ou choisis leur thème ci-dessous).') }}
         </span>
         <span v-else class="small">
-          Ils sont dans « À classer » (en fin de liste). Choisis leur genre ci-dessous<template v-if="!hasTmdbKey()">, ou
-          ajoute ta clé TMDB dans les Réglages : les prochains films auront leur genre automatiquement</template>.
+          {{ hasTmdbKey() ? t('Ils sont dans « À classer » (en fin de liste). Choisis leur genre ci-dessous.') : t('Ils sont dans « À classer » (en fin de liste). Choisis leur genre ci-dessous, ou ajoute ta clé TMDB dans les Réglages : les prochains films auront leur genre automatiquement.') }}
         </span>
       </section>
       <section v-if="toComplete || completion.running" class="card stack">
         <template v-if="completion.running">
           <p class="small">
-            {{ PHASES[completion.phase] }} :
+            {{ t(PHASES[completion.phase]) }} :
             {{ completion.done }} / {{ completion.total }}
           </p>
           <progress :value="completion.done" :max="completion.total || 1"></progress>
-          <button class="btn btn-small" @click="completion.cancelled = true">Arrêter</button>
+          <button class="btn btn-small" @click="completion.cancelled = true">{{ t('Arrêter') }}</button>
         </template>
         <template v-else>
           <p class="small">
             {{ t("Pour un classement plus juste, l'appli peut compléter ta collection :") }}
-            <template v-if="missingSorts"><br />· {{ missingSorts }} artiste(s) au nom de tri à vérifier (ex. « Joan Baez » au lieu de « Baez, Joan ») ;</template>
-            <template v-if="missingDetails"><br />· {{ missingDetails }} CD sans langue des textes ni type d'album (scannés avant la mise à jour) ;</template>
-            <template v-if="missingArtists"><br />· {{ missingArtists }} fiche(s) d'artiste MusicBrainz (genres, pays → artistes français) ;</template>
-            <template v-if="missingDiscogs"><br />· {{ missingDiscogs }} CD sans styles Discogs (recherche par artiste + titre).</template>
-            <br />Durée : environ {{ etaMinutes }} min. Tu peux continuer à utiliser l'appli pendant ce temps.
+            <template v-if="missingSorts"><br />· {{ t('{n} artiste(s) au nom de tri à vérifier (ex. « Joan Baez » au lieu de « Baez, Joan ») ;', { n: missingSorts }) }}</template>
+            <template v-if="missingDetails"><br />· {{ t('{n} CD sans langue des textes ni type d’album (scannés avant la mise à jour) ;', { n: missingDetails }) }}</template>
+            <template v-if="missingArtists"><br />· {{ t('{n} fiche(s) d’artiste MusicBrainz (genres, pays → artistes français) ;', { n: missingArtists }) }}</template>
+            <template v-if="missingDiscogs"><br />· {{ t('{n} CD sans styles Discogs (recherche par artiste + titre).', { n: missingDiscogs }) }}</template>
+            <br />{{ t('Durée : environ {n} min. Tu peux continuer à utiliser l’appli pendant ce temps.', { n: etaMinutes }) }}
           </p>
-          <button class="btn" @click="completeCollection">🔎 Compléter ma collection</button>
+          <button class="btn" @click="completeCollection">🔎 {{ t('Compléter ma collection') }}</button>
         </template>
-        <p v-if="completion.errors" class="small muted">{{ completion.errors }} élément(s) non récupéré(s).</p>
+        <p v-if="completion.errors" class="small muted">{{ t('{n} élément(s) non récupéré(s).', { n: completion.errors }) }}</p>
         <details v-if="completion.sortChanges.length" class="small">
-          <summary>{{ completion.sortChanges.length }} nom(s) de tri corrigé(s)</summary>
+          <summary>{{ t('{n} nom(s) de tri corrigé(s)', { n: completion.sortChanges.length }) }}</summary>
           <ul>
             <li v-for="c in completion.sortChanges" :key="c">{{ c }}</li>
           </ul>
-          <p class="muted">Un nom ne te convient pas ? Corrige le champ « Nom de tri » sur la fiche d'un de ses CD.</p>
+          <p class="muted">{{ t('Un nom ne te convient pas ? Corrige le champ « Nom de tri » sur la fiche d’un de ses CD.') }}</p>
         </details>
       </section>
 
       <details v-if="plan.disputed.length" class="card">
         <summary>
-          <strong>{{ plan.disputed.length }} {{ info.creators }} à cheval sur plusieurs thèmes</strong>
-          <span class="muted small"> — vérifie que le thème choisi te convient</span>
+          <strong>{{ t('{n} {creators} à cheval sur plusieurs thèmes', { n: plan.disputed.length, creators: info.creators }) }}</strong>
+          <span class="muted small"> — {{ t('vérifie que le thème choisi te convient') }}</span>
         </summary>
         <ul class="plain">
           <li v-for="a in plan.disputed" :key="a.key" class="small">
             <strong>{{ a.name }}</strong> → {{ themeName(a.themeId) }} ({{ Math.round(a.agreement * 100) }} %)
             <span class="muted">
-              · aussi : {{ a.alternatives.map((x) => `${themeName(x.themeId)} ${Math.round(x.share * 100)} %`).join(', ') }}
+              · {{ t('aussi : {list}', { list: a.alternatives.map((x) => `${themeName(x.themeId)} ${Math.round(x.share * 100)} %`).join(', ') }) }}
             </span>
           </li>
         </ul>
@@ -225,22 +223,22 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
 
       <details v-if="plan.merges.length" class="card">
         <summary>
-          <strong>{{ plan.merges.length }} thème(s) regroupé(s) automatiquement</strong>
+          <strong>{{ t('{n} thème(s) regroupé(s) automatiquement', { n: plan.merges.length }) }}</strong>
         </summary>
         <ul class="plain">
           <li v-for="m in plan.merges" :key="m.from.id" class="small">
-            {{ m.from.name }} ({{ m.count }} {{ info.many }}) → {{ m.into.name }} <span class="muted">— {{ m.reason }}</span>
+            {{ m.from.name }} ({{ m.count }} {{ info.many }}) → {{ m.into.name }} <span class="muted">— {{ t(m.reason) }}</span>
           </li>
         </ul>
-        <p class="small muted">Tu peux changer ces seuils ou le thème parent dans « Thèmes et règles ».</p>
+        <p class="small muted">{{ t('Tu peux changer ces seuils ou le thème parent dans « Thèmes et règles ».') }}</p>
       </details>
 
       <!-- Le plan -->
       <input
         v-model="search"
         type="search"
-        :placeholder="isCd ? 'Chercher un artiste ou un album dans le plan…' : 'Chercher un auteur, une série ou un titre…'"
-        aria-label="Chercher"
+        :placeholder="isCd ? t('Chercher un artiste ou un album dans le plan…') : t('Chercher un auteur, une série ou un titre…')"
+        :aria-label="t('Chercher')"
       />
 
       <section v-for="th in plan.themes" :key="th.theme.id" class="theme" :style="{ '--theme': th.theme.color }">
@@ -249,8 +247,8 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
           <span class="grow">
             <strong>{{ th.theme.name }}</strong><br />
             <span class="small muted">
-              {{ count(th.cds.length) }} · {{ th.artists.length }}
-              {{ isCd ? `artiste${th.artists.length > 1 ? 's' : ''}` : media === 'video' || media === 'jeu' ? `titre${th.artists.length > 1 ? 's' : ''}` : th.theme.sortBy === 'serie' ? `série${th.artists.length > 1 ? 's' : ''} ou auteur${th.artists.length > 1 ? 's' : ''}` : `auteur${th.artists.length > 1 ? 's' : ''}` }}
+              {{ count(th.cds.length) }} ·
+              {{ isCd ? plural(th.artists.length, '{n} artiste', '{n} artistes') : media === 'video' || media === 'jeu' ? plural(th.artists.length, '{n} titre', '{n} titres') : th.theme.sortBy === 'serie' ? plural(th.artists.length, '{n} série ou auteur', '{n} séries ou auteurs') : plural(th.artists.length, '{n} auteur', '{n} auteurs') }}
               · {{ cdLabel(th, th.cds[0]) }}<template v-if="cdLabel(th, th.cds.at(-1)) !== cdLabel(th, th.cds[0])"> → {{ cdLabel(th, th.cds.at(-1)) }}</template>
             </span>
           </span>
@@ -259,7 +257,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
 
         <div v-if="isOpen(th.theme.id)" class="theme-body">
           <button class="btn btn-small" @click="toggle(showOrder, th.theme.id)">
-            {{ showOrder.has(th.theme.id) ? `Voir les ${info.creators}` : `Voir l'ordre de rangement (${count(th.cds.length)})` }}
+            {{ showOrder.has(th.theme.id) ? t('Voir les {creators}', { creators: info.creators }) : t('Voir l’ordre de rangement ({what})', { what: count(th.cds.length) }) }}
           </button>
 
           <ol v-if="showOrder.has(th.theme.id)" class="order small">
@@ -282,16 +280,16 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
               <div class="grow">
                 <div>
                   <strong>{{ a.name }}</strong>
-                  <span v-if="a.personal" class="muted small"> · compilation perso</span>
-                  <span class="muted small"> · {{ a.cds.length }} {{ a.cds.length > 1 ? info.many : info.one }}</span>
-                  <span v-if="a.forced" class="badge badge-info">forcé</span>
+                  <span v-if="a.personal" class="muted small"> · {{ t('compilation perso') }}</span>
+                  <span class="muted small"> · {{ count(a.cds.length) }}</span>
+                  <span v-if="a.forced" class="badge badge-info">{{ t('forcé') }}</span>
                   <span v-else-if="!a.isCompilation && a.cds.length > 1 && a.agreement < 0.6" class="badge badge-warn">
-                    à cheval
+                    {{ t('à cheval') }}
                   </span>
                 </div>
                 <div class="small muted">
-                  {{ a.reason }}<template v-if="a.initialThemeId !== a.themeId">
-                    · regroupé depuis {{ themeName(a.initialThemeId) }}</template>
+                  {{ t(a.reason) }}<template v-if="a.initialThemeId !== a.themeId">
+                    · {{ t('regroupé depuis {name}', { name: themeName(a.initialThemeId) }) }}</template>
                 </div>
                 <div class="small muted albums">
                   {{ a.cds.map((c) => (c.volume ? `${c.volume}. ${c.title}` : c.year ? `${c.title} (${c.year})` : c.title)).join(' · ') }}
@@ -300,10 +298,10 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
               <select
                 class="choose"
                 :value="a.forced ? a.themeId : ''"
-                :aria-label="`Thème de ${a.name}`"
+                :aria-label="t('Thème de {name}', { name: a.name })"
                 @change="choose(a, ($event.target as HTMLSelectElement).value)"
               >
-                <option value="">Auto</option>
+                <option value="">{{ t('Auto') }}</option>
                 <option v-for="th in themes" :key="th.id" :value="th.id">{{ th.name }}</option>
               </select>
             </li>
