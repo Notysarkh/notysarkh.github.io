@@ -59,6 +59,9 @@ async function open(media: MediaKind) {
       </button>
     </div>
 
+    <RouterLink to="/brocante" class="btn btn-primary btn-big">🛍️ Mode Brocante</RouterLink>
+    <p class="small muted brocante-hint">Scanne en brocante : tu sais tout de suite si tu l'as déjà, et à combien ça se vend.</p>
+
     <RouterLink to="/reglages" class="btn">⚙️ Réglages et sauvegarde</RouterLink>
   </main>
 </template>

@@ -1,0 +1,241 @@
+import { db } from '../db/database'
+import type { Candidate, Cd, CdDraft } from '../db/types'
+import { canonicalBarcode, isValidGtin } from '../lib/barcode'
+import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
+import { platformLabel } from '../lib/platforms'
+import { normalizeText, similarity } from '../lib/text'
+import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
+import { identifyBook, isIsbn } from './books'
+import { findByBarcode } from './collection'
+import * as discogs from './discogs'
+import { identifyFilm } from './films'
+import { identifyGame } from './games'
+import { identifyBarcode } from './identify'
+import { key } from './photoItems'
+import { SUGGESTED_CONDITION } from './prices'
+
+// Mode Brocante (étape 1, décidée le 05/12/2026) : depuis l'accueil, on scanne (ou photographie, ou cherche par titre)
+// des objets des 4 univers, pour savoir tout de suite :
+// - si on a déjà EXACTEMENT cet objet (même code-barres), ou déjà cette ŒUVRE (même album, film, livre ou jeu,
+//   dans une autre édition ou un autre support) ;
+// - à combien il se vend : prix Discogs pour la musique (automatique), et liens vers les ventes réelles
+//   (eBay « objets vendus », Leboncoin, Vinted) pour tout.
+// La vérification « déjà possédé » marche sans réseau (la collection est sur le téléphone) ;
+// l'identification d'un objet inconnu et les prix demandent le réseau.
+
+export type Verdict = 'exact' | 'oeuvre' | 'nouveau' | 'inconnu'
+
+export interface BrocanteItem {
+  id: number
+  at: number
+  /** Code-barres scanné (absent pour une recherche par titre ou une photo). */
+  code?: string
+  media?: MediaKind
+  /** Ce que l'appli a trouvé (titre, artiste, console…). */
+  draft?: CdDraft
+  /** Plusieurs éditions possibles pour ce code. */
+  ambiguous?: boolean
+  /** Objets de la collection avec ce code-barres. */
+  exact: Cd[]
+  /** Objets de la collection de la même œuvre (autre édition, autre support). */
+  sameWork: Cd[]
+  price?: { lowest?: number; forSale?: number; suggested?: number; currency?: string; releaseId?: number }
+  state: 'recherche' | 'pret' | 'hors-ligne' | 'erreur'
+  error?: string
+}
+
+/** Le verdict à afficher en grand. */
+export function verdictOf(item: Pick<BrocanteItem, 'exact' | 'sameWork' | 'draft'>): Verdict {
+  if (item.exact.length) return 'exact'
+  if (item.sameWork.length) return 'oeuvre'
+  return item.draft ? 'nouveau' : 'inconnu'
+}
+
+/** « en CD », « en Blu-ray », « sur PS2 », « (livre) » : sous quelle forme tu l'as déjà. */
+export function ownedAs(cd: Cd): string {
+  const m = mediaOf(cd)
+  if (m === 'jeu') return cd.platform ? `sur ${platformLabel(cd.platform)}` : 'en jeu'
+  if (m === 'video') return `en ${VIDEO_FORMAT_LABELS[cd.videoFormat ?? 'dvd']}`
+  if (m === 'cd') return `en ${MUSIC_FORMAT_LABELS[cd.musicFormat ?? 'cd']}`
+  return cd.year ? `(édition ${cd.year})` : '(autre édition)'
+}
+
+/** Titre d'une œuvre : comme pour la recherche, et en plus sans « HD », « GOTY », « Definitive »… (Okami HD = Okami). */
+const workKey = (title: string) =>
+  key(title)
+    .replace(/\b(hd|4k|game of the year|goty|definitive|complete|anniversary)\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const sameCreator = (a?: string, b?: string) =>
+  !a || !b || /inconnu|divers|various/i.test(a + b) || similarity(normalizeText(a), normalizeText(b)) >= 0.6
+
+/**
+ * Les objets de la collection qui sont la même œuvre : même album MusicBrainz, sinon même titre (sans les mentions
+ * d'édition) et même artiste / auteur / réalisateur ; pour un jeu, même titre sur n'importe quelle console.
+ * L'objet exact (même code-barres) n'en fait pas partie.
+ */
+export function findSameWork(all: Cd[], draft: CdDraft, exclude: Cd[] = []): Cd[] {
+  const media = mediaOf(draft)
+  const t = workKey(draft.title)
+  if (!t) return []
+  const skip = new Set(exclude.map((c) => c.id))
+  return all.filter((c) => {
+    if (skip.has(c.id) || mediaOf(c) !== media) return false
+    if (draft.mbReleaseGroupId && c.mbReleaseGroupId) return draft.mbReleaseGroupId === c.mbReleaseGroupId
+    if (workKey(c.title) !== t) return false
+    return media === 'jeu' || sameCreator(draft.artist, c.artist)
+  })
+}
+
+/** L'univers d'un code-barres : un ISBN est un livre ; sinon on cherche en même temps musique, films et jeux. */
+async function identifyAnyUniverse(code: string): Promise<{ media?: MediaKind; candidates: Candidate[] }> {
+  if (isIsbn(code)) return { media: 'livre', candidates: (await identifyBook(code, 'high')).candidates }
+  const [music, film, game] = await Promise.allSettled([identifyBarcode(code), identifyFilm(code, 'high'), identifyGame(code, undefined, 'high')])
+  const ok = <T extends { candidates: Candidate[] }>(r: PromiseSettledResult<T>) => (r.status === 'fulfilled' ? r.value.candidates : [])
+  // Ordre : jeux et films (la BnF ne les confond pas), puis musique.
+  for (const [media, cands] of [
+    ['jeu', ok(game)],
+    ['video', ok(film)],
+    ['cd', ok(music)],
+  ] as const) {
+    if (cands.length) return { media, candidates: cands }
+  }
+  if ([music, film, game].every((r) => r.status === 'rejected')) throw new Error('Aucune base ne répond pour le moment.')
+  return { candidates: [] }
+}
+
+/** Prix Discogs d'un disque : son édition (fiche trouvée, objet possédé, ou recherche par code avec le jeton). */
+async function musicPrice(code: string | undefined, releaseId: number | undefined): Promise<BrocanteItem['price']> {
+  let id = releaseId
+  if (!id && code && discogs.hasDiscogsToken()) id = (await discogs.searchByBarcode(code)).find((r) => r.type === 'release')?.id
+  if (!id) return undefined
+  const stats = await discogs.marketStats(id, 'high')
+  const price: NonNullable<BrocanteItem['price']> = { lowest: stats.lowest_price?.value, forSale: stats.num_for_sale, releaseId: id }
+  if (discogs.hasDiscogsToken()) {
+    try {
+      const s = (await discogs.priceSuggestions(id, 'high'))[SUGGESTED_CONDITION]
+      if (s) Object.assign(price, { suggested: Math.round(s.value * 100) / 100, currency: s.currency })
+    } catch {
+      // Paramètres de vendeur pas remplis : seulement le prix le plus bas.
+    }
+  }
+  return price
+}
+
+/**
+ * Un code-barres scanné : d'abord ta collection (instantané, sans réseau), puis l'identification dans les bases
+ * et le prix (avec réseau). `update` reçoit chaque étape (l'écran se met à jour au fur et à mesure).
+ */
+export async function checkBarcode(raw: string, id: number, update: (item: BrocanteItem) => void): Promise<BrocanteItem> {
+  const code = canonicalBarcode(raw)
+  const all = await db.cds.toArray()
+  const exact = await findByBarcode(code)
+  let item: BrocanteItem = {
+    id,
+    at: Date.now(),
+    code,
+    media: exact[0] ? mediaOf(exact[0]) : isIsbn(code) ? 'livre' : undefined,
+    draft: exact[0] ? (JSON.parse(JSON.stringify(exact[0])) as CdDraft) : undefined,
+    exact,
+    sameWork: exact[0] ? findSameWork(all, exact[0], exact) : [],
+    state: 'recherche',
+  }
+  update(item)
+  if (!navigator.onLine) {
+    item = { ...item, state: 'hors-ligne' }
+    update(item)
+    return item
+  }
+  try {
+    if (!exact.length) {
+      const found = await identifyAnyUniverse(code)
+      const draft = found.candidates[0]?.draft
+      item = {
+        ...item,
+        media: found.media ?? item.media,
+        draft,
+        ambiguous: found.candidates.length > 1,
+        sameWork: draft ? findSameWork(all, draft) : [],
+      }
+      update(item)
+    }
+    if (item.media === 'cd') {
+      const price = await musicPrice(code, item.draft?.discogsReleaseId ?? exact.find((c) => c.discogsReleaseId)?.discogsReleaseId).catch(() => undefined)
+      item = { ...item, price }
+    }
+    item = { ...item, state: 'pret' }
+  } catch (e) {
+    item = { ...item, state: 'erreur', error: e instanceof Error ? e.message : 'Recherche impossible.' }
+  }
+  update(item)
+  return item
+}
+
+/** Un objet trouvé par titre ou par photo (sans code-barres) : même œuvre dans ta collection, et prix pour la musique. */
+export async function checkFound(draft: CdDraft, media: MediaKind, id: number): Promise<BrocanteItem> {
+  const all = await db.cds.toArray()
+  const exact = draft.barcode ? await findByBarcode(draft.barcode) : []
+  let item: BrocanteItem = {
+    id,
+    at: Date.now(),
+    code: draft.barcode,
+    media,
+    draft: { ...draft, media: media === 'cd' ? undefined : media },
+    exact,
+    sameWork: findSameWork(all, { ...draft, media: media === 'cd' ? undefined : media }, exact),
+    state: 'pret',
+  }
+  if (media === 'cd' && navigator.onLine) item = { ...item, price: await musicPrice(draft.barcode, draft.discogsReleaseId).catch(() => undefined) }
+  return item
+}
+
+/** Ce qu'on tape dans les sites de vente : « Artiste Titre », « Titre console », « Titre Blu-ray »… */
+export function searchText(item: Pick<BrocanteItem, 'draft' | 'media'>): string {
+  const d = item.draft
+  if (!d) return ''
+  const unknown = /inconnu|divers|various/i
+  if (item.media === 'jeu') return [d.title, d.platform && platformLabel(d.platform)].filter(Boolean).join(' ')
+  if (item.media === 'video') return [d.title, d.videoFormat && d.videoFormat !== 'dvd' ? VIDEO_FORMAT_LABELS[d.videoFormat] : 'dvd'].join(' ')
+  if (item.media === 'livre') return [d.title, !unknown.test(d.artist) && d.artist.split(/[;,]/)[0]].filter(Boolean).join(' ')
+  return [!unknown.test(d.artist) && !d.isCompilation && d.artist, d.title, d.musicFormat === 'vinyle' || d.musicFormat === 'vinyle45' ? 'vinyle' : '']
+    .filter(Boolean)
+    .join(' ')
+}
+
+export interface SaleLink {
+  label: string
+  url: string
+}
+
+/** Liens vers les ventes réelles, à ouvrir soi-même (aucune donnée n'est envoyée sans ton clic). */
+export function saleLinks(item: Pick<BrocanteItem, 'draft' | 'media' | 'code' | 'price'>): SaleLink[] {
+  const q = searchText(item) || item.code || ''
+  if (!q) return []
+  const e = encodeURIComponent
+  const links: SaleLink[] = [
+    { label: 'eBay : objets vendus', url: `https://www.ebay.fr/sch/i.html?_nkw=${e(q)}&LH_Sold=1&LH_Complete=1` },
+    { label: 'Leboncoin', url: `https://www.leboncoin.fr/recherche?text=${e(q)}` },
+    { label: 'Vinted', url: `https://www.vinted.fr/catalog?search_text=${e(q)}` },
+  ]
+  // Recherche par code-barres en plus (si la recherche principale se fait déjà par le titre).
+  if (item.code && isValidGtin(item.code) && q !== item.code) {
+    links.splice(1, 0, { label: 'eBay : vendus (par code-barres)', url: `https://www.ebay.fr/sch/i.html?_nkw=${e(item.code)}&LH_Sold=1&LH_Complete=1` })
+  }
+  if (item.media === 'cd') {
+    links.unshift(
+      item.price?.releaseId
+        ? { label: 'Discogs : en vente', url: `https://www.discogs.com/sell/release/${item.price.releaseId}` }
+        : { label: 'Discogs', url: `https://www.discogs.com/search/?q=${e(item.code ?? q)}&type=all` },
+    )
+  }
+  return links
+}
+
+/** Libellé court de l'univers (« 🎵 Musique »). */
+export function universeLabel(media: MediaKind | undefined): string {
+  if (!media) return '❓ Univers inconnu'
+  const m = mediaInfo(media)
+  return `${m.icon} ${m.label}`
+}
