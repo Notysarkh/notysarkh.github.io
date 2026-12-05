@@ -4,6 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import ScanQueueItem from '../components/ScanQueueItem.vue'
 import ShelvingPanel from '../components/ShelvingPanel.vue'
+import ReviewList from '../components/ReviewList.vue'
+import type { Cd } from '../db/types'
+import { mediaOf } from '../lib/media'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { ScanItem } from '../db/types'
@@ -18,16 +21,21 @@ import type { Platform } from '../db/types'
 import { currentMedia, saveSetting, settings } from '../services/settings'
 import { mediaInfo } from '../lib/media'
 
-// Écran de scan, en deux modes :
+// Écran de scan, en trois modes :
 // - « Ajouter » : caméra (ou saisie du code), file d'attente, validation groupée ;
-// - « Ranger » : chaque CD rescanné affiche son emplacement dans les meubles (après un scan d'inventaire).
+// - « Ranger » : chaque CD rescanné affiche son emplacement dans les meubles (après un scan d'inventaire) ;
+// - « À vérifier » : les objets reconnus avec un doute, à corriger ou confirmer (pas de caméra).
 
 const route = useRoute()
 const router = useRouter()
 const media = computed(() => mediaInfo(currentMedia()))
 const isCd = computed(() => media.value.id === 'cd')
-const mode = ref<'ajouter' | 'ranger'>(route.query.mode === 'ranger' ? 'ranger' : 'ajouter')
-watch(mode, (m) => void router.replace({ query: m === 'ranger' ? { mode: 'ranger' } : {} }))
+type Mode = 'ajouter' | 'ranger' | 'verifier'
+const mode = ref<Mode>(route.query.mode === 'ranger' || route.query.mode === 'verifier' ? route.query.mode : 'ajouter')
+watch(mode, (m) => void router.replace({ query: m === 'ajouter' ? {} : { mode: m } }))
+/** Nombre d'objets « à vérifier » dans l'univers en cours (pastille du 3e mode). */
+const reviewAll = useLiveQuery(() => db.cds.where('status').equals('a_verifier').toArray(), [] as Cd[])
+const toReview = computed(() => reviewAll.value.filter((c) => mediaOf(c) === media.value.id).length)
 const shelving = ref<InstanceType<typeof ShelvingPanel>>()
 
 const queue = useLiveQuery(() => db.scans.orderBy('scannedAt').reverse().toArray(), [] as ScanItem[])
@@ -124,17 +132,21 @@ const missingKey = computed(() =>
 
 <template>
   <main class="page stack">
-    <div class="row head">
-      <h1 class="grow">Scanner</h1>
-      <div class="modes" role="tablist" aria-label="Mode du scanner">
-        <button role="tab" class="chip" :class="{ active: mode === 'ajouter' }" :aria-selected="mode === 'ajouter'" @click="mode = 'ajouter'">
-          ➕ Ajouter
-        </button>
-        <button role="tab" class="chip" :class="{ active: mode === 'ranger' }" :aria-selected="mode === 'ranger'" @click="mode = 'ranger'">
-          📦 Ranger
-        </button>
-      </div>
+    <h1 class="head">Scanner</h1>
+    <div class="modes" role="tablist" aria-label="Mode du scanner">
+      <button role="tab" class="chip" :class="{ active: mode === 'ajouter' }" :aria-selected="mode === 'ajouter'" @click="mode = 'ajouter'">
+        ➕ Ajouter
+      </button>
+      <button role="tab" class="chip" :class="{ active: mode === 'ranger' }" :aria-selected="mode === 'ranger'" @click="mode = 'ranger'">
+        📦 Ranger
+      </button>
+      <button role="tab" class="chip" :class="{ active: mode === 'verifier' }" :aria-selected="mode === 'verifier'" @click="mode = 'verifier'">
+        🔎 À vérifier<span v-if="toReview" class="pill">{{ toReview }}</span>
+      </button>
     </div>
+
+    <ReviewList v-if="mode === 'verifier'" />
+    <template v-else>
 
     <!-- Sans code-barres, code inconnu, coffret, rangée de tranches -->
     <div v-if="mode === 'ajouter'" class="row by-title">
@@ -142,7 +154,7 @@ const missingKey = computed(() =>
       <RouterLink to="/photo" class="btn grow">📸 Par photo</RouterLink>
     </div>
 
-    <label v-if="media.id === 'jeu'" class="row small console-pick">
+    <label v-if="media.id === 'jeu' && mode === 'ajouter'" class="row small console-pick">
       Console
       <PlatformSelect
         class="grow"
@@ -208,6 +220,7 @@ const missingKey = computed(() =>
       </ul>
     </section>
     <p v-else-if="mode === 'ajouter'" class="muted small">File vide.</p>
+    </template>
   </main>
 </template>
 
@@ -217,12 +230,28 @@ const missingKey = computed(() =>
 }
 .modes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 .modes .chip {
-  padding: 10px;
+  padding: 9px 4px;
   font-weight: 600;
+  font-size: 0.85rem;
+}
+.pill {
+  display: inline-block;
+  margin-left: 4px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #1b1f2a;
+  font-size: 0.7rem;
+  line-height: 18px;
+}
+.chip.active .pill {
+  background: var(--primary-text);
+  color: var(--primary);
 }
 .by-title {
   gap: 8px;
@@ -232,10 +261,6 @@ const missingKey = computed(() =>
   justify-content: center;
 }
 .head {
-  flex-wrap: nowrap;
-  align-items: center;
-}
-.head h1 {
   margin: 0;
 }
 .console-pick {

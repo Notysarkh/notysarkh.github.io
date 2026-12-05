@@ -61,19 +61,14 @@ onBeforeUnmount(() => {
     <RouterLink to="/scan" class="tab tab-scan" active-class="active">
       <span class="icon" aria-hidden="true">📷</span>
       <span>Scanner</span>
-      <span v-if="inQueue" class="count">{{ inQueue }}</span>
-    </RouterLink>
-    <RouterLink to="/a-verifier" class="tab" active-class="active">
-      <span class="icon" aria-hidden="true">🔎</span>
-      <span>À vérifier</span>
-      <span v-if="toReview" class="count">{{ toReview }}</span>
+      <span v-if="inQueue + toReview" class="count" :title="`${inQueue} dans la file, ${toReview} à vérifier`">{{ inQueue + toReview }}</span>
     </RouterLink>
     <RouterLink to="/classement" class="tab" active-class="active">
       <span class="icon" aria-hidden="true">🗂️</span>
       <span>Classement</span>
     </RouterLink>
     <RouterLink to="/rangement" class="tab" active-class="active">
-      <span class="icon" aria-hidden="true">🪑</span>
+      <span class="icon" aria-hidden="true">📦</span>
       <span>Rangement</span>
     </RouterLink>
     <RouterLink to="/reglages" class="tab" active-class="active">

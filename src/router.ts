@@ -24,12 +24,7 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'accueil', component: () => import('./views/HomeView.vue') },
     { path: '/collection', name: 'collection', component: () => import('./views/CollectionView.vue') },
-    {
-      path: '/a-verifier',
-      name: 'a-verifier',
-      component: () => import('./views/CollectionView.vue'),
-      props: { reviewMode: true },
-    },
+    { path: '/a-verifier', redirect: { path: '/scan', query: { mode: 'verifier' } } },
     { path: '/scan', name: 'scan', component: () => import('./views/ScanView.vue'), meta: cdAndBooks },
     { path: '/ajouter', name: 'ajouter', component: () => import('./views/AddView.vue'), meta: cdAndBooks },
     { path: '/cd/:id', name: 'cd', component: () => import('./views/CdDetailView.vue'), props: true },

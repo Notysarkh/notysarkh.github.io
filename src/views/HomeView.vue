@@ -37,10 +37,7 @@ async function open(media: MediaKind) {
 
 <template>
   <main class="page stack home">
-    <header class="stack-tight">
-      <h1 class="brand">Mediamwa</h1>
-      <p class="muted">Que veux-tu ranger aujourd'hui ?</p>
-    </header>
+    <h1 class="brand">Mediamwa</h1>
 
     <div class="tiles">
       <button
@@ -63,8 +60,8 @@ async function open(media: MediaKind) {
       </button>
     </div>
 
+    <RouterLink to="/brocante" class="btn btn-primary btn-big brocante"><span aria-hidden="true">🛍️</span> Brocante</RouterLink>
     <nav class="shortcuts" aria-label="Raccourcis">
-      <RouterLink to="/brocante" class="btn btn-primary shortcut"><span aria-hidden="true">🛍️</span>Brocante</RouterLink>
       <RouterLink to="/envies" class="btn shortcut"><span aria-hidden="true">⭐</span>Envies<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink>
       <RouterLink to="/manques" class="btn shortcut"><span aria-hidden="true">🧩</span>Manques</RouterLink>
       <RouterLink to="/reglages" class="btn shortcut"><span aria-hidden="true">⚙️</span>Réglages</RouterLink>
@@ -82,9 +79,6 @@ async function open(media: MediaKind) {
   margin: 0;
   font-size: 1.8rem;
   letter-spacing: 0.02em;
-}
-.stack-tight > * + * {
-  margin-top: 4px;
 }
 .tiles {
   display: grid;
@@ -143,10 +137,14 @@ async function open(media: MediaKind) {
   height: 100%;
   background: var(--ok, #2e7d32);
 }
-/* Raccourcis : 4 boutons sur une ligne (icône au-dessus du mot). */
+/* Brocante sur toute la largeur, puis 3 raccourcis sur une ligne (icône au-dessus du mot). */
+.brocante {
+  width: 100%;
+  font-size: 1.1rem;
+}
 .shortcuts {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 .shortcut {
