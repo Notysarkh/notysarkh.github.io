@@ -48,7 +48,7 @@ describe('liste d’envies', () => {
 
   it('envie à partir d’un objet trouvé ; déjà dans la collection ?', () => {
     const w = wishFromDraft(
-      { title: 'Okami', artist: 'Capcom', platform: 'ps2', genres: [], styles: [], format: 'autre', discCount: 1, thicknessMm: 14, coverUrls: ['x.jpg'], isCompilation: false, status: 'identifie', confidence: 90, confidenceReasons: [], source: 'rawg', media: 'jeu' },
+      { title: 'Okami', artist: 'Capcom', artistSort: 'Capcom', platform: 'ps2', genres: [], styles: [], format: 'autre', discCount: 1, thicknessMm: 14, coverUrls: ['x.jpg'], isCompilation: false, status: 'identifie', confidence: 90, confidenceReasons: [], source: 'rawg', media: 'jeu' },
       'jeu',
       { maxPrice: 10 },
     )
