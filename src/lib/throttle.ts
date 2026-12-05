@@ -6,6 +6,7 @@
 // AVANT le travail de fond (identification de la file de scan, « Compléter ma collection »),
 // sinon elle attendrait derrière des dizaines de requêtes.
 
+import { t } from '../i18n'
 export type Priority = 'normal' | 'high'
 
 interface Job {
@@ -145,6 +146,6 @@ async function throttledResponse(
     if (res.status === 503 || res.status === 429) {
       throw new HttpError(res.status, 'Le service est surchargé pour le moment.')
     }
-    throw new HttpError(res.status, `Le service a répondu ${res.status} (${res.statusText || 'erreur'})`)
+    throw new HttpError(res.status, t('Le service a répondu {status} ({text})', { status: res.status, text: res.statusText || t('erreur') }))
   }
 }

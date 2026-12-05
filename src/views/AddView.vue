@@ -25,7 +25,7 @@ import PlatformSelect from '../components/PlatformSelect.vue'
 import BoxSetBuilder, { type BoxSetResult } from '../components/BoxSetBuilder.vue'
 import { canonicalBarcode } from '../lib/barcode'
 import { mediaOf, type MediaKind } from '../lib/media'
-import { t } from '../i18n'
+import { shown, t } from '../i18n'
 
 // Plan B quand le code-barres ne suffit pas :
 // 1) photo de la pochette (facultatif, aide-mémoire) ;
@@ -277,7 +277,7 @@ async function save() {
                   <span class="title">{{ c.draft.title }}</span><br />
                   <span class="artist">
                     <template v-if="c.draft.media === 'jeu'">{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} · </template>
-                    {{ c.draft.artist }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
+                    {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
                     <template v-if="c.draft.label && c.draft.media === 'livre'"> · {{ c.draft.label }}</template>
                     <template v-if="c.draft.genres.length"> · {{ c.draft.genres.join(', ') }}</template>
                   </span>

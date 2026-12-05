@@ -22,6 +22,7 @@ import PricesPanel from '../components/PricesPanel.vue'
 import { APP_VERSION } from '../version'
 import { plural, t } from '../i18n'
 import type { Lang } from '../i18n/lang'
+import { setLanguage } from '../services/languageDefaults'
 
 // Réglages, en rubriques dépliables : clés des services, avis et prix, sauvegarde, scan et rangement, diagnostic, effacement.
 
@@ -147,7 +148,7 @@ async function wipeAll() {
       <div class="stack body">
         <label class="field">
           {{ t('Langue') }}
-          <select :value="settings.language" @change="saveSetting('language', ($event.target as HTMLSelectElement).value as Lang)">
+          <select :value="settings.language" @change="setLanguage(($event.target as HTMLSelectElement).value as Lang)">
             <option v-for="l in LANGUAGES" :key="l.id" :value="l.id">{{ l.label }}</option>
           </select>
         </label>

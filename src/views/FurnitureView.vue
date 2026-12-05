@@ -15,7 +15,7 @@ import {
 } from '../layout/furniture'
 import { currentMedia, saveSetting, settings } from '../services/settings'
 import { MEDIA, type MediaKind } from '../lib/media'
-import { t } from '../i18n'
+import { locale, t } from '../i18n'
 
 // Configurateur de meubles : dimensions, nombre de niveaux, double rangée, univers de chaque case
 // (CD, livres, films, jeux, ou réservée à autre chose), ordre de remplissage.
@@ -46,7 +46,7 @@ const total = computed(() =>
   furnitureFor(list, 'cd').reduce((sum, f) => sum + furnitureCapacity(f).standardCds, 0),
 )
 /** Mètres de rangée d'un meuble (toutes ses cases utilisées). */
-const meters = (f: Furniture) => (furnitureCapacity(f).mm / 1000).toFixed(1).replace('.', ',')
+const meters = (f: Furniture) => (furnitureCapacity(f).mm / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 function move(i: number, delta: number) {
   const j = i + delta
@@ -140,7 +140,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
           <button class="btn btn-small" :disabled="i === list.length - 1" :aria-label="t('Remplir après')" @click="move(i, 1)">↓</button>
         </div>
         <p class="small muted">
-          {{ f.model }}<template v-if="(f.media ?? 'cd') === 'cd'"> · {{ t('{n} CD par rangée', { n: furnitureCapacity(f).perRow }) }} · ≈ {{ furnitureCapacity(f).standardCds }} CD</template>
+          {{ t(f.model) }}<template v-if="(f.media ?? 'cd') === 'cd'"> · {{ t('{n} CD par rangée', { n: furnitureCapacity(f).perRow }) }} · ≈ {{ furnitureCapacity(f).standardCds }} CD</template>
         </p>
 
         <label class="field">

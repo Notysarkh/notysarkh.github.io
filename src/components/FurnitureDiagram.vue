@@ -25,8 +25,8 @@ const { w } = useMedia()
 
 function rowName(s: SlotContent): string {
   const parts: string[] = []
-  if (props.furniture.layers > 1) parts.push(s.slot.layer === 1 ? 'haut' : 'bas')
-  if (props.furniture.depthRows > 1) parts.push(s.slot.depthRow === 1 ? 'devant' : 'derrière')
+  if (props.furniture.layers > 1) parts.push(s.slot.layer === 1 ? t('haut') : t('bas'))
+  if (props.furniture.depthRows > 1) parts.push(s.slot.depthRow === 1 ? t('devant') : t('derrière'))
   return parts.join(' · ')
 }
 const pct = (s: SlotContent) => Math.round((s.usedMm / s.slot.capacityMm) * 100)

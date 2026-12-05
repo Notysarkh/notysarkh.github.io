@@ -4,6 +4,7 @@ import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { PLATFORMS, platformFromText } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { settings } from './settings'
+import { t } from '../i18n'
 
 // Reconnaissance par photo, par Claude (modèle Claude Haiku 5.5, choisi le 17/11/2026), dans les 4 univers :
 // jeux vidéo, livres / BD, musique (CD, vinyles, cassettes…) et films (DVD, Blu-ray, VHS…).
@@ -165,7 +166,7 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
       throw new Error(visionErrorMessage(e))
     })
   if (response.stop_reason === 'refusal') throw new Error('Claude a refusé de lire cette photo.')
-  if (response.stop_reason === 'max_tokens') throw new Error(`Trop de ${prompt.what} sur une seule photo : photographie la rangée en deux fois.`)
+  if (response.stop_reason === 'max_tokens') throw new Error(t('Trop de {what} sur une seule photo : photographie la rangée en deux fois.', { what: t(prompt.what) }))
   const parsed = response.parsed_output
   if (!parsed) throw new Error("La réponse n'a pas pu être lue : réessaie.")
   return parsed.items
@@ -193,7 +194,7 @@ export function visionErrorMessage(e: unknown): string {
   if (status === 429) return 'Trop de photos en peu de temps : attends une minute, puis réessaie.'
   if (status === 529 || status >= 500) return 'Anthropic est surchargé pour le moment : réessaie dans quelques minutes.'
   if (!status) return "Pas de réponse d'Anthropic (connexion internet ?)."
-  return `Lecture impossible (erreur ${status}) : réessaie.`
+  return t('Lecture impossible (erreur {status}) : réessaie.', { status })
 }
 
 /** Jeux : lecture d'une photo (ancien nom, gardé pour les écrans des jeux). */

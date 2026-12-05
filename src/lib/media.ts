@@ -1,4 +1,4 @@
-import { t } from '../i18n'
+import { t, tEn } from '../i18n'
 
 // Les « univers » de Mediamwa : chaque type de média a sa propre collection, ses écrans et ses règles.
 // Une fiche sans univers (créée avant la v2) est de la musique (identifiant « cd », gardé pour la compatibilité).
@@ -18,6 +18,8 @@ export interface MediaInfo {
   creators: string
   /** Étape de la v2 qui ajoute le scan, le classement et le rangement de cet univers ; absent = prêt. */
   comingInStep?: string
+  /** Tous les mots de l'univers, en français et en anglais (pour relire un fichier, quelle que soit sa langue). */
+  allWords: string[]
 }
 
 /** Les mots d'un univers, traduits à chaque lecture (ils suivent la langue choisie). */
@@ -40,6 +42,7 @@ function words(id: MediaKind, icon: string, fr: { label: string; one: string; ma
     get creators() {
       return t(fr.creators)
     },
+    allWords: [fr.label, fr.one, fr.many, tEn(fr.label), tEn(fr.one), tEn(fr.many)],
   }
 }
 

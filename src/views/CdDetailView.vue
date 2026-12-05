@@ -17,7 +17,7 @@ import { locationLabel, releasePlacement } from '../services/layout'
 import { layoutAppliedAtFor } from '../services/settings'
 import { artistKey, groupKeyOf } from '../classification/engine'
 import { mediaOf } from '../lib/media'
-import { fmtDate, plural, t } from '../i18n'
+import { shown, fmtDate, plural, t } from '../i18n'
 
 // Fiche d'un CD : consultation et modification.
 
@@ -153,7 +153,7 @@ async function remove() {
         </div>
         <div class="grow">
           <h1>{{ edited.title }}</h1>
-          <p class="muted">{{ edited.artist }}<template v-if="edited.year"> · {{ edited.year }}</template></p>
+          <p class="muted">{{ shown(edited.artist) }}<template v-if="edited.year"> · {{ edited.year }}</template></p>
           <StatusBadge :status="edited.status" :confidence="edited.confidence" />
           <p v-if="live?.purchase" class="small">
             🛒 {{ purchaseText(live.purchase) }}

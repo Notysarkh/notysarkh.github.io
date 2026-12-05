@@ -11,6 +11,7 @@ import type { Priority } from '../lib/throttle'
 import * as discogs from './discogs'
 import * as mb from './musicbrainz'
 import { settings } from './settings'
+import { t } from '../i18n'
 
 // Le « cerveau » de l'identification : interroge MusicBrainz puis Discogs,
 // fusionne les réponses et calcule un indice de confiance.
@@ -425,8 +426,8 @@ export async function searchByText(artist: string, title: string): Promise<TextS
   ])
   const warnings: string[] = []
   const reason = (r: PromiseRejectedResult) => (r.reason instanceof Error ? r.reason.message : 'erreur')
-  if (mbAnswer.status === 'rejected') warnings.push(`MusicBrainz n'a pas répondu (${reason(mbAnswer)}).`)
-  if (dgAnswer.status === 'rejected') warnings.push(`Discogs n'a pas répondu (${reason(dgAnswer)}).`)
+  if (mbAnswer.status === 'rejected') warnings.push(t("{site} n'a pas répondu ({reason}).", { site: 'MusicBrainz', reason: t(reason(mbAnswer)) }))
+  if (dgAnswer.status === 'rejected') warnings.push(t("{site} n'a pas répondu ({reason}).", { site: 'Discogs', reason: t(reason(dgAnswer)) }))
   if (mbAnswer.status === 'rejected' && dgAnswer.status === 'rejected') throw new Error(warnings.join(' '))
   const mbGroups = mbAnswer.status === 'fulfilled' ? mbAnswer.value : []
   const dgResults = dgAnswer.status === 'fulfilled' ? dgAnswer.value : []

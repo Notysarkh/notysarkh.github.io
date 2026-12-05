@@ -299,7 +299,7 @@ export async function purchaseDraft(item: BrocanteItem, choice: BuyChoice, now =
   }
   const place = choice.place?.trim() || 'Brocante'
   draft.purchase = { ...(choice.price != null ? { price: choice.price } : {}), date: now, place }
-  draft.confidenceReasons = [...(draft.confidenceReasons ?? []), `Acheté : ${place} (mode Brocante)`]
+  draft.confidenceReasons = [...(draft.confidenceReasons ?? []), t('Acheté : {place} (mode Brocante)', { place })]
   return draft
 }
 

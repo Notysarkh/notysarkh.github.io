@@ -4,6 +4,7 @@ import { normalizeText } from '../lib/text'
 import { UNCLASSIFIED, type ClassificationRules, type ThemeDef } from './themes'
 import { mediaOf } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
+import { t } from '../i18n'
 
 // Le moteur de classement. Il ne modifie rien : il calcule un « plan » que tu valides ensuite.
 //
@@ -71,7 +72,10 @@ export interface Plan {
 /** Pseudo-thème regroupant les artistes dont on ignore le genre. */
 export const UNCLASSIFIED_THEME: ThemeDef = {
   id: UNCLASSIFIED,
-  name: 'À classer',
+  // Nom affiché dans la langue choisie.
+  get name() {
+    return t('À classer')
+  },
   color: '#9aa0a6',
   keywords: [],
   sortBy: 'artiste',
@@ -356,15 +360,15 @@ export function buildPlan(
     const agreement = ranked[0]?.share ?? 0
 
     if (themeId === UNCLASSIFIED) {
-      reason = mediaOf(first) === 'jeu' ? (first.platform ? `Aucun thème pour la console ${platformLabel(first.platform)}` : 'Console inconnue') : 'Genre inconnu'
+      reason = mediaOf(first) === 'jeu' ? (first.platform ? t('Aucun thème pour la console {name}', { name: platformLabel(first.platform) }) : 'Console inconnue') : 'Genre inconnu'
     } else if (!reason) {
       const n = group.cds.length
       reason =
         mediaOf(first) === 'jeu'
-          ? `Console : ${platformLabel(first.platform)}`
+          ? t('Console : {name}', { name: platformLabel(first.platform) })
           : n === 1
-          ? `Genre : ${[...first.genres, ...first.styles].slice(0, 3).join(', ')}`
-          : `${Math.round(agreement * 100)} % des voix de ses ${n} ${({ cd: 'disques', livre: 'livres', video: 'films', jeu: 'jeux' } as const)[mediaOf(first)]}`
+          ? t('Genre : {list}', { list: [...first.genres, ...first.styles].slice(0, 3).join(', ') })
+          : t('{pct} % des voix de ses {n} {many}', { pct: Math.round(agreement * 100), n, many: t(({ cd: 'disques', livre: 'livres', video: 'films', jeu: 'jeux' } as const)[mediaOf(first)]) })
     }
 
     // Compilations : thème « Compilations », sauf si ce sont des BO, du classique ou pour enfants.
@@ -501,7 +505,7 @@ function mergeSmallThemes(
       from,
       into,
       count: n,
-      reason: tooSmall ? `moins de ${rules.minCdsPerTheme} CD` : `plus de ${rules.maxThemes} thèmes`,
+      reason: tooSmall ? t('moins de {n} CD', { n: rules.minCdsPerTheme }) : t('plus de {n} thèmes', { n: rules.maxThemes }),
     })
   }
   return merges

@@ -12,6 +12,7 @@ import { productName, titleFromProductName } from './products'
 import type { MusicFormat, Platform, VideoFormat } from '../db/types'
 import { musicSize } from '../lib/musicFormats'
 import type { MediaKind } from '../lib/media'
+import { t } from '../i18n'
 
 // La file d'attente du scan en rafale.
 //
@@ -144,7 +145,7 @@ async function candidatesFromProductName(item: ScanItem): Promise<{ hint?: strin
       noBarcode: undefined,
       status: 'a_verifier' as const,
       confidence: Math.min(c.draft.confidence, 70),
-      confidenceReasons: [`Trouvé par le nom du produit (« ${name} ») : vérifie`],
+      confidenceReasons: [t('Trouvé par le nom du produit (« {name} ») : vérifie', { name })],
     },
   }))
   return { hint: title, candidates }

@@ -8,7 +8,7 @@ import { mediaOf } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { updateCd } from '../services/collection'
 import { currentMedia } from '../services/settings'
-import { t } from '../i18n'
+import { shown, t } from '../i18n'
 
 // Mode « À vérifier » du Scanner : les objets reconnus avec un doute, ou pas reconnus du tout.
 // On ouvre la fiche pour corriger, ou on confirme d'un clic.
@@ -35,7 +35,7 @@ async function confirm(cd: Cd) {
           <div class="grow">
             <div class="title">{{ cd.title }}</div>
             <div class="artist">
-              <template v-if="cd.media === 'jeu'">{{ platformLabel(cd.platform) }} · </template>{{ cd.artist }}<template v-if="cd.year"> · {{ cd.year }}</template>
+              <template v-if="cd.media === 'jeu'">{{ platformLabel(cd.platform) }} · </template>{{ shown(cd.artist) }}<template v-if="cd.year"> · {{ cd.year }}</template>
             </div>
             <div v-if="cd.confidenceReasons.length" class="muted small reasons">{{ cd.confidenceReasons.map((r) => t(r)).join(' · ') }}</div>
           </div>

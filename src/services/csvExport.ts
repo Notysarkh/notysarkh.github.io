@@ -12,6 +12,7 @@ import { gameSize } from './games'
 import { guessSortName } from '../lib/sortName'
 import { normalizeText } from '../lib/text'
 import { currencySymbol } from '../lib/region'
+import { labels, lang, rawLabels, t, tEn } from '../i18n'
 import { addCd, updateCd, withoutBarcode } from './collection'
 import { locationLabel } from './layout'
 import { rulesFor, settings } from './settings'
@@ -24,7 +25,9 @@ import { rulesFor, settings } from './settings'
 // - une ligne sans id connu crée un nouvel objet (dans l'univers de la colonne « Univers », CD sinon) ;
 // - les colonnes Thème, Emplacement et Confiance sont ignorées (elles sont recalculées par l'appli).
 
-const STATUS_LABELS: Record<CdStatus, string> = { identifie: 'Identifié', a_verifier: 'À vérifier', manuel: 'Manuel' }
+const STATUS_LABELS: Record<CdStatus, string> = labels({ identifie: 'Identifié', a_verifier: 'À vérifier', manuel: 'Manuel' })
+/** « oui » / « non » dans la langue choisie (à l'import, oui, yes, 1, vrai, true et x valent oui). */
+const yesNo = (b: boolean | undefined) => (b ? t('oui') : t('non'))
 
 const num = (v: string): number | undefined => {
   const n = Number(v.replace(',', '.').trim())
@@ -36,13 +39,22 @@ const list = (v: string) =>
     .split(/[|,]/)
     .map((s) => s.trim())
     .filter(Boolean)
-const findKey = <K extends string>(labels: Record<K, string>, v: string): K | undefined =>
-  (Object.keys(labels) as K[]).find(
-    (k) => normalizeText(k) === normalizeText(v) || normalizeText(labels[k]) === normalizeText(v),
+/** La clé d'un libellé, écrit en français ou en anglais (un fichier peut venir de l'autre langue). */
+const findKey = <K extends string>(map: Record<K, string>, v: string): K | undefined => {
+  const raw = rawLabels(map)
+  const x = normalizeText(v)
+  return (Object.keys(map) as K[]).find(
+    (k) => normalizeText(k) === x || normalizeText(map[k]) === x || normalizeText(raw[k]) === x || normalizeText(tEn(raw[k])) === x,
   )
+}
 
 interface Column {
+  /** Nom de la colonne en français (sert aussi d'identifiant) ; exporté dans la langue choisie. */
   header: string
+  /** Nom anglais propre au tableur, quand celui de l'écran ne convient pas (ex. « Univers » → « Media »). */
+  en?: string
+  /** Montant : la monnaie de la collection est ajoutée au nom de la colonne. */
+  money?: boolean
   get: (cd: Cd) => string | number | undefined
   /** Absent : colonne exportée seulement (pas relue à l'import). `media` : univers de la ligne. */
   set?: (d: Partial<CdDraft>, value: string, media: MediaKind) => void
@@ -53,11 +65,19 @@ const themeName = (cd: Cd) =>
     ? (rulesFor(mediaOf(cd)).themes.find((t) => t.id === cd.themeId)?.name ?? UNCLASSIFIED_THEME.name)
     : ''
 
-/** « Jeux vidéo », « jeu », « video »… → univers. */
+/** « Jeux vidéo », « jeu », « video », « Video games »… → univers (en français ou en anglais). */
 export function mediaFromText(v: string): MediaKind | undefined {
-  const t = normalizeText(v)
-  return MEDIA.find((m) => [m.id, m.label, m.one, m.many].some((x) => normalizeText(x) === t))?.id
+  const x = normalizeText(v)
+  return MEDIA.find((m) => [m.id, m.label, m.one, m.many, ...m.allWords].some((w) => normalizeText(w) === x))?.id
 }
+/** Le nom d'une colonne dans le fichier, selon la langue choisie. */
+function columnTitle(c: Column): string {
+  const base = lang.current === 'en' ? (c.en ?? tEn(c.header)) : c.header
+  return c.money ? `${base} (${currencySymbol(settings.currency)})` : base
+}
+/** Une colonne reconnue par son nom français ou anglais (le symbole de monnaie est ignoré). */
+const columnMatches = (c: Column, h: string) =>
+  normalizeText(c.header) === h || normalizeText(c.en ?? tEn(c.header)) === h
 const platformFromCell = (v: string): Platform | undefined =>
   PLATFORMS.find((p) => normalizeText(p.label) === normalizeText(v) || p.id === v.trim().toLowerCase())?.id
 
@@ -65,6 +85,7 @@ const COLUMNS: Column[] = [
   { header: 'id', get: (c) => c.id },
   {
     header: 'Univers',
+    en: 'Media',
     get: (c) => MEDIA.find((m) => m.id === mediaOf(c))!.label,
     set: (d, v) => {
       const m = mediaFromText(v)
@@ -84,30 +105,32 @@ const COLUMNS: Column[] = [
   { header: 'Compositeur', get: (c) => c.composer, set: (d, v) => (d.composer = v) },
   {
     header: 'Sans code-barres',
-    get: (c) => (withoutBarcode(c) ? 'oui' : 'non'),
+    get: (c) => yesNo(withoutBarcode(c)),
     set: (d, v) => (d.noBarcode = yes(v) || undefined),
   },
   {
     header: 'Compilation perso',
-    get: (c) => (c.personalCompilation ? 'oui' : 'non'),
+    get: (c) => yesNo(c.personalCompilation),
     set: (d, v) => (d.personalCompilation = yes(v) || undefined),
   },
   {
     // Thème choisi à la main (vide = automatique), relu à l'import d'après son nom.
     header: 'Thème choisi',
-    get: (c) => rulesFor(mediaOf(c)).themes.find((t) => t.id === c.themeOverride)?.name ?? '',
+    get: (c) => rulesFor(mediaOf(c)).themes.find((th) => th.id === c.themeOverride)?.name ?? '',
     set: (d, v, media) => {
-      const t = rulesFor(media).themes.find((x) => normalizeText(x.name) === normalizeText(v))
-      if (t) d.themeOverride = t.id
+      const th = rulesFor(media).themes.find((x) => normalizeText(x.name) === normalizeText(v))
+      if (th) d.themeOverride = th.id
     },
   },
   {
     header: 'Compilation',
-    get: (c) => (c.isCompilation ? 'oui' : 'non'),
+    en: 'Various artists',
+    get: (c) => yesNo(c.isCompilation),
     set: (d, v) => (d.isCompilation = /^(oui|yes|1|vrai|true)$/i.test(v.trim())),
   },
   {
     header: 'Format',
+    en: 'Case',
     get: (c) => FORMAT_LABELS[c.format],
     set: (d, v) => {
       const f = findKey<CdFormat>(FORMAT_LABELS, v)
@@ -192,9 +215,8 @@ const COLUMNS: Column[] = [
   },
   {
     // La monnaie de la collection dans l'en-tête ; à l'import, le symbole est ignoré (« prix paye »).
-    get header() {
-      return `Prix payé (${currencySymbol(settings.currency)})`
-    },
+    header: 'Prix payé',
+    money: true,
     get: (c) => (c.purchase?.price != null ? String(c.purchase.price).replace('.', ',') : ''),
     set: (d, v) => {
       const n = num(v)
@@ -215,9 +237,8 @@ const COLUMNS: Column[] = [
     set: (d, v) => (d.purchase = { ...d.purchase, place: v }),
   },
   {
-    get header() {
-      return `Ma valeur (${currencySymbol(settings.currency)})`
-    },
+    header: 'Ma valeur',
+    money: true,
     get: (c) => (c.myValue != null ? String(c.myValue).replace('.', ',') : ''),
     set: (d, v) => {
       const n = num(v)
@@ -290,7 +311,7 @@ export async function buildCsv(): Promise<File> {
       (a.shelfOrder ?? Infinity) - (b.shelfOrder ?? Infinity) ||
       a.artistSort.localeCompare(b.artistSort, 'fr', { sensitivity: 'base' }),
   )
-  const rows = [COLUMNS.map((c) => c.header), ...cds.map((cd) => COLUMNS.map((c) => c.get(cd)))]
+  const rows = [COLUMNS.map(columnTitle), ...cds.map((cd) => COLUMNS.map((c) => c.get(cd)))]
   const date = new Date().toISOString().slice(0, 10)
   // Le caractère invisible ﻿ au début indique à Excel que le fichier est en UTF-8 (accents).
   return new File(['﻿' + toCsv(rows)], `mediamwa-${date}.csv`, { type: 'text/csv' })
@@ -307,14 +328,14 @@ export async function importCsv(file: File): Promise<CsvReport> {
   const rows = parseCsv(await file.text())
   if (rows.length < 2) throw new Error('Le fichier ne contient aucune ligne.')
   const header = rows[0].map((h) => normalizeText(h))
-  const columns = header.map((h) => COLUMNS.find((c) => normalizeText(c.header) === h))
+  const columns = header.map((h) => COLUMNS.find((c) => columnMatches(c, h)))
   const idIndex = header.indexOf('id')
   if (!columns.some((c) => c?.header === 'Titre') && !columns.some((c) => c?.header === 'Artiste')) {
     throw new Error('Colonnes « Artiste » et « Titre » introuvables : vérifie la première ligne du fichier.')
   }
 
   const report: CsvReport = { added: 0, updated: 0, unchanged: 0, skipped: 0 }
-  const mediaIndex = header.indexOf(normalizeText('Univers'))
+  const mediaIndex = columns.findIndex((c) => c?.header === 'Univers')
   for (const row of rows.slice(1)) {
     const id = idIndex >= 0 ? row[idIndex]?.trim() : ''
     const existing = id ? await db.cds.get(id) : undefined

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { buildCsv, importCsv } from './csvExport'
+import { lang } from '../i18n'
 
 // L'export CSV contient tous les univers, et l'import les remet dans le bon univers.
 
@@ -36,5 +37,31 @@ describe('CSV de tous les univers', () => {
     // Réimporter le même fichier ne change rien.
     const again = await importCsv(new File([csv], 'export.csv'))
     expect(again.unchanged).toBe(3)
+  })
+
+  it('en anglais : en-têtes et libellés anglais, relus dans les deux langues (même date d’achat)', async () => {
+    await db.cds.clear()
+    await db.cds.bulkAdd([
+      base({ id: 'v1', media: 'video', artist: 'Nolan', title: 'Inception', videoFormat: 'bluray', format: 'autre', status: 'a_verifier', purchase: { price: 4.5, date: new Date(2026, 2, 7, 12).getTime(), place: 'Brocante' } }),
+      base({ id: 'c2', artist: 'Various', title: 'Hits', isCompilation: true }),
+    ])
+    lang.current = 'en'
+    const csv = await (await buildCsv()).text()
+    expect(csv).toMatch(/Media;/)
+    expect(csv).toMatch(/Movies;Nolan;/)
+    expect(csv).toMatch(/Blu-ray/)
+    expect(csv).toMatch(/To check/)
+    expect(csv).toContain('07/03/2026') // date d'achat toujours jour/mois/année : jamais inversée
+    // Relu en anglais, puis en français.
+    for (const l of ['en', 'fr'] as const) {
+      lang.current = l
+      await db.cds.clear()
+      const r = await importCsv(new File([csv], 'export.csv'))
+      expect(r.added).toBe(2)
+      expect(await db.cds.get('v1')).toMatchObject({ media: 'video', videoFormat: 'bluray', status: 'a_verifier', purchase: { price: 4.5 } })
+      expect(new Date((await db.cds.get('v1'))!.purchase!.date!).getMonth()).toBe(2)
+      expect((await db.cds.get('c2'))?.isCompilation).toBe(true)
+    }
+    lang.current = 'fr'
   })
 })

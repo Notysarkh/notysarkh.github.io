@@ -20,7 +20,7 @@ import {
 } from '../services/classification'
 import { appliedAtFor, currentMedia, rulesFor } from '../services/settings'
 import { hasTmdbKey } from '../services/tmdb'
-import { fmtDateTime, isOne, plural, t } from '../i18n'
+import { shown, fmtDateTime, isOne, plural, t } from '../i18n'
 
 // Écran « Classement » : l'appli propose un plan (thème → artiste → albums), tu l'ajustes, puis tu l'appliques.
 // Le même écran sert aux livres (thème → auteur ou série → livres), avec leurs propres règles.
@@ -266,7 +266,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
                 <strong>{{ seriesLabel(cd.series) }}</strong><template v-if="cd.volume"> {{ cd.volume }}</template> — {{ cd.title }}
               </template>
               <template v-else-if="mediaOf(cd) === 'video'">
-                <strong>{{ cd.title }}</strong><template v-if="cd.year"> ({{ cd.year }})</template> — {{ cd.artist }}
+                <strong>{{ cd.title }}</strong><template v-if="cd.year"> ({{ cd.year }})</template> — {{ shown(cd.artist) }}
               </template>
               <template v-else>
                 <strong>{{ th.theme.sortBy === 'compositeur' ? cd.composer || cd.artistSort : cd.artistSort }}</strong>

@@ -29,6 +29,22 @@ export function t(key: string, params?: Params): string {
 }
 
 /**
+ * Valeurs enregistrées en français dans les fiches et comparées par l'appli (« Inconnu », « Réalisateur inconnu »,
+ * « Brocante »…) : elles restent telles quelles dans la base et sont traduites seulement à l'affichage.
+ */
+const DATA_WORDS = new Set(['Inconnu', 'Auteur inconnu', 'Réalisateur inconnu', 'Éditeur inconnu', 'Titre inconnu', 'Brocante', 'Créateurs divers', 'Réalisateurs divers', 'Divers'])
+
+/** Une donnée affichée : traduite si c'est une de ces valeurs, sinon telle quelle (titre, artiste réels…). */
+export function shown(value: string | undefined): string {
+  return value && DATA_WORDS.has(value) ? t(value) : (value ?? '')
+}
+
+/** Le texte en anglais, quelle que soit la langue choisie (pour relire un fichier exporté dans l'autre langue). */
+export function tEn(key: string): string {
+  return EN_MAP.get(normKey(key)) ?? key
+}
+
+/**
  * Singulier ou pluriel selon les règles de la langue (en français 0 et 1 sont au singulier, en anglais 0 est au
  * pluriel) : plural(n, '{n} disque', '{n} disques').
  */

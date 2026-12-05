@@ -31,7 +31,7 @@ const myFurniture = computed(() => furnitureFor(settings.furniture, media.value)
 const appliedAtMs = computed(() => layoutAppliedAtFor(media.value))
 const moves = computed(() => countMoves(layout.value, cds.value))
 
-const meters = (mm: number) => (mm / 1000).toFixed(1).replace('.', ',')
+const meters = (mm: number) => (mm / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const fillPct = computed(() => Math.round((layout.value.neededMm / Math.max(1, layout.value.capacityMm)) * 100))
 const appliedAt = computed(() =>
   appliedAtMs.value

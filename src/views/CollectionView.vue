@@ -20,7 +20,7 @@ import { VIDEO_FORMAT_LABELS } from '../services/films'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { platformLabel } from '../lib/platforms'
 import { mediaInfo, mediaOf } from '../lib/media'
-import { isOne, plural, t } from '../i18n'
+import { shown, isOne, plural, t } from '../i18n'
 
 // Liste de la collection, avec recherche, filtre, tri et thème.
 // (« À vérifier » est désormais un mode du Scanner.)
@@ -186,7 +186,7 @@ const total = computed(() => totalValue(filtered.value))
               <template v-if="cd.boxSet && cd.seasons?.length">{{ t('Coffret {seasons}', { seasons: seasonsLabel(cd.seasons) }) }} · </template>
               <template v-else-if="cd.boxSet">{{ cd.contents?.length ? plural(cd.contents.length, 'Coffret de {n} film', 'Coffret de {n} films') : t('Coffret') }} · </template>
               <template v-if="cd.series && !cd.videoFormat">{{ seriesLabel(cd.series) }}<template v-if="cd.volume"> {{ cd.volume }}</template> · </template>
-              {{ cd.artist }}<template v-if="cd.year"> · {{ cd.year }}</template>
+              {{ shown(cd.artist) }}<template v-if="cd.year"> · {{ cd.year }}</template>
               <template v-if="cd.genres.length"> · {{ cd.genres.join(', ') }}</template>
             </div>
             <ScoreChips :cd="cd" />

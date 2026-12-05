@@ -15,7 +15,7 @@ import { useMedia } from '../composables/useMedia'
 import { setShelved } from '../services/shelving'
 import CoverImage from './CoverImage.vue'
 import LocationMap from './LocationMap.vue'
-import { isOne, t } from '../i18n'
+import { shown, isOne, t } from '../i18n'
 
 // Fiche « Où le ranger » d'un CD, en trois blocs :
 // 1. l'emplacement cible ; 2. la liste théorique (le plan autour du CD) ;
@@ -116,7 +116,7 @@ async function unshelve() {
         <template v-else>
           <strong>{{ cd.title }}</strong>
           <div class="small">
-            <template v-if="cd.platform">{{ platformLabel(cd.platform) }} · </template>{{ cd.artist }}<template v-if="cd.year"> ({{ cd.year }})</template>
+            <template v-if="cd.platform">{{ platformLabel(cd.platform) }} · </template>{{ shown(cd.artist) }}<template v-if="cd.year"> ({{ cd.year }})</template>
           </div>
         </template>
       </div>

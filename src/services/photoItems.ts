@@ -10,6 +10,7 @@ import { searchByText } from './identify'
 import { withSupport } from './scanQueue'
 import { settings } from './settings'
 import type { SeenItem } from './vision'
+import { t } from '../i18n'
 
 // Objets lus sur une photo → fiches, dans les 4 univers. Chaque objet lu est cherché dans les bases de son univers
 // (jeux : RAWG + BnF ; livres : BnF + Open Library ; musique : MusicBrainz + Discogs ; films : TMDB + BnF),
@@ -168,7 +169,9 @@ export function draftForPhotoItem(
     status: sure ? 'identifie' : 'a_verifier',
     confidence: sure ? Math.max(base.confidence, 85) : Math.min(base.confidence, 60),
     confidenceReasons: [
-      `Reconnu sur photo (lecture ${item.seen.confidence})${item.chosen ? ' puis trouvé par son titre' : ', aucun résultat trouvé'}`,
+      item.chosen
+        ? t('Reconnu sur photo (lecture {level}) puis trouvé par son titre', { level: t(item.seen.confidence) })
+        : t('Reconnu sur photo (lecture {level}), aucun résultat trouvé', { level: t(item.seen.confidence) }),
       ...(missing ? [missing] : []),
     ],
   }

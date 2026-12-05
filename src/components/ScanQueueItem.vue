@@ -17,7 +17,7 @@ import PlatformSelect from './PlatformSelect.vue'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { photoToThumbnail } from '../lib/image'
 import { sourceLabel } from '../lib/sources'
-import { t } from '../i18n'
+import { shown, t } from '../i18n'
 
 // Un code-barres dans la file d'attente, avec son état et les actions possibles.
 
@@ -156,7 +156,7 @@ const otherEdition = computed(
         <div class="title">{{ draft?.title ?? t('Code {code}', { code: item.barcode }) }}</div>
         <div class="muted small">
           <template v-if="draft">
-            {{ draft.artist }}<template v-if="draft.year"> · {{ draft.year }}</template>
+            {{ shown(draft.artist) }}<template v-if="draft.year"> · {{ draft.year }}</template>
             <template v-if="draft.media === 'jeu'"> · {{ draft.platform ? platformLabel(draft.platform) : t('Console ?') }}</template>
             <template v-else-if="draft.media === 'video'"> · {{ VIDEO_FORMAT_LABELS[draft.videoFormat ?? 'dvd'] }}<template v-if="draft.discCount > 1"> × {{ draft.discCount }}</template></template>
             <template v-else-if="draft.media === 'livre'"> · {{ BOOK_KIND_LABELS[draft.bookKind ?? 'livre'] }}<template v-if="draft.label"> · {{ draft.label }}</template></template>
@@ -217,7 +217,7 @@ const otherEdition = computed(
             <strong>{{ c.draft.title }}</strong><br />
             <span class="muted small">
               <template v-if="c.draft.media === 'jeu'">{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} · </template>
-              {{ c.draft.artist }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
+              {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
             </span>
           </span>
           <span class="badge badge-info">{{ picking === c.key ? '…' : sourceOf(c.key) }}</span>
@@ -238,7 +238,7 @@ const otherEdition = computed(
         <span class="grow">
           <strong>{{ c.draft.title }}</strong><br />
           <span class="muted small">
-            {{ c.draft.artist }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
+            {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
             <template v-if="c.draft.label"> · {{ c.draft.label }}</template>
           </span>
         </span>
