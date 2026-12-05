@@ -188,7 +188,7 @@ const missingKey = computed(() =>
         :checked="settings.burstMode"
         @change="saveSetting('burstMode', ($event.target as HTMLInputElement).checked)"
       />
-      Mode rafale (scans à la chaîne)
+      Mode rafale
     </label>
 
     <ShelvingPanel v-if="mode === 'ranger'" ref="shelving" @add="addFromShelving" @open="paused = $event" />

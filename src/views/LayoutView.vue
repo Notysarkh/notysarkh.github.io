@@ -50,6 +50,17 @@ function setNewSlot(v: boolean) {
   void saveSetting(layoutOptionsKey(media.value), { ...options.value, themeStartsNewSlot: v })
 }
 
+/** Changements depuis le dernier rangement appliqué, en une ligne. */
+const moveParts = computed(() => {
+  const m = moves.value
+  const p: string[] = []
+  if (m.added) p.push(`${m.added} nouveau${m.added > 1 ? 'x' : ''} à placer`)
+  if (m.otherRow) p.push(`${m.otherRow} à changer de rangée`)
+  if (m.shifted) p.push(`${m.shifted} décalé${m.shifted > 1 ? 's' : ''} d'une place`)
+  if (m.removed) p.push(`${m.removed} sans place`)
+  return p
+})
+
 // --- Rangée sélectionnée (détail des CD) ---
 const selected = ref<string>()
 const selectedContent = computed(() => layout.value.slots.find((s) => s.slot.id === selected.value))
@@ -107,54 +118,44 @@ async function apply() {
           </span>
         </summary>
         <div class="stack group-body">
+          <!-- Une ligne de chiffres, une ligne de changements, puis les actions sur une seule ligne. -->
           <p class="small summary">
-            <strong>{{ plan.cdCount }} {{ plan.cdCount > 1 ? w.many : w.one }}</strong> · {{ meters(layout.neededMm) }} m pour
-            {{ meters(layout.capacityMm) }} m de rangées ({{ fillPct }} %)
+            <strong>{{ plan.cdCount }} {{ plan.cdCount > 1 ? w.many : w.one }}</strong> · {{ meters(layout.neededMm) }} / {{ meters(layout.capacityMm) }} m ({{ fillPct }} %)<template v-if="appliedAt"> · appliqué le {{ appliedAt }}</template>
+          </p>
+          <p v-if="layout.overflow.length" class="notice notice-danger small">
+            <strong>Surcharge :</strong> {{ layout.overflow.length }} {{ w.many }} sans place.
+          </p>
+          <p v-if="appliedAt && moves.total" class="small summary">
+            {{ moveParts.join(' · ') }}<template v-if="moves.shelvedToMove"> · <strong>{{ moves.shelvedToMove }} déjà rangé{{ moves.shelvedToMove > 1 ? 's' : '' }} à déplacer</strong></template>
           </p>
 
-          <div v-if="layout.overflow.length" class="notice notice-danger small">
-            <strong>Surcharge :</strong> {{ layout.overflow.length }} {{ w.many }} sans place.
+          <div class="row actions">
+            <button class="btn btn-primary grow" :disabled="applying || (!!appliedAt && !moves.total)" @click="apply">✓ Appliquer</button>
+            <RouterLink class="btn" to="/imprimer/plan" aria-label="Plan imprimable">🖨️ Plan</RouterLink>
+            <RouterLink class="btn" to="/imprimer/etiquettes" aria-label="Étiquettes intercalaires">🏷️ Étiquettes</RouterLink>
           </div>
-          <ul v-if="layout.suggestions.length" class="suggestions small">
-            <li v-for="s in layout.suggestions" :key="s">{{ s }}</li>
-          </ul>
-
-          <ul v-if="appliedAt && moves.total" class="small plain moves">
-            <li v-if="moves.added">{{ moves.added }} nouveau{{ moves.added > 1 ? 'x' : '' }} à placer</li>
-            <li v-if="moves.otherRow"><strong>{{ moves.otherRow }} à changer de rangée</strong></li>
-            <li v-if="moves.shifted">{{ moves.shifted }} décalé{{ moves.shifted > 1 ? 's' : '' }} d'une place</li>
-            <li v-if="moves.removed">{{ moves.removed }} sans place</li>
-            <li v-if="moves.shelvedKept || moves.shelvedToMove">
-              Déjà rangés : {{ moves.shelvedKept }} restent, <strong>{{ moves.shelvedToMove }} à déplacer</strong>
-            </li>
-          </ul>
-          <p v-if="appliedAt" class="small muted">Dernier rangement appliqué le {{ appliedAt }}.</p>
-
-          <button class="btn btn-primary btn-big" :disabled="applying || (!!appliedAt && !moves.total)" @click="apply">
-            ✓ Appliquer ce rangement
-          </button>
-          <p class="small muted">Applique aussi les thèmes du Classement.</p>
           <p v-if="message" class="notice notice-ok small" role="status">{{ message }}</p>
 
-          <div class="form-grid">
-            <label class="field">
-              Place libre gardée par rangée (%)
-              <input v-model.number="margin" type="number" min="0" max="300" @change="saveMargin" />
-            </label>
-            <label class="row small checkbox">
-              <input
-                type="checkbox"
-                :checked="options.themeStartsNewSlot"
-                @change="setNewSlot(($event.target as HTMLInputElement).checked)"
-              />
-              Chaque thème dans une nouvelle rangée
-            </label>
-          </div>
-
-          <div class="row links">
-            <RouterLink class="btn btn-small" to="/imprimer/plan">🖨️ Plan (PDF)</RouterLink>
-            <RouterLink class="btn btn-small" to="/imprimer/etiquettes">🏷️ Étiquettes</RouterLink>
-          </div>
+          <details class="sub">
+            <summary>Options<template v-if="layout.suggestions.length"> et conseils ({{ layout.suggestions.length }})</template></summary>
+            <div class="stack opts">
+              <label class="row small inline">
+                Place libre par rangée
+                <input v-model.number="margin" class="pct" type="number" min="0" max="300" aria-label="Place libre par rangée, en %" @change="saveMargin" /> %
+              </label>
+              <label class="row small inline">
+                <input
+                  type="checkbox"
+                  :checked="options.themeStartsNewSlot"
+                  @change="setNewSlot(($event.target as HTMLInputElement).checked)"
+                />
+                Chaque thème dans une nouvelle rangée
+              </label>
+              <ul v-if="layout.suggestions.length" class="small plain muted">
+                <li v-for="s in layout.suggestions" :key="s">{{ s }}</li>
+              </ul>
+            </div>
+          </details>
 
           <section v-if="toInsert.length" class="stack">
             <h3>Nouveaux à ranger ({{ unplacedCount }})</h3>
@@ -271,16 +272,6 @@ async function apply() {
 .summary {
   margin: 0;
 }
-.checkbox {
-  align-self: end;
-  min-height: 44px;
-}
-.suggestions {
-  margin: 0;
-  padding: 10px 12px 10px 28px;
-  border-radius: 10px;
-  background: var(--info-bg);
-}
 .legend-title {
   margin-top: 0;
 }
@@ -353,11 +344,27 @@ h3 {
   margin: 0;
   font-size: 1rem;
 }
-.moves {
-  margin: 0;
-}
-.links {
+.actions {
   gap: 6px;
+  flex-wrap: nowrap;
+}
+.actions .btn {
+  padding-left: 10px;
+  padding-right: 10px;
+  white-space: nowrap;
+}
+.opts {
+  gap: 8px;
+  margin-top: 8px;
+}
+.inline {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+.pct {
+  width: 72px;
+  padding: 6px 8px;
 }
 .sub > summary {
   cursor: pointer;
