@@ -189,6 +189,23 @@ describe('livres américains et britanniques', () => {
   })
 })
 
+describe('règle Google Books : résultats ni réordonnés ni modifiés', () => {
+  it('le bloc Google garde son ordre, même si son titre exact arrive en second', async () => {
+    const vol = (id: string, title: string) => ({ id, volumeInfo: { title, industryIdentifiers: [{ type: 'ISBN_13', identifier: `978000000000${id.slice(-1)}` }] } })
+    for (const country of ['FR', 'US'] as const) {
+      settings.country = country
+      mockFetch({
+        google: { items: [vol('g1', 'Dune Messiah'), vol('g2', 'Dune')] },
+        ol: { docs: [{ key: '/works/OL9W', title: 'Dune', author_name: ['Frank Herbert'], isbn: ['9780441172719'] }] },
+      })
+      const keys = (await searchBooks('Dune', '')).map((c) => c.key)
+      expect(keys.filter((k) => k.startsWith('gb:'))).toEqual(['gb:g1', 'gb:g2'])
+      // Les deux résultats Google se suivent (un seul bloc).
+      expect(keys.indexOf('gb:g2') - keys.indexOf('gb:g1')).toBe(1)
+    }
+  })
+})
+
 describe('films et jeux au code inconnu : titre tiré du nom du produit', () => {
   it('sans format, édition ni console', () => {
     expect(titleFromProductName("Harry Potter and the Philosopher's Stone DVD", 'video')).toBe("Harry Potter and the Philosopher's Stone")

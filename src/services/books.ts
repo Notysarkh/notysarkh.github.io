@@ -547,25 +547,33 @@ async function searchBnfBooks(title: string, author: string): Promise<Candidate[
 
 /**
  * Recherche un livre par titre (et auteur) dans toutes les bases à la fois : BnF, Google Books et Open Library.
- * Les titres exacts d'abord ; à égalité, les bases du pays de la collection d'abord.
+ * Les résultats Google Books restent tels quels, dans leur ordre et en un seul bloc (règle de Google : ne pas les
+ * réordonner ni les modifier) ; ceux de la BnF et d'Open Library sont triés titre exact d'abord, sans répéter un livre
+ * déjà proposé par Google. Collection française : BnF, puis Google, puis Open Library ; sinon Google d'abord.
  */
 export async function searchBooks(title: string, author: string): Promise<Candidate[]> {
   if (!title.trim() && !author.trim()) return []
-  const order = frenchFirst(settings.country) ? [searchBnfBooks, searchGoogleBooks, searchOpenLibrary] : [searchGoogleBooks, searchOpenLibrary, searchBnfBooks]
-  const settled = await Promise.allSettled(order.map((f) => f(title, author)))
-  if (settled.every((r) => r.status === 'rejected')) throw new Error('Aucune base de livres ne répond pour le moment.')
-  const all = settled.flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
-  // Le même livre (même ISBN) dans plusieurs bases : une seule fois.
-  const seen = new Set<string>()
-  const unique = all.filter((c) => !c.draft.barcode || (!seen.has(c.draft.barcode) && !!seen.add(c.draft.barcode)))
+  const [bnf, google, ol] = await Promise.allSettled([searchBnfBooks(title, author), searchGoogleBooks(title, author), searchOpenLibrary(title, author)])
+  if ([bnf, google, ol].every((r) => r.status === 'rejected')) throw new Error('Aucune base de livres ne répond pour le moment.')
+  const ok = (r: PromiseSettledResult<Candidate[]>) => (r.status === 'fulfilled' ? r.value : [])
+  const fromGoogle = ok(google)
   const wanted = normalizeText(title)
   // Le titre exact d'abord (« Le Petit Prince » avant « Le Petit Prince pour les bébés »), puis les titres qui commencent pareil.
   const score = (t: string) => {
     const n = normalizeText(t)
     return !wanted ? 0 : n === wanted || n.endsWith(` ${wanted}`) && n.split(' ').length - wanted.split(' ').length <= 1 ? 2 : n.includes(wanted) ? 1 : 0
   }
-  return unique
-    .map((c, i) => ({ c, i, s: score(c.draft.title) }))
-    .sort((a, b) => b.s - a.s || a.i - b.i)
-    .map((x) => x.c)
+  // Le même livre (même ISBN) dans plusieurs bases : une seule fois (celui de Google est gardé).
+  const seen = new Set(fromGoogle.map((c) => c.draft.barcode).filter(Boolean))
+  const sorted = (list: Candidate[]) =>
+    list
+      .filter((c) => !c.draft.barcode || (!seen.has(c.draft.barcode) && !!seen.add(c.draft.barcode)))
+      .map((c, i) => ({ c, i, s: score(c.draft.title) }))
+      .sort((a, b) => b.s - a.s || a.i - b.i)
+      .map((x) => x.c)
+  if (frenchFirst(settings.country)) {
+    const fromBnf = sorted(ok(bnf))
+    return [...fromBnf, ...fromGoogle, ...sorted(ok(ol))]
+  }
+  return [...fromGoogle, ...sorted([...ok(ol), ...ok(bnf)])]
 }
