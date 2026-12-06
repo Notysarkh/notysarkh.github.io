@@ -98,8 +98,12 @@ async function start() {
       stop()
       resumeOnVisible = true
     })
-    const caps = (track.getCapabilities?.() ?? {}) as { torch?: boolean }
+    const caps = (track.getCapabilities?.() ?? {}) as { torch?: boolean; focusMode?: string[] }
     torchAvailable.value = !!caps.torch
+    // Mise au point continue (quand la caméra le permet) : le code reste net quand on approche ou recule le boîtier.
+    if (caps.focusMode?.includes('continuous')) {
+      track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {})
+    }
     await getDetector()
     status.value = 'running'
     tick()
@@ -121,14 +125,16 @@ function stop() {
 
 // Pour ménager le téléphone :
 // - on n'analyse que la bande centrale de l'image (là où est le cadre), réduite à 960 pixels de large ;
-// - on attend entre deux analyses au moins 2 fois le temps de la précédente (minimum 200 ms) :
+// - lecteur intégré au navigateur (rapide, travaille à côté de l'appli) : une analyse toutes les 100 ms au plus,
+//   en attendant au moins 1,5 fois le temps de la précédente ;
+// - moteur ZXing (travaille dans l'appli elle-même) : au moins 2 fois le temps de la précédente (minimum 200 ms) :
 //   un téléphone lent analyse moins souvent au lieu d'être saturé ;
-// - on fait une pause d'1,5 s dès que tu touches l'écran ailleurs que sur la vidéo,
+// - on fait une courte pause (0,6 s) dès que tu touches l'écran ailleurs que sur la vidéo,
 //   pour que tes boutons répondent tout de suite.
 const crop = document.createElement('canvas')
 let pausedUntil = 0
 function onPointerDown(e: PointerEvent) {
-  if (!(e.target instanceof Element) || !e.target.closest('.viewport')) pausedUntil = Date.now() + 1500
+  if (!(e.target instanceof Element) || !e.target.closest('.viewport')) pausedUntil = Date.now() + 600
 }
 
 /** Copie la bande centrale de l'image vidéo dans un petit canevas. */
@@ -147,7 +153,8 @@ function grabBand(v: HTMLVideoElement): HTMLCanvasElement {
 async function tick() {
   if (status.value !== 'running') return
   const v = video.value
-  let delay = 200
+  const native = perf.scanner.engine === 'natif'
+  let delay = native ? 100 : 200
   if (!props.paused && v && v.readyState >= 2 && v.videoWidth && Date.now() >= pausedUntil && !document.hidden) {
     const start = performance.now()
     try {
@@ -157,7 +164,7 @@ async function tick() {
       // image illisible : on passe à la suivante
     }
     const took = performance.now() - start
-    delay = Math.max(200, took * 2)
+    delay = native ? Math.max(100, took * 1.5) : Math.max(200, took * 2)
     recordScanFrame(took, delay)
   }
   timer = setTimeout(tick, delay)
@@ -242,7 +249,7 @@ defineExpose({ start, stop })
       <button v-if="torchAvailable" class="btn btn-small" @click="toggleTorch">
         <Icon name="torch" /> {{ torchOn ? t('Éteindre') : t('Lampe') }}
       </button>
-      <button class="btn btn-small" @click="stop">{{ t('Arrêter') }}</button>
+      <button class="btn btn-small btn-stop" @click="stop">{{ t('Arrêter') }}</button>
     </div>
   </div>
 </template>

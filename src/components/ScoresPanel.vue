@@ -76,7 +76,7 @@ async function run(media: MediaKind, everything = true) {
       <p class="small">
         {{ t('{done} / {total} · {found} avec une note', { done: progress.done, total: progress.total, found: progress.found }) }}
       </p>
-      <button class="btn btn-small" @click="stop = true">{{ t('Arrêter') }}</button>
+      <button class="btn btn-small btn-stop" @click="stop = true">{{ t('Arrêter') }}</button>
     </template>
     <p v-if="lastResult" class="notice notice-ok small">{{ lastResult }}</p>
   </div>

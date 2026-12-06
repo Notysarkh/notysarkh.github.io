@@ -19,8 +19,8 @@ import LocationMap from './LocationMap.vue'
 import { shown, isOne, t } from '../i18n'
 
 // Fiche « Où le ranger » d'un CD, en trois blocs :
-// 1. l'emplacement cible ; 2. la liste théorique (le plan autour du CD) ;
-// 3. la liste réelle (ses voisins parmi les CD déjà posés) avec la consigne.
+// 1. l'emplacement cible ; 2. la liste réelle (ses voisins parmi les CD déjà posés) avec la consigne ;
+// 3. la liste théorique (le plan autour du CD).
 // Gros bouton « Rangé ✓ » en bas, utilisable d'une main.
 
 const props = defineProps<{ cdId: string; doneLabel?: string }>()
@@ -150,24 +150,7 @@ async function unshelve() {
         <LocationMap v-if="furniture" :furniture="furniture" :slot-id="info.slot.id" :position="info.position" />
       </div>
 
-      <!-- Bloc 2 : liste théorique -->
-      <div class="block">
-        <h3>{{ t('Liste théorique (le plan)') }}</h3>
-        <ul class="lines">
-          <li v-for="l in info.theoretical" :key="l.cd.id" :class="{ me: l.isTarget }">
-            <span v-if="l.otherSlot" class="other small muted">{{ l.otherSlot }}</span>
-            <div class="line">
-              <CoverImage :urls="l.cd.coverUrls" :photo="l.cd.coverPhoto" :label="l.cd.title" :size="32" />
-              <span class="grow text">{{ name(l.cd) }}</span>
-              <span v-if="l.isTarget" class="badge badge-info">{{ t('ce {one}', { one: w.one }) }}</span>
-              <span v-else-if="l.cd.shelvedAt" class="badge badge-ok">{{ t('Rangé ✓') }}</span>
-              <span v-else class="badge badge-warn">{{ t('À ranger') }}</span>
-            </div>
-          </li>
-        </ul>
-      </div>
-
-      <!-- Bloc 3 : liste réelle -->
+      <!-- Bloc 2 : liste réelle (ce qui est déjà posé), en premier -->
       <div class="block real">
         <h3>{{ t('Liste réelle ({many} déjà posés)', { many: w.many }) }}</h3>
         <p v-if="info.real.sameAsPlan && !info.real.emptyRow" class="same">{{ t('Identique au plan ✓') }}</p>
@@ -229,6 +212,23 @@ async function unshelve() {
             })
           }}
         </p>
+      </div>
+
+      <!-- Bloc 3 : liste théorique (le plan) -->
+      <div class="block">
+        <h3>{{ t('Liste théorique (le plan)') }}</h3>
+        <ul class="lines">
+          <li v-for="l in info.theoretical" :key="l.cd.id" :class="{ me: l.isTarget }">
+            <span v-if="l.otherSlot" class="other small muted">{{ l.otherSlot }}</span>
+            <div class="line">
+              <CoverImage :urls="l.cd.coverUrls" :photo="l.cd.coverPhoto" :label="l.cd.title" :size="32" />
+              <span class="grow text">{{ name(l.cd) }}</span>
+              <span v-if="l.isTarget" class="badge badge-info">{{ t('ce {one}', { one: w.one }) }}</span>
+              <span v-else-if="l.cd.shelvedAt" class="badge badge-ok">{{ t('Rangé ✓') }}</span>
+              <span v-else class="badge badge-warn">{{ t('À ranger') }}</span>
+            </div>
+          </li>
+        </ul>
       </div>
 
       <!-- Progression -->

@@ -217,6 +217,12 @@ a {
   background: var(--danger-bg);
   color: var(--danger);
 }
+/* « Arrêter » (caméra, recherche en cours…) : rouge sombre plein, le même en clair et en sombre. */
+.btn-stop {
+  background: #8c1d18;
+  border-color: #8c1d18;
+  color: #fff;
+}
 /* Action principale très visible (doré) : Brocante, Scanner… */
 .btn-accent {
   background: var(--accent);

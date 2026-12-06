@@ -200,7 +200,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
         <template v-if="completion.running">
           <p class="small">{{ t(PHASES[completion.phase]) }} : {{ completion.done }} / {{ completion.total }}</p>
           <progress :value="completion.done" :max="completion.total || 1"></progress>
-          <button class="btn btn-small" @click="completion.cancelled = true">{{ t('Arrêter') }}</button>
+          <button class="btn btn-small btn-stop" @click="completion.cancelled = true">{{ t('Arrêter') }}</button>
         </template>
         <template v-else>
           <p class="small">

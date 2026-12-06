@@ -77,7 +77,7 @@ const minutes = computed(() => Math.max(1, Math.round((priceable.value * (hasDis
           )
         }}
       </p>
-      <button class="btn btn-small" @click="stop = true">{{ t('Arrêter') }}</button>
+      <button class="btn btn-small btn-stop" @click="stop = true">{{ t('Arrêter') }}</button>
     </template>
     <p v-if="result" class="notice notice-ok small">{{ result }}</p>
     <p class="small muted">{{ t('Garde l’écran ouvert pendant la mise à jour.') }}</p>
