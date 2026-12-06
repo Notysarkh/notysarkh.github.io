@@ -143,6 +143,11 @@ const total = computed(() => totalValue(filtered.value))
   <main class="page stack">
     <h1>{{ t('Mes {many}', { many: media.many }) }}</h1>
     <BackupReminder />
+    <RouterLink v-if="counts.a_verifier" to="/a-verifier" class="notice notice-warn review-link">
+      <Icon name="search" />
+      <span class="grow">{{ plural(counts.a_verifier, '{n} fiche à vérifier', '{n} fiches à vérifier') }}</span>
+      <span aria-hidden="true">→</span>
+    </RouterLink>
 
     <input
       v-if="!media.comingInStep"
@@ -345,6 +350,14 @@ const total = computed(() => totalValue(filtered.value))
 </template>
 
 <style scoped>
+.review-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
 .side {
   display: flex;
   flex-direction: column;

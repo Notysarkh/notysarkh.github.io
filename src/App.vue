@@ -72,24 +72,21 @@ onBeforeUnmount(() => {
     <RouterLink to="/collection" class="tab" exact-active-class="active">
       <span class="icon"><Icon name="collection" /></span>
       <span>{{ t('Collection') }}</span>
+      <span v-if="toReview" class="count" :title="t('{n} à vérifier', { n: toReview })">{{ toReview }}</span>
     </RouterLink>
     <RouterLink to="/scan" class="tab tab-scan" active-class="active">
       <span class="icon"><Icon name="scan" /></span>
       <span>{{ t('Scanner') }}</span>
-      <span
-        v-if="inQueue + toReview"
-        class="count"
-        :title="t('{queue} dans la file, {review} à vérifier', { queue: inQueue, review: toReview })"
-        >{{ inQueue + toReview }}</span
-      >
+      <span v-if="inQueue" class="count" :title="t('{n} dans la file', { n: inQueue })">{{ inQueue }}</span>
     </RouterLink>
-    <RouterLink to="/classement" class="tab" active-class="active">
-      <span class="icon"><Icon name="themes" /></span>
-      <span>{{ t('Classement') }}</span>
-    </RouterLink>
-    <RouterLink to="/rangement" class="tab" active-class="active">
+    <!-- Rangement réunit le classement (thèmes) et la répartition dans les meubles. -->
+    <RouterLink to="/rangement" class="tab" active-class="active" :class="{ active: route.path.startsWith('/classement') }">
       <span class="icon"><Icon name="box" /></span>
       <span>{{ t('Rangement') }}</span>
+    </RouterLink>
+    <RouterLink to="/brocante" class="tab">
+      <span class="icon"><Icon name="bag" /></span>
+      <span>{{ t('Brocante') }}</span>
     </RouterLink>
     <RouterLink to="/reglages" class="tab" active-class="active">
       <span class="icon"><Icon name="settings" /></span>

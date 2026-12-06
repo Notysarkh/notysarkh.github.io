@@ -7,6 +7,8 @@ import { t } from '../../i18n'
 // Fiche : champs propres aux livres et BD.
 
 const model = defineModel<CdDraft>({ required: true })
+/** « main » : l'essentiel, en haut de la fiche ; « more » : le reste, replié dans « Plus de détails ». */
+defineProps<{ part: 'main' | 'more' }>()
 /** Passe à vrai dès que tu modifies toi-même le nom de tri (il ne suit plus l'auteur). */
 const sortTouched = defineModel<boolean>('sortTouched', { required: true })
 
@@ -21,76 +23,84 @@ function setKind(kind: BookKind) {
 </script>
 
 <template>
-  <label class="field">
-    {{ t('Type') }}
-    <select :value="model.bookKind ?? 'livre'" @change="setKind(($event.target as HTMLSelectElement).value as BookKind)">
-      <option v-for="(label, key) in BOOK_KIND_LABELS" :key="key" :value="key">{{ label }}</option>
-    </select>
-  </label>
-  <label class="field">
-    {{ t('Auteur(s)') }}
-    <input v-model="model.artist" required autocomplete="off" />
-  </label>
-  <label class="field">
-    {{ t('Nom de tri (ex. « Camus, Albert »)') }}
-    <input v-model="model.artistSort" autocomplete="off" @input="sortTouched = true" />
-  </label>
-  <label class="field full">
-    {{ t('Titre') }}
-    <input v-model="model.title" required autocomplete="off" />
-  </label>
-  <label class="field">
-    {{ t('Série (BD, manga, saga…)') }}
-    <input v-model="model.series" autocomplete="off" />
-  </label>
-  <label class="field">
-    {{ t('Tome') }}
-    <input :value="model.volume ?? ''" inputmode="numeric" @input="model.volume = toNumber(($event.target as HTMLInputElement).value)" />
-  </label>
-  <label class="field">
-    {{ t('Année') }}
-    <input :value="model.year ?? ''" inputmode="numeric" @input="model.year = toNumber(($event.target as HTMLInputElement).value)" />
-  </label>
-  <label class="field">
-    {{ t('Éditeur') }}
-    <input v-model="model.label" autocomplete="off" />
-  </label>
-  <label class="field">
-    {{ t('Collection') }}
-    <input v-model="model.bookCollection" autocomplete="off" />
-  </label>
-  <label class="field">
-    {{ t('Genres (séparés par des virgules)') }}
-    <input :value="model.genres.join(', ')" autocomplete="off" @change="model.genres = toList(($event.target as HTMLInputElement).value)" />
-  </label>
-  <div class="row full">
-    <label class="field grow">
-      {{ t('Pages') }}
-      <input :value="model.pages ?? ''" inputmode="numeric" @input="model.pages = toNumber(($event.target as HTMLInputElement).value)" />
+  <template v-if="part === 'main'">
+    <label class="field">
+      {{ t('Type') }}
+      <select :value="model.bookKind ?? 'livre'" @change="setKind(($event.target as HTMLSelectElement).value as BookKind)">
+        <option v-for="(label, key) in BOOK_KIND_LABELS" :key="key" :value="key">{{ label }}</option>
+      </select>
     </label>
-    <label class="field grow">
-      {{ t('Hauteur (cm)') }}
+    <label class="field">
+      {{ t('Auteur(s)') }}
+      <input v-model="model.artist" required autocomplete="off" />
+    </label>
+    <label class="field full">
+      {{ t('Titre') }}
+      <input v-model="model.title" required autocomplete="off" />
+    </label>
+    <label class="field">
+      {{ t('Série (BD, manga, saga…)') }}
+      <input v-model="model.series" autocomplete="off" />
+    </label>
+    <label class="field">
+      {{ t('Tome') }}
+      <input :value="model.volume ?? ''" inputmode="numeric" @input="model.volume = toNumber(($event.target as HTMLInputElement).value)" />
+    </label>
+    <label class="field">
+      {{ t('Année') }}
+      <input :value="model.year ?? ''" inputmode="numeric" @input="model.year = toNumber(($event.target as HTMLInputElement).value)" />
+    </label>
+  </template>
+  <template v-else>
+    <label class="field">
+      {{ t('Nom de tri (ex. « Camus, Albert »)') }}
+      <input v-model="model.artistSort" autocomplete="off" @input="sortTouched = true" />
+    </label>
+    <label class="field">
+      {{ t('Éditeur') }}
+      <input v-model="model.label" autocomplete="off" />
+    </label>
+    <label class="field">
+      {{ t('Collection') }}
+      <input v-model="model.bookCollection" autocomplete="off" />
+    </label>
+    <label class="field">
+      {{ t('Genres (séparés par des virgules)') }}
       <input
-        :value="model.heightCm ?? ''"
-        inputmode="decimal"
-        @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)"
+        :value="model.genres.join(', ')"
+        autocomplete="off"
+        @change="model.genres = toList(($event.target as HTMLInputElement).value)"
       />
     </label>
-    <label class="field grow">
-      {{ t('Épaisseur (mm)') }}
-      <input
-        :value="model.thicknessMm"
-        inputmode="decimal"
-        @input="model.thicknessMm = toNumber(($event.target as HTMLInputElement).value) ?? model.thicknessMm"
-      />
+    <div class="row full">
+      <label class="field grow">
+        {{ t('Pages') }}
+        <input :value="model.pages ?? ''" inputmode="numeric" @input="model.pages = toNumber(($event.target as HTMLInputElement).value)" />
+      </label>
+      <label class="field grow">
+        {{ t('Hauteur (cm)') }}
+        <input
+          :value="model.heightCm ?? ''"
+          inputmode="decimal"
+          @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)"
+        />
+      </label>
+      <label class="field grow">
+        {{ t('Épaisseur (mm)') }}
+        <input
+          :value="model.thicknessMm"
+          inputmode="decimal"
+          @input="model.thicknessMm = toNumber(($event.target as HTMLInputElement).value) ?? model.thicknessMm"
+        />
+      </label>
+    </div>
+    <label class="field">
+      {{ t('ISBN / code-barres') }}
+      <input v-model="model.barcode" inputmode="numeric" autocomplete="off" />
     </label>
-  </div>
-  <label class="field">
-    {{ t('ISBN / code-barres') }}
-    <input v-model="model.barcode" inputmode="numeric" autocomplete="off" />
-  </label>
-  <label class="field full">
-    {{ t('Notes') }}
-    <textarea v-model="model.notes" rows="2"></textarea>
-  </label>
+    <label class="field full">
+      {{ t('Notes') }}
+      <textarea v-model="model.notes" rows="2"></textarea>
+    </label>
+  </template>
 </template>

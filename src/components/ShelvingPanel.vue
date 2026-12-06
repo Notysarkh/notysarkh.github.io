@@ -11,7 +11,7 @@ import { lookupForShelving, resetShelved, type ShelvingLookup } from '../service
 import WhereToShelve from './WhereToShelve.vue'
 import { t } from '../i18n'
 
-// Mode « Ranger mes CD » du scanner :
+// Écran « Ranger ma pile » (depuis Rangement) :
 // scan → fiche « Où le ranger » (caméra en pause) → « Rangé ✓ » → retour direct au scanner.
 
 const emit = defineEmits<{ add: [code: string]; open: [boolean] }>()

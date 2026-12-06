@@ -11,6 +11,8 @@ import { t } from '../../i18n'
 // Fiche : champs propres aux films et séries (dont les coffrets).
 
 const model = defineModel<CdDraft>({ required: true })
+/** « main » : l'essentiel, en haut de la fiche ; « more » : le reste, replié dans « Plus de détails ». */
+defineProps<{ part: 'main' | 'more' }>()
 
 // Changer de support (DVD, Blu-ray, VHS…) ou de nombre de disques met à jour épaisseur et hauteur.
 function setVideo(format: VideoFormat, discCount = model.value.discCount) {
@@ -58,121 +60,130 @@ function setContents(text: string) {
 </script>
 
 <template>
-  <label class="field">
-    {{ t('Support') }}
-    <select :value="model.videoFormat ?? 'dvd'" @change="setVideo(($event.target as HTMLSelectElement).value as VideoFormat)">
-      <option v-for="(label, key) in VIDEO_FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
-    </select>
-  </label>
-  <label class="field">
-    {{ t('Disques ou cassettes') }}
-    <input
-      :value="model.discCount"
-      inputmode="numeric"
-      @change="setVideo(model.videoFormat ?? 'dvd', toNumber(($event.target as HTMLInputElement).value) ?? 1)"
-    />
-  </label>
-  <label class="field full">
-    {{ t('Titre') }}
-    <input v-model="model.title" required autocomplete="off" />
-  </label>
-  <label class="field">
-    {{ t('Saga ou série TV (restent ensemble)') }}
-    <input v-model="model.series" autocomplete="off" :placeholder="t('ex. Harry Potter')" />
-  </label>
-  <label class="field">
-    {{ t('N° dans la saga (ou saison)') }}
-    <input :value="model.volume ?? ''" inputmode="numeric" @input="model.volume = toNumber(($event.target as HTMLInputElement).value)" />
-  </label>
-  <label class="row small full">
-    <input type="checkbox" :checked="!!model.boxSet" @change="model.boxSet = ($event.target as HTMLInputElement).checked || undefined" />
-    {{ t('Coffret (plusieurs films ou saisons dans une seule boîte)') }}
-  </label>
-  <div v-if="isSeriesBox" class="field full">
-    {{ t('Saisons dans le coffret') }}
-    <div class="season-grid">
-      <label v-for="n in seasonMax" :key="n" class="season-box" :class="{ on: model.seasons?.includes(n) }">
-        <input
-          type="checkbox"
-          :checked="model.seasons?.includes(n)"
-          @change="toggleSeason(n, ($event.target as HTMLInputElement).checked)"
-        />
-        {{ n }}
-      </label>
-      <button type="button" class="btn btn-small" @click="seasonMax += 1">{{ t('+ saison') }}</button>
+  <template v-if="part === 'main'">
+    <label class="field">
+      {{ t('Support') }}
+      <select :value="model.videoFormat ?? 'dvd'" @change="setVideo(($event.target as HTMLSelectElement).value as VideoFormat)">
+        <option v-for="(label, key) in VIDEO_FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
+      </select>
+    </label>
+    <label class="field">
+      {{ t('Disques ou cassettes') }}
+      <input
+        :value="model.discCount"
+        inputmode="numeric"
+        @change="setVideo(model.videoFormat ?? 'dvd', toNumber(($event.target as HTMLInputElement).value) ?? 1)"
+      />
+    </label>
+    <label class="field full">
+      {{ t('Titre') }}
+      <input v-model="model.title" required autocomplete="off" />
+    </label>
+    <label class="field">
+      {{ t('Réalisateur') }}
+      <input v-model="model.artist" required autocomplete="off" />
+    </label>
+    <label class="field">
+      {{ t('Année') }}
+      <input :value="model.year ?? ''" inputmode="numeric" @input="model.year = toNumber(($event.target as HTMLInputElement).value)" />
+    </label>
+    <label class="field">
+      {{ t('Saga ou série TV (restent ensemble)') }}
+      <input v-model="model.series" autocomplete="off" :placeholder="t('ex. Harry Potter')" />
+    </label>
+    <label class="field">
+      {{ t('N° dans la saga (ou saison)') }}
+      <input :value="model.volume ?? ''" inputmode="numeric" @input="model.volume = toNumber(($event.target as HTMLInputElement).value)" />
+    </label>
+    <label class="row small full">
+      <input type="checkbox" :checked="!!model.boxSet" @change="model.boxSet = ($event.target as HTMLInputElement).checked || undefined" />
+      {{ t('Coffret (plusieurs films ou saisons dans une seule boîte)') }}
+    </label>
+    <div v-if="isSeriesBox" class="field full">
+      {{ t('Saisons dans le coffret') }}
+      <div class="season-grid">
+        <label v-for="n in seasonMax" :key="n" class="season-box" :class="{ on: model.seasons?.includes(n) }">
+          <input
+            type="checkbox"
+            :checked="model.seasons?.includes(n)"
+            @change="toggleSeason(n, ($event.target as HTMLInputElement).checked)"
+          />
+          {{ n }}
+        </label>
+        <button type="button" class="btn btn-small" @click="seasonMax += 1">{{ t('+ saison') }}</button>
+      </div>
+      <span class="hint">{{ t('Rangé à la place de sa première saison.') }}</span>
     </div>
-    <span class="hint">{{ t('Vaut pour tous les livres de cet auteur ou de cette série.') }}</span>
-  </div>
-  <label v-if="model.boxSet && !isSeriesBox" class="field full">
-    {{ t("Films du coffret (un par ligne, dans l'ordre)") }}
-    <textarea
-      :value="(model.contents ?? []).join('\n')"
-      rows="5"
-      :placeholder="t('Harry Potter à l’école des sorciers') + '\n' + t('Harry Potter et la chambre des secrets') + '\n…'"
-      @change="setContents(($event.target as HTMLTextAreaElement).value)"
-    ></textarea>
-    <span class="hint">
-      {{ t('Vaut pour tous les CD de cet artiste.') }}
-    </span>
-  </label>
-  <div v-if="model.boxSet" class="full">
-    <button v-if="!boxBuilder" type="button" class="btn btn-small" @click="boxBuilder = true">
-      <Icon name="search" /> {{ isSeriesBox ? t('Retrouver la série et ses saisons (TMDB)') : t('Choisir les films depuis la recherche') }}
-    </button>
-    <BoxSetBuilder
-      v-else
-      :initial-name="model.title"
-      :initial-contents="model.contents"
-      :initial-format="model.videoFormat"
-      :initial-series="model.series"
-      :initial-seasons="model.seasons"
-      :done-label="t('Mettre à jour la liste')"
-      @done="fromBoxSet"
-      @cancel="boxBuilder = false"
-    />
-  </div>
-  <label class="field">
-    {{ t('Réalisateur') }}
-    <input v-model="model.artist" required autocomplete="off" />
-  </label>
-  <label class="field">
-    {{ t('Année') }}
-    <input :value="model.year ?? ''" inputmode="numeric" @input="model.year = toNumber(($event.target as HTMLInputElement).value)" />
-  </label>
-  <label class="field">
-    {{ t('Éditeur') }}
-    <input v-model="model.label" autocomplete="off" />
-  </label>
-  <label class="field">
-    {{ t('Genres (séparés par des virgules)') }}
-    <input :value="model.genres.join(', ')" autocomplete="off" @change="model.genres = toList(($event.target as HTMLInputElement).value)" />
-  </label>
-  <div class="row full">
-    <label class="field grow">
-      {{ t('Hauteur (cm)') }}
+    <label v-if="model.boxSet && !isSeriesBox" class="field full">
+      {{ t("Films du coffret (un par ligne, dans l'ordre)") }}
+      <textarea
+        :value="(model.contents ?? []).join('\n')"
+        rows="5"
+        :placeholder="t('Harry Potter à l’école des sorciers') + '\n' + t('Harry Potter et la chambre des secrets') + '\n…'"
+        @change="setContents(($event.target as HTMLTextAreaElement).value)"
+      ></textarea>
+      <span class="hint">
+        {{ t('Rangé comme un seul objet, en tête de sa saga.') }}
+      </span>
+    </label>
+    <div v-if="model.boxSet" class="full">
+      <button v-if="!boxBuilder" type="button" class="btn btn-small" @click="boxBuilder = true">
+        <Icon name="search" />
+        {{ isSeriesBox ? t('Retrouver la série et ses saisons (TMDB)') : t('Choisir les films depuis la recherche') }}
+      </button>
+      <BoxSetBuilder
+        v-else
+        :initial-name="model.title"
+        :initial-contents="model.contents"
+        :initial-format="model.videoFormat"
+        :initial-series="model.series"
+        :initial-seasons="model.seasons"
+        :done-label="t('Mettre à jour la liste')"
+        @done="fromBoxSet"
+        @cancel="boxBuilder = false"
+      />
+    </div>
+  </template>
+  <template v-else>
+    <label class="field">
+      {{ t('Éditeur') }}
+      <input v-model="model.label" autocomplete="off" />
+    </label>
+    <label class="field">
+      {{ t('Genres (séparés par des virgules)') }}
       <input
-        :value="model.heightCm ?? ''"
-        inputmode="decimal"
-        @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)"
+        :value="model.genres.join(', ')"
+        autocomplete="off"
+        @change="model.genres = toList(($event.target as HTMLInputElement).value)"
       />
     </label>
-    <label class="field grow">
-      {{ t('Épaisseur (mm)') }}
-      <input
-        :value="model.thicknessMm"
-        inputmode="decimal"
-        @input="model.thicknessMm = toNumber(($event.target as HTMLInputElement).value) ?? model.thicknessMm"
-      />
+    <div class="row full">
+      <label class="field grow">
+        {{ t('Hauteur (cm)') }}
+        <input
+          :value="model.heightCm ?? ''"
+          inputmode="decimal"
+          @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)"
+        />
+      </label>
+      <label class="field grow">
+        {{ t('Épaisseur (mm)') }}
+        <input
+          :value="model.thicknessMm"
+          inputmode="decimal"
+          @input="model.thicknessMm = toNumber(($event.target as HTMLInputElement).value) ?? model.thicknessMm"
+        />
+      </label>
+    </div>
+    <label class="field">
+      {{ t('Code-barres') }}
+      <input v-model="model.barcode" inputmode="numeric" autocomplete="off" />
     </label>
-  </div>
-  <label class="field">
-    {{ t('Code-barres') }}
-    <input v-model="model.barcode" inputmode="numeric" autocomplete="off" />
-  </label>
-  <label class="field full">
-    {{ t('Notes') }}
-    <textarea v-model="model.notes" rows="2"></textarea>
-  </label>
+    <label class="field full">
+      {{ t('Notes') }}
+      <textarea v-model="model.notes" rows="2"></textarea>
+    </label>
+  </template>
 </template>
 
 <style scoped>

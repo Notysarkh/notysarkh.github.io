@@ -17,6 +17,8 @@ import { t } from '../i18n'
 // Formulaire de fiche, utilisé pour la saisie manuelle et pour la modification.
 // Le formulaire modifie directement l'objet `model` qu'on lui passe. Ici : la partie commune
 // (achat, note, thème) ; les champs propres à chaque univers sont dans cdform/.
+// En haut, l'essentiel (titre, artiste ou console, année, état, ma note, prix payé) ;
+// le reste (code-barres, dimensions, thème, notes…) est replié dans « Plus de détails ».
 
 const model = defineModel<CdDraft>({ required: true })
 const isBook = computed(() => mediaOf(model.value) === 'livre')
@@ -72,101 +74,131 @@ function setPersonal(on: boolean) {
 
 <template>
   <div class="form-grid">
-    <div class="full row flags">
-      <label class="row small">
-        <input
-          type="checkbox"
-          :checked="!!model.noBarcode"
-          @change="model.noBarcode = ($event.target as HTMLInputElement).checked || undefined"
-        />
-        {{ isBook ? t('Sans ISBN / code-barres') : t('Sans code-barres') }}
-      </label>
-      <!-- Jeux : « Sans boîte » se choisit avec l'état (« En vrac »), plus bas. -->
-      <label v-if="!isBook && !isGame" class="row small">
-        <input type="checkbox" :checked="!!model.noBox" @change="model.noBox = ($event.target as HTMLInputElement).checked || undefined" />
-        {{ t('Sans boîte (en vrac) : rangé à part') }}
-      </label>
-      <label v-if="!isBook && !isVideo && !isGame" class="row small">
-        <input type="checkbox" :checked="!!model.personalCompilation" @change="setPersonal(($event.target as HTMLInputElement).checked)" />
-        {{ t('Compilation perso (CD gravé, mix…)') }}
-      </label>
-      <label class="row small">
-        <input
-          type="checkbox"
-          :checked="!!model.forTrade"
-          @change="model.forTrade = ($event.target as HTMLInputElement).checked || undefined"
-        />
-        {{ t('À échanger / à vendre') }}
-      </label>
-    </div>
+    <GameFields v-if="isGame" v-model="model" part="main" />
+    <VideoFields v-else-if="isVideo" v-model="model" part="main" />
+    <BookFields v-else-if="isBook" v-model="model" v-model:sort-touched="sortTouched" part="main" />
+    <MusicFields v-else v-model="model" v-model:sort-touched="sortTouched" part="main" />
     <div class="field full">
       {{ t('Ma note') }}
       <RatingInput v-model="model.rating" />
     </div>
-    <div class="row full purchase">
-      <label class="field grow">
-        {{ t('Prix payé ({symbol})', { symbol: currencySymbol(settings.currency) }) }}
-        <input
-          :value="model.purchase?.price ?? ''"
-          inputmode="decimal"
-          @change="setPurchase('price', toNumber(($event.target as HTMLInputElement).value))"
-        />
-      </label>
-      <label class="field grow">
-        {{ t('Acheté le') }}
-        <input type="date" :value="purchaseDate" @change="setPurchaseDate(($event.target as HTMLInputElement).value)" />
-      </label>
-      <label class="field grow">
-        {{ t('Où') }}
-        <input
-          :value="model.purchase?.place ?? ''"
-          :placeholder="t('ex. Brocante')"
-          autocomplete="off"
-          @change="setPurchase('place', ($event.target as HTMLInputElement).value.trim() || undefined)"
-        />
-      </label>
-    </div>
     <label class="field">
-      {{ t('Ma valeur ({symbol})', { symbol: currencySymbol(settings.currency) }) }}
+      {{ t('Prix payé ({symbol})', { symbol: currencySymbol(settings.currency) }) }}
       <input
-        :value="model.myValue ?? ''"
+        :value="model.purchase?.price ?? ''"
         inputmode="decimal"
-        :placeholder="t('estimation Discogs si vide')"
-        @change="model.myValue = toNumber(($event.target as HTMLInputElement).value)"
+        @change="setPurchase('price', toNumber(($event.target as HTMLInputElement).value))"
       />
     </label>
-    <label class="field full">
-      {{ t('Thème') }}
-      <select :value="model.themeOverride ?? ''" @change="model.themeOverride = ($event.target as HTMLSelectElement).value || undefined">
-        <option value="">
-          {{
-            model.personalCompilation
-              ? t('— à choisir —')
-              : isGame
-                ? t('Automatique (d’après la console)')
-                : t('Automatique (d’après les genres)')
-          }}
-        </option>
-        <option v-for="th in themes" :key="th.id" :value="th.id">{{ th.name }}</option>
-      </select>
-      <span v-if="model.personalCompilation" class="hint">{{ t('Rangée à la fin de ce thème, par ordre alphabétique de son nom.') }}</span>
-      <span v-else-if="model.themeOverride && isVideo" class="hint">{{
-        t('S’applique à ce film (ou à toutes les saisons de la série).')
-      }}</span>
-      <span v-else-if="model.themeOverride && isBook" class="hint">
-        {{ t('Rangé à la place de sa première saison.') }}
-      </span>
-      <span v-else-if="model.themeOverride" class="hint">{{ t('Rangé comme un seul objet, en tête de sa saga.') }}</span>
-    </label>
 
-    <GameFields v-if="isGame" v-model="model" />
-    <VideoFields v-else-if="isVideo" v-model="model" />
-    <BookFields v-else-if="isBook" v-model="model" v-model:sort-touched="sortTouched" />
-    <MusicFields v-else v-model="model" v-model:sort-touched="sortTouched" />
+    <details class="full more">
+      <summary>{{ t('Plus de détails') }}</summary>
+      <div class="form-grid">
+        <div class="full row flags">
+          <label class="row small">
+            <input
+              type="checkbox"
+              :checked="!!model.noBarcode"
+              @change="model.noBarcode = ($event.target as HTMLInputElement).checked || undefined"
+            />
+            {{ isBook ? t('Sans ISBN / code-barres') : t('Sans code-barres') }}
+          </label>
+          <!-- Jeux : « Sans boîte » se choisit avec l'état (« En vrac »). -->
+          <label v-if="!isBook && !isGame" class="row small">
+            <input
+              type="checkbox"
+              :checked="!!model.noBox"
+              @change="model.noBox = ($event.target as HTMLInputElement).checked || undefined"
+            />
+            {{ t('Sans boîte (en vrac) : rangé à part') }}
+          </label>
+          <label v-if="!isBook && !isVideo && !isGame" class="row small">
+            <input
+              type="checkbox"
+              :checked="!!model.personalCompilation"
+              @change="setPersonal(($event.target as HTMLInputElement).checked)"
+            />
+            {{ t('Compilation perso (CD gravé, mix…)') }}
+          </label>
+          <label class="row small">
+            <input
+              type="checkbox"
+              :checked="!!model.forTrade"
+              @change="model.forTrade = ($event.target as HTMLInputElement).checked || undefined"
+            />
+            {{ t('À échanger / à vendre') }}
+          </label>
+        </div>
+        <div class="row full purchase">
+          <label class="field grow">
+            {{ t('Acheté le') }}
+            <input type="date" :value="purchaseDate" @change="setPurchaseDate(($event.target as HTMLInputElement).value)" />
+          </label>
+          <label class="field grow">
+            {{ t('Où') }}
+            <input
+              :value="model.purchase?.place ?? ''"
+              :placeholder="t('ex. Brocante')"
+              autocomplete="off"
+              @change="setPurchase('place', ($event.target as HTMLInputElement).value.trim() || undefined)"
+            />
+          </label>
+        </div>
+        <label class="field">
+          {{ t('Ma valeur ({symbol})', { symbol: currencySymbol(settings.currency) }) }}
+          <input
+            :value="model.myValue ?? ''"
+            inputmode="decimal"
+            :placeholder="t('estimation Discogs si vide')"
+            @change="model.myValue = toNumber(($event.target as HTMLInputElement).value)"
+          />
+        </label>
+        <label class="field full">
+          {{ t('Thème') }}
+          <select
+            :value="model.themeOverride ?? ''"
+            @change="model.themeOverride = ($event.target as HTMLSelectElement).value || undefined"
+          >
+            <option value="">
+              {{
+                model.personalCompilation
+                  ? t('— à choisir —')
+                  : isGame
+                    ? t('Automatique (d’après la console)')
+                    : t('Automatique (d’après les genres)')
+              }}
+            </option>
+            <option v-for="th in themes" :key="th.id" :value="th.id">{{ th.name }}</option>
+          </select>
+          <span v-if="model.personalCompilation" class="hint">{{
+            t('Rangée à la fin de ce thème, par ordre alphabétique de son nom.')
+          }}</span>
+          <span v-else-if="model.themeOverride && isVideo" class="hint">{{
+            t('S’applique à ce film (ou à toutes les saisons de la série).')
+          }}</span>
+          <span v-else-if="model.themeOverride && isBook" class="hint">
+            {{ t('Vaut pour tous les livres de cet auteur ou de cette série.') }}
+          </span>
+          <span v-else-if="model.themeOverride" class="hint">{{ t('Vaut pour tous les CD de cet artiste.') }}</span>
+        </label>
+        <GameFields v-if="isGame" v-model="model" part="more" />
+        <VideoFields v-else-if="isVideo" v-model="model" part="more" />
+        <BookFields v-else-if="isBook" v-model="model" v-model:sort-touched="sortTouched" part="more" />
+        <MusicFields v-else v-model="model" v-model:sort-touched="sortTouched" part="more" />
+      </div>
+    </details>
   </div>
 </template>
 
 <style scoped>
+.more > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.more > .form-grid {
+  margin-top: 8px;
+}
 .flags {
   gap: 16px;
 }

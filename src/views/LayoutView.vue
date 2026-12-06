@@ -13,9 +13,11 @@ import { furnitureFor, furnitureWarnings } from '../layout/furniture'
 import { itemLabel } from '../lib/media'
 import { useMedia } from '../composables/useMedia'
 import { applyLayout, computeLayout, countMoves, insertionFor, placeCd } from '../services/layout'
+import { countChanges } from '../services/classification'
 import { layoutAppliedAtFor, layoutOptionsFor, layoutOptionsKey, rulesFor, saveSetting, settings } from '../services/settings'
 
 // Écran « Rangement » : répartition des objets de l'univers en cours dans ses meubles, case par case.
+// « Appliquer » enregistre en une fois le classement (thèmes, écran Classement) et les emplacements.
 
 const { media, w } = useMedia()
 const cds = useLiveQuery(() => itemsOf(media.value), [] as Cd[])
@@ -31,6 +33,9 @@ const layout = computed(() => computeLayout(plan.value, media.value))
 const myFurniture = computed(() => furnitureFor(settings.furniture, media.value))
 const appliedAtMs = computed(() => layoutAppliedAtFor(media.value))
 const moves = computed(() => countMoves(layout.value, cds.value))
+/** Changements de thème ou d'ordre venus du Classement (même sans meuble pour cet univers). */
+const themeChanges = computed(() => countChanges(plan.value, cds.value))
+const pending = computed(() => moves.value.total + themeChanges.value.theme + themeChanges.value.order)
 
 const meters = (mm: number) => (mm / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const fillPct = computed(() => Math.round((layout.value.neededMm / Math.max(1, layout.value.capacityMm)) * 100))
@@ -102,6 +107,7 @@ async function apply() {
   <main class="page stack">
     <div class="row head">
       <h1 class="grow">{{ t('Rangement') }}</h1>
+      <RouterLink class="btn btn-small" to="/classement"><Icon name="themes" /> {{ t('Classement') }}</RouterLink>
       <RouterLink class="btn btn-small" to="/rangement/meubles"><ShelfIcon /> {{ t('Mes meubles') }}</RouterLink>
     </div>
 
@@ -116,7 +122,7 @@ async function apply() {
           <Icon name="ruler" /> {{ t('Rangement') }}
           <span class="muted small">
             <template v-if="!appliedAt">· {{ t('pas encore appliqué') }}</template>
-            <template v-else-if="moves.total">· {{ plural(moves.total, '{n} changement', '{n} changements') }}</template>
+            <template v-else-if="pending">· {{ plural(pending, '{n} changement', '{n} changements') }}</template>
             <template v-else>· {{ t('à jour') }}</template>
           </span>
         </summary>
@@ -131,15 +137,15 @@ async function apply() {
           <p v-if="layout.overflow.length" class="notice notice-danger small">
             <strong>{{ t('Surcharge :') }}</strong> {{ t('{n} {many} sans place.', { n: layout.overflow.length, many: w.many }) }}
           </p>
-          <p v-if="appliedAt && moves.total" class="small summary">
-            {{ moveParts.join(' · ')
+          <p v-if="appliedAt && (moves.total || themeChanges.theme)" class="small summary">
+            {{ [...moveParts, ...(themeChanges.theme ? [t('{n} changent de thème', { n: themeChanges.theme })] : [])].join(' · ')
             }}<template v-if="moves.shelvedToMove">
               · <strong>{{ plural(moves.shelvedToMove, '{n} déjà rangé à déplacer', '{n} déjà rangés à déplacer') }}</strong></template
             >
           </p>
 
           <div class="row actions">
-            <button class="btn btn-primary grow" :disabled="applying || (!!appliedAt && !moves.total)" @click="apply">
+            <button class="btn btn-primary grow" :disabled="applying || (!!appliedAt && !pending)" @click="apply">
               {{ t('✓ Appliquer') }}
             </button>
             <RouterLink class="btn" to="/imprimer/plan" :aria-label="t('Plan imprimable')"
@@ -149,6 +155,7 @@ async function apply() {
               ><Icon name="tag" /> {{ t('Étiquettes') }}</RouterLink
             >
           </div>
+          <RouterLink v-if="appliedAt" class="btn" to="/rangement/ranger"><Icon name="scan" /> {{ t('Ranger ma pile') }}</RouterLink>
           <p v-if="message" class="notice notice-ok small" role="status">{{ message }}</p>
 
           <details class="sub">

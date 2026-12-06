@@ -10,6 +10,8 @@ import { t } from '../../i18n'
 // Fiche : champs propres à la musique (CD, vinyles, cassettes…).
 
 const model = defineModel<CdDraft>({ required: true })
+/** « main » : l'essentiel, en haut de la fiche ; « more » : le reste, replié dans « Plus de détails ». */
+defineProps<{ part: 'main' | 'more' }>()
 /** Passe à vrai dès que tu modifies toi-même le nom de tri (il ne suit plus l'artiste). */
 const sortTouched = defineModel<boolean>('sortTouched', { required: true })
 
@@ -34,70 +36,46 @@ function setMusic(f: MusicFormat, discCount = model.value.discCount) {
 </script>
 
 <template>
-  <template v-if="!model.personalCompilation">
-    <label class="field">
+  <template v-if="part === 'main'">
+    <label v-if="!model.personalCompilation" class="field">
       {{ t('Artiste') }}
       <input v-model="model.artist" required autocomplete="off" />
     </label>
+    <label class="field full">
+      {{ model.personalCompilation ? t('Nom de la compilation') : t('Titre de l’album') }}
+      <input v-model="model.title" required autocomplete="off" />
+    </label>
     <label class="field">
+      {{ t("Année de sortie de l'album") }}
+      <input :value="model.year ?? ''" inputmode="numeric" @input="model.year = toNumber(($event.target as HTMLInputElement).value)" />
+    </label>
+    <label class="field">
+      {{ t('Support') }}
+      <select :value="model.musicFormat ?? 'cd'" @change="setMusic(($event.target as HTMLSelectElement).value as MusicFormat)">
+        <option v-for="(label, key) in MUSIC_FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
+      </select>
+    </label>
+    <div class="row">
+      <label class="field grow">
+        {{ model.musicFormat === 'cassette' ? t('Nombre de cassettes') : t('Nombre de disques') }}
+        <input
+          :value="model.discCount"
+          inputmode="numeric"
+          @input="
+            cdCase
+              ? (model.discCount = toNumber(($event.target as HTMLInputElement).value) ?? 1)
+              : setMusic(model.musicFormat ?? 'cd', toNumber(($event.target as HTMLInputElement).value) ?? 1)
+          "
+        />
+      </label>
+    </div>
+  </template>
+  <template v-else>
+    <label v-if="!model.personalCompilation" class="field">
       {{ t('Nom de tri (ex. « Beatles, The », « Brassens, Georges »)') }}
       <input v-model="model.artistSort" autocomplete="off" @input="sortTouched = true" />
     </label>
-  </template>
-  <label class="field full">
-    {{ model.personalCompilation ? t('Nom de la compilation') : t('Titre de l’album') }}
-    <input v-model="model.title" required autocomplete="off" />
-  </label>
-  <label class="field">
-    {{ t("Année de sortie de l'album") }}
-    <input :value="model.year ?? ''" inputmode="numeric" @input="model.year = toNumber(($event.target as HTMLInputElement).value)" />
-  </label>
-  <label class="field">
-    {{ t('Label') }}
-    <input v-model="model.label" autocomplete="off" />
-  </label>
-  <label class="field">
-    {{ t('Genres (séparés par des virgules)') }}
-    <input :value="model.genres.join(', ')" autocomplete="off" @change="model.genres = toList(($event.target as HTMLInputElement).value)" />
-  </label>
-  <label class="field">
-    {{ t('Styles (séparés par des virgules)') }}
-    <input :value="model.styles.join(', ')" autocomplete="off" @change="model.styles = toList(($event.target as HTMLInputElement).value)" />
-  </label>
-  <label class="field">
-    {{ t('Support') }}
-    <select :value="model.musicFormat ?? 'cd'" @change="setMusic(($event.target as HTMLSelectElement).value as MusicFormat)">
-      <option v-for="(label, key) in MUSIC_FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
-    </select>
-  </label>
-  <label v-if="cdCase" class="field">
-    {{ t('Boîtier') }}
-    <select :value="model.format" @change="setFormat(($event.target as HTMLSelectElement).value as CdFormat)">
-      <option v-for="(label, key) in FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
-    </select>
-  </label>
-  <label v-else class="field">
-    {{ t('Hauteur (cm)') }}
-    <input
-      :value="model.heightCm ?? ''"
-      inputmode="decimal"
-      @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)"
-    />
-  </label>
-  <div class="row">
-    <label class="field grow">
-      {{ model.musicFormat === 'cassette' ? t('Nombre de cassettes') : t('Nombre de disques') }}
-      <input
-        :value="model.discCount"
-        inputmode="numeric"
-        @input="
-          cdCase
-            ? (model.discCount = toNumber(($event.target as HTMLInputElement).value) ?? 1)
-            : setMusic(model.musicFormat ?? 'cd', toNumber(($event.target as HTMLInputElement).value) ?? 1)
-        "
-      />
-    </label>
-    <label class="field grow">
+    <label class="field">
       {{ t('Épaisseur (mm)') }}
       <input
         :value="model.thicknessMm"
@@ -105,23 +83,57 @@ function setMusic(f: MusicFormat, discCount = model.value.discCount) {
         @input="model.thicknessMm = toNumber(($event.target as HTMLInputElement).value) ?? model.thicknessMm"
       />
     </label>
-  </div>
-  <label class="field">
-    {{ t('Compositeur (classique : sert au tri)') }}
-    <input v-model="model.composer" autocomplete="off" :placeholder="t('ex. Bach, Johann Sebastian')" />
-  </label>
-  <label class="field">
-    {{ t('Code-barres') }}
-    <input v-model="model.barcode" inputmode="numeric" autocomplete="off" />
-  </label>
-  <label class="row small compil">
-    <input v-model="model.isCompilation" type="checkbox" />
-    {{ t('Compilation multi-artistes') }}
-  </label>
-  <label class="field full">
-    {{ t('Notes') }}
-    <textarea v-model="model.notes" rows="2"></textarea>
-  </label>
+    <label class="field">
+      {{ t('Label') }}
+      <input v-model="model.label" autocomplete="off" />
+    </label>
+    <label class="field">
+      {{ t('Genres (séparés par des virgules)') }}
+      <input
+        :value="model.genres.join(', ')"
+        autocomplete="off"
+        @change="model.genres = toList(($event.target as HTMLInputElement).value)"
+      />
+    </label>
+    <label class="field">
+      {{ t('Styles (séparés par des virgules)') }}
+      <input
+        :value="model.styles.join(', ')"
+        autocomplete="off"
+        @change="model.styles = toList(($event.target as HTMLInputElement).value)"
+      />
+    </label>
+    <label v-if="cdCase" class="field">
+      {{ t('Boîtier') }}
+      <select :value="model.format" @change="setFormat(($event.target as HTMLSelectElement).value as CdFormat)">
+        <option v-for="(label, key) in FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
+      </select>
+    </label>
+    <label v-else class="field">
+      {{ t('Hauteur (cm)') }}
+      <input
+        :value="model.heightCm ?? ''"
+        inputmode="decimal"
+        @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)"
+      />
+    </label>
+    <label class="field">
+      {{ t('Compositeur (classique : sert au tri)') }}
+      <input v-model="model.composer" autocomplete="off" :placeholder="t('ex. Bach, Johann Sebastian')" />
+    </label>
+    <label class="field">
+      {{ t('Code-barres') }}
+      <input v-model="model.barcode" inputmode="numeric" autocomplete="off" />
+    </label>
+    <label class="row small compil">
+      <input v-model="model.isCompilation" type="checkbox" />
+      {{ t('Compilation multi-artistes') }}
+    </label>
+    <label class="field full">
+      {{ t('Notes') }}
+      <textarea v-model="model.notes" rows="2"></textarea>
+    </label>
+  </template>
 </template>
 
 <style scoped>

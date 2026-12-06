@@ -20,12 +20,14 @@ import { saveSetting, settings, type Appearance } from '../services/settings'
 import type { IconName } from '../lib/icons'
 import { startProcessing } from '../services/scanQueue'
 import DiagnosticPanel from '../components/DiagnosticPanel.vue'
-import ScoresPanel from '../components/ScoresPanel.vue'
-import PricesPanel from '../components/PricesPanel.vue'
+import EnrichPanel from '../components/EnrichPanel.vue'
+import { useRoute } from 'vue-router'
 import { APP_VERSION } from '../version'
 import { fmtDate, plural, t } from '../i18n'
 import type { Lang } from '../i18n/lang'
 import { setLanguage } from '../services/languageDefaults'
+
+const route = useRoute()
 
 // Réglages, en rubriques dépliables : clés des services, avis et prix, sauvegarde, scan et rangement, diagnostic, effacement.
 
@@ -269,12 +271,10 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
       </div>
     </details>
 
-    <details class="card group">
-      <summary><Icon name="star" /> {{ t('Avis et prix') }}</summary>
-      <div class="stack body">
-        <ScoresPanel />
-        <PricesPanel />
-      </div>
+    <!-- Ouvert d'office quand on arrive depuis le Classement (?ouvrir=completer). -->
+    <details class="card group" :open="route.query.ouvrir === 'completer'">
+      <summary><Icon name="search" /> {{ t('Compléter mes fiches') }}</summary>
+      <div class="stack body"><EnrichPanel /></div>
     </details>
 
     <details class="card group">

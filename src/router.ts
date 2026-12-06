@@ -25,13 +25,14 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'accueil', component: () => import('./views/HomeView.vue') },
     { path: '/collection', name: 'collection', component: () => import('./views/CollectionView.vue') },
-    { path: '/a-verifier', redirect: { path: '/scan', query: { mode: 'verifier' } } },
+    { path: '/a-verifier', name: 'a-verifier', component: () => import('./views/ReviewView.vue') },
     { path: '/scan', name: 'scan', component: () => import('./views/ScanView.vue'), meta: cdAndBooks },
     { path: '/ajouter', name: 'ajouter', component: () => import('./views/AddView.vue'), meta: cdAndBooks },
     { path: '/cd/:id', name: 'cd', component: () => import('./views/CdDetailView.vue'), props: true },
     { path: '/classement', name: 'classement', component: () => import('./views/ClassificationView.vue'), meta: cdAndBooks },
     { path: '/classement/themes', name: 'themes', component: () => import('./views/ThemesView.vue'), meta: cdAndBooks },
     { path: '/rangement', name: 'rangement', component: () => import('./views/LayoutView.vue'), meta: cdOnly },
+    { path: '/rangement/ranger', name: 'ranger', component: () => import('./views/ShelveView.vue'), meta: cdOnly },
     { path: '/rangement/meubles', name: 'meubles', component: () => import('./views/FurnitureView.vue'), meta: cdOnly },
     // Ancien écran « Où est ce disque ? » (retiré le 05/12/2026 : la recherche de la Collection le remplace).
     { path: '/ou-est', redirect: '/collection' },
@@ -62,6 +63,9 @@ export const router = createRouter({
 // par le bouton en haut de l'écran). Les réglages sont déjà chargés (main.ts).
 let firstNavigation = true
 router.beforeEach((to) => {
+  // Anciens modes du Scanner, devenus des écrans : « Ranger ma pile » (Rangement) et « À vérifier » (Collection).
+  if (to.name === 'scan' && to.query.mode === 'ranger') return '/rangement/ranger'
+  if (to.name === 'scan' && to.query.mode === 'verifier') return '/a-verifier'
   const first = firstNavigation
   firstNavigation = false
   if (first && to.name === 'accueil' && settings.lastMedia) return { name: 'collection' }

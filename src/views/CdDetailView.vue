@@ -290,15 +290,6 @@ async function remove() {
 
       <CdForm v-model="edited" />
 
-      <label class="field">
-        {{ t('Statut') }}
-        <select v-model="edited.status">
-          <option value="identifie">{{ t('Identifié') }}</option>
-          <option value="a_verifier">{{ t('À vérifier') }}</option>
-          <option value="manuel">{{ t('Manuel') }}</option>
-        </select>
-      </label>
-
       <p class="muted small links">
         <a v-if="edited.mbReleaseId" :href="`https://musicbrainz.org/release/${edited.mbReleaseId}`" target="_blank" rel="noopener">
           {{ t('Voir sur {site}', { site: 'MusicBrainz' }) }}

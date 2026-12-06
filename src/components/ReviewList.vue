@@ -10,7 +10,7 @@ import { updateCd } from '../services/collection'
 import { currentMedia } from '../services/settings'
 import { shown, t } from '../i18n'
 
-// Mode « À vérifier » du Scanner : les objets reconnus avec un doute, ou pas reconnus du tout.
+// Écran « À vérifier » (depuis la Collection) : les objets reconnus avec un doute, ou pas reconnus du tout.
 // On ouvre la fiche pour corriger, ou on confirme d'un clic.
 
 const list = useLiveQuery(() => db.cds.where('status').equals('a_verifier').toArray(), [] as Cd[])

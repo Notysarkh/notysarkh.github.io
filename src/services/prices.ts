@@ -117,12 +117,12 @@ const RATE_PAUSE_MS = 62_000
 const SAFE_MS_PER_REQUEST = 2500
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-/** Met à jour le prix de tous les disques (musique). */
+/** Met à jour le prix des disques (musique) : tous, ou seulement ceux qui n'en ont jamais eu (`onlyMissing`). */
 export async function refreshPrices(
   onProgress: (p: PricesProgress) => void,
-  options: { shouldStop?: () => boolean } = {},
+  options: { shouldStop?: () => boolean; onlyMissing?: boolean } = {},
 ): Promise<PricesProgress> {
-  const items = (await itemsOf('cd')).filter(canPrice)
+  const items = (await itemsOf('cd')).filter((c) => canPrice(c) && (!options.onlyMissing || !c.market?.at))
   const run: PriceRun = { suggestions: 'inconnu' }
   const p: PricesProgress = { done: 0, total: items.length, found: 0, suggestions: run.suggestions }
   onProgress({ ...p })

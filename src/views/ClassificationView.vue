@@ -9,11 +9,9 @@ import { mediaInfo, mediaOf } from '../lib/media'
 import type { ArtistInfo, Cd } from '../db/types'
 import { normalizeText } from '../lib/text'
 import {
-  applyPlan,
   cdsWithoutDiscogs,
   cdsWithoutReleaseDetails,
   artistsToCheckSortName,
-  completeCollection,
   completion,
   countChanges,
   missingArtistIds,
@@ -23,7 +21,8 @@ import { appliedAtFor, currentMedia, rulesFor } from '../services/settings'
 import { hasTmdbKey } from '../services/tmdb'
 import { shown, fmtDateTime, isOne, plural, t } from '../i18n'
 
-// Écran « Classement » : l'appli propose un plan (thème → artiste → albums), tu l'ajustes, puis tu l'appliques.
+// Écran « Classement » : l'appli propose un plan (thème → artiste → albums), tu l'ajustes ici.
+// Il s'applique en même temps que le rangement (bouton « Appliquer » de l'écran Rangement), en une seule fois.
 // Le même écran sert aux livres (thème → auteur ou série → livres), avec leurs propres règles.
 
 const media = computed(() => currentMedia())
@@ -80,19 +79,6 @@ async function choose(a: PlanArtist, value: string) {
 }
 const themeName = (id: string) => (id === UNCLASSIFIED ? t('À classer') : (themes.value.find((th) => th.id === id)?.name ?? id))
 
-// --- Application ---
-const applying = ref(false)
-const message = ref('')
-async function apply() {
-  applying.value = true
-  try {
-    await applyPlan(plan.value, media.value)
-    message.value = t('Classement appliqué à {what}.', { what: count(plan.value.cdCount) })
-  } finally {
-    applying.value = false
-  }
-}
-
 /** Libellé d'un CD selon l'ordre du thème (artiste, titre ou compositeur), pour l'en-tête « premier → dernier ». */
 function cdLabel(t: PlanTheme, cd: Cd | undefined): string {
   if (!cd) return ''
@@ -101,15 +87,6 @@ function cdLabel(t: PlanTheme, cd: Cd | undefined): string {
   if (t.theme.sortBy === 'serie' && cd.series) return seriesLabel(cd.series)
   if (mediaOf(cd) === 'video') return cd.title
   return cd.isCompilation ? cd.title : cd.artist
-}
-
-// Libellés en français, traduits à l'affichage.
-const PHASES: Record<string, string> = {
-  noms: 'Noms de tri des artistes (MusicBrainz)',
-  editions: 'Langue et type des albums (MusicBrainz)',
-  artistes: 'Fiches des artistes (MusicBrainz)',
-  discogs: 'Styles des CD (Discogs)',
-  '': '',
 }
 
 const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1) / 60)))
@@ -152,10 +129,9 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
           </template>
         </p>
         <p v-else class="small muted">{{ t('✓ Le classement appliqué est à jour.') }}</p>
-        <button class="btn btn-primary btn-big" :disabled="applying || (!!appliedAt && !changes.theme && !changes.order)" @click="apply">
-          {{ t('✓ Appliquer ce classement') }}
-        </button>
-        <p v-if="message" class="notice notice-ok small" role="status">{{ message }}</p>
+        <RouterLink v-if="changes.theme || changes.order || !appliedAt" class="btn btn-primary" to="/rangement">
+          {{ t('Appliquer dans Rangement →') }}
+        </RouterLink>
       </section>
 
       <!-- Points d'attention -->
@@ -186,44 +162,19 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
           }}
         </span>
       </section>
-      <section v-if="toComplete || completion.running" class="card stack">
-        <template v-if="completion.running">
-          <p class="small">{{ t(PHASES[completion.phase]) }} : {{ completion.done }} / {{ completion.total }}</p>
-          <progress :value="completion.done" :max="completion.total || 1"></progress>
-          <button class="btn btn-small btn-stop" @click="completion.cancelled = true">{{ t('Arrêter') }}</button>
-        </template>
-        <template v-else>
-          <p class="small">
-            {{ t("Pour un classement plus juste, l'appli peut compléter ta collection :") }}
-            <template v-if="missingSorts"
-              ><br />·
-              {{
-                t('{n} artiste(s) au nom de tri à vérifier (ex. « Joan Baez » au lieu de « Baez, Joan ») ;', { n: missingSorts })
-              }}</template
-            >
-            <template v-if="missingDetails"
-              ><br />·
-              {{ t('{n} CD sans langue des textes ni type d’album (scannés avant la mise à jour) ;', { n: missingDetails }) }}</template
-            >
-            <template v-if="missingArtists"
-              ><br />· {{ t('{n} fiche(s) d’artiste MusicBrainz (genres, pays → artistes français) ;', { n: missingArtists }) }}</template
-            >
-            <template v-if="missingDiscogs"
-              ><br />· {{ t('{n} CD sans styles Discogs (recherche par artiste + titre).', { n: missingDiscogs }) }}</template
-            >
-            <br />{{ t('Environ {n} min. Tu peux continuer à utiliser l’appli.', { n: etaMinutes }) }}
-          </p>
-          <button class="btn" @click="completeCollection"><Icon name="search" /> {{ t('Compléter ma collection') }}</button>
-        </template>
-        <p v-if="completion.errors" class="small muted">{{ t('{n} élément(s) non récupéré(s).', { n: completion.errors }) }}</p>
-        <details v-if="completion.sortChanges.length" class="small">
-          <summary>{{ t('{n} nom(s) de tri corrigé(s)', { n: completion.sortChanges.length }) }}</summary>
-          <ul>
-            <li v-for="c in completion.sortChanges" :key="c">{{ c }}</li>
-          </ul>
-          <p class="muted">{{ t('Pour corriger un nom : champ « Nom de tri » sur la fiche d’un de ses CD.') }}</p>
-        </details>
-      </section>
+      <RouterLink
+        v-if="toComplete || completion.running"
+        class="notice review-link"
+        :to="{ path: '/reglages', query: { ouvrir: 'completer' } }"
+      >
+        <Icon name="search" />
+        <span class="grow">{{
+          completion.running
+            ? t('Compléter mes fiches : en cours…')
+            : t('Pour un classement plus juste : {n} élément(s) à compléter en ligne (environ {m} min).', { n: toComplete, m: etaMinutes })
+        }}</span>
+        <span aria-hidden="true">→</span>
+      </RouterLink>
 
       <details v-if="plan.disputed.length" class="card">
         <summary>
@@ -352,6 +303,13 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
 </template>
 
 <style scoped>
+.review-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
 .summary {
   margin: 0;
 }

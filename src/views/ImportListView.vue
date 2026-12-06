@@ -207,7 +207,7 @@ function again() {
         <template v-if="enrich"> {{ plural(report.completed, '{n} complétée en ligne.', '{n} complétées en ligne.') }}</template>
       </p>
       <p v-if="report.toCheck" class="small">
-        {{ plural(report.toCheck, '{n} fiche à vérifier (Scanner → À vérifier).', '{n} fiches à vérifier (Scanner → À vérifier).') }}
+        {{ plural(report.toCheck, '{n} fiche à vérifier (Collection → À vérifier).', '{n} fiches à vérifier (Collection → À vérifier).') }}
       </p>
       <div class="row">
         <RouterLink to="/collection" class="btn btn-primary grow">{{ t('Voir ma collection') }}</RouterLink>
