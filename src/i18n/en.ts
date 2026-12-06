@@ -1462,7 +1462,7 @@ export const EN: Record<string, string> = {
   'Un relevé par mois : la courbe apparaîtra au fil des mois. Premier relevé : {month}.':
     'One record a month: the curve will appear over time. First record: {month}.',
   'Note le prix payé sur tes fiches pour suivre tes achats ici.': 'Record the price paid on your items to follow your purchases here.',
-  'Un thème par console : choisis-les dans « Mes consoles ».': 'One theme per console: choose them in "My consoles".',
+  'Les consoles et leur ordre se règlent dans « Mes consoles ».': 'Consoles and their order are set in "My consoles".',
   'Un thème trop petit est regroupé dans son « thème parent » (choisi dans sa fiche ci-dessous). Sans parent, jamais regroupé.':
     'A theme that is too small is merged into its "parent theme" (chosen in its card below). Without a parent, never merged.',
   'Thème « Musique française » : les artistes qui chantent en français, quel que soit leur genre (sauf classique, BO, enfants, compilations)':
@@ -1479,4 +1479,16 @@ export const EN: Record<string, string> = {
     "What you're looking for, with your maximum price. At the flea market, the app alerts you when you find it; a wish you buy leaves the list.",
   'Pour tes amis : tes envies et tes objets « À échanger / à vendre ».':
     'For your friends: your wishes and your items "To trade / for sale".',
+  'Importer un tableur': 'Import a spreadsheet',
+  'Une liste Excel, PriceCharting ou d’une autre appli : chaque ligne devient une fiche. Un export Mediamwa met aussi à jour tes fiches.':
+    'A list from Excel, PriceCharting or another app: each row becomes an item. A Mediamwa export also updates your items.',
+  '{n} ligne ignorée.': '{n} row skipped.',
+  '{n} lignes ignorées.': '{n} rows skipped.',
+  'Fichier exporté par Mediamwa': 'File exported by Mediamwa',
+  'Tous les univers. Les fiches déjà présentes sont mises à jour, les autres ajoutées.':
+    'All collections. Items already there are updated, the others added.',
+  'Import…': 'Importing…',
+  'Toute ta collection, pour Excel. L’import reconnaît aussi les listes PriceCharting ou d’autres applis.':
+    'Your whole collection, for Excel. Import also recognises lists from PriceCharting or other apps.',
+  'Seulement les {many} sans code-barres': 'Only {many} without barcode',
 }

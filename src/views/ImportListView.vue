@@ -8,6 +8,7 @@ import { CONDITION_SHORT, REGION_SHORT } from '../lib/gameInfo'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { addCd } from '../services/collection'
+import { importCsvText, isOwnExport, type CsvReport } from '../services/csvExport'
 import {
   LIST_FIELDS,
   guessMapping,
@@ -26,6 +27,8 @@ import { plural, t } from '../i18n'
 // Importer une liste tenue dans Excel (ou un autre tableur), ou exportée de PriceCharting / d'une autre appli.
 // 1. le fichier (CSV) ou les cellules copiées-collées ; 2. quelle colonne est quoi (deviné, modifiable) ;
 // 3. import, avec recherche en ligne de chaque titre pour l'image, l'année et les genres (facultatif).
+// Un fichier exporté par Mediamwa (Réglages → Tableur) est reconnu : il est réimporté tel quel, tous univers,
+// et met à jour les fiches qui ont le même « id ».
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const media = ref<MediaKind>(currentMedia())
@@ -33,9 +36,18 @@ const pasted = ref('')
 const table = ref<{ headers: string[]; rows: string[][] } | null>(null)
 const mapping = ref<Mapping>({})
 const error = ref('')
+/** Texte d'un export Mediamwa en attente d'import. */
+const ownText = ref('')
+const ownReport = ref<CsvReport | null>(null)
 
 function load(text: string) {
   error.value = ''
+  ownText.value = ''
+  if (isOwnExport(text)) {
+    ownText.value = text
+    table.value = null
+    return
+  }
   const tbl = readTable(text)
   if (!tbl.headers.length || !tbl.rows.length) {
     error.value = t('Aucune ligne trouvée : la 1re ligne doit contenir le nom des colonnes.')
@@ -128,8 +140,21 @@ async function run() {
     report.value = r
   }
 }
+async function runOwn() {
+  running.value = true
+  try {
+    ownReport.value = await importCsvText(ownText.value)
+    ownText.value = ''
+  } catch (e) {
+    error.value = e instanceof Error ? t(e.message) : t('Import impossible.')
+  } finally {
+    running.value = false
+  }
+}
 function again() {
   report.value = null
+  ownReport.value = null
+  ownText.value = ''
   table.value = null
   pasted.value = ''
 }
@@ -137,13 +162,46 @@ function again() {
 
 <template>
   <main class="page stack">
-    <h1><Icon name="file-up" /> {{ t('Importer une liste') }}</h1>
+    <h1><Icon name="file-up" /> {{ t('Importer un tableur') }}</h1>
     <p class="small muted">
-      {{ t('Une liste Excel, PriceCharting ou d’une autre appli : chaque ligne devient une fiche. Ta collection actuelle ne change pas.') }}
+      {{
+        t(
+          'Une liste Excel, PriceCharting ou d’une autre appli : chaque ligne devient une fiche. Un export Mediamwa met aussi à jour tes fiches.',
+        )
+      }}
     </p>
 
+    <!-- Export Mediamwa réimporté -->
+    <section v-if="ownReport" class="card stack">
+      <p class="notice notice-ok" role="status">
+        {{
+          t('Import terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s).', {
+            added: ownReport.added,
+            updated: ownReport.updated,
+            unchanged: ownReport.unchanged,
+          })
+        }}
+        <template v-if="ownReport.skipped"> {{ plural(ownReport.skipped, '{n} ligne ignorée.', '{n} lignes ignorées.') }}</template>
+      </p>
+      <div class="row">
+        <RouterLink to="/collection" class="btn btn-primary grow">{{ t('Voir ma collection') }}</RouterLink>
+        <button class="btn" @click="again">{{ t('Importer une autre liste') }}</button>
+      </div>
+    </section>
+    <section v-else-if="ownText" class="card stack">
+      <h2>{{ t('Fichier exporté par Mediamwa') }}</h2>
+      <p class="small">{{ t('Tous les univers. Les fiches déjà présentes sont mises à jour, les autres ajoutées.') }}</p>
+      <p v-if="error" class="notice notice-danger small">{{ error }}</p>
+      <div class="row">
+        <button class="btn btn-primary grow" :disabled="running" @click="runOwn">
+          <Icon name="file-up" /> {{ running ? t('Import…') : t('Importer') }}
+        </button>
+        <button class="btn" :disabled="running" @click="again">{{ t('Annuler') }}</button>
+      </div>
+    </section>
+
     <!-- Résultat -->
-    <section v-if="report" class="card stack">
+    <section v-else-if="report" class="card stack">
       <p class="notice notice-ok" role="status">
         {{ plural(report.added, '{n} fiche ajoutée.', '{n} fiches ajoutées.') }}
         <template v-if="enrich"> {{ plural(report.completed, '{n} complétée en ligne.', '{n} complétées en ligne.') }}</template>

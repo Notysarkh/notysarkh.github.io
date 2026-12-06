@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
-import { buildCsv, importCsv } from './csvExport'
+import { buildCsv, importCsv, isOwnExport } from './csvExport'
 import { lang } from '../i18n'
 
 // L'export CSV contient tous les univers, et l'import les remet dans le bon univers.
@@ -69,6 +69,11 @@ describe('CSV de tous les univers', () => {
     // Réimporter le même fichier ne change rien.
     const again = await importCsv(new File([csv], 'export.csv'))
     expect(again.unchanged).toBe(3)
+
+    // L'écran « Importer un tableur » reconnaît ce fichier, mais pas une liste PriceCharting ni un tableur maison.
+    expect(isOwnExport(csv)).toBe(true)
+    expect(isOwnExport('id,product-name,console-name,loose-price\n1,Zelda,SNES,30')).toBe(false)
+    expect(isOwnExport('Titre;Console;Prix payé\nZelda;SNES;12')).toBe(false)
   })
 
   it('en anglais : en-têtes et libellés anglais, relus dans les deux langues (même date d’achat)', async () => {

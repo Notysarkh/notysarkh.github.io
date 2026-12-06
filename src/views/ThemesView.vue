@@ -13,6 +13,7 @@ import {
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import { mediaInfo, mediaOf } from '../lib/media'
+import { PLATFORMS } from '../lib/platforms'
 import type { ArtistInfo, Cd } from '../db/types'
 import { normalizeText } from '../lib/text'
 import { moveCdThemeChoices, resetRules, saveRules } from '../services/classification'
@@ -27,6 +28,8 @@ import { t } from '../i18n'
 const media = currentMedia()
 const info = mediaInfo(media)
 const isCd = media === 'cd'
+/** Jeux : les thèmes « console » (et « Autres consoles ») se rangent et se retirent dans « Mes consoles » seulement. */
+const consoleTheme = (id: string) => media === 'jeu' && (id === 'autres' || PLATFORMS.some((p) => p.id === id))
 
 /** Copie de travail des règles. */
 const rules = reactive<ClassificationRules>(JSON.parse(JSON.stringify(rulesFor(media))))
@@ -234,7 +237,7 @@ const SORTS: Record<ThemeSort, string> =
       {{ t('Thèmes et règles') }} <span class="muted small">· <Icon :name="info.icon" /> {{ info.label }}</span>
     </h1>
     <p v-if="media === 'jeu'" class="notice small row">
-      <span class="grow">{{ t('Un thème par console : choisis-les dans « Mes consoles ».') }}</span>
+      <span class="grow">{{ t('Les consoles et leur ordre se règlent dans « Mes consoles ».') }}</span>
       <RouterLink class="btn btn-small" to="/consoles"><Icon name="game" /> {{ t('Mes consoles') }}</RouterLink>
     </p>
 
@@ -276,10 +279,12 @@ const SORTS: Record<ThemeSort, string> =
           <input v-model="th.color" type="color" class="color" :aria-label="t('Couleur de {name}', { name: th.name })" @change="commit" />
           <input v-model="th.name" class="grow name" :aria-label="t('Nom du thème {name}', { name: th.name })" @change="commit" />
           <span class="muted small count">{{ countByTheme.get(th.id) ?? 0 }} {{ info.many }}</span>
-          <button class="btn btn-small" :disabled="i === 0" :aria-label="t('Monter')" @click="move(i, -1)">↑</button>
-          <button class="btn btn-small" :disabled="i === rules.themes.length - 1" :aria-label="t('Descendre')" @click="move(i, 1)">
-            ↓
-          </button>
+          <template v-if="!consoleTheme(th.id)">
+            <button class="btn btn-small" :disabled="i === 0" :aria-label="t('Monter')" @click="move(i, -1)">↑</button>
+            <button class="btn btn-small" :disabled="i === rules.themes.length - 1" :aria-label="t('Descendre')" @click="move(i, 1)">
+              ↓
+            </button>
+          </template>
           <button class="btn btn-small" :aria-expanded="open === th.id" @click="open = open === th.id ? null : th.id">
             {{ open === th.id ? t('Fermer') : t('Modifier') }}
           </button>
@@ -345,7 +350,7 @@ const SORTS: Record<ThemeSort, string> =
             </form>
           </details>
 
-          <div class="row">
+          <div v-if="!consoleTheme(th.id)" class="row">
             <select v-model="mergeTarget" class="grow" :aria-label="t('Fusionner {name} dans…', { name: th.name })">
               <option value="">{{ t('Fusionner dans…') }}</option>
               <option v-for="o in rules.themes.filter((x) => x.id !== th.id)" :key="o.id" :value="o.id">{{ o.name }}</option>

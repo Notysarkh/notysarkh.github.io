@@ -7,7 +7,7 @@ import { db, requestPersistentStorage } from '../db/database'
 import type { CdFormat } from '../db/types'
 import { DEFAULT_THICKNESS, FORMAT_LABELS } from '../lib/formats'
 import { exportBackupNow, importBackup, shareOrDownload } from '../services/backup'
-import { buildCsv, importCsv } from '../services/csvExport'
+import { buildCsv } from '../services/csvExport'
 import { testToken } from '../services/discogs'
 import { testTmdbKey } from '../services/tmdb'
 import { testRawgKey } from '../services/rawg'
@@ -117,25 +117,6 @@ async function exportCsv() {
           text: how === 'partage' ? t('Fichier CSV prêt à être partagé.') : t('Fichier « {name} » téléchargé.', { name: file.name }),
           cls: 'notice-ok',
         }
-}
-async function importCsvFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) return
-  try {
-    const r = await importCsv(file)
-    backupMessage.value = {
-      text: r.skipped
-        ? t('Import CSV terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s), {skipped} ligne(s) ignorée(s).', {
-            ...r,
-          })
-        : t('Import CSV terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s).', { ...r }),
-      cls: 'notice-ok',
-    }
-  } catch (e) {
-    backupMessage.value = { text: e instanceof Error ? t(e.message) : t('Import impossible.'), cls: 'notice-danger' }
-  }
 }
 
 // --- Stockage ---
@@ -321,18 +302,12 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         </div>
         <h2 class="sub">{{ t('Tableur (CSV)') }}</h2>
         <p class="small muted">
-          {{ t('Tous les univers. À l’import, un « id » connu met l’objet à jour ; sinon, il est ajouté.') }}
+          {{ t('Toute ta collection, pour Excel. L’import reconnaît aussi les listes PriceCharting ou d’autres applis.') }}
         </p>
         <div class="row">
           <button class="btn" @click="exportCsv"><Icon name="file-down" /> {{ t('Exporter') }}</button>
-          <label class="btn">
-            <Icon name="file-up" /> {{ t('Importer') }}
-            <input type="file" accept=".csv,text/csv" hidden @change="importCsvFile" />
-          </label>
+          <RouterLink to="/importer" class="btn"><Icon name="file-up" /> {{ t('Importer un tableur') }}</RouterLink>
         </div>
-        <RouterLink to="/importer" class="btn btn-small"
-          ><Icon name="file-up" /> {{ t('Importer une liste d’un autre tableur ou de PriceCharting') }}</RouterLink
-        >
         <label class="row small">
           <input v-model="replaceRules" type="checkbox" />
           {{ t('À l’import : remplacer aussi thèmes, règles et meubles') }}

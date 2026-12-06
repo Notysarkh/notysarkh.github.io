@@ -36,7 +36,8 @@ export const router = createRouter({
     // Ancien écran « Où est ce disque ? » (retiré le 05/12/2026 : la recherche de la Collection le remplace).
     { path: '/ou-est', redirect: '/collection' },
     { path: '/sans-code', name: 'sans-code', component: () => import('./views/NoBarcodeView.vue'), meta: cdOnly },
-    { path: '/imprimer/sans-code', name: 'imprimer-sans-code', component: () => import('./views/PrintNoBarcodeView.vue'), meta: cdOnly },
+    // Ancienne liste à cocher des objets sans code-barres : c'est maintenant une option du plan imprimable.
+    { path: '/imprimer/sans-code', redirect: { path: '/imprimer/plan', query: { sansCode: '1' } } },
     { path: '/imprimer/plan', name: 'imprimer-plan', component: () => import('./views/PrintPlanView.vue'), meta: cdOnly },
     { path: '/imprimer/etiquettes', name: 'etiquettes', component: () => import('./views/LabelsView.vue'), meta: cdOnly },
     { path: '/reglages', name: 'reglages', component: () => import('./views/SettingsView.vue') },

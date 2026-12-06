@@ -383,8 +383,22 @@ export interface CsvReport {
   skipped: number
 }
 
+/**
+ * Fichier exporté par Mediamwa (colonne « id » + colonne « Univers », ou « Artiste » et « Titre ») :
+ * l'écran « Importer un tableur » le réimporte tel quel, en mettant à jour les fiches existantes.
+ */
+export function isOwnExport(text: string): boolean {
+  const header = (parseCsv(text)[0] ?? []).map((h) => normalizeText(h))
+  const has = (name: string) => header.some((h) => COLUMNS.some((c) => c.header === name && columnMatches(c, h)))
+  return header.includes('id') && (has('Univers') || (has('Artiste') && has('Titre')))
+}
+
 export async function importCsv(file: File): Promise<CsvReport> {
-  const rows = parseCsv(await file.text())
+  return importCsvText(await file.text())
+}
+
+export async function importCsvText(text: string): Promise<CsvReport> {
+  const rows = parseCsv(text)
   if (rows.length < 2) throw new Error('Le fichier ne contient aucune ligne.')
   const header = rows[0].map((h) => normalizeText(h))
   const columns = header.map((h) => COLUMNS.find((c) => columnMatches(c, h)))

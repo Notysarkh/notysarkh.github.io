@@ -143,7 +143,9 @@ function next(done: Cd) {
           :placeholder="t('Retrouver un {one} (titre, {creator}…)', { one: w.one, creator: w.creator })"
           :aria-label="t('Rechercher')"
         />
-        <RouterLink class="btn" to="/imprimer/sans-code"><Icon name="printer" /> {{ t('Liste à cocher') }}</RouterLink>
+        <RouterLink class="btn" :to="{ path: '/imprimer/plan', query: { sansCode: '1' } }"
+          ><Icon name="printer" /> {{ t('Liste à cocher') }}</RouterLink
+        >
       </div>
       <ol class="pile">
         <li v-for="e in shown" :key="e.cd.id" :style="{ '--theme': themeOf(e.cd).color }">
