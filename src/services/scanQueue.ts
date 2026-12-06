@@ -50,7 +50,7 @@ export async function addScan(raw: string, media: MediaKind = currentMedia()): P
   return 'ajoute'
 }
 
-/** Ce code est-il un livre (ISBN, ou scanné dans l'univers Livres / BD) ? */
+/** Ce code est-il un livre (ISBN, ou scanné dans l'univers Livres & BD) ? */
 export function isBookScan(item: Pick<ScanItem, 'barcode' | 'media'>): boolean {
   return item.media === 'livre' || isIsbn(item.barcode)
 }

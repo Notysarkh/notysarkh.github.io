@@ -4,7 +4,7 @@
 export const EN: Record<string, string> = {
   // --- Univers ---
   Musique: 'Music',
-  'Livres / BD': 'Books / Comics',
+  'Livres & BD': 'Books & Comics',
   Films: 'Movies',
   'Jeux vidéo': 'Video games',
   disque: 'record',
@@ -231,7 +231,7 @@ export const EN: Record<string, string> = {
   "Discogs refuse le prix conseillé : remplis tes paramètres de vendeur (lien ci-dessus). Les prix les plus bas continuent d'être récupérés.":
     'Discogs refuses the suggested price: fill in your seller settings (link above). Lowest prices are still being fetched.',
   "Garde l'écran ouvert pendant la mise à jour.": 'Keep the screen on during the update.',
-  "ISBN {code} : c'est un livre, il ira dans « Livres / BD ».": 'ISBN {code}: it\'s a book, it will go into "Books / Comics".',
+  "ISBN {code} : c'est un livre, il ira dans « Livres & BD ».": 'ISBN {code}: it\'s a book, it will go into "Books & Comics".',
   'Code {code} ajouté à la file.': 'Code {code} added to the queue.',
   'Code {code} déjà dans la file.': 'Code {code} already in the queue.',
   'Le code {code} semble faux (clé de contrôle incorrecte). Vérifie-le.':

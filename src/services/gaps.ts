@@ -6,7 +6,7 @@ import { normalizeText } from '../lib/text'
 import { saveSetting, settings } from './settings'
 
 // Manques (mode Brocante, étape 4) : les numéros qui manquent dans tes séries numérotées.
-// - Livres / BD / mangas : les tomes d'une série ;
+// - Livres & BD / mangas : les tomes d'une série ;
 // - Films : les épisodes d'une saga (Star Wars 4, 5…) et les saisons d'une série TV (coffrets compris).
 // Sans autre information, l'appli voit les trous entre 1 et le plus grand numéro que tu as ; si tu indiques le
 // nombre total (« 24 tomes »), elle voit aussi ceux d'après. En brocante, un objet qui complète une série est signalé.

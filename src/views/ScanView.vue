@@ -82,7 +82,7 @@ async function onCode(code: string) {
     signal('ok')
     show(
       isCd.value && isIsbn(code)
-        ? t('ISBN {code} : c’est un livre, il ira dans « Livres / BD ».', { code })
+        ? t('ISBN {code} : c’est un livre, il ira dans « Livres & BD ».', { code })
         : t('Code {code} ajouté à la file.', { code }),
       'notice-ok',
     )

@@ -227,7 +227,7 @@ export interface Cd {
   shelvedAt?: number
   notes?: string
 
-  // --- Livres / BD (v2) : « artist » = auteur, « artistSort » = « Nom, Prénom », « label » = éditeur ---
+  // --- Livres & BD (v2) : « artist » = auteur, « artistSort » = « Nom, Prénom », « label » = éditeur ---
   /** Livre, BD, manga ou comics. */
   bookKind?: BookKind
   /** Série (« One Piece », « Spirou et Fantasio », « Le cycle de Dune »). */
@@ -301,7 +301,7 @@ export type ScanState =
 export interface ScanItem {
   id: string
   barcode: string
-  /** Univers dans lequel le code a été scanné (absent = CD). Un ISBN va toujours dans « Livres / BD ». */
+  /** Univers dans lequel le code a été scanné (absent = CD). Un ISBN va toujours dans « Livres & BD ». */
   media?: MediaKind
   /** Jeux : console choisie sur l'écran Scanner au moment du scan (sert si la notice ne l'indique pas). */
   platform?: Platform

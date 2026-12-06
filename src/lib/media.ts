@@ -9,7 +9,7 @@ export type MediaKind = 'cd' | 'video' | 'livre' | 'jeu'
 export interface MediaInfo {
   id: MediaKind
   icon: IconName
-  /** Nom de l'univers (« Livres / BD »). */
+  /** Nom de l'univers (« Livres & BD »). */
   label: string
   /** Un objet de cet univers, au singulier et au pluriel (« CD », « livre »…). */
   one: string
@@ -28,6 +28,8 @@ function words(
   id: MediaKind,
   icon: IconName,
   fr: { label: string; one: string; many: string; creator: string; creators: string },
+  /** Anciens noms de l'univers, encore reconnus dans les fichiers exportés avant leur changement. */
+  oldLabels: string[] = [],
 ): MediaInfo {
   return {
     id,
@@ -47,13 +49,22 @@ function words(
     get creators() {
       return t(fr.creators)
     },
-    allWords: [fr.label, fr.one, fr.many, tEn(fr.label), tEn(fr.one), tEn(fr.many)],
+    allWords: [fr.label, fr.one, fr.many, tEn(fr.label), tEn(fr.one), tEn(fr.many), ...oldLabels],
   }
 }
 
 export const MEDIA: MediaInfo[] = [
   words('cd', 'music', { label: 'Musique', one: 'disque', many: 'disques', creator: 'artiste', creators: 'artistes' }),
-  words('livre', 'book', { label: 'Livres / BD', one: 'livre', many: 'livres', creator: 'auteur ou série', creators: 'auteurs et séries' }),
+  words(
+    'livre',
+    'book',
+    { label: 'Livres & BD', one: 'livre', many: 'livres', creator: 'auteur ou série', creators: 'auteurs et séries' },
+    [
+      // Nom jusqu'au 06/12/2026.
+      'Livres / BD',
+      'Books / Comics',
+    ],
+  ),
   words('video', 'film', { label: 'Films', one: 'film', many: 'films', creator: 'film ou série', creators: 'films et séries' }),
   words('jeu', 'game', { label: 'Jeux vidéo', one: 'jeu', many: 'jeux', creator: 'jeu', creators: 'jeux' }),
 ]
