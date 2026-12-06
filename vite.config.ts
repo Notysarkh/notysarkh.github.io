@@ -71,10 +71,22 @@ export default defineConfig(({ mode }) => ({
         // Tout le code de l'appli (y compris le moteur de scan .wasm) est gardé pour le mode hors ligne.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,webmanifest}'],
         // Ancienne adresse (/trieur-cd/) et politique de confidentialité : servies à part, hors de l'appli.
-        globIgnores: ['trieur-cd/**', 'confidentialite.html'],
+        // Lecture de photos par Anthropic (SDK, zod : ≈ 180 Ko compressés) : téléchargée seulement
+        // la première fois qu'on s'en sert (elle demande internet de toute façon), pas à l'installation.
+        globIgnores: ['trieur-cd/**', 'confidentialite.html', 'assets/sdk-*.js', 'assets/zod-*.js', 'assets/json-schema-processors-*.js'],
         navigateFallbackDenylist: [/^\/trieur-cd\//, /^\/confidentialite\.html/, /^\/\.well-known\//],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         runtimeCaching: [
+          {
+            // Lecture de photos : gardée après le premier usage (noms de fichiers uniques par version).
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(sdk|zod|json-schema-processors)-[\w-]+\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'lecture-photos',
+              expiration: { maxEntries: 20 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             // Les pochettes sont mises de côté au fur et à mesure pour rester visibles hors ligne.
             urlPattern: ({ url }) =>
