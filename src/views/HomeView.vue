@@ -25,7 +25,8 @@ const stats = computed(() => {
     const st = s.get(mediaOf(item))!
     st.total++
     if (item.location) st.placed++
-    if (item.shelvedAt) st.shelved++
+    // Rangés parmi ceux qui ont une place (les objets sans boîte, rangés à part, ne comptent pas).
+    if (item.location && item.shelvedAt) st.shelved++
   }
   return s
 })

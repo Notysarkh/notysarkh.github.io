@@ -118,6 +118,8 @@ async function processItem(item: ScanItem): Promise<void> {
         chosenKey: result.state === 'trouve' ? result.candidates[0].key : undefined,
         error: undefined,
       }
+      // Retiré de la file pendant la recherche : on ne le recrée pas.
+      if (!(await db.scans.get(item.id))) return
       await db.scans.put(item)
     } catch (e) {
       await db.scans.update(item.id, {
@@ -345,7 +347,7 @@ export async function sendUnknownToReview(): Promise<number> {
         title: book ? `ISBN ${item.barcode}` : `Code ${item.barcode}`,
         genres: [],
         styles: [],
-        format: 'standard',
+        format: book || film || game ? 'autre' : 'standard',
         discCount: 1,
         thicknessMm: book
           ? 20
