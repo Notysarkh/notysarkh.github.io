@@ -42,11 +42,10 @@ function commit() {
   return saveSetting('furniture', JSON.parse(JSON.stringify(list)))
 }
 
-const total = computed(() =>
-  furnitureFor(list, 'cd').reduce((sum, f) => sum + furnitureCapacity(f).standardCds, 0),
-)
+const total = computed(() => furnitureFor(list, 'cd').reduce((sum, f) => sum + furnitureCapacity(f).standardCds, 0))
 /** Mètres de rangée d'un meuble (toutes ses cases utilisées). */
-const meters = (f: Furniture) => (furnitureCapacity(f).mm / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const meters = (f: Furniture) =>
+  (furnitureCapacity(f).mm / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 function move(i: number, delta: number) {
   const j = i + delta
@@ -130,7 +129,9 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
       <summary>
         <span class="badge badge-info">{{ i + 1 }}</span>
         {{ f.name }}
-        <span class="muted small sum">{{ mediaIcon(f) }} · {{ f.levels }} niv.<template v-if="f.columns > 1"> × {{ f.columns }}</template> · {{ meters(f) }} m</span>
+        <span class="muted small sum"
+          >{{ mediaIcon(f) }} · {{ f.levels }} niv.<template v-if="f.columns > 1"> × {{ f.columns }}</template> · {{ meters(f) }} m</span
+        >
         <span v-if="furnitureWarnings(f).length" :aria-label="t('À vérifier')">⚠️</span>
       </summary>
       <div class="stack group-body">
@@ -140,7 +141,10 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
           <button class="btn btn-small" :disabled="i === list.length - 1" :aria-label="t('Remplir après')" @click="move(i, 1)">↓</button>
         </div>
         <p class="small muted">
-          {{ t(f.model) }}<template v-if="(f.media ?? 'cd') === 'cd'"> · {{ t('{n} CD par rangée', { n: furnitureCapacity(f).perRow }) }} · ≈ {{ furnitureCapacity(f).standardCds }} CD</template>
+          {{ t(f.model)
+          }}<template v-if="(f.media ?? 'cd') === 'cd'">
+            · {{ t('{n} CD par rangée', { n: furnitureCapacity(f).perRow }) }} · ≈ {{ furnitureCapacity(f).standardCds }} CD</template
+          >
         </p>
 
         <label class="field">
@@ -180,7 +184,10 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
           </label>
           <label class="field">
             {{ t('Position') }}
-            <select :value="f.orientation ?? 'debout'" @change="setOrientation(f, ($event.target as HTMLSelectElement).value as Orientation)">
+            <select
+              :value="f.orientation ?? 'debout'"
+              @change="setOrientation(f, ($event.target as HTMLSelectElement).value as Orientation)"
+            >
               <option v-for="o in ORIENTATIONS" :key="o.id" :value="o.id">{{ o.label }}</option>
             </select>
           </label>
@@ -201,11 +208,22 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
           <p class="small muted label">{{ t('Contenu de chaque case') }}</p>
           <div class="cases" :style="{ gridTemplateColumns: `repeat(${f.columns}, minmax(0, 1fr))` }">
             <template v-for="level in f.levels" :key="level">
-              <label v-for="column in f.columns" :key="`${level}-${column}`" class="case" :class="{ off: caseUse(f, level, column) === 'reserve' }">
-                <span class="case-name">{{ t('Niv. {n}', { n: level }) }}<template v-if="f.columns > 1"> · {{ t('case {n}', { n: column }) }}</template></span>
+              <label
+                v-for="column in f.columns"
+                :key="`${level}-${column}`"
+                class="case"
+                :class="{ off: caseUse(f, level, column) === 'reserve' }"
+              >
+                <span class="case-name"
+                  >{{ t('Niv. {n}', { n: level }) }}<template v-if="f.columns > 1"> · {{ t('case {n}', { n: column }) }}</template></span
+                >
                 <select
                   :value="caseUse(f, level, column)"
-                  :aria-label="f.columns > 1 ? t('Contenu du niveau {level} case {n}', { level, n: column }) : t('Contenu du niveau {level}', { level })"
+                  :aria-label="
+                    f.columns > 1
+                      ? t('Contenu du niveau {level} case {n}', { level, n: column })
+                      : t('Contenu du niveau {level}', { level })
+                  "
                   @change="setCase(f, level, column, ($event.target as HTMLSelectElement).value as CaseUse)"
                 >
                   <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.icon }} {{ m.label }}</option>

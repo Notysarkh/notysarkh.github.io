@@ -23,5 +23,8 @@ export function guessSortName(artist: string): string {
 
 /** Retire le numéro que Discogs ajoute pour distinguer les homonymes : « Nirvana (2) » → « Nirvana ». */
 export function cleanDiscogsArtist(name: string): string {
-  return name.replace(/\s*\(\d+\)$/, '').replace(/\*$/, '').trim()
+  return name
+    .replace(/\s*\(\d+\)$/, '')
+    .replace(/\*$/, '')
+    .trim()
 }

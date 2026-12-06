@@ -63,10 +63,16 @@ describe('films : support, genres, épaisseur', () => {
     expect(videoSize('laserdisc', 1)).toEqual({ thicknessMm: 5, heightCm: 31 })
   })
   it('garde les vrais genres ; une série télévisée devient « Série TV »', () => {
-    expect(filmGenres(['film policier, thriller, espionnage', 'fiction', 'édition vidéo commerciale'])).toEqual(['film policier, thriller, espionnage'])
-    expect(filmGenres(["film d'aventures et d'action", 'fiction', "document d'origine : diffusion à la télévision"], 5)).toEqual(['Série TV'])
+    expect(filmGenres(['film policier, thriller, espionnage', 'fiction', 'édition vidéo commerciale'])).toEqual([
+      'film policier, thriller, espionnage',
+    ])
+    expect(filmGenres(["film d'aventures et d'action", 'fiction', "document d'origine : diffusion à la télévision"], 5)).toEqual([
+      'Série TV',
+    ])
     // Un seul disque diffusé à la télé : un film (« La Cité de la peur »), pas une série
-    expect(filmGenres(['film burlesque, comédie', "document d'origine : diffusion à la télévision"], 1)).toEqual(['film burlesque, comédie'])
+    expect(filmGenres(['film burlesque, comédie', "document d'origine : diffusion à la télévision"], 1)).toEqual([
+      'film burlesque, comédie',
+    ])
   })
   it('choisit le bon résultat TMDB', () => {
     const r = (title: string, originalTitle?: string) => ({ id: 1, kind: 'movie' as const, title, originalTitle, genres: [] })
@@ -79,9 +85,25 @@ describe('films : classement (genre puis titre, DVD et Blu-ray mélangés)', () 
   let n = 0
   const film = (title: string, genres: string[], extra: Partial<Cd> = {}): Cd =>
     ({
-      id: `f${++n}`, media: 'video', artist: 'X', artistSort: 'X', title, genres, styles: [], format: 'autre', discCount: 1,
-      thicknessMm: 14, coverUrls: [], isCompilation: false, status: 'identifie', confidence: 90, confidenceReasons: [],
-      source: 'bnf', createdAt: 0, updatedAt: 0, ...extra,
+      id: `f${++n}`,
+      media: 'video',
+      artist: 'X',
+      artistSort: 'X',
+      title,
+      genres,
+      styles: [],
+      format: 'autre',
+      discCount: 1,
+      thicknessMm: 14,
+      coverUrls: [],
+      isCompilation: false,
+      status: 'identifie',
+      confidence: 90,
+      confidenceReasons: [],
+      source: 'bnf',
+      createdAt: 0,
+      updatedAt: 0,
+      ...extra,
     }) as Cd
 
   it('range par genre puis par titre ; les saisons d’une série restent ensemble', () => {
@@ -154,7 +176,9 @@ describe('films : coffrets et sagas', () => {
 
   it('saga TMDB : les films par date de sortie', () => {
     const saga = toSaga({
-      id: 1241, name: 'Harry Potter - Saga', poster_path: '/hp.jpg',
+      id: 1241,
+      name: 'Harry Potter - Saga',
+      poster_path: '/hp.jpg',
       parts: [
         { id: 674, title: 'Harry Potter et la Coupe de feu', release_date: '2005-11-16' },
         { id: 671, title: "Harry Potter à l'école des sorciers", release_date: '2001-11-16' },
@@ -167,14 +191,37 @@ describe('films : coffrets et sagas', () => {
   it('une saga reste ensemble, dans l’ordre, coffret en tête, tous supports mélangés', () => {
     let n = 0
     const film = (title: string, extra: Partial<Cd>): Cd =>
-      ({ id: `f${++n}`, media: 'video', artist: 'George Lucas', artistSort: 'Lucas, George', title, genres: ['Science-Fiction'], styles: [],
-        format: 'autre', discCount: 1, thicknessMm: 14, coverUrls: [], isCompilation: false, status: 'identifie', confidence: 95,
-        confidenceReasons: [], source: 'manuel', createdAt: 0, updatedAt: 0, ...extra }) as Cd
+      ({
+        id: `f${++n}`,
+        media: 'video',
+        artist: 'George Lucas',
+        artistSort: 'Lucas, George',
+        title,
+        genres: ['Science-Fiction'],
+        styles: [],
+        format: 'autre',
+        discCount: 1,
+        thicknessMm: 14,
+        coverUrls: [],
+        isCompilation: false,
+        status: 'identifie',
+        confidence: 95,
+        confidenceReasons: [],
+        source: 'manuel',
+        createdAt: 0,
+        updatedAt: 0,
+        ...extra,
+      }) as Cd
     const items = [
       film('Star Wars : L’Empire contre-attaque', { series: 'Star Wars', volume: 5, videoFormat: 'bluray', year: 1980 }),
       film('Alien', { artist: 'Ridley Scott', artistSort: 'Scott, Ridley', year: 1979 }),
       film('Star Wars : Un nouvel espoir', { series: 'Star Wars', volume: 4, videoFormat: 'vhs', year: 1977 }),
-      film('Star Wars : la prélogie', { series: 'Star Wars', boxSet: true, contents: ['La Menace fantôme', 'L’Attaque des clones', 'La Revanche des Sith'], year: 2005 }),
+      film('Star Wars : la prélogie', {
+        series: 'Star Wars',
+        boxSet: true,
+        contents: ['La Menace fantôme', 'L’Attaque des clones', 'La Revanche des Sith'],
+        year: 2005,
+      }),
     ]
     const plan = buildPlan(items, defaultVideoRules())
     const order = plan.themes.flatMap((t) => t.cds.map((c) => c.title))

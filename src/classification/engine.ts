@@ -309,11 +309,7 @@ function frenchReason(cds: Cd[], info: ArtistInfo | undefined): string | null {
   return info?.country === 'FR' ? 'Artiste français (pays : France)' : null
 }
 
-export function buildPlan(
-  cds: Cd[],
-  rules: ClassificationRules,
-  artistInfos: Map<string, ArtistInfo> = new Map(),
-): Plan {
+export function buildPlan(cds: Cd[], rules: ClassificationRules, artistInfos: Map<string, ArtistInfo> = new Map()): Plan {
   const start = Date.now()
   const matcher = buildMatcher(rules)
   const themeById = new Map(rules.themes.map((t) => [t.id, t]))
@@ -330,9 +326,7 @@ export function buildPlan(
     const series = rawSeries ? seriesLabel(rawSeries) : undefined
     const author = mostCommon(group.cds.map((c) => c.artist))
     const name = single ? first.title : series ? `${series} (${author})` : author
-    const sortName = single
-      ? titleSortKey(first.title)
-      : mostCommon(group.cds.map((c) => c.artistSort || c.artist))
+    const sortName = single ? titleSortKey(first.title) : mostCommon(group.cds.map((c) => c.artistSort || c.artist))
 
     // Votes : chaque CD dont on connaît le genre pèse autant que les autres.
     const votes: Votes = new Map()
@@ -360,15 +354,24 @@ export function buildPlan(
     const agreement = ranked[0]?.share ?? 0
 
     if (themeId === UNCLASSIFIED) {
-      reason = mediaOf(first) === 'jeu' ? (first.platform ? t('Aucun thème pour la console {name}', { name: platformLabel(first.platform) }) : 'Console inconnue') : 'Genre inconnu'
+      reason =
+        mediaOf(first) === 'jeu'
+          ? first.platform
+            ? t('Aucun thème pour la console {name}', { name: platformLabel(first.platform) })
+            : 'Console inconnue'
+          : 'Genre inconnu'
     } else if (!reason) {
       const n = group.cds.length
       reason =
         mediaOf(first) === 'jeu'
           ? t('Console : {name}', { name: platformLabel(first.platform) })
           : n === 1
-          ? t('Genre : {list}', { list: [...first.genres, ...first.styles].slice(0, 3).join(', ') })
-          : t('{pct} % des voix de ses {n} {many}', { pct: Math.round(agreement * 100), n, many: t(({ cd: 'disques', livre: 'livres', video: 'films', jeu: 'jeux' } as const)[mediaOf(first)]) })
+            ? t('Genre : {list}', { list: [...first.genres, ...first.styles].slice(0, 3).join(', ') })
+            : t('{pct} % des voix de ses {n} {many}', {
+                pct: Math.round(agreement * 100),
+                n,
+                many: t(({ cd: 'disques', livre: 'livres', video: 'films', jeu: 'jeux' } as const)[mediaOf(first)]),
+              })
     }
 
     // Compilations : thème « Compilations », sauf si ce sont des BO, du classique ou pour enfants.
@@ -393,11 +396,8 @@ export function buildPlan(
     // 1) dans l'écran Classement (artiste ou compilation) ; 2) sinon sur la fiche d'un de ses CD.
     const ruleOverride = single
       ? rules.cdOverrides[first.id]
-      : (rules.artistOverrides[group.key] ??
-        group.cds.map((c) => rules.artistOverrides[artistKey(c.artist)]).find((t) => !!t))
-    const cdOverride = mostCommon(
-      group.cds.map((c) => c.themeOverride).filter((t): t is string => !!t && themeById.has(t)),
-    )
+      : (rules.artistOverrides[group.key] ?? group.cds.map((c) => rules.artistOverrides[artistKey(c.artist)]).find((t) => !!t))
+    const cdOverride = mostCommon(group.cds.map((c) => c.themeOverride).filter((t): t is string => !!t && themeById.has(t)))
     let forced = false
     if (ruleOverride && themeById.has(ruleOverride)) {
       themeId = ruleOverride
@@ -452,9 +452,7 @@ export function buildPlan(
   return {
     themes,
     unclassified: byTheme.get(UNCLASSIFIED) ?? [],
-    disputed: artists.filter(
-      (a) => !a.forced && !a.isCompilation && !a.personal && a.cds.length > 1 && a.agreement < DISPUTE_THRESHOLD,
-    ),
+    disputed: artists.filter((a) => !a.forced && !a.isCompilation && !a.personal && a.cds.length > 1 && a.agreement < DISPUTE_THRESHOLD),
     merges,
     placement,
     cdCount: cds.length,
@@ -463,11 +461,7 @@ export function buildPlan(
 }
 
 /** Regroupe les thèmes trop petits dans leur thème parent, puis les plus petits tant qu'il y en a trop. */
-function mergeSmallThemes(
-  artists: PlanArtist[],
-  rules: ClassificationRules,
-  themeById: Map<string, ThemeDef>,
-): PlanMerge[] {
+function mergeSmallThemes(artists: PlanArtist[], rules: ClassificationRules, themeById: Map<string, ThemeDef>): PlanMerge[] {
   const merges: PlanMerge[] = []
   // Thèmes déjà absorbés → thème qui les a absorbés. Si le parent d'un thème a lui-même été regroupé,
   // on suit la chaîne jusqu'au thème final (ex. Électro → Pop → Rock).
@@ -489,9 +483,7 @@ function mergeSmallThemes(
   }
   for (let guard = 0; guard < rules.themes.length; guard++) {
     const counts = count()
-    const mergeable = [...counts.entries()]
-      .filter(([id]) => !!targetOf(id))
-      .sort((a, b) => a[1] - b[1])
+    const mergeable = [...counts.entries()].filter(([id]) => !!targetOf(id)).sort((a, b) => a[1] - b[1])
     const tooSmall = mergeable.find(([, n]) => n < rules.minCdsPerTheme)
     const tooMany = counts.size > rules.maxThemes ? mergeable[0] : undefined
     const pick = tooSmall ?? tooMany
@@ -520,25 +512,25 @@ function orderCds(all: PlanArtist[], theme: ThemeDef): Cd[] {
     .filter((a) => a.personal)
     .flatMap((a) => a.cds)
     .sort((a, b) => collator.compare(titleSortKey(a.title), titleSortKey(b.title)))
-  return [...orderRegular(all.filter((a) => !a.personal), theme), ...personal]
+  return [
+    ...orderRegular(
+      all.filter((a) => !a.personal),
+      theme,
+    ),
+    ...personal,
+  ]
 }
 
 function orderRegular(artists: PlanArtist[], theme: ThemeDef): Cd[] {
   if (theme.sortBy === 'titre') {
-    return artists
-      .flatMap((a) => a.cds)
-      .sort((a, b) => collator.compare(titleSortKey(a.title), titleSortKey(b.title)) || byYear(a, b))
+    return artists.flatMap((a) => a.cds).sort((a, b) => collator.compare(titleSortKey(a.title), titleSortKey(b.title)) || byYear(a, b))
   }
   if (theme.sortBy === 'compositeur') {
     const key = new Map<string, string>()
     for (const a of artists) for (const cd of a.cds) key.set(cd.id, cd.composer?.trim() || a.sortName)
-    return artists
-      .flatMap((a) => a.cds)
-      .sort((a, b) => collator.compare(key.get(a.id)!, key.get(b.id)!) || byYear(a, b))
+    return artists.flatMap((a) => a.cds).sort((a, b) => collator.compare(key.get(a.id)!, key.get(b.id)!) || byYear(a, b))
   }
-  return [...artists]
-    .sort((a, b) => collator.compare(sortKeyIn(theme, a), sortKeyIn(theme, b)))
-    .flatMap((a) => a.cds)
+  return [...artists].sort((a, b) => collator.compare(sortKeyIn(theme, a), sortKeyIn(theme, b))).flatMap((a) => a.cds)
 }
 
 /**

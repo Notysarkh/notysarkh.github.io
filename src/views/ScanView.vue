@@ -80,7 +80,9 @@ async function onCode(code: string) {
   if (result === 'ajoute') {
     signal('ok')
     show(
-      isCd.value && isIsbn(code) ? t('ISBN {code} : c’est un livre, il ira dans « Livres / BD ».', { code }) : t('Code {code} ajouté à la file.', { code }),
+      isCd.value && isIsbn(code)
+        ? t('ISBN {code} : c’est un livre, il ira dans « Livres / BD ».', { code })
+        : t('Code {code} ajouté à la file.', { code }),
       'notice-ok',
     )
     if (!settings.burstMode) paused.value = true
@@ -128,7 +130,13 @@ async function unknownToReview() {
 
 /** La clé de service qui améliorerait la reconnaissance dans cet univers, si elle manque. */
 const missingKey = computed(() =>
-  media.value.id === 'cd' && !hasDiscogsToken() ? 'Discogs' : media.value.id === 'video' && !hasTmdbKey() ? 'TMDB' : media.value.id === 'jeu' && !hasRawgKey() ? 'RAWG' : '',
+  media.value.id === 'cd' && !hasDiscogsToken()
+    ? 'Discogs'
+    : media.value.id === 'video' && !hasTmdbKey()
+      ? 'TMDB'
+      : media.value.id === 'jeu' && !hasRawgKey()
+        ? 'RAWG'
+        : '',
 )
 </script>
 
@@ -142,86 +150,97 @@ const missingKey = computed(() =>
       <button role="tab" class="chip" :class="{ active: mode === 'ranger' }" :aria-selected="mode === 'ranger'" @click="mode = 'ranger'">
         📦 {{ t('Ranger') }}
       </button>
-      <button role="tab" class="chip" :class="{ active: mode === 'verifier' }" :aria-selected="mode === 'verifier'" @click="mode = 'verifier'">
+      <button
+        role="tab"
+        class="chip"
+        :class="{ active: mode === 'verifier' }"
+        :aria-selected="mode === 'verifier'"
+        @click="mode = 'verifier'"
+      >
         🔎 {{ t('À vérifier') }}<span v-if="toReview" class="pill">{{ toReview }}</span>
       </button>
     </div>
 
     <ReviewList v-if="mode === 'verifier'" />
     <template v-else>
-
-    <!-- Sans code-barres, code inconnu, coffret, rangée de tranches -->
-    <div v-if="mode === 'ajouter'" class="row by-title">
-      <RouterLink to="/ajouter" class="btn btn-primary grow">🔎 {{ media.id === 'video' ? t('Par titre / coffret') : t('Par titre') }}</RouterLink>
-      <RouterLink to="/photo" class="btn grow">📸 {{ t('Par photo') }}</RouterLink>
-    </div>
-
-    <label v-if="media.id === 'jeu' && mode === 'ajouter'" class="row small console-pick">
-      {{ t('Console') }}
-      <PlatformSelect
-        class="grow"
-        :model-value="settings.scanPlatform || undefined"
-        :empty-label="t('à choisir par jeu')"
-        @update:model-value="saveSetting('scanPlatform', ($event ?? '') as Platform | '')"
-      />
-    </label>
-
-    <p v-if="mode === 'ajouter' && missingKey" class="small muted">
-      <T k="Astuce : clé {key} dans les {link} pour mieux reconnaître." :params="{ key: missingKey }"><template #link><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template></T>
-    </p>
-
-    <BarcodeScanner :paused="paused" :compact="mode === 'ranger'" @detected="onCode" @resume="paused = false" />
-
-    <form class="row" @submit.prevent="submitTyped">
-      <input
-        v-model="typed"
-        class="grow"
-        inputmode="numeric"
-        autocomplete="off"
-        :placeholder="t('…ou tape le code-barres')"
-        :aria-label="t('Code-barres')"
-      />
-      <button class="btn" type="submit">{{ mode === 'ranger' ? t('Chercher') : t('Ajouter') }}</button>
-    </form>
-
-    <label v-if="mode === 'ajouter'" class="row small">
-      <input
-        type="checkbox"
-        :checked="settings.burstMode"
-        @change="saveSetting('burstMode', ($event.target as HTMLInputElement).checked)"
-      />
-      {{ t('Mode rafale') }}
-    </label>
-
-    <ShelvingPanel v-if="mode === 'ranger'" ref="shelving" @add="addFromShelving" @open="paused = $event" />
-
-    <p v-if="message" class="notice" :class="message.cls" role="status">{{ message.text }}</p>
-
-    <section v-if="mode === 'ajouter' && queue.length" class="stack">
-      <h2>{{ t('File d’attente ({n})', { n: queue.length }) }}</h2>
-      <p class="muted small">
-        {{ plural(counts.prets, '{n} prêt', '{n} prêts') }}
-        <template v-if="counts.attente"> · {{ t('{n} en cours (≈ {s} s)', { n: counts.attente, s: counts.attente * 2 }) }}</template>
-        <template v-if="counts.choisir"> · {{ t('{n} à choisir', { n: counts.choisir }) }}</template>
-        <template v-if="counts.introuvables"> · {{ plural(counts.introuvables, '{n} introuvable', '{n} introuvables') }}</template>
-        <template v-if="counts.erreurs"> · {{ t('{n} en erreur', { n: counts.erreurs }) }}</template>
-      </p>
-
-      <button class="btn btn-primary btn-big" :disabled="!counts.prets || busy" @click="validate">
-        {{ t('✓ Ajouter {n} à ma collection', { n: counts.prets }) }}
-      </button>
-      <div class="row">
-        <button v-if="counts.introuvables" class="btn btn-small" @click="unknownToReview">
-          {{ t('Introuvables → « À vérifier »') }}
-        </button>
-        <button v-if="counts.erreurs" class="btn btn-small" @click="retryErrors()">{{ t('Réessayer les erreurs') }}</button>
+      <!-- Sans code-barres, code inconnu, coffret, rangée de tranches -->
+      <div v-if="mode === 'ajouter'" class="row by-title">
+        <RouterLink to="/ajouter" class="btn btn-primary grow"
+          >🔎 {{ media.id === 'video' ? t('Par titre / coffret') : t('Par titre') }}</RouterLink
+        >
+        <RouterLink to="/photo" class="btn grow">📸 {{ t('Par photo') }}</RouterLink>
       </div>
 
-      <ul class="cd-list">
-        <ScanQueueItem v-for="item in queue" :key="item.id" :item="item" :owned-albums="ownedAlbums" />
-      </ul>
-    </section>
-    <p v-else-if="mode === 'ajouter'" class="muted small">{{ t('File vide.') }}</p>
+      <label v-if="media.id === 'jeu' && mode === 'ajouter'" class="row small console-pick">
+        {{ t('Console') }}
+        <PlatformSelect
+          class="grow"
+          :model-value="settings.scanPlatform || undefined"
+          :empty-label="t('à choisir par jeu')"
+          @update:model-value="saveSetting('scanPlatform', ($event ?? '') as Platform | '')"
+        />
+      </label>
+
+      <p v-if="mode === 'ajouter' && missingKey" class="small muted">
+        <T k="Astuce : clé {key} dans les {link} pour mieux reconnaître." :params="{ key: missingKey }"
+          ><template #link
+            ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
+          ></T
+        >
+      </p>
+
+      <BarcodeScanner :paused="paused" :compact="mode === 'ranger'" @detected="onCode" @resume="paused = false" />
+
+      <form class="row" @submit.prevent="submitTyped">
+        <input
+          v-model="typed"
+          class="grow"
+          inputmode="numeric"
+          autocomplete="off"
+          :placeholder="t('…ou tape le code-barres')"
+          :aria-label="t('Code-barres')"
+        />
+        <button class="btn" type="submit">{{ mode === 'ranger' ? t('Chercher') : t('Ajouter') }}</button>
+      </form>
+
+      <label v-if="mode === 'ajouter'" class="row small">
+        <input
+          type="checkbox"
+          :checked="settings.burstMode"
+          @change="saveSetting('burstMode', ($event.target as HTMLInputElement).checked)"
+        />
+        {{ t('Mode rafale') }}
+      </label>
+
+      <ShelvingPanel v-if="mode === 'ranger'" ref="shelving" @add="addFromShelving" @open="paused = $event" />
+
+      <p v-if="message" class="notice" :class="message.cls" role="status">{{ message.text }}</p>
+
+      <section v-if="mode === 'ajouter' && queue.length" class="stack">
+        <h2>{{ t('File d’attente ({n})', { n: queue.length }) }}</h2>
+        <p class="muted small">
+          {{ plural(counts.prets, '{n} prêt', '{n} prêts') }}
+          <template v-if="counts.attente"> · {{ t('{n} en cours (≈ {s} s)', { n: counts.attente, s: counts.attente * 2 }) }}</template>
+          <template v-if="counts.choisir"> · {{ t('{n} à choisir', { n: counts.choisir }) }}</template>
+          <template v-if="counts.introuvables"> · {{ plural(counts.introuvables, '{n} introuvable', '{n} introuvables') }}</template>
+          <template v-if="counts.erreurs"> · {{ t('{n} en erreur', { n: counts.erreurs }) }}</template>
+        </p>
+
+        <button class="btn btn-primary btn-big" :disabled="!counts.prets || busy" @click="validate">
+          {{ t('✓ Ajouter {n} à ma collection', { n: counts.prets }) }}
+        </button>
+        <div class="row">
+          <button v-if="counts.introuvables" class="btn btn-small" @click="unknownToReview">
+            {{ t('Introuvables → « À vérifier »') }}
+          </button>
+          <button v-if="counts.erreurs" class="btn btn-small" @click="retryErrors()">{{ t('Réessayer les erreurs') }}</button>
+        </div>
+
+        <ul class="cd-list">
+          <ScanQueueItem v-for="item in queue" :key="item.id" :item="item" :owned-albums="ownedAlbums" />
+        </ul>
+      </section>
+      <p v-else-if="mode === 'ajouter'" class="muted small">{{ t('File vide.') }}</p>
     </template>
   </main>
 </template>

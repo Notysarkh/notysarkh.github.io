@@ -18,14 +18,39 @@ vi.mock('./games', async (orig) => ({ ...(await orig<object>()), identifyGame: m
 vi.mock('./books', async (orig) => ({ ...(await orig<object>()), identifyBook: m.identifyBook }))
 vi.mock('./discogs', async (orig) => ({ ...(await orig<object>()), hasDiscogsToken: () => false, marketStats: m.marketStats }))
 
-import { checkBarcode, findSameWork, ownedAs, purchaseDraft, purchaseSummary, saleLinks, searchText, verdictOf, type BrocanteItem } from './brocante'
+import {
+  checkBarcode,
+  findSameWork,
+  ownedAs,
+  purchaseDraft,
+  purchaseSummary,
+  saleLinks,
+  searchText,
+  verdictOf,
+  type BrocanteItem,
+} from './brocante'
 
 const none = { state: 'introuvable', candidates: [] }
 const cd = (extra: Partial<Cd>): Cd =>
   ({
-    id: `c${Math.random()}`, artist: 'The Beatles', artistSort: 'Beatles, The', title: 'Abbey Road', genres: [], styles: [], format: 'standard',
-    discCount: 1, thicknessMm: 10.4, coverUrls: [], isCompilation: false, status: 'identifie', confidence: 95, confidenceReasons: [],
-    source: 'manuel', createdAt: 0, updatedAt: 0, ...extra,
+    id: `c${Math.random()}`,
+    artist: 'The Beatles',
+    artistSort: 'Beatles, The',
+    title: 'Abbey Road',
+    genres: [],
+    styles: [],
+    format: 'standard',
+    discCount: 1,
+    thicknessMm: 10.4,
+    coverUrls: [],
+    isCompilation: false,
+    status: 'identifie',
+    confidence: 95,
+    confidenceReasons: [],
+    source: 'manuel',
+    createdAt: 0,
+    updatedAt: 0,
+    ...extra,
   }) as Cd
 
 afterEach(async () => {
@@ -42,12 +67,22 @@ describe('mode Brocante', () => {
       cd({ id: 'j1', media: 'jeu', title: 'Okami', artist: 'Capcom', platform: 'ps2' }),
     ]
     // Même album MusicBrainz ; le vinyle (sans identifiant MusicBrainz) est reconnu par son titre et son artiste.
-    expect(findSameWork(all, { ...cd({}), mbReleaseGroupId: 'rg1', title: 'Abbey Road' } as CdDraft).map((c) => c.id).sort()).toEqual(['cd1', 'v1'])
+    expect(
+      findSameWork(all, { ...cd({}), mbReleaseGroupId: 'rg1', title: 'Abbey Road' } as CdDraft)
+        .map((c) => c.id)
+        .sort(),
+    ).toEqual(['cd1', 'v1'])
     // Un autre album MusicBrainz du même nom (même artiste) n'est pas le même.
     expect(findSameWork([cd({ id: 'x', mbReleaseGroupId: 'rg2' })], { ...cd({}), mbReleaseGroupId: 'rg1' } as CdDraft)).toEqual([])
-    expect(findSameWork(all, cd({ title: 'abbey road' })).map((c) => c.id).sort()).toEqual(['cd1', 'v1'])
+    expect(
+      findSameWork(all, cd({ title: 'abbey road' }))
+        .map((c) => c.id)
+        .sort(),
+    ).toEqual(['cd1', 'v1'])
     expect(findSameWork(all, cd({ title: 'Abbey Road', artist: 'Tribute Band' }))).toEqual([])
-    expect(findSameWork(all, { ...cd({}), media: 'jeu', title: 'Ōkami HD', artist: 'X', platform: 'switch' } as CdDraft).map((c) => c.id)).toEqual(['j1'])
+    expect(
+      findSameWork(all, { ...cd({}), media: 'jeu', title: 'Ōkami HD', artist: 'X', platform: 'switch' } as CdDraft).map((c) => c.id),
+    ).toEqual(['j1'])
     expect(ownedAs(all[1])).toBe('en Vinyle 33 tours')
     expect(ownedAs(all[2])).toBe('sur PlayStation 2')
   })
@@ -64,11 +99,21 @@ describe('mode Brocante', () => {
     const item = { media: 'cd' as const, code: '0077774644020', draft: cd({ musicFormat: 'vinyle' }) as CdDraft, price: { releaseId: 42 } }
     expect(searchText(item)).toBe('The Beatles Abbey Road vinyle')
     const links = saleLinks(item)
-    expect(links.map((l) => l.label)).toEqual(['Discogs : en vente', 'eBay : objets vendus', 'eBay : vendus (par code-barres)', 'Leboncoin', 'Vinted'])
+    expect(links.map((l) => l.label)).toEqual([
+      'Discogs : en vente',
+      'eBay : objets vendus',
+      'eBay : vendus (par code-barres)',
+      'Leboncoin',
+      'Vinted',
+    ])
     expect(links[1].url).toContain('LH_Sold=1')
     expect(links[0].url).toBe('https://www.discogs.com/sell/release/42')
     // Objet pas encore identifié : la recherche se fait par le code, sans lien en double.
-    expect(saleLinks({ media: 'video', code: '3384442032803' }).map((l) => l.label)).toEqual(['eBay : objets vendus', 'Leboncoin', 'Vinted'])
+    expect(saleLinks({ media: 'video', code: '3384442032803' }).map((l) => l.label)).toEqual([
+      'eBay : objets vendus',
+      'Leboncoin',
+      'Vinted',
+    ])
     expect(searchText({ media: 'jeu', draft: { ...cd({}), title: 'Okami', platform: 'ps2' } as CdDraft })).toBe('Okami PlayStation 2')
   })
 
@@ -87,7 +132,12 @@ describe('mode Brocante', () => {
     vi.stubGlobal('navigator', { onLine: true })
     m.identifyBarcode.mockResolvedValue(none)
     m.identifyFilm.mockResolvedValue(none)
-    m.identifyGame.mockResolvedValue({ state: 'trouve', candidates: [{ key: 'bnf:1', enriched: true, draft: { ...cd({}), media: 'jeu', title: 'Okami HD', artist: 'Capcom', platform: 'switch' } }] })
+    m.identifyGame.mockResolvedValue({
+      state: 'trouve',
+      candidates: [
+        { key: 'bnf:1', enriched: true, draft: { ...cd({}), media: 'jeu', title: 'Okami HD', artist: 'Capcom', platform: 'switch' } },
+      ],
+    })
     const item = await checkBarcode('0045496421977', 2, () => {})
     expect(item.media).toBe('jeu')
     expect(verdictOf(item)).toBe('oeuvre')
@@ -96,7 +146,10 @@ describe('mode Brocante', () => {
 
   it('disque nouveau : prix Discogs de son édition', async () => {
     vi.stubGlobal('navigator', { onLine: true })
-    m.identifyBarcode.mockResolvedValue({ state: 'trouve', candidates: [{ key: 'dg:9', enriched: true, draft: { ...cd({}), discogsReleaseId: 9 } }] })
+    m.identifyBarcode.mockResolvedValue({
+      state: 'trouve',
+      candidates: [{ key: 'dg:9', enriched: true, draft: { ...cd({}), discogsReleaseId: 9 } }],
+    })
     m.identifyFilm.mockResolvedValue(none)
     m.identifyGame.mockResolvedValue(none)
     m.marketStats.mockResolvedValue({ num_for_sale: 12, lowest_price: { value: 8.5, currency: 'EUR' } })
@@ -113,7 +166,12 @@ describe('mode Brocante : « Je l’achète »', () => {
   it('disque trouvé : code-barres, prix Discogs et achat (prix, date, lieu)', async () => {
     vi.stubGlobal('navigator', { onLine: false })
     const d = await purchaseDraft(
-      item({ media: 'cd', code: '0077774644020', draft: cd({}) as CdDraft, price: { releaseId: 7, lowest: 4, suggested: 12, currency: 'EUR', forSale: 3 } }),
+      item({
+        media: 'cd',
+        code: '0077774644020',
+        draft: cd({}) as CdDraft,
+        price: { releaseId: 7, lowest: 4, suggested: 12, currency: 'EUR', forSale: 3 },
+      }),
       { price: 2, place: 'Brocante de Vincennes' },
       1000,
     )
@@ -128,7 +186,14 @@ describe('mode Brocante : « Je l’achète »', () => {
 
   it('2e exemplaire : on ne recopie pas l’emplacement, la note ni l’achat du premier', async () => {
     vi.stubGlobal('navigator', { onLine: false })
-    const mine = cd({ id: 'm', rating: 90, myValue: 30, shelvedAt: 5, location: { furnitureId: 'f', slotId: 'f:1-1-1-1', position: 3 }, purchase: { price: 9 } })
+    const mine = cd({
+      id: 'm',
+      rating: 90,
+      myValue: 30,
+      shelvedAt: 5,
+      location: { furnitureId: 'f', slotId: 'f:1-1-1-1', position: 3 },
+      purchase: { price: 9 },
+    })
     const d = await purchaseDraft(item({ media: 'cd', code: '1', draft: JSON.parse(JSON.stringify(mine)), exact: [mine] }), {})
     expect(d).not.toHaveProperty('id')
     expect(d).not.toHaveProperty('location')

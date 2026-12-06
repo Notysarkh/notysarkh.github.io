@@ -47,12 +47,21 @@ async function run(media: MediaKind, everything = true) {
 <template>
   <div class="stack">
     <h3>{{ t('Avis extérieurs') }}</h3>
-    <p class="small muted">{{ t('Jeux : Metacritic (RAWG) · Films : Metacritic, IMDb, Rotten Tomatoes (OMDb) · Musique : MusicBrainz. Garde l’écran ouvert pendant la mise à jour.') }}</p>
+    <p class="small muted">
+      {{
+        t(
+          'Jeux : Metacritic (RAWG) · Films : Metacritic, IMDb, Rotten Tomatoes (OMDb) · Musique : MusicBrainz. Garde l’écran ouvert pendant la mise à jour.',
+        )
+      }}
+    </p>
     <div v-for="u in UNIVERSES" :key="u.id" class="row universe">
       <span class="grow small">
         <strong>{{ t(u.label) }}</strong> · {{ t(u.source) }}<br />
         <span class="muted">
-          {{ t('{n} à noter', { n: stats.get(u.id)?.count ?? 0 }) }}<template v-if="stats.get(u.id)?.last"> · {{ t('dernière mise à jour le {date}', { date: dateOf(stats.get(u.id)!.last) }) }}</template>
+          {{ t('{n} à noter', { n: stats.get(u.id)?.count ?? 0 })
+          }}<template v-if="stats.get(u.id)?.last">
+            · {{ t('dernière mise à jour le {date}', { date: dateOf(stats.get(u.id)!.last) }) }}</template
+          >
         </span>
         <span v-if="!scoresAvailable(u.id)" class="muted"> · {{ t(u.need) }}</span>
       </span>
@@ -62,7 +71,9 @@ async function run(media: MediaKind, everything = true) {
     </div>
     <template v-if="running && progress">
       <progress :value="progress.done" :max="progress.total || 1"></progress>
-      <p class="small">{{ t('{done} / {total} · {found} avec une note', { done: progress.done, total: progress.total, found: progress.found }) }}</p>
+      <p class="small">
+        {{ t('{done} / {total} · {found} avec une note', { done: progress.done, total: progress.total, found: progress.found }) }}
+      </p>
       <button class="btn btn-small" @click="stop = true">{{ t('Arrêter') }}</button>
     </template>
     <p v-if="lastResult" class="notice notice-ok small">{{ lastResult }}</p>

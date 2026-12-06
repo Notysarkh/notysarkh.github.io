@@ -30,9 +30,7 @@ export function needsScores(cd: Cd, all = false): boolean {
 async function scoresFor(cd: Cd): Promise<Partial<Cd>> {
   const media = cd.media ?? 'cd'
   if (media === 'jeu') {
-    const g = cd.rawgId
-      ? await getRawgGame(cd.rawgId)
-      : bestRawgMatch(await searchRawg(cd.title, cd.platform, 'normal'), cd.title)
+    const g = cd.rawgId ? await getRawgGame(cd.rawgId) : bestRawgMatch(await searchRawg(cd.title, cd.platform, 'normal'), cd.title)
     if (!g) return {}
     return { rawgId: g.id, ...(g.metacritic ? { scores: { ...cd.scores, metacritic: g.metacritic } } : {}) }
   }

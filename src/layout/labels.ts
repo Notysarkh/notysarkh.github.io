@@ -34,34 +34,20 @@ export function sortLetter(cd: Cd, theme: ThemeDef | undefined): string {
           : mediaOf(cd) === 'video'
             ? titleSortKey(cd.title)
             : cd.artistSort || cd.artist
-      : theme?.sortBy === 'compositeur'
-        ? cd.composer?.trim() || cd.artistSort || cd.artist
-        : cd.artistSort || cd.artist
-  const letter = key
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim()
-    .charAt(0)
-    .toUpperCase()
+        : theme?.sortBy === 'compositeur'
+          ? cd.composer?.trim() || cd.artistSort || cd.artist
+          : cd.artistSort || cd.artist
+  const letter = key.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().charAt(0).toUpperCase()
   return /[A-Z]/.test(letter) ? letter : '#'
 }
 
-export function buildLabels(
-  cds: Cd[],
-  furniture: Furniture[],
-  themeOf: (cd: Cd) => ThemeDef,
-  mode: LabelMode,
-): DividerLabel[] {
+export function buildLabels(cds: Cd[], furniture: Furniture[], themeOf: (cd: Cd) => ThemeDef, mode: LabelMode): DividerLabel[] {
   const slots = buildSlots(furniture)
   const slotIndex = new Map(slots.map((s, i) => [s.id, i]))
   // Les CD rangés, dans l'ordre physique : rangée après rangée, de gauche à droite.
   const ordered = cds
     .filter((c) => c.location && slotIndex.has(c.location.slotId))
-    .sort(
-      (a, b) =>
-        slotIndex.get(a.location!.slotId)! - slotIndex.get(b.location!.slotId)! ||
-        a.location!.position - b.location!.position,
-    )
+    .sort((a, b) => slotIndex.get(a.location!.slotId)! - slotIndex.get(b.location!.slotId)! || a.location!.position - b.location!.position)
 
   const labels: DividerLabel[] = []
   const groupKey = (cd: Cd) => {

@@ -14,9 +14,7 @@ import { shown, t } from '../i18n'
 // On ouvre la fiche pour corriger, ou on confirme d'un clic.
 
 const list = useLiveQuery(() => db.cds.where('status').equals('a_verifier').toArray(), [] as Cd[])
-const items = computed(() =>
-  list.value.filter((c) => mediaOf(c) === currentMedia()).sort((a, b) => b.createdAt - a.createdAt),
-)
+const items = computed(() => list.value.filter((c) => mediaOf(c) === currentMedia()).sort((a, b) => b.createdAt - a.createdAt))
 
 async function confirm(cd: Cd) {
   // Les raisons restent en français dans la fiche (donnée) ; elles sont traduites à l'affichage.
@@ -35,9 +33,12 @@ async function confirm(cd: Cd) {
           <div class="grow">
             <div class="title">{{ cd.title }}</div>
             <div class="artist">
-              <template v-if="cd.media === 'jeu'">{{ platformLabel(cd.platform) }} · </template>{{ shown(cd.artist) }}<template v-if="cd.year"> · {{ cd.year }}</template>
+              <template v-if="cd.media === 'jeu'">{{ platformLabel(cd.platform) }} · </template>{{ shown(cd.artist)
+              }}<template v-if="cd.year"> · {{ cd.year }}</template>
             </div>
-            <div v-if="cd.confidenceReasons.length" class="muted small reasons">{{ cd.confidenceReasons.map((r) => t(r)).join(' · ') }}</div>
+            <div v-if="cd.confidenceReasons.length" class="muted small reasons">
+              {{ cd.confidenceReasons.map((r) => t(r)).join(' · ') }}
+            </div>
           </div>
         </RouterLink>
         <div v-if="cd.artist !== 'Inconnu'" class="row confirm">

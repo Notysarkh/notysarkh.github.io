@@ -92,7 +92,10 @@ export async function searchTmdb(title: string, priority: Priority = 'high'): Pr
     get<{ results: RawResult[] }>('search/movie', { query: title, include_adult: 'false' }, priority),
     get<{ results: RawResult[] }>('search/tv', { query: title, include_adult: 'false' }, priority),
   ])
-  return [...movies.results.slice(0, 8).map((r) => toResult(r, 'movie', names)), ...tv.results.slice(0, 6).map((r) => toResult(r, 'tv', names))]
+  return [
+    ...movies.results.slice(0, 8).map((r) => toResult(r, 'movie', names)),
+    ...tv.results.slice(0, 6).map((r) => toResult(r, 'tv', names)),
+  ]
 }
 
 /** Le réalisateur d'un film (ou le créateur d'une série). */
@@ -139,9 +142,7 @@ export function sagaName(name: string): string {
 }
 
 export function toSaga(c: RawCollection, names: Map<number, string> = new Map()): TmdbSaga {
-  const parts = (c.parts ?? [])
-    .map((p) => toResult(p, 'movie', names))
-    .sort((a, b) => (a.year ?? Infinity) - (b.year ?? Infinity))
+  const parts = (c.parts ?? []).map((p) => toResult(p, 'movie', names)).sort((a, b) => (a.year ?? Infinity) - (b.year ?? Infinity))
   return { id: c.id, name: c.name, posterUrl: c.poster_path ? `https://image.tmdb.org/t/p/w185${c.poster_path}` : undefined, parts }
 }
 

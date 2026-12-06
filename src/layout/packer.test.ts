@@ -64,9 +64,7 @@ describe('meubles', () => {
 
   it('ordonne les rangées : haut → bas, gauche → droite, devant → derrière', () => {
     const slots = buildSlots([shelf(2, 30, { columns: 2, depthRows: 2 })])
-    expect(slots.map((s) => `${s.level}${s.column}${s.depthRow}`)).toEqual([
-      '111', '112', '121', '122', '211', '212', '221', '222',
-    ])
+    expect(slots.map((s) => `${s.level}${s.column}${s.depthRow}`)).toEqual(['111', '112', '121', '122', '211', '212', '221', '222'])
   })
 
   it('ignore les cases réservées', () => {
@@ -89,10 +87,7 @@ describe('répartition', () => {
   })
 
   it("ne coupe pas un artiste quand on peut l'éviter", () => {
-    const cds = [
-      ...Array.from({ length: 7 }, () => cd('A')),
-      ...Array.from({ length: 3 }, () => cd('B')),
-    ]
+    const cds = [...Array.from({ length: 7 }, () => cd('A')), ...Array.from({ length: 3 }, () => cd('B'))]
     // rangées de 100 mm, sans marge : A (70 mm) + B (30 mm) = 100 → tout tient
     // avec 10 % de marge : 90 mm utiles → B ne tient plus en entier, il passe dans la rangée suivante
     const layout = packLayout(buildPlan(cds, rules()), [shelf(2, 10)], { marginPct: 10, themeStartsNewSlot: false })

@@ -33,9 +33,23 @@ describe('sauvegarde des rangements par univers', () => {
 
   it('changer la marge des jeux ne touche pas au plan des CD', async () => {
     const cds = Array.from({ length: 200 }, (_, i) => ({
-      id: `c${i}`, artist: `Artiste ${i % 30}`, artistSort: `Artiste ${i % 30}`, title: `Album ${i}`, genres: [], styles: ['Rock'],
-      format: 'standard', discCount: 1, thicknessMm: 10.4, coverUrls: [], isCompilation: false, status: 'identifie', confidence: 90,
-      confidenceReasons: [], source: 'manuel', createdAt: 0, updatedAt: 0,
+      id: `c${i}`,
+      artist: `Artiste ${i % 30}`,
+      artistSort: `Artiste ${i % 30}`,
+      title: `Album ${i}`,
+      genres: [],
+      styles: ['Rock'],
+      format: 'standard',
+      discCount: 1,
+      thicknessMm: 10.4,
+      coverUrls: [],
+      isCompilation: false,
+      status: 'identifie',
+      confidence: 90,
+      confidenceReasons: [],
+      source: 'manuel',
+      createdAt: 0,
+      updatedAt: 0,
     })) as Cd[]
     const plan = buildPlan(cds, defaultRules())
     const before = computeLayout(plan, 'cd').placement
@@ -56,7 +70,12 @@ describe('sauvegarde des rangements par univers', () => {
     await saveSetting('layoutAppliedAt', 0)
     await importBackup(new File([JSON.stringify(old)], 'ancien.json'))
     expect(settings.furniture.map((f) => f.id)).toEqual([
-      'meuble-cd', 'billy', 'billy-livres-1', 'billy-livres-2', 'billy-livres-demie', 'rangement-jeux',
+      'meuble-cd',
+      'billy',
+      'billy-livres-1',
+      'billy-livres-2',
+      'billy-livres-demie',
+      'rangement-jeux',
     ])
   })
 })

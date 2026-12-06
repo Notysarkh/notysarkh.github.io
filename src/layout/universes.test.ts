@@ -11,10 +11,25 @@ let n = 0
 function item(extra: Partial<Cd> = {}): Cd {
   n++
   return {
-    id: `x${n}`, artist: `Artiste ${n % 40}`, artistSort: `Artiste ${n % 40}`, title: `Titre ${n}`, year: 1970 + (n % 50),
-    genres: [], styles: [['Grunge', 'Jazz', 'House', 'Hip Hop'][n % 4]], format: 'standard', discCount: 1, thicknessMm: 10.4,
-    coverUrls: [], isCompilation: false, status: 'identifie', confidence: 90, confidenceReasons: [], source: 'manuel',
-    createdAt: 0, updatedAt: 0, ...extra,
+    id: `x${n}`,
+    artist: `Artiste ${n % 40}`,
+    artistSort: `Artiste ${n % 40}`,
+    title: `Titre ${n}`,
+    year: 1970 + (n % 50),
+    genres: [],
+    styles: [['Grunge', 'Jazz', 'House', 'Hip Hop'][n % 4]],
+    format: 'standard',
+    discCount: 1,
+    thicknessMm: 10.4,
+    coverUrls: [],
+    isCompilation: false,
+    status: 'identifie',
+    confidence: 90,
+    confidenceReasons: [],
+    source: 'manuel',
+    createdAt: 0,
+    updatedAt: 0,
+    ...extra,
   }
 }
 
@@ -27,7 +42,14 @@ function myFurniture() {
 describe('meubles de la v2', () => {
   it('ajoute les meubles des livres et des jeux, une seule fois, avec des identifiants fixes', () => {
     const once = addV2Furniture(myFurniture())
-    expect(once.map((f) => f.id)).toEqual(['meuble-cd', 'billy', 'billy-livres-1', 'billy-livres-2', 'billy-livres-demie', 'rangement-jeux'])
+    expect(once.map((f) => f.id)).toEqual([
+      'meuble-cd',
+      'billy',
+      'billy-livres-1',
+      'billy-livres-2',
+      'billy-livres-demie',
+      'rangement-jeux',
+    ])
     expect(addV2Furniture(once)).toEqual(once)
     expect(once.find((f) => f.id === 'billy-livres-demie')!.innerWidthCm).toBe(36)
     expect(once.find((f) => f.id === 'rangement-jeux')).toMatchObject({ media: 'jeu', levels: 11, innerHeightCm: 13.5 })
@@ -69,7 +91,15 @@ describe('meubles de la v2', () => {
 
   it('tiroirs où les jeux sont couchés, tranche vers le haut : c’est la largeur qui compte', () => {
     // Ton meuble « Tiroirs jeux » : 3 tiroirs de 41 × 15 cm, 32 cm de profondeur, 2 rangées.
-    const drawers = { ...addV2Furniture(myFurniture()).find((f) => f.id === 'rangement-jeux')!, name: 'Tiroirs jeux', levels: 3, innerWidthCm: 41, innerHeightCm: 15, depthCm: 32, depthRows: 2 as const }
+    const drawers = {
+      ...addV2Furniture(myFurniture()).find((f) => f.id === 'rangement-jeux')!,
+      name: 'Tiroirs jeux',
+      levels: 3,
+      innerWidthCm: 41,
+      innerHeightCm: 15,
+      depthCm: 32,
+      depthRows: 2 as const,
+    }
     const games = [
       item({ media: 'jeu', platform: 'ps2', heightCm: 19 }),
       item({ media: 'jeu', platform: 'switch', heightCm: 17 }),
@@ -87,7 +117,13 @@ describe('meubles de la v2', () => {
     expect([...lying.placement]).toEqual([...standing.placement])
     // Tiroir trop bas, même couché : la largeur est signalée.
     const low = packLayout(plan, furnitureFor([{ ...drawers, orientation: 'couche', innerHeightCm: 12 }], 'jeu'), options, 'jeu')
-    expect(low.tooTall.map((t) => [t.cd.platform, t.heightCm, t.lying])).toEqual([['ps1', 14.2, true], ['ps2', 13.5, true], ['switch', 10.5, true]].filter((x) => (x[1] as number) > 12))
+    expect(low.tooTall.map((t) => [t.cd.platform, t.heightCm, t.lying])).toEqual(
+      [
+        ['ps1', 14.2, true],
+        ['ps2', 13.5, true],
+        ['switch', 10.5, true],
+      ].filter((x) => (x[1] as number) > 12),
+    )
   })
 
   it('jeux sans boîte : rangés à part, sans place dans les meubles', () => {

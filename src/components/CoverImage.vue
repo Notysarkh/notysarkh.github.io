@@ -5,10 +5,11 @@ import { t } from '../i18n'
 // Affiche une pochette. On essaie chaque adresse dans l'ordre jusqu'à en trouver une qui marche ;
 // à défaut, on affiche les initiales de l'album.
 
-const props = withDefaults(
-  defineProps<{ urls?: string[]; photo?: string; label?: string; size?: number }>(),
-  { urls: () => [], size: 56, label: '' },
-)
+const props = withDefaults(defineProps<{ urls?: string[]; photo?: string; label?: string; size?: number }>(), {
+  urls: () => [],
+  size: 56,
+  label: '',
+})
 
 const sources = computed(() => [...(props.photo ? [props.photo] : []), ...props.urls])
 const index = ref(0)

@@ -113,7 +113,13 @@ describe('liens de vente selon le pays', () => {
 
   it('Royaume-Uni : eBay.co.uk, CeX, Vinted UK ; États-Unis : eBay.com, Mercari ; jeux : cote PriceCharting', () => {
     const uk = saleLinks(game, 'GB')
-    expect(uk.map((l) => l.label)).toEqual(['eBay : objets vendus', 'eBay : vendus (par code-barres)', 'CeX', 'Vinted', 'PriceCharting (cote)'])
+    expect(uk.map((l) => l.label)).toEqual([
+      'eBay : objets vendus',
+      'eBay : vendus (par code-barres)',
+      'CeX',
+      'Vinted',
+      'PriceCharting (cote)',
+    ])
     expect(uk[1].url).toContain('www.ebay.co.uk')
     expect(uk[3].url).toContain('vinted.co.uk')
     const us = saleLinks(game, 'US')
@@ -158,7 +164,10 @@ describe('livres américains et britanniques', () => {
 
   it('quota Google épuisé (sans clé) : on passe aussitôt à la base suivante, sans attendre', async () => {
     settings.country = 'US'
-    const calls = mockFetch({ googleStatus: 429, ol: { 'ISBN:9780747532699': { title: "Harry Potter and the Philosopher's Stone", authors: [{ name: 'J. K. Rowling' }] } } })
+    const calls = mockFetch({
+      googleStatus: 429,
+      ol: { 'ISBN:9780747532699': { title: "Harry Potter and the Philosopher's Stone", authors: [{ name: 'J. K. Rowling' }] } },
+    })
     const started = Date.now()
     const r = await identifyBook('9780747532699')
     expect(Date.now() - started).toBeLessThan(1000)
@@ -179,8 +188,18 @@ describe('livres américains et britanniques', () => {
       google: { items: [harryPotterUk] },
       ol: {
         docs: [
-          { key: '/works/OL1W', title: "Harry Potter and the Philosopher's Stone", author_name: ['J. K. Rowling'], isbn: ['9780747532699'] },
-          { key: '/works/OL2W', title: "Harry Potter and the Philosopher's Stone (Illustrated)", author_name: ['J. K. Rowling'], isbn: ['9781408845646'] },
+          {
+            key: '/works/OL1W',
+            title: "Harry Potter and the Philosopher's Stone",
+            author_name: ['J. K. Rowling'],
+            isbn: ['9780747532699'],
+          },
+          {
+            key: '/works/OL2W',
+            title: "Harry Potter and the Philosopher's Stone (Illustrated)",
+            author_name: ['J. K. Rowling'],
+            isbn: ['9781408845646'],
+          },
         ],
       },
     })
@@ -191,7 +210,10 @@ describe('livres américains et britanniques', () => {
 
 describe('règle Google Books : résultats ni réordonnés ni modifiés', () => {
   it('le bloc Google garde son ordre, même si son titre exact arrive en second', async () => {
-    const vol = (id: string, title: string) => ({ id, volumeInfo: { title, industryIdentifiers: [{ type: 'ISBN_13', identifier: `978000000000${id.slice(-1)}` }] } })
+    const vol = (id: string, title: string) => ({
+      id,
+      volumeInfo: { title, industryIdentifiers: [{ type: 'ISBN_13', identifier: `978000000000${id.slice(-1)}` }] },
+    })
     for (const country of ['FR', 'US'] as const) {
       settings.country = country
       mockFetch({

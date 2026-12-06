@@ -59,7 +59,15 @@ onMounted(() => input.value?.focus())
         v-model="query"
         type="search"
         class="big-input"
-        :placeholder="currentMedia() === 'cd' ? t('Artiste, titre, année… (les fautes passent)') : currentMedia() === 'livre' ? t('Auteur, série, titre, année… (les fautes passent)') : currentMedia() === 'jeu' ? t('Console, titre, année… (les fautes passent)') : t('Réalisateur, titre, année… (les fautes passent)')"
+        :placeholder="
+          currentMedia() === 'cd'
+            ? t('Artiste, titre, année… (les fautes passent)')
+            : currentMedia() === 'livre'
+              ? t('Auteur, série, titre, année… (les fautes passent)')
+              : currentMedia() === 'jeu'
+                ? t('Console, titre, année… (les fautes passent)')
+                : t('Réalisateur, titre, année… (les fautes passent)')
+        "
         :aria-label="t('Rechercher un {one}', { one: w.one })"
         autocomplete="off"
       />

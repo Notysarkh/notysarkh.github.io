@@ -41,7 +41,9 @@ const themeOf = (cd: Cd) => {
 const name = (cd: Cd) => (cd.personalCompilation || cd.isCompilation || media.value !== 'cd' ? cd.title : cd.artist)
 const sub = (cd: Cd) =>
   media.value === 'cd'
-    ? cd.personalCompilation || cd.isCompilation ? '' : cd.title
+    ? cd.personalCompilation || cd.isCompilation
+      ? ''
+      : cd.title
     : [cd.platform ? platformLabel(cd.platform) : '', cd.artist].filter(Boolean).join(' · ')
 
 const noBarcode = computed(() => all.value.filter(withoutBarcode))
@@ -109,7 +111,9 @@ function next(done: Cd) {
     <h1>{{ t('{Many} sans code-barres', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) }) }}</h1>
     <p class="small muted">
       {{ t('{n} à ranger sur {total}.', { n: toShelve, total: noBarcode.length }) }}
-      <template v-if="!layoutAppliedAtFor(media)"> {{ t('Applique d’abord le rangement (onglet Rangement) pour connaître leur place.') }}</template>
+      <template v-if="!layoutAppliedAtFor(media)">
+        {{ t('Applique d’abord le rangement (onglet Rangement) pour connaître leur place.') }}</template
+      >
     </p>
 
     <div class="steps" role="tablist">
@@ -128,10 +132,21 @@ function next(done: Cd) {
     <!-- 1. Trier la pile -->
     <template v-if="step === 'trier'">
       <p class="notice small">
-        {{ t('Trie ta pile dans cet ordre : le n° 1 sur le dessus. Ensuite, passe à « 2. Ranger ». Tu peux aussi toucher un {one} pour ouvrir directement sa fiche.', { one: w.one }) }}
+        {{
+          t(
+            'Trie ta pile dans cet ordre : le n° 1 sur le dessus. Ensuite, passe à « 2. Ranger ». Tu peux aussi toucher un {one} pour ouvrir directement sa fiche.',
+            { one: w.one },
+          )
+        }}
       </p>
       <div class="row">
-        <input v-model="search" type="search" class="grow" :placeholder="t('Retrouver un {one} (titre, {creator}…)', { one: w.one, creator: w.creator })" :aria-label="t('Rechercher')" />
+        <input
+          v-model="search"
+          type="search"
+          class="grow"
+          :placeholder="t('Retrouver un {one} (titre, {creator}…)', { one: w.one, creator: w.creator })"
+          :aria-label="t('Rechercher')"
+        />
         <RouterLink class="btn" to="/imprimer/sans-code">🖨️ {{ t('Liste à cocher') }}</RouterLink>
       </div>
       <ol class="pile">
@@ -164,17 +179,31 @@ function next(done: Cd) {
       <template v-if="current">
         <div class="row nav">
           <button class="btn btn-small" :disabled="currentIndex <= 0" @click="go(-1)">◀</button>
-          <span class="grow center">{{ t('{One} {n} / {total} de la pile', { One: w.one.charAt(0).toUpperCase() + w.one.slice(1), n: currentIndex + 1, total: pile.length }) }}</span>
+          <span class="grow center">{{
+            t('{One} {n} / {total} de la pile', {
+              One: w.one.charAt(0).toUpperCase() + w.one.slice(1),
+              n: currentIndex + 1,
+              total: pile.length,
+            })
+          }}</span>
           <button class="btn btn-small" :disabled="currentIndex >= pile.length - 1" @click="go(1)">▶</button>
         </div>
         <button v-if="lastDone" class="btn btn-small undo" @click="undoLast">
           {{ t('↩ Annuler le dernier : « {name} »', { name: name(lastDone) }) }}
         </button>
-        <WhereToShelve :key="current.cd.id" :cd-id="current.cd.id" :done-label="t('{One} suivant', { One: w.one.charAt(0).toUpperCase() + w.one.slice(1) })" @done="next" @close="step = 'trier'" />
+        <WhereToShelve
+          :key="current.cd.id"
+          :cd-id="current.cd.id"
+          :done-label="t('{One} suivant', { One: w.one.charAt(0).toUpperCase() + w.one.slice(1) })"
+          @done="next"
+          @close="step = 'trier'"
+        />
       </template>
       <template v-else>
         <p class="notice notice-ok">{{ t('Tous les {many} sans code-barres de cette sélection sont rangés. 🎉', { many: w.many }) }}</p>
-        <button v-if="lastDone" class="btn btn-small" @click="undoLast">{{ t('↩ Annuler le dernier : « {name} »', { name: name(lastDone) }) }}</button>
+        <button v-if="lastDone" class="btn btn-small" @click="undoLast">
+          {{ t('↩ Annuler le dernier : « {name} »', { name: name(lastDone) }) }}
+        </button>
       </template>
     </template>
   </main>

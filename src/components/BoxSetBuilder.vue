@@ -59,11 +59,19 @@ interface Film {
 }
 
 const films = ref<Film[]>(
-  props.initialSeasons?.length ? [] : (props.initialContents ?? []).map((t, i) => ({ key: `deja:${i}`, title: t, genres: [], checked: true })),
+  props.initialSeasons?.length
+    ? []
+    : (props.initialContents ?? []).map((t, i) => ({ key: `deja:${i}`, title: t, genres: [], checked: true })),
 )
 const saga = ref<{ name: string; poster?: string }>()
 
-const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+const norm = (t: string) =>
+  t
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
 function addFilm(f: Omit<Film, 'checked'>) {
   if (films.value.some((x) => norm(x.title) === norm(f.title))) return
   films.value.push({ ...f, checked: true })
@@ -77,12 +85,17 @@ async function findSaga() {
   try {
     const s = await searchTmdbSaga(baseName(), 'high')
     if (!s || !s.parts.length) {
-      message.value = t('Aucune saga de films trouvée sous ce nom. Si c’est une série, choisis « 📺 Série TV » ; sinon ajoute les films avec la recherche ci-dessous.')
+      message.value = t(
+        'Aucune saga de films trouvée sous ce nom. Si c’est une série, choisis « 📺 Série TV » ; sinon ajoute les films avec la recherche ci-dessous.',
+      )
       return
     }
     saga.value = { name: sagaName(s.name), poster: s.posterUrl }
     for (const p of s.parts) addFilm({ key: `tmdb:${p.id}`, title: p.title, year: p.year, genres: p.genres, poster: p.posterUrl })
-    message.value = t('{n} films de la saga « {name} » proposés : décoche ceux qui ne sont pas dans ton coffret.', { n: s.parts.length, name: sagaName(s.name) })
+    message.value = t('{n} films de la saga « {name} » proposés : décoche ceux qui ne sont pas dans ton coffret.', {
+      n: s.parts.length,
+      name: sagaName(s.name),
+    })
   } catch {
     message.value = t('TMDB ne répond pas pour le moment : ajoute les films avec la recherche ci-dessous.')
   } finally {
@@ -222,10 +235,24 @@ function done() {
   <section class="card stack builder">
     <h2>📦 {{ t('Coffret') }}</h2>
     <div class="row kinds" role="tablist" :aria-label="t('Type de coffret')">
-      <button type="button" role="tab" class="chip" :class="{ active: kind === 'films' }" :aria-selected="kind === 'films'" @click="kind = 'films'">
+      <button
+        type="button"
+        role="tab"
+        class="chip"
+        :class="{ active: kind === 'films' }"
+        :aria-selected="kind === 'films'"
+        @click="kind = 'films'"
+      >
         {{ t('🎬 Films (saga)') }}
       </button>
-      <button type="button" role="tab" class="chip" :class="{ active: kind === 'serie' }" :aria-selected="kind === 'serie'" @click="kind = 'serie'">
+      <button
+        type="button"
+        role="tab"
+        class="chip"
+        :class="{ active: kind === 'serie' }"
+        :aria-selected="kind === 'serie'"
+        @click="kind = 'serie'"
+      >
         {{ t('📺 Série TV (saisons)') }}
       </button>
     </div>
@@ -246,12 +273,20 @@ function done() {
         </select>
       </label>
       <template v-if="hasTmdbKey()">
-        <button v-if="kind === 'films'" class="btn" type="button" :disabled="busy || !name.trim()" @click="findSaga">🎬 {{ t('Films de la saga') }}</button>
-        <button v-else class="btn" type="button" :disabled="busy || !name.trim()" @click="findShows">📺 {{ t('Chercher la série') }}</button>
+        <button v-if="kind === 'films'" class="btn" type="button" :disabled="busy || !name.trim()" @click="findSaga">
+          🎬 {{ t('Films de la saga') }}
+        </button>
+        <button v-else class="btn" type="button" :disabled="busy || !name.trim()" @click="findShows">
+          📺 {{ t('Chercher la série') }}
+        </button>
       </template>
     </div>
     <p v-if="!hasTmdbKey()" class="small muted">
-      {{ kind === 'films' ? t('Avec une clé TMDB (Réglages), l’appli propose directement les films de la saga.') : t('Avec une clé TMDB (Réglages), l’appli propose directement la série et ses saisons.') }}
+      {{
+        kind === 'films'
+          ? t('Avec une clé TMDB (Réglages), l’appli propose directement les films de la saga.')
+          : t('Avec une clé TMDB (Réglages), l’appli propose directement la série et ses saisons.')
+      }}
     </p>
     <p v-if="message" class="small notice">{{ message }}</p>
 
@@ -260,18 +295,28 @@ function done() {
       <div v-if="films.length" class="stack list">
         <label v-for="f in films" :key="f.key" class="row film" :class="{ off: !f.checked }">
           <input v-model="f.checked" type="checkbox" />
-          <span class="grow">{{ f.title }}<span v-if="f.year" class="muted"> ({{ f.year }})</span></span>
+          <span class="grow"
+            >{{ f.title }}<span v-if="f.year" class="muted"> ({{ f.year }})</span></span
+          >
         </label>
       </div>
       <form class="row" @submit.prevent="search">
-        <input v-model="query" type="search" class="grow" :placeholder="t('Ajouter un film : son titre')" :aria-label="t('Titre d’un film à ajouter')" enterkeyhint="search" />
+        <input
+          v-model="query"
+          type="search"
+          class="grow"
+          :placeholder="t('Ajouter un film : son titre')"
+          :aria-label="t('Titre d’un film à ajouter')"
+          enterkeyhint="search"
+        />
         <button class="btn btn-small" type="submit" :disabled="busy || !query.trim()">🔎</button>
       </form>
       <ul v-if="results" class="plain results">
         <li v-if="!results.length" class="small muted">{{ t('Aucun résultat.') }}</li>
         <li v-for="r in results" :key="r.key">
           <button type="button" class="btn btn-small result" @click="pick(r)">
-            + {{ r.title }}<span v-if="r.year" class="muted"> ({{ r.year }})</span><span v-if="r.artist" class="muted"> · {{ r.artist }}</span>
+            + {{ r.title }}<span v-if="r.year" class="muted"> ({{ r.year }})</span
+            ><span v-if="r.artist" class="muted"> · {{ r.artist }}</span>
           </button>
         </li>
       </ul>
@@ -286,18 +331,30 @@ function done() {
           </button>
         </li>
       </ul>
-      <p v-if="show" class="small"><strong>{{ show.name }}</strong><span v-if="show.year" class="muted"> ({{ show.year }})</span> : {{ t('coche les saisons qui sont dans ton coffret.') }}</p>
+      <p v-if="show" class="small">
+        <strong>{{ show.name }}</strong><span v-if="show.year" class="muted"> ({{ show.year }})</span> :
+        {{ t('coche les saisons qui sont dans ton coffret.') }}
+      </p>
       <label v-else class="field">
         {{ t('Nom de la série') }}
         <input v-model="seriesName" :placeholder="baseName() || t('ex. Friends')" autocomplete="off" />
       </label>
       <label v-if="!show" class="field">
         {{ t('Nombre de saisons de la série') }}
-        <input :value="seasonCount || ''" inputmode="numeric" :placeholder="t('ex. 10')" @change="manualSeasons(Number(($event.target as HTMLInputElement).value))" />
+        <input
+          :value="seasonCount || ''"
+          inputmode="numeric"
+          :placeholder="t('ex. 10')"
+          @change="manualSeasons(Number(($event.target as HTMLInputElement).value))"
+        />
       </label>
       <div v-if="seasonList.length" class="seasons">
         <label v-for="s in seasonList" :key="s.number" class="season" :class="{ on: checkedSeasons.includes(s.number) }">
-          <input type="checkbox" :checked="checkedSeasons.includes(s.number)" @change="toggleSeason(s.number, ($event.target as HTMLInputElement).checked)" />
+          <input
+            type="checkbox"
+            :checked="checkedSeasons.includes(s.number)"
+            @change="toggleSeason(s.number, ($event.target as HTMLInputElement).checked)"
+          />
           {{ s.label }}<span v-if="s.year" class="muted small"> ({{ s.year }})</span>
         </label>
       </div>
@@ -306,7 +363,9 @@ function done() {
     <div class="row">
       <button class="btn" type="button" @click="emit('cancel')">{{ t('Annuler') }}</button>
       <button class="btn btn-primary grow" type="button" :disabled="!count" @click="done">
-        {{ doneLabel ?? t('Continuer') }} ({{ kind === 'films' ? plural(count, '{n} film', '{n} films') : plural(count, '{n} saison', '{n} saisons') }})
+        {{ doneLabel ?? t('Continuer') }} ({{
+          kind === 'films' ? plural(count, '{n} film', '{n} films') : plural(count, '{n} saison', '{n} saisons')
+        }})
       </button>
     </div>
   </section>

@@ -89,7 +89,10 @@ export async function searchRawg(title: string, platform?: Platform, priority: P
 /** Le résultat RAWG qui correspond le mieux à un titre connu (titre identique, à défaut le premier qui le contient). */
 export function bestRawgMatch(results: RawgResult[], title: string): RawgResult | undefined {
   const t = normalizeText(title)
-  return results.find((r) => normalizeText(r.title) === t) ?? results.find((r) => normalizeText(r.title).includes(t) || t.includes(normalizeText(r.title)))
+  return (
+    results.find((r) => normalizeText(r.title) === t) ??
+    results.find((r) => normalizeText(r.title).includes(t) || t.includes(normalizeText(r.title)))
+  )
 }
 
 /** Un jeu RAWG par son identifiant (pour relire sa note Metacritic). */

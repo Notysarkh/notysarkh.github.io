@@ -32,7 +32,17 @@ export function t(key: string, params?: Params): string {
  * Valeurs enregistrées en français dans les fiches et comparées par l'appli (« Inconnu », « Réalisateur inconnu »,
  * « Brocante »…) : elles restent telles quelles dans la base et sont traduites seulement à l'affichage.
  */
-const DATA_WORDS = new Set(['Inconnu', 'Auteur inconnu', 'Réalisateur inconnu', 'Éditeur inconnu', 'Titre inconnu', 'Brocante', 'Créateurs divers', 'Réalisateurs divers', 'Divers'])
+const DATA_WORDS = new Set([
+  'Inconnu',
+  'Auteur inconnu',
+  'Réalisateur inconnu',
+  'Éditeur inconnu',
+  'Titre inconnu',
+  'Brocante',
+  'Créateurs divers',
+  'Réalisateurs divers',
+  'Divers',
+])
 
 /** Une donnée affichée : traduite si c'est une de ces valeurs, sinon telle quelle (titre, artiste réels…). */
 export function shown(value: string | undefined): string {

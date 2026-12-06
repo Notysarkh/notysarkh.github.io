@@ -85,11 +85,7 @@ export function whereToShelve(
   // L'ordre du plan : rangée après rangée, de gauche à droite.
   const order = all
     .filter((c) => c.id !== target.id && c.location && slotIndex.has(c.location.slotId))
-    .sort(
-      (a, b) =>
-        slotIndex.get(a.location!.slotId)! - slotIndex.get(b.location!.slotId)! ||
-        a.location!.position - b.location!.position,
-    )
+    .sort((a, b) => slotIndex.get(a.location!.slotId)! - slotIndex.get(b.location!.slotId)! || a.location!.position - b.location!.position)
 
   // Place du CD cible dans cet ordre.
   let slot: Slot

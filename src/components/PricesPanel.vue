@@ -40,22 +40,41 @@ const minutes = computed(() => Math.max(1, Math.round((priceable.value * (hasDis
 <template>
   <div class="stack">
     <h3>{{ t('Valeur de ta musique (Discogs)') }}</h3>
-    <p class="small muted">{{ t('Prix le plus bas en vente ; avec ton jeton, prix conseillé état VG+ (paramètres de vendeur Discogs à remplir une fois).') }}</p>
-    <a class="small" href="https://www.discogs.com/settings/seller" target="_blank" rel="noopener">{{ t('Mes paramètres de vendeur Discogs ↗') }}</a>
-    <p class="small">
-      <strong>{{ disques(priceable) }}</strong> {{ t('à évaluer') }}<template v-if="!hasDiscogsToken()"> {{ t('(sans jeton : seulement ceux déjà reliés à Discogs)') }}</template>
-      <template v-if="last"> · {{ t('dernière mise à jour le {date}', { date: fmtDate(last) }) }}</template>
-      <template v-if="total.counted"> · {{ t('valeur estimée') }} <strong>{{ money(total.sum) }}</strong> ({{ disques(total.counted) }})</template>
+    <p class="small muted">
+      {{ t('Prix le plus bas en vente ; avec ton jeton, prix conseillé état VG+ (paramètres de vendeur Discogs à remplir une fois).') }}
     </p>
-    <button class="btn btn-primary" :disabled="running || !priceable" @click="run">💶 {{ t('Mettre à jour les prix (environ {n} min)', { n: minutes }) }}</button>
+    <a class="small" href="https://www.discogs.com/settings/seller" target="_blank" rel="noopener">{{
+      t('Mes paramètres de vendeur Discogs ↗')
+    }}</a>
+    <p class="small">
+      <strong>{{ disques(priceable) }}</strong> {{ t('à évaluer')
+      }}<template v-if="!hasDiscogsToken()"> {{ t('(sans jeton : seulement ceux déjà reliés à Discogs)') }}</template>
+      <template v-if="last"> · {{ t('dernière mise à jour le {date}', { date: fmtDate(last) }) }}</template>
+      <template v-if="total.counted">
+        · {{ t('valeur estimée') }} <strong>{{ money(total.sum) }}</strong> ({{ disques(total.counted) }})</template
+      >
+    </p>
+    <button class="btn btn-primary" :disabled="running || !priceable" @click="run">
+      💶 {{ t('Mettre à jour les prix (environ {n} min)', { n: minutes }) }}
+    </button>
     <template v-if="running && progress">
       <progress :value="progress.done" :max="progress.total || 1"></progress>
-      <p class="small">{{ t('{done} / {total} · {found} avec un prix', { done: progress.done, total: progress.total, found: progress.found }) }}</p>
+      <p class="small">
+        {{ t('{done} / {total} · {found} avec un prix', { done: progress.done, total: progress.total, found: progress.found }) }}
+      </p>
       <p v-if="progress.pausedUntil" class="notice small">
-        {{ t('⏸️ Pause d’une minute : Discogs limite le nombre de demandes. Reprise automatique vers {time}, puis à un rythme plus lent.', { time: fmtTime(progress.pausedUntil, { hour: '2-digit', minute: '2-digit' }) }) }}
+        {{
+          t('⏸️ Pause d’une minute : Discogs limite le nombre de demandes. Reprise automatique vers {time}, puis à un rythme plus lent.', {
+            time: fmtTime(progress.pausedUntil, { hour: '2-digit', minute: '2-digit' }),
+          })
+        }}
       </p>
       <p v-if="progress.suggestions === 'refuse'" class="notice notice-warn small">
-        {{ t('Discogs refuse le prix conseillé : remplis tes paramètres de vendeur (lien ci-dessus). Les prix les plus bas continuent d’être récupérés.') }}
+        {{
+          t(
+            'Discogs refuse le prix conseillé : remplis tes paramètres de vendeur (lien ci-dessus). Les prix les plus bas continuent d’être récupérés.',
+          )
+        }}
       </p>
       <button class="btn btn-small" @click="stop = true">{{ t('Arrêter') }}</button>
     </template>

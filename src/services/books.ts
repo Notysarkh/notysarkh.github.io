@@ -100,13 +100,56 @@ export function isPrintedText(r: BnfRecord): boolean {
 // ---------------------------------------------------------------------------
 
 const MANGA_PUBLISHERS = [
-  'kana', 'pika', 'ki oon', 'kurokawa', 'kaze', 'tonkam', 'akata', 'doki doki', 'soleil manga', 'glenat manga',
-  'panini manga', 'noeve', 'meian', 'mangetsu', 'vega', 'nobi nobi', 'kioon', 'crunchyroll', 'taifu', 'ototo',
+  'kana',
+  'pika',
+  'ki oon',
+  'kurokawa',
+  'kaze',
+  'tonkam',
+  'akata',
+  'doki doki',
+  'soleil manga',
+  'glenat manga',
+  'panini manga',
+  'noeve',
+  'meian',
+  'mangetsu',
+  'vega',
+  'nobi nobi',
+  'kioon',
+  'crunchyroll',
+  'taifu',
+  'ototo',
 ]
-const COMICS_PUBLISHERS = ['urban comics', 'panini comics', 'marvel', 'dc comics', 'delcourt comics', 'hi comics', 'semic', 'bliss comics', 'glenat comics']
+const COMICS_PUBLISHERS = [
+  'urban comics',
+  'panini comics',
+  'marvel',
+  'dc comics',
+  'delcourt comics',
+  'hi comics',
+  'semic',
+  'bliss comics',
+  'glenat comics',
+]
 const BD_PUBLISHERS = [
-  'dupuis', 'dargaud', 'lombard', 'casterman', 'delcourt', 'soleil', 'bamboo', 'glenat', 'humanoides', 'futuropolis',
-  'fluide glacial', 'vents d ouest', 'rue de sevres', 'grand angle', 'albert rene', 'lucky comics', 'blake et mortimer',
+  'dupuis',
+  'dargaud',
+  'lombard',
+  'casterman',
+  'delcourt',
+  'soleil',
+  'bamboo',
+  'glenat',
+  'humanoides',
+  'futuropolis',
+  'fluide glacial',
+  'vents d ouest',
+  'rue de sevres',
+  'grand angle',
+  'albert rene',
+  'lucky comics',
+  'blake et mortimer',
 ]
 
 const has = (text: string, words: string[]) => words.some((w) => ` ${text} `.includes(` ${w} `))
@@ -144,7 +187,9 @@ export function guessBookKind(h: BookHints): BookKind {
     forms.includes('bandes dessinees') ||
     !!h.dewey?.startsWith('741.5') ||
     // Catégorie Google Books « Comics & Graphic Novels » (avec, parfois, « / Manga »).
-    subjects.some((s) => s === 'comic books strips' || s === 'graphic novels' || (s.startsWith('comics and graphic novels') && !s.includes('literary'))) ||
+    subjects.some(
+      (s) => s === 'comic books strips' || s === 'graphic novels' || (s.startsWith('comics and graphic novels') && !s.includes('literary')),
+    ) ||
     bdPublisher
   if (h.japaneseReading || has(pub, MANGA_PUBLISHERS)) return 'manga'
   if (bd && subjects.some((s) => s.startsWith('comics and graphic novels manga'))) return 'manga'
@@ -176,7 +221,9 @@ export function guessBookGenres(kind: BookKind, h: BookHints): string[] {
     genres.push('Polar')
   }
   if (
-    /science fiction|fantasy|fantastique|anticipation|lune d encre|presence du futur|ailleurs et demain|bragelonne|mnemos|atalante/.test(text) ||
+    /science fiction|fantasy|fantastique|anticipation|lune d encre|presence du futur|ailleurs et demain|bragelonne|mnemos|atalante/.test(
+      text,
+    ) ||
     /\b(science fiction|sf|fantasy|space opera)\b/.test(summary)
   ) {
     genres.push('Science-fiction')
@@ -371,7 +418,14 @@ interface OlBook {
 export function bookDraftFromOpenLibrary(b: OlBook, isbn: string): CdDraft {
   const subjects = (b.subjects ?? []).map((s) => s.name)
   const seriesTag = subjects.find((s) => s.startsWith('series:'))
-  const hints: BookHints = { publisher: b.publishers?.[0]?.name, forms: [], youth: false, japaneseReading: false, pages: b.number_of_pages, subjects }
+  const hints: BookHints = {
+    publisher: b.publishers?.[0]?.name,
+    forms: [],
+    youth: false,
+    japaneseReading: false,
+    pages: b.number_of_pages,
+    subjects,
+  }
   const kind = guessBookKind(hints)
   const genres = guessBookGenres(kind, hints)
   const authors = (b.authors ?? []).map((a) => a.name)
@@ -398,7 +452,10 @@ export function bookDraftFromOpenLibrary(b: OlBook, isbn: string): CdDraft {
     // Open Library est moins fiable (fiches saisies par des bénévoles) : à vérifier.
     status: 'a_verifier',
     confidence: 75,
-    confidenceReasons: ['Reconnu par Open Library (inconnu de la BnF) : vérifie la fiche', ...(genres.length ? [] : ['Genre non trouvé : choisis-le dans Classement'])],
+    confidenceReasons: [
+      'Reconnu par Open Library (inconnu de la BnF) : vérifie la fiche',
+      ...(genres.length ? [] : ['Genre non trouvé : choisis-le dans Classement']),
+    ],
     source: 'openlibrary',
   }
 }
@@ -493,7 +550,14 @@ interface OlDoc {
 export function bookDraftFromOlDoc(d: OlDoc): CdDraft {
   const isbn = d.isbn?.find((x) => x.length === 13 && /^97[89]/.test(x))
   const subjects = (d.subject ?? []).slice(0, 30)
-  const hints: BookHints = { publisher: d.publisher?.[0], forms: [], youth: false, japaneseReading: false, pages: d.number_of_pages_median, subjects }
+  const hints: BookHints = {
+    publisher: d.publisher?.[0],
+    forms: [],
+    youth: false,
+    japaneseReading: false,
+    pages: d.number_of_pages_median,
+    subjects,
+  }
   const kind = guessBookKind(hints)
   const genres = guessBookGenres(kind, hints)
   const authors = d.author_name ?? []
@@ -553,7 +617,11 @@ async function searchBnfBooks(title: string, author: string): Promise<Candidate[
  */
 export async function searchBooks(title: string, author: string): Promise<Candidate[]> {
   if (!title.trim() && !author.trim()) return []
-  const [bnf, google, ol] = await Promise.allSettled([searchBnfBooks(title, author), searchGoogleBooks(title, author), searchOpenLibrary(title, author)])
+  const [bnf, google, ol] = await Promise.allSettled([
+    searchBnfBooks(title, author),
+    searchGoogleBooks(title, author),
+    searchOpenLibrary(title, author),
+  ])
   if ([bnf, google, ol].every((r) => r.status === 'rejected')) throw new Error('Aucune base de livres ne répond pour le moment.')
   const ok = (r: PromiseSettledResult<Candidate[]>) => (r.status === 'fulfilled' ? r.value : [])
   const fromGoogle = ok(google)
@@ -561,7 +629,13 @@ export async function searchBooks(title: string, author: string): Promise<Candid
   // Le titre exact d'abord (« Le Petit Prince » avant « Le Petit Prince pour les bébés »), puis les titres qui commencent pareil.
   const score = (t: string) => {
     const n = normalizeText(t)
-    return !wanted ? 0 : n === wanted || n.endsWith(` ${wanted}`) && n.split(' ').length - wanted.split(' ').length <= 1 ? 2 : n.includes(wanted) ? 1 : 0
+    return !wanted
+      ? 0
+      : n === wanted || (n.endsWith(` ${wanted}`) && n.split(' ').length - wanted.split(' ').length <= 1)
+        ? 2
+        : n.includes(wanted)
+          ? 1
+          : 0
   }
   // Le même livre (même ISBN) dans plusieurs bases : une seule fois (celui de Google est gardé).
   const seen = new Set(fromGoogle.map((c) => c.draft.barcode).filter(Boolean))

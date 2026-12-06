@@ -67,7 +67,9 @@ const haystacks = computed(
     new Map(
       cds.value.map((cd) => [
         cd.id,
-        normalizeText([cd.artist, cd.artistSort, cd.title, cd.series, cd.label, ...cd.genres, ...cd.styles, cd.year, ...(cd.contents ?? [])].join(' ')),
+        normalizeText(
+          [cd.artist, cd.artistSort, cd.title, cd.series, cd.label, ...cd.genres, ...cd.styles, cd.year, ...(cd.contents ?? [])].join(' '),
+        ),
       ]),
     ),
 )
@@ -100,15 +102,15 @@ const filtered = computed(() => {
       ? b.createdAt - a.createdAt
       : sort.value === 'note'
         ? (b.rating ?? -1) - (a.rating ?? -1) || a.title.localeCompare(b.title, 'fr')
-      : sort.value === 'prix'
-        ? byDesc(estimatedValue(a)?.value, estimatedValue(b)?.value) || a.title.localeCompare(b.title, 'fr')
-      : sort.value === 'avis'
-        ? byDesc(externalScore(a), externalScore(b)) || a.title.localeCompare(b.title, 'fr')
-      : sort.value === 'rangement'
-        ? (a.shelfOrder ?? Infinity) - (b.shelfOrder ?? Infinity)
-        : a.artistSort.localeCompare(b.artistSort, 'fr', { sensitivity: 'base' }) ||
-        (a.year ?? 0) - (b.year ?? 0) ||
-        a.title.localeCompare(b.title, 'fr'),
+        : sort.value === 'prix'
+          ? byDesc(estimatedValue(a)?.value, estimatedValue(b)?.value) || a.title.localeCompare(b.title, 'fr')
+          : sort.value === 'avis'
+            ? byDesc(externalScore(a), externalScore(b)) || a.title.localeCompare(b.title, 'fr')
+            : sort.value === 'rangement'
+              ? (a.shelfOrder ?? Infinity) - (b.shelfOrder ?? Infinity)
+              : a.artistSort.localeCompare(b.artistSort, 'fr', { sensitivity: 'base' }) ||
+                (a.year ?? 0) - (b.year ?? 0) ||
+                a.title.localeCompare(b.title, 'fr'),
   )
 })
 
@@ -124,7 +126,21 @@ const total = computed(() => totalValue(filtered.value))
   <main class="page stack">
     <h1>{{ t('Mes {many}', { many: media.many }) }}</h1>
 
-    <input v-if="!media.comingInStep" v-model="search" type="search" :placeholder="isBook ? t('Auteur, titre, série, ISBN…') : isVideo ? t('Titre, réalisateur, code-barres…') : isGame ? t('Titre, éditeur, code-barres…') : t('Artiste, titre, code-barres…')" :aria-label="t('Rechercher')" />
+    <input
+      v-if="!media.comingInStep"
+      v-model="search"
+      type="search"
+      :placeholder="
+        isBook
+          ? t('Auteur, titre, série, ISBN…')
+          : isVideo
+            ? t('Titre, réalisateur, code-barres…')
+            : isGame
+              ? t('Titre, éditeur, code-barres…')
+              : t('Artiste, titre, code-barres…')
+      "
+      :aria-label="t('Rechercher')"
+    />
 
     <!-- Filtre, tri et thème : trois menus identiques sur une ligne ; celui qui n'est pas « par défaut » est surligné. -->
     <div v-if="!media.comingInStep && cds.length" class="controls">
@@ -169,8 +185,11 @@ const total = computed(() => totalValue(filtered.value))
     <p v-if="!media.comingInStep" class="muted small">
       {{ filtered.length }} {{ isOne(filtered.length) ? media.one : media.many }}
       <template v-if="total.counted">
-        · {{ t('valeur estimée') }} <strong>{{ money(total.sum) }}</strong>
-        ({{ total.counted < filtered.length ? t('{n} avec un prix, les autres comptés à 0', { n: total.counted }) : t('{n} avec un prix', { n: total.counted }) }})
+        · {{ t('valeur estimée') }} <strong>{{ money(total.sum) }}</strong> ({{
+          total.counted < filtered.length
+            ? t('{n} avec un prix, les autres comptés à 0', { n: total.counted })
+            : t('{n} avec un prix', { n: total.counted })
+        }})
       </template>
     </p>
 
@@ -184,9 +203,15 @@ const total = computed(() => totalValue(filtered.value))
               <template v-if="cd.media === 'jeu'">{{ platformLabel(cd.platform) }} · </template>
               <template v-if="cd.videoFormat">{{ VIDEO_FORMAT_LABELS[cd.videoFormat] }} · </template>
               <template v-if="cd.musicFormat">{{ MUSIC_FORMAT_LABELS[cd.musicFormat] }} · </template>
-              <template v-if="cd.boxSet && cd.seasons?.length">{{ t('Coffret {seasons}', { seasons: seasonsLabel(cd.seasons) }) }} · </template>
-              <template v-else-if="cd.boxSet">{{ cd.contents?.length ? plural(cd.contents.length, 'Coffret de {n} film', 'Coffret de {n} films') : t('Coffret') }} · </template>
-              <template v-if="cd.series && !cd.videoFormat">{{ seriesLabel(cd.series) }}<template v-if="cd.volume"> {{ cd.volume }}</template> · </template>
+              <template v-if="cd.boxSet && cd.seasons?.length"
+                >{{ t('Coffret {seasons}', { seasons: seasonsLabel(cd.seasons) }) }} ·
+              </template>
+              <template v-else-if="cd.boxSet"
+                >{{ cd.contents?.length ? plural(cd.contents.length, 'Coffret de {n} film', 'Coffret de {n} films') : t('Coffret') }} ·
+              </template>
+              <template v-if="cd.series && !cd.videoFormat"
+                >{{ seriesLabel(cd.series) }}<template v-if="cd.volume"> {{ cd.volume }}</template> ·
+              </template>
               {{ shown(cd.artist) }}<template v-if="cd.year"> · {{ cd.year }}</template>
               <template v-if="cd.genres.length"> · {{ cd.genres.join(', ') }}</template>
             </div>
@@ -222,7 +247,15 @@ const total = computed(() => totalValue(filtered.value))
     <SourceCredits :keys="cds.some((c) => c.rawgId) ? ['rawg:'] : []" />
 
     <div v-if="!cds.length && media.comingInStep" class="card stack">
-      <p>{{ media.icon }} {{ t('L’univers {label} arrive à l’étape {step} de la version 2 : scan, identification, classement et rangement.', { label: media.label, step: media.comingInStep }) }}</p>
+      <p>
+        {{ media.icon }}
+        {{
+          t('L’univers {label} arrive à l’étape {step} de la version 2 : scan, identification, classement et rangement.', {
+            label: media.label,
+            step: media.comingInStep,
+          })
+        }}
+      </p>
       <RouterLink to="/" class="btn">{{ t('← Choisir un autre univers') }}</RouterLink>
     </div>
     <div v-else-if="!cds.length" class="card stack">

@@ -80,7 +80,12 @@ async function reset() {
         <p v-else class="small muted">
           {{ t('Scanne un {one} de ta pile : sa fiche « Où le ranger » s’ouvre. Pose-le, puis appuie sur « Rangé ✓ ».', { one: w.one }) }}
         </p>
-        <RouterLink class="btn btn-small" to="/sans-code">{{ w.icon }} {{ t('{Many} sans code-barres : méthode de la pile triée', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) }) }}</RouterLink>
+        <RouterLink class="btn btn-small" to="/sans-code"
+          >{{ w.icon }}
+          {{
+            t('{Many} sans code-barres : méthode de la pile triée', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) })
+          }}</RouterLink
+        >
       </div>
     </template>
   </section>

@@ -19,11 +19,57 @@ import { PLATFORMS } from '../lib/platforms'
 const EN_KEYS = new Set(Object.keys(EN).map(normKey))
 /** Noms propres et sigles identiques dans les deux langues. */
 const SAME = new Set([
-  'id', 'Label', 'Pop', 'Rock', 'Animation', 'DVD', 'Blu-ray', 'Blu-ray 4K', 'HD DVD', 'LaserDisc', 'VHS', 'Betamax', 'CD',
-  'MiniDisc', 'SA-CD', 'DVD-Audio', 'Blu-ray Pure Audio', 'Digipak', 'Manga', 'Comics', 'Metacritic', 'IMDb', 'Rotten Tomatoes',
-  'Billy', 'Kallax', 'Genres', 'Styles', 'Collection', 'Notes', 'Pages', 'Console', 'Format', 'Compilation', 'Discogs',
-  'Hip-hop / Rap', 'Jazz / Blues', 'Folk / Country', 'Metal / Hard rock', 'Soul / Funk / R&B', 'Euro (€)', 'Anime',
-  'BnF', 'Cover Art Archive', 'Google Books', 'MusicBrainz', 'OMDb', 'Open Library', 'Open Products Facts', 'RAWG', 'TMDB', 'Wikidata',
+  'id',
+  'Label',
+  'Pop',
+  'Rock',
+  'Animation',
+  'DVD',
+  'Blu-ray',
+  'Blu-ray 4K',
+  'HD DVD',
+  'LaserDisc',
+  'VHS',
+  'Betamax',
+  'CD',
+  'MiniDisc',
+  'SA-CD',
+  'DVD-Audio',
+  'Blu-ray Pure Audio',
+  'Digipak',
+  'Manga',
+  'Comics',
+  'Metacritic',
+  'IMDb',
+  'Rotten Tomatoes',
+  'Billy',
+  'Kallax',
+  'Genres',
+  'Styles',
+  'Collection',
+  'Notes',
+  'Pages',
+  'Console',
+  'Format',
+  'Compilation',
+  'Discogs',
+  'Hip-hop / Rap',
+  'Jazz / Blues',
+  'Folk / Country',
+  'Metal / Hard rock',
+  'Soul / Funk / R&B',
+  'Euro (€)',
+  'Anime',
+  'BnF',
+  'Cover Art Archive',
+  'Google Books',
+  'MusicBrainz',
+  'OMDb',
+  'Open Library',
+  'Open Products Facts',
+  'RAWG',
+  'TMDB',
+  'Wikidata',
 ])
 // Les noms de consoles sont des noms propres.
 for (const p of PLATFORMS) SAME.add(p.label)
@@ -36,7 +82,8 @@ function files(dir: string): string[] {
     return /\.(ts|vue)$/.test(name) && !/\.test\.ts$/.test(name) ? [p] : []
   })
 }
-const strings = (text: string) => [...text.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"/g)].map((m) => (m[1] ?? m[2]).replace(/\\'/g, "'"))
+const strings = (text: string) =>
+  [...text.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"/g)].map((m) => (m[1] ?? m[2]).replace(/\\'/g, "'"))
 
 describe('traductions indirectes', () => {
   it('tables de libellés, pays et monnaies', () => {
@@ -45,7 +92,13 @@ describe('traductions indirectes', () => {
   })
 
   it('colonnes du tableur', () => {
-    expect(missing(csvColumnNames().filter((c) => !c.en).map((c) => c.header))).toEqual([])
+    expect(
+      missing(
+        csvColumnNames()
+          .filter((c) => !c.en)
+          .map((c) => c.header),
+      ),
+    ).toEqual([])
   })
 
   it('noms par défaut des thèmes et des meubles', () => {
@@ -57,7 +110,8 @@ describe('traductions indirectes', () => {
     for (const f of files('src')) {
       const src = readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
       // Messages d'erreur (affichés avec t(e.message)) et raisons de confiance enregistrées (affichées avec t(r)).
-      for (const m of src.matchAll(/new (?:Http)?Error\((?:[^,()]*,\s*)?('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")\)/g)) found.push(...strings(m[1]))
+      for (const m of src.matchAll(/new (?:Http)?Error\((?:[^,()]*,\s*)?('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")\)/g))
+        found.push(...strings(m[1]))
       for (const m of src.matchAll(/confidenceReasons:\s*\[([^\]]*)\]/g)) found.push(...strings(m[1]).filter((s) => / /.test(s)))
       for (const m of src.matchAll(/reason(?:s)?\s*[=:]\s*('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")/g)) found.push(...strings(m[1]))
       // Tables marquées : leurs valeurs (pas les clés techniques).

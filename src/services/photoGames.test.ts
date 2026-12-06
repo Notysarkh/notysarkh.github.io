@@ -23,7 +23,9 @@ describe('jeux par photo', () => {
   it('retient le résultat au même titre, même avec « Platinum » ou des accents', () => {
     const cands = [cand(1, 'Okami HD'), cand(2, 'Ōkami'), cand(3, 'Okamiden')]
     expect(bestGameCandidate(cands, 'Okami Platinum')?.key).toBe('rawg:2')
-    expect(bestGameCandidate([cand(4, 'Final Fantasy X/X-2 HD Remaster'), cand(5, 'Final Fantasy X')], 'FINAL FANTASY X')?.key).toBe('rawg:5')
+    expect(bestGameCandidate([cand(4, 'Final Fantasy X/X-2 HD Remaster'), cand(5, 'Final Fantasy X')], 'FINAL FANTASY X')?.key).toBe(
+      'rawg:5',
+    )
     expect(bestGameCandidate([cand(6, 'Tekken 3')], 'Gran Turismo 4')).toBeUndefined()
   })
 
@@ -34,7 +36,10 @@ describe('jeux par photo', () => {
   })
 
   it('fiche : identifiée si lecture sûre et jeu trouvé, sinon « à vérifier »', () => {
-    const sure = draftForPhotoGame({ seen: { title: 'Okami', platform: 'ps2', confidence: 'haute' }, candidates: [], chosen: cand(2, 'Ōkami') }, 'ps2')
+    const sure = draftForPhotoGame(
+      { seen: { title: 'Okami', platform: 'ps2', confidence: 'haute' }, candidates: [], chosen: cand(2, 'Ōkami') },
+      'ps2',
+    )
     expect(sure).toMatchObject({ status: 'identifie', platform: 'ps2', noBarcode: true, heightCm: 19 })
     const unsure = draftForPhotoGame({ seen: { title: 'Okm', confidence: 'basse' }, candidates: [] }, undefined)
     expect(unsure.status).toBe('a_verifier')

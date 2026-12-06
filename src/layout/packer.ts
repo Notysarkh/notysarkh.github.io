@@ -1,7 +1,19 @@
 import type { Plan, PlanTheme } from '../classification/engine'
 import type { ThemeDef } from '../classification/themes'
 import type { Cd } from '../db/types'
-import { buildSlots, CD_DEPTH_MM, heightOf, isLying, STANDARD_THICKNESS_MM, thicknessOf, verticalSizeOf, widthOf, type Furniture, type LayoutOptions, type Slot } from './furniture'
+import {
+  buildSlots,
+  CD_DEPTH_MM,
+  heightOf,
+  isLying,
+  STANDARD_THICKNESS_MM,
+  thicknessOf,
+  verticalSizeOf,
+  widthOf,
+  type Furniture,
+  type LayoutOptions,
+  type Slot,
+} from './furniture'
 import { mediaInfo, type MediaKind } from '../lib/media'
 import { isOne, locale, plural, t } from '../i18n'
 
@@ -86,17 +98,9 @@ function blocksOf(t: PlanTheme): Block[] {
     }
   }
   const keyOf = (cd: Cd) =>
-    t.theme.sortBy === 'titre'
-      ? cd.id
-      : t.theme.sortBy === 'compositeur'
-        ? cd.composer?.trim() || key.get(cd.id)!
-        : key.get(cd.id)!
+    t.theme.sortBy === 'titre' ? cd.id : t.theme.sortBy === 'compositeur' ? cd.composer?.trim() || key.get(cd.id)! : key.get(cd.id)!
   const labelOf = (cd: Cd) =>
-    t.theme.sortBy === 'titre'
-      ? cd.title
-      : t.theme.sortBy === 'compositeur'
-        ? cd.composer?.trim() || name.get(cd.id)!
-        : name.get(cd.id)!
+    t.theme.sortBy === 'titre' ? cd.title : t.theme.sortBy === 'compositeur' ? cd.composer?.trim() || name.get(cd.id)! : name.get(cd.id)!
 
   const blocks: (Block & { key: string })[] = []
   for (const cd of t.cds) {
@@ -247,7 +251,12 @@ export function packLayout(fullPlan: Plan, furniture: Furniture[], options: Layo
   const suggestions: string[] = []
   const cm = (mm: number) => Math.round(mm / 10)
   if (overflow.length) {
-    suggestions.push(t('{n} {word} ne trouvent pas de place avec ces réglages.', { n: overflow.length, word: isOne(overflow.length) ? info.one : info.many }))
+    suggestions.push(
+      t('{n} {word} ne trouvent pas de place avec ces réglages.', {
+        n: overflow.length,
+        word: isOne(overflow.length) ? info.one : info.many,
+      }),
+    )
     const m = bestMargin(plan, slots, options, 0, Math.max(0, options.marginPct - 1))
     if (m !== null) {
       suggestions.push(t('Avec une marge de croissance de {m} % au lieu de {now} %, tout rentre.', { m, now: options.marginPct }))
@@ -256,7 +265,10 @@ export function packLayout(fullPlan: Plan, furniture: Furniture[], options: Layo
       const missing = width(atZero.overflow)
       suggestions.push(
         media === 'cd'
-          ? t('Même sans marge, il manque environ {cm} cm de rangée (≈ {n} CD standard).', { cm: cm(missing), n: Math.ceil(missing / STANDARD_THICKNESS_MM) })
+          ? t('Même sans marge, il manque environ {cm} cm de rangée (≈ {n} CD standard).', {
+              cm: cm(missing),
+              n: Math.ceil(missing / STANDARD_THICKNESS_MM),
+            })
           : t('Même sans marge, il manque environ {cm} cm de rangée.', { cm: cm(missing) }),
       )
     }
@@ -281,16 +293,24 @@ export function packLayout(fullPlan: Plan, furniture: Furniture[], options: Layo
     suggestions.push(
       media === 'cd'
         ? t('{n} artiste(s) à cheval sur deux rangées (trop grands pour une rangée, ou pour éviter un trou).', { n: cuts.length })
-        : t('{n} {creators} à cheval sur deux rangées (trop grands pour une rangée, ou pour éviter un trou).', { n: cuts.length, creators: info.creators }),
+        : t('{n} {creators} à cheval sur deux rangées (trop grands pour une rangée, ou pour éviter un trou).', {
+            n: cuts.length,
+            creators: info.creators,
+          }),
     )
   }
   if (tooTall.length) {
     const shelves = [...new Set(tooTall.map((x) => x.shelfCm.toLocaleString(locale())))].join(' ; ')
     suggestions.push(
-      plural(tooTall.length, '{n} {word} trop haut pour son étagère (hauteur utile {shelves} cm) : remonte la tablette, ou corrige la hauteur dans « Mes meubles ».', '{n} {word} trop hauts pour leur étagère (hauteur utile {shelves} cm) : remonte la tablette, ou corrige la hauteur dans « Mes meubles ».', {
-        word: isOne(tooTall.length) ? info.one : info.many,
-        shelves,
-      }),
+      plural(
+        tooTall.length,
+        '{n} {word} trop haut pour son étagère (hauteur utile {shelves} cm) : remonte la tablette, ou corrige la hauteur dans « Mes meubles ».',
+        '{n} {word} trop hauts pour leur étagère (hauteur utile {shelves} cm) : remonte la tablette, ou corrige la hauteur dans « Mes meubles ».',
+        {
+          word: isOne(tooTall.length) ? info.one : info.many,
+          shelves,
+        },
+      ),
     )
     if (fitLying) {
       suggestions.push(

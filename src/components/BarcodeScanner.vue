@@ -17,6 +17,8 @@ const props = defineProps<{ paused?: boolean; compact?: boolean }>()
 const emit = defineEmits<{ detected: [code: string]; resume: [] }>()
 
 type Detector = { detect(source: HTMLCanvasElement): Promise<{ rawValue: string }[]> }
+/** Le lecteur de codes-barres intégré au navigateur (Chrome Android), quand il existe. */
+type NativeDetector = { new (options: { formats: string[] }): Detector; getSupportedFormats(): Promise<string[]> }
 
 const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e']
 
@@ -25,7 +27,7 @@ let detectorPromise: Promise<Detector> | null = null
 /** Prépare le lecteur (une seule fois). */
 function getDetector(): Promise<Detector> {
   detectorPromise ??= (async () => {
-    const Native = (globalThis as { BarcodeDetector?: any }).BarcodeDetector
+    const Native = (globalThis as { BarcodeDetector?: NativeDetector }).BarcodeDetector
     if (Native) {
       try {
         const supported: string[] = await Native.getSupportedFormats()

@@ -94,7 +94,11 @@ export function findSameWork(all: Cd[], draft: CdDraft, exclude: Cd[] = []): Cd[
 /** L'univers d'un code-barres : un ISBN est un livre ; sinon on cherche en même temps musique, films et jeux. */
 async function identifyAnyUniverse(code: string): Promise<{ media?: MediaKind; candidates: Candidate[] }> {
   if (isIsbn(code)) return { media: 'livre', candidates: (await identifyBook(code, 'high')).candidates }
-  const [music, film, game] = await Promise.allSettled([identifyBarcode(code), identifyFilm(code, 'high'), identifyGame(code, undefined, 'high')])
+  const [music, film, game] = await Promise.allSettled([
+    identifyBarcode(code),
+    identifyFilm(code, 'high'),
+    identifyGame(code, undefined, 'high'),
+  ])
   const ok = <T extends { candidates: Candidate[] }>(r: PromiseSettledResult<T>) => (r.status === 'fulfilled' ? r.value.candidates : [])
   // Ordre : jeux et films (la BnF ne les confond pas), puis musique.
   for (const [media, cands] of [
@@ -114,7 +118,12 @@ async function musicPrice(code: string | undefined, releaseId: number | undefine
   if (!id && code && discogs.hasDiscogsToken()) id = (await discogs.searchByBarcode(code)).find((r) => r.type === 'release')?.id
   if (!id) return undefined
   const stats = await discogs.marketStats(id, 'high')
-  const price: NonNullable<BrocanteItem['price']> = { lowest: stats.lowest_price?.value, lowestCurrency: stats.lowest_price?.currency, forSale: stats.num_for_sale, releaseId: id }
+  const price: NonNullable<BrocanteItem['price']> = {
+    lowest: stats.lowest_price?.value,
+    lowestCurrency: stats.lowest_price?.currency,
+    forSale: stats.num_for_sale,
+    releaseId: id,
+  }
   if (discogs.hasDiscogsToken()) {
     try {
       const s = (await discogs.priceSuggestions(id, 'high'))[SUGGESTED_CONDITION]
@@ -142,7 +151,9 @@ export async function checkBarcode(raw: string, id: number, update: (item: Broca
     draft: exact[0] ? (JSON.parse(JSON.stringify(exact[0])) as CdDraft) : undefined,
     exact,
     sameWork: exact[0] ? findSameWork(all, exact[0], exact) : [],
-    wish: exact[0] ? matchWish({ ...exact[0], media: mediaOf(exact[0]) }) : matchWish({ title: '', artist: '', barcode: code, media: isIsbn(code) ? 'livre' : undefined }),
+    wish: exact[0]
+      ? matchWish({ ...exact[0], media: mediaOf(exact[0]) })
+      : matchWish({ title: '', artist: '', barcode: code, media: isIsbn(code) ? 'livre' : undefined }),
     state: 'recherche',
   }
   update(item)
@@ -167,7 +178,9 @@ export async function checkBarcode(raw: string, id: number, update: (item: Broca
       update(item)
     }
     if (item.media === 'cd') {
-      const price = await musicPrice(code, item.draft?.discogsReleaseId ?? exact.find((c) => c.discogsReleaseId)?.discogsReleaseId).catch(() => undefined)
+      const price = await musicPrice(code, item.draft?.discogsReleaseId ?? exact.find((c) => c.discogsReleaseId)?.discogsReleaseId).catch(
+        () => undefined,
+      )
       item = { ...item, price }
     }
     item = { ...item, state: 'pret' }
@@ -194,7 +207,8 @@ export async function checkFound(draft: CdDraft, media: MediaKind, id: number): 
     gap: gapForItem(all, draft, media),
     state: 'pret',
   }
-  if (media === 'cd' && navigator.onLine) item = { ...item, price: await musicPrice(draft.barcode, draft.discogsReleaseId).catch(() => undefined) }
+  if (media === 'cd' && navigator.onLine)
+    item = { ...item, price: await musicPrice(draft.barcode, draft.discogsReleaseId).catch(() => undefined) }
   return item
 }
 
@@ -204,9 +218,14 @@ export function searchText(item: Pick<BrocanteItem, 'draft' | 'media'>): string 
   if (!d) return ''
   const unknown = /inconnu|divers|various/i
   if (item.media === 'jeu') return [d.title, d.platform && platformLabel(d.platform)].filter(Boolean).join(' ')
-  if (item.media === 'video') return [d.title, d.videoFormat && d.videoFormat !== 'dvd' ? VIDEO_FORMAT_LABELS[d.videoFormat] : 'dvd'].join(' ')
+  if (item.media === 'video')
+    return [d.title, d.videoFormat && d.videoFormat !== 'dvd' ? VIDEO_FORMAT_LABELS[d.videoFormat] : 'dvd'].join(' ')
   if (item.media === 'livre') return [d.title, !unknown.test(d.artist) && d.artist.split(/[;,]/)[0]].filter(Boolean).join(' ')
-  return [!unknown.test(d.artist) && !d.isCompilation && d.artist, d.title, d.musicFormat === 'vinyle' || d.musicFormat === 'vinyle45' ? 'vinyle' : '']
+  return [
+    !unknown.test(d.artist) && !d.isCompilation && d.artist,
+    d.title,
+    d.musicFormat === 'vinyle' || d.musicFormat === 'vinyle45' ? 'vinyle' : '',
+  ]
     .filter(Boolean)
     .join(' ')
 }
@@ -234,13 +253,20 @@ export function saleLinks(item: Pick<BrocanteItem, 'draft' | 'media' | 'code' | 
             { label: 'Leboncoin', url: `https://www.leboncoin.fr/recherche?text=${e(q)}` },
             { label: 'Vinted', url: `https://www.vinted.fr/catalog?search_text=${e(q)}` },
           ]
-  const links: SaleLink[] = [{ label: 'eBay : objets vendus', url: `https://${ebay}/sch/i.html?_nkw=${e(q)}&LH_Sold=1&LH_Complete=1` }, ...local]
+  const links: SaleLink[] = [
+    { label: 'eBay : objets vendus', url: `https://${ebay}/sch/i.html?_nkw=${e(q)}&LH_Sold=1&LH_Complete=1` },
+    ...local,
+  ]
   // Recherche par code-barres en plus (si la recherche principale se fait déjà par le titre).
   if (item.code && isValidGtin(item.code) && q !== item.code) {
-    links.splice(1, 0, { label: 'eBay : vendus (par code-barres)', url: `https://${ebay}/sch/i.html?_nkw=${e(item.code)}&LH_Sold=1&LH_Complete=1` })
+    links.splice(1, 0, {
+      label: 'eBay : vendus (par code-barres)',
+      url: `https://${ebay}/sch/i.html?_nkw=${e(item.code)}&LH_Sold=1&LH_Complete=1`,
+    })
   }
   // Jeux : la cote PriceCharting (prix moyens constatés, consoles du monde entier).
-  if (item.media === 'jeu') links.push({ label: 'PriceCharting (cote)', url: `https://www.pricecharting.com/search-products?q=${e(q)}&type=prices` })
+  if (item.media === 'jeu')
+    links.push({ label: 'PriceCharting (cote)', url: `https://www.pricecharting.com/search-products?q=${e(q)}&type=prices` })
   if (item.media === 'cd') {
     links.unshift(
       item.price?.releaseId
@@ -272,7 +298,19 @@ export interface BuyChoice {
 }
 
 /** Champs propres à ton exemplaire, qu'on ne recopie pas pour un 2e exemplaire. */
-const OWN_FIELDS = ['id', 'createdAt', 'updatedAt', 'location', 'shelvedAt', 'themeId', 'shelfOrder', 'purchase', 'myValue', 'rating', 'notes'] as const
+const OWN_FIELDS = [
+  'id',
+  'createdAt',
+  'updatedAt',
+  'location',
+  'shelvedAt',
+  'themeId',
+  'shelfOrder',
+  'purchase',
+  'myValue',
+  'rating',
+  'notes',
+] as const
 
 /**
  * La fiche à ajouter : ce qui a été trouvé (complété en ligne : année d'origine, genres, affiche…), le code-barres
@@ -286,7 +324,10 @@ export async function purchaseDraft(item: BrocanteItem, choice: BuyChoice, now =
     draft = JSON.parse(JSON.stringify(item.draft)) as CdDraft
     for (const k of OWN_FIELDS) delete (draft as unknown as Record<string, unknown>)[k]
   } else {
-    draft = draftForPhotoItem({ seen: { title: item.code ? `Code ${item.code}` : 'Objet inconnu', confidence: 'basse' }, candidates: [] }, media)
+    draft = draftForPhotoItem(
+      { seen: { title: item.code ? `Code ${item.code}` : 'Objet inconnu', confidence: 'basse' }, candidates: [] },
+      media,
+    )
   }
   if (!fromCollection && item.draft && typeof navigator !== 'undefined' && navigator.onLine) {
     draft = (await enrichCandidate({ key: 'brocante', draft, enriched: false }, 'high').catch(() => ({ draft }))).draft
@@ -295,7 +336,14 @@ export async function purchaseDraft(item: BrocanteItem, choice: BuyChoice, now =
   draft.noBarcode = draft.barcode ? undefined : true
   if (media === 'cd' && item.price?.releaseId) {
     draft.discogsReleaseId = item.price.releaseId
-    draft.market = { lowest: item.price.lowest, lowestCurrency: item.price.lowestCurrency, forSale: item.price.forSale, suggested: item.price.suggested, suggestedCurrency: item.price.currency, at: now }
+    draft.market = {
+      lowest: item.price.lowest,
+      lowestCurrency: item.price.lowestCurrency,
+      forSale: item.price.forSale,
+      suggested: item.price.suggested,
+      suggestedCurrency: item.price.currency,
+      at: now,
+    }
   }
   const place = choice.place?.trim() || 'Brocante'
   draft.purchase = { ...(choice.price != null ? { price: choice.price } : {}), date: now, place }
@@ -317,7 +365,13 @@ export function marketValue(item: Pick<BrocanteItem, 'price'>): number | undefin
 }
 
 /** Récapitulatif des achats de la session : nombre, dépensé, et valeur estimée de ceux qui en ont une. */
-export function purchaseSummary(items: BrocanteItem[]): { count: number; spent: number; valued: number; value: number; paidForValued: number } {
+export function purchaseSummary(items: BrocanteItem[]): {
+  count: number
+  spent: number
+  valued: number
+  value: number
+  paidForValued: number
+} {
   const bought = items.filter((i) => i.bought)
   let spent = 0
   let value = 0

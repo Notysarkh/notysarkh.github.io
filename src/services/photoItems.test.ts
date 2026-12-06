@@ -8,8 +8,21 @@ const cand = (key: string, d: Partial<CdDraft>): Candidate => ({
   key,
   enriched: true,
   draft: {
-    artist: 'X', artistSort: 'X', title: 'T', genres: [], styles: [], format: 'standard', discCount: 1, thicknessMm: 10.4,
-    coverUrls: [], isCompilation: false, status: 'identifie', confidence: 90, confidenceReasons: [], source: 'musicbrainz', ...d,
+    artist: 'X',
+    artistSort: 'X',
+    title: 'T',
+    genres: [],
+    styles: [],
+    format: 'standard',
+    discCount: 1,
+    thicknessMm: 10.4,
+    coverUrls: [],
+    isCompilation: false,
+    status: 'identifie',
+    confidence: 90,
+    confidenceReasons: [],
+    source: 'musicbrainz',
+    ...d,
   },
 })
 
@@ -21,7 +34,10 @@ describe('photo : musique, livres, films', () => {
   })
 
   it('déjà dans la collection : même titre et même auteur / artiste', () => {
-    const all = [{ title: 'Nevermind', artist: 'Nirvana' }, { media: 'livre', title: 'Le Horla', artist: 'Maupassant, Guy de' }] as Cd[]
+    const all = [
+      { title: 'Nevermind', artist: 'Nirvana' },
+      { media: 'livre', title: 'Le Horla', artist: 'Maupassant, Guy de' },
+    ] as Cd[]
     expect(alreadyOwnedItem(all, 'cd', { title: 'NEVERMIND', creator: 'Nirvana' })).toBeTruthy()
     expect(alreadyOwnedItem(all, 'cd', { title: 'Nevermind', creator: 'Tribute Band' })).toBeUndefined()
     expect(alreadyOwnedItem(all, 'video', { title: 'Nevermind' })).toBeUndefined()
@@ -30,12 +46,20 @@ describe('photo : musique, livres, films', () => {
 
   it('le support lu (vinyle, Blu-ray) donne les dimensions de la fiche', () => {
     const vinyl = draftForPhotoItem(
-      { seen: { title: 'Abbey Road', creator: 'The Beatles', support: 'vinyle', confidence: 'haute' }, candidates: [], chosen: cand('a', { title: 'Abbey Road' }) },
+      {
+        seen: { title: 'Abbey Road', creator: 'The Beatles', support: 'vinyle', confidence: 'haute' },
+        candidates: [],
+        chosen: cand('a', { title: 'Abbey Road' }),
+      },
       'cd',
     )
     expect(vinyl).toMatchObject({ musicFormat: 'vinyle', heightCm: 31.5, status: 'identifie', noBarcode: true })
     const film = draftForPhotoItem(
-      { seen: { title: 'Alien', confidence: 'haute' }, candidates: [], chosen: cand('t', { media: 'video', title: 'Alien', videoFormat: 'dvd' }) },
+      {
+        seen: { title: 'Alien', confidence: 'haute' },
+        candidates: [],
+        chosen: cand('t', { media: 'video', title: 'Alien', videoFormat: 'dvd' }),
+      },
       'video',
       { support: 'bluray' },
     )
@@ -43,7 +67,10 @@ describe('photo : musique, livres, films', () => {
   })
 
   it('livre introuvable : fiche « à vérifier » avec le titre, l’auteur et le tome lus', () => {
-    const d = draftForPhotoItem({ seen: { title: 'Les Vieux Fourneaux', creator: 'Lupano', volume: 4, confidence: 'moyenne' }, candidates: [] }, 'livre')
+    const d = draftForPhotoItem(
+      { seen: { title: 'Les Vieux Fourneaux', creator: 'Lupano', volume: 4, confidence: 'moyenne' }, candidates: [] },
+      'livre',
+    )
     expect(d).toMatchObject({ media: 'livre', title: 'Les Vieux Fourneaux', artist: 'Lupano', volume: 4, status: 'a_verifier' })
   })
 })

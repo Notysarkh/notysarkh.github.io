@@ -23,7 +23,11 @@ export interface MediaInfo {
 }
 
 /** Les mots d'un univers, traduits à chaque lecture (ils suivent la langue choisie). */
-function words(id: MediaKind, icon: string, fr: { label: string; one: string; many: string; creator: string; creators: string }): MediaInfo {
+function words(
+  id: MediaKind,
+  icon: string,
+  fr: { label: string; one: string; many: string; creator: string; creators: string },
+): MediaInfo {
   return {
     id,
     icon,

@@ -92,7 +92,10 @@ describe('livres : cas réels corrigés', () => {
   it('Open Library : L’Étranger (sujets bruités) reste un roman', async () => {
     const { bookDraftFromOpenLibrary } = await import('./books')
     const names = ['Philosophical Novels', 'Murder', 'Fiction', 'History', 'Comics & graphic novels, literary', 'Large type books']
-    const d = bookDraftFromOpenLibrary({ title: "L'étranger", authors: [{ name: 'Albert Camus' }], subjects: names.map((name) => ({ name })) }, '9782070360024')
+    const d = bookDraftFromOpenLibrary(
+      { title: "L'étranger", authors: [{ name: 'Albert Camus' }], subjects: names.map((name) => ({ name })) },
+      '9782070360024',
+    )
     expect(d.bookKind).toBe('livre')
     expect(d.genres).toEqual(['Roman'])
     expect(d.artistSort).toBe('Camus, Albert')

@@ -85,7 +85,9 @@ onBeforeUnmount(stop)
       </div>
     </div>
     <div v-else class="row">
-      <button class="btn" @click="start">📷 {{ props.label ?? (props.hasPhoto ? t('Reprendre la photo') : t('Prendre une photo')) }}</button>
+      <button class="btn" @click="start">
+        📷 {{ props.label ?? (props.hasPhoto ? t('Reprendre la photo') : t('Prendre une photo')) }}
+      </button>
       <label class="btn btn-small">
         🖼️ {{ t('Choisir une image') }}
         <input type="file" accept="image/*" hidden @change="onFile" />

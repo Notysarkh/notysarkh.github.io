@@ -15,7 +15,9 @@ const chips = computed(() => scoreChips(props.cd))
       <a v-if="links && c.url" class="chip-score" :href="c.url" target="_blank" rel="noopener" :title="c.source">
         <span class="src">{{ c.short }}</span> {{ c.text }}
       </a>
-      <span v-else class="chip-score" :title="c.source"><span class="src">{{ c.short }}</span> {{ c.text }}</span>
+      <span v-else class="chip-score" :title="c.source"
+        ><span class="src">{{ c.short }}</span> {{ c.text }}</span
+      >
     </template>
   </span>
 </template>

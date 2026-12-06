@@ -78,7 +78,7 @@ async function save(status?: CdStatus) {
   const before = original.value
   // L'emplacement, le statut « rangé » et le thème appliqué sont gérés par le rangement :
   // on ne les réécrit pas depuis le formulaire (ils ont pu changer pendant que la fiche était ouverte).
-  const { location, shelvedAt, themeId, shelfOrder, ...fields } = edited.value
+  const { location: _location, shelvedAt: _shelvedAt, themeId: _themeId, shelfOrder: _shelfOrder, ...fields } = edited.value
   await updateCd(props.id, fields)
   // Champs vidés ou cases décochées (« Sans code-barres », « Sans boîte »…) : on les efface vraiment
   // (une valeur vide n'est pas transmise par updateCd).
@@ -97,15 +97,19 @@ async function save(status?: CdStatus) {
   // Nom de tri corrigé : on l'applique à tous les CD de l'artiste (sinon il serait coupé en deux groupes).
   sortSpread.value = 0
   const newSort = (edited.value.artistSort ?? '').trim()
-  if (newSort && newSort !== before.artistSort && !before.isCompilation && !before.personalCompilation && !edited.value.personalCompilation) {
+  if (
+    newSort &&
+    newSort !== before.artistSort &&
+    !before.isCompilation &&
+    !before.personalCompilation &&
+    !edited.value.personalCompilation
+  ) {
     // Livres : le nom de tri est celui de l'AUTEUR → on l'étend aux livres du même auteur,
     // pas à toute la série (une série peut changer d'auteurs : Franquin, puis Tome & Janry…).
     const book = mediaOf(before) === 'livre'
     const keyOf = (c: Cd) => (book ? artistKey(c.artistSort?.trim() || c.artist) : groupKeyOf(c))
     const key = keyOf(before)
-    const others = await db.cds
-      .filter((c) => c.id !== props.id && mediaOf(c) === mediaOf(before) && keyOf(c) === key)
-      .toArray()
+    const others = await db.cds.filter((c) => c.id !== props.id && mediaOf(c) === mediaOf(before) && keyOf(c) === key).toArray()
     const now = Date.now()
     await db.cds.bulkUpdate(others.map((c) => ({ key: c.id, changes: { artistSort: newSort, updatedAt: now } })))
     sortSpread.value = others.length
@@ -153,27 +157,43 @@ async function remove() {
         </div>
         <div class="grow">
           <h1>{{ edited.title }}</h1>
-          <p class="muted">{{ shown(edited.artist) }}<template v-if="edited.year"> · {{ edited.year }}</template></p>
-          <StatusBadge :status="edited.status" :confidence="edited.confidence" />
-          <p v-if="live?.purchase" class="small">
-            🛒 {{ purchaseText(live.purchase) }}
+          <p class="muted">
+            {{ shown(edited.artist) }}<template v-if="edited.year"> · {{ edited.year }}</template>
           </p>
-          <p v-if="edited.rating !== undefined" class="my-rating">{{ t('Ma note :') }} <strong>{{ edited.rating }}</strong>/100</p>
+          <StatusBadge :status="edited.status" :confidence="edited.confidence" />
+          <p v-if="live?.purchase" class="small">🛒 {{ purchaseText(live.purchase) }}</p>
+          <p v-if="edited.rating !== undefined" class="my-rating">
+            {{ t('Ma note :') }} <strong>{{ edited.rating }}</strong>/100
+          </p>
           <ScoreChips :cd="edited" links />
           <p v-if="live && (live.myValue != null || live.market)" class="value small">
             💶
             <template v-if="estimate">
               <strong>{{ money(estimate.value, estimate.currency) }}</strong>
               <span class="muted">
-                ({{ estimate.source === 'moi' ? t('ma valeur') : estimate.source === 'conseille' ? t('prix conseillé Discogs, état VG+') : t('le moins cher sur Discogs') }})</span>
+                ({{
+                  estimate.source === 'moi'
+                    ? t('ma valeur')
+                    : estimate.source === 'conseille'
+                      ? t('prix conseillé Discogs, état VG+')
+                      : t('le moins cher sur Discogs')
+                }})</span
+              >
             </template>
             <template v-else>{{ t('Pas de prix sur Discogs') }}</template>
             <template v-if="live.market?.lowest != null && estimate?.source !== 'plus-bas'">
-              · {{ t('le moins cher {price}', { price: money(live.market.lowest, live.market.lowestCurrency ?? 'EUR') }) }}</template>
+              · {{ t('le moins cher {price}', { price: money(live.market.lowest, live.market.lowestCurrency ?? 'EUR') }) }}</template
+            >
             <template v-if="live.market?.forSale != null"> · {{ t('{n} en vente', { n: live.market.forSale }) }}</template>
             <template v-if="live.market?.at"> · {{ t('le {date}', { date: fmtDate(live.market.at) }) }}</template>
-            <a v-if="live.discogsReleaseId" :href="`https://www.discogs.com/sell/release/${live.discogsReleaseId}`" target="_blank" rel="noopener">
-              · {{ t('voir sur Discogs ↗') }}</a>
+            <a
+              v-if="live.discogsReleaseId"
+              :href="`https://www.discogs.com/sell/release/${live.discogsReleaseId}`"
+              target="_blank"
+              rel="noopener"
+            >
+              · {{ t('voir sur Discogs ↗') }}</a
+            >
           </p>
         </div>
       </div>
@@ -200,7 +220,14 @@ async function remove() {
         <div class="row">
           <button class="btn btn-small" @click="save('identifie')">{{ t('✓ C’est bon') }}</button>
           <RouterLink class="btn btn-small" :to="{ name: 'ajouter', query: { cd: id, code: edited.barcode } }">
-            🔎 {{ mediaOf(edited) === 'livre' ? t('Rechercher le bon livre') : mediaOf(edited) === 'video' ? t('Rechercher le bon film') : t('Rechercher le bon album') }}
+            🔎
+            {{
+              mediaOf(edited) === 'livre'
+                ? t('Rechercher le bon livre')
+                : mediaOf(edited) === 'video'
+                  ? t('Rechercher le bon film')
+                  : t('Rechercher le bon album')
+            }}
           </RouterLink>
         </div>
       </div>
@@ -220,23 +247,52 @@ async function remove() {
         <a v-if="edited.mbReleaseId" :href="`https://musicbrainz.org/release/${edited.mbReleaseId}`" target="_blank" rel="noopener">
           {{ t('Voir sur {site}', { site: 'MusicBrainz' }) }}
         </a>
-        <a v-if="edited.discogsReleaseId" :href="`https://www.discogs.com/release/${edited.discogsReleaseId}`" target="_blank" rel="noopener">
+        <a
+          v-if="edited.discogsReleaseId"
+          :href="`https://www.discogs.com/release/${edited.discogsReleaseId}`"
+          target="_blank"
+          rel="noopener"
+        >
           {{ t('Voir sur {site}', { site: 'Discogs' }) }}
         </a>
-        <a v-if="edited.tmdbId" :href="`https://www.themoviedb.org/${edited.tmdbId.replace(':', '/')}`" target="_blank" rel="noopener">{{ t('Voir sur {site}', { site: 'TMDB' }) }}</a>
-        <a v-if="edited.rawgId" :href="`https://rawg.io/games/${edited.rawgId}`" target="_blank" rel="noopener">{{ t('Voir sur {site}', { site: 'RAWG' }) }}</a>
-        <a v-if="edited.googleBooksId" :href="`https://books.google.com/books?id=${encodeURIComponent(edited.googleBooksId)}`" target="_blank" rel="noopener">{{ t('Voir sur {site}', { site: 'Google Books' }) }}</a>
-        <a v-if="edited.bnfArk" :href="`https://catalogue.bnf.fr/${edited.bnfArk}`" target="_blank" rel="noopener">{{ t('Voir à la BnF') }}</a>
-        <span v-if="edited.releaseYear && edited.releaseYear !== edited.year">{{ t('Cette édition : {year}', { year: edited.releaseYear }) }}</span>
+        <a v-if="edited.tmdbId" :href="`https://www.themoviedb.org/${edited.tmdbId.replace(':', '/')}`" target="_blank" rel="noopener">{{
+          t('Voir sur {site}', { site: 'TMDB' })
+        }}</a>
+        <a v-if="edited.rawgId" :href="`https://rawg.io/games/${edited.rawgId}`" target="_blank" rel="noopener">{{
+          t('Voir sur {site}', { site: 'RAWG' })
+        }}</a>
+        <a
+          v-if="edited.googleBooksId"
+          :href="`https://books.google.com/books?id=${encodeURIComponent(edited.googleBooksId)}`"
+          target="_blank"
+          rel="noopener"
+          >{{ t('Voir sur {site}', { site: 'Google Books' }) }}</a
+        >
+        <a v-if="edited.bnfArk" :href="`https://catalogue.bnf.fr/${edited.bnfArk}`" target="_blank" rel="noopener">{{
+          t('Voir à la BnF')
+        }}</a>
+        <span v-if="edited.releaseYear && edited.releaseYear !== edited.year">{{
+          t('Cette édition : {year}', { year: edited.releaseYear })
+        }}</span>
         <span v-if="edited.catalogNumber">{{ t('Réf. {ref}', { ref: edited.catalogNumber }) }}</span>
       </p>
 
       <p v-if="saved" class="notice notice-ok" role="status">{{ t('Modifications enregistrées.') }}</p>
       <p v-if="sortSpread" class="notice notice-ok" role="status">
-        {{ mediaOf(edited) === 'livre' ? t('Nom de tri appliqué aussi aux {n} autre(s) livre(s) de cet auteur ou de cette série.', { n: sortSpread }) : t('Nom de tri appliqué aussi aux {n} autre(s) CD de cet artiste.', { n: sortSpread }) }}
+        {{
+          mediaOf(edited) === 'livre'
+            ? t('Nom de tri appliqué aussi aux {n} autre(s) livre(s) de cet auteur ou de cette série.', { n: sortSpread })
+            : t('Nom de tri appliqué aussi aux {n} autre(s) CD de cet artiste.', { n: sortSpread })
+        }}
       </p>
       <p v-if="moved" class="notice notice-warn" role="status">
-        {{ plural(moved, 'Changement de thème : {n} objet à déplacer. Il est maintenant « à ranger » ; la fiche « Où le ranger » indique la nouvelle place, sans rien décaler ailleurs.', 'Changement de thème : {n} objets à déplacer. Ils sont maintenant « à ranger » ; la fiche « Où le ranger » indique la nouvelle place, sans rien décaler ailleurs.') }}
+        {{
+          plural(
+            moved,
+            'Changement de thème : {n} objet à déplacer. Il est maintenant « à ranger » ; la fiche « Où le ranger » indique la nouvelle place, sans rien décaler ailleurs.',
+            'Changement de thème : {n} objets à déplacer. Ils sont maintenant « à ranger » ; la fiche « Où le ranger » indique la nouvelle place, sans rien décaler ailleurs.',
+          )
+        }}
       </p>
 
       <div class="row">

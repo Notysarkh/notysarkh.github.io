@@ -59,7 +59,11 @@ export function sameItem(
 }
 
 /** Cet objet (même univers, même titre, même console ou même auteur) est-il déjà dans la collection ? */
-export function alreadyOwnedItem(all: Cd[], media: MediaKind, item: { title: string; platform?: Platform; creator?: string }): Cd | undefined {
+export function alreadyOwnedItem(
+  all: Cd[],
+  media: MediaKind,
+  item: { title: string; platform?: Platform; creator?: string },
+): Cd | undefined {
   const t = key(item.title)
   return all.find(
     (c) =>
@@ -122,11 +126,29 @@ function emptyDraft(seen: SeenItem, media: MediaKind): CdDraft {
   if (media === 'jeu') return { ...base, media: 'jeu', artist: 'Éditeur inconnu', artistSort: 'Inconnu', format: 'autre', thicknessMm: 14 }
   if (media === 'livre') {
     const author = seen.creator ?? 'Auteur inconnu'
-    return { ...base, media: 'livre', bookKind: 'livre', artist: author, artistSort: author, format: 'autre', thicknessMm: 20, heightCm: 20, volume: seen.volume }
+    return {
+      ...base,
+      media: 'livre',
+      bookKind: 'livre',
+      artist: author,
+      artistSort: author,
+      format: 'autre',
+      thicknessMm: 20,
+      heightCm: 20,
+      volume: seen.volume,
+    }
   }
   if (media === 'video') {
     const f = (seen.support as VideoFormat | undefined) ?? 'dvd'
-    return { ...base, media: 'video', videoFormat: f, artist: seen.creator ?? 'Réalisateur inconnu', artistSort: seen.creator ?? 'Inconnu', format: 'autre', ...videoSize(f, 1) }
+    return {
+      ...base,
+      media: 'video',
+      videoFormat: f,
+      artist: seen.creator ?? 'Réalisateur inconnu',
+      artistSort: seen.creator ?? 'Inconnu',
+      format: 'autre',
+      ...videoSize(f, 1),
+    }
   }
   const artist = seen.creator ?? 'Artiste inconnu'
   const compilation = /^compilation$/i.test(artist)

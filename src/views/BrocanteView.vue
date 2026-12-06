@@ -10,7 +10,18 @@ import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { signal, unlockAudio } from '../lib/feedback'
 import { MEDIA, itemLabel, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
-import { buyItem, checkBarcode, checkFound, marketValue, ownedAs, purchaseSummary, saleLinks, universeLabel, verdictOf, type BrocanteItem } from '../services/brocante'
+import {
+  buyItem,
+  checkBarcode,
+  checkFound,
+  marketValue,
+  ownedAs,
+  purchaseSummary,
+  saleLinks,
+  universeLabel,
+  verdictOf,
+  type BrocanteItem,
+} from '../services/brocante'
 import { brocante, putItem } from '../services/brocanteStore'
 import { resolveSeenItem } from '../services/photoItems'
 import { estimatedValue, money } from '../services/prices'
@@ -77,7 +88,12 @@ async function searchTitle() {
   busy.value = true
   message.value = ''
   try {
-    const seen = { title: title.value.trim(), creator: who.value.trim() || undefined, platform: platform.value, confidence: 'haute' as const }
+    const seen = {
+      title: title.value.trim(),
+      creator: who.value.trim() || undefined,
+      platform: platform.value,
+      confidence: 'haute' as const,
+    }
     const r = await resolveSeenItem(seen, media.value)
     const draft = r.chosen?.draft ?? typedDraft(seen.title, seen.creator, media.value, seen.platform)
     putItem(await checkFound(draft, media.value, brocante.nextId++))
@@ -96,7 +112,9 @@ async function onPhoto(dataUrl: string) {
   message.value = t('Lecture de la photo…')
   try {
     const seen = await readItemsFromPhoto(dataUrl, media.value, media.value === 'jeu' ? platform.value : undefined)
-    message.value = seen.length ? plural(seen.length, '{n} objet lu : recherche…', '{n} objets lus : recherche…') : t('Rien de reconnu sur la photo.')
+    message.value = seen.length
+      ? plural(seen.length, '{n} objet lu : recherche…', '{n} objets lus : recherche…')
+      : t('Rien de reconnu sur la photo.')
     for (const s of seen) {
       const r = await resolveSeenItem(s, media.value)
       const draft = r.chosen?.draft ?? typedDraft(s.title, s.creator, media.value, s.platform)
@@ -113,9 +131,9 @@ async function onPhoto(dataUrl: string) {
 // --- Affichage ---
 // Textes en français, traduits à l'affichage.
 const VERDICT = {
-  exact: { cls: 'exact', text: '✅ Tu l\'as déjà' },
+  exact: { cls: 'exact', text: "✅ Tu l'as déjà" },
   oeuvre: { cls: 'oeuvre', text: '🟡 Tu as déjà cette œuvre' },
-  nouveau: { cls: 'nouveau', text: '🆕 Tu ne l\'as pas' },
+  nouveau: { cls: 'nouveau', text: "🆕 Tu ne l'as pas" },
   inconnu: { cls: 'inconnu', text: '❓ Pas trouvé' },
 } as const
 // Lieu d'achat proposé par défaut : « Brocante », dans la langue choisie.
@@ -183,28 +201,64 @@ function clearAll() {
 
     <BarcodeScanner :paused="false" @detected="onCode" />
     <form class="row" @submit.prevent="submitTyped">
-      <input v-model="typed" class="grow" inputmode="numeric" autocomplete="off" :placeholder="t('…ou tape le code-barres')" :aria-label="t('Code-barres')" />
+      <input
+        v-model="typed"
+        class="grow"
+        inputmode="numeric"
+        autocomplete="off"
+        :placeholder="t('…ou tape le code-barres')"
+        :aria-label="t('Code-barres')"
+      />
       <button class="btn" type="submit" :disabled="!typed.trim()">{{ t('Vérifier') }}</button>
     </form>
 
     <section class="card stack">
       <div class="row">
-        <button class="btn grow" :class="{ 'btn-primary': mode === 'titre' }" @click="mode = mode === 'titre' ? '' : 'titre'">🔎 {{ t('Par titre') }}</button>
-        <button v-if="hasAnthropicKey()" class="btn grow" :class="{ 'btn-primary': mode === 'photo' }" @click="mode = mode === 'photo' ? '' : 'photo'">
+        <button class="btn grow" :class="{ 'btn-primary': mode === 'titre' }" @click="mode = mode === 'titre' ? '' : 'titre'">
+          🔎 {{ t('Par titre') }}
+        </button>
+        <button
+          v-if="hasAnthropicKey()"
+          class="btn grow"
+          :class="{ 'btn-primary': mode === 'photo' }"
+          @click="mode = mode === 'photo' ? '' : 'photo'"
+        >
           {{ t('📸 Par photo') }}
         </button>
       </div>
       <template v-if="mode">
         <div class="row chips" role="radiogroup" :aria-label="t('Univers')">
-          <button v-for="m in MEDIA" :key="m.id" type="button" class="chip" :class="{ active: media === m.id }" role="radio" :aria-checked="media === m.id" @click="media = m.id">
+          <button
+            v-for="m in MEDIA"
+            :key="m.id"
+            type="button"
+            class="chip"
+            :class="{ active: media === m.id }"
+            role="radio"
+            :aria-checked="media === m.id"
+            @click="media = m.id"
+          >
             {{ m.icon }} {{ m.label }}
           </button>
         </div>
         <form v-if="mode === 'titre'" class="stack" @submit.prevent="searchTitle">
-          <input v-model="title" type="search" :placeholder="media === 'cd' ? t('Titre de l’album') : t('Titre')" :aria-label="t('Titre')" autocomplete="off" />
-          <input v-if="media === 'cd' || media === 'livre'" v-model="who" :placeholder="media === 'cd' ? t('Artiste') : t('Auteur (facultatif)')" autocomplete="off" />
+          <input
+            v-model="title"
+            type="search"
+            :placeholder="media === 'cd' ? t('Titre de l’album') : t('Titre')"
+            :aria-label="t('Titre')"
+            autocomplete="off"
+          />
+          <input
+            v-if="media === 'cd' || media === 'livre'"
+            v-model="who"
+            :placeholder="media === 'cd' ? t('Artiste') : t('Auteur (facultatif)')"
+            autocomplete="off"
+          />
           <PlatformSelect v-if="media === 'jeu'" v-model="platform" :empty-label="t('Toutes les consoles')" />
-          <button class="btn btn-primary" type="submit" :disabled="busy || !title.trim()">{{ busy ? t('Recherche…') : t('Vérifier') }}</button>
+          <button class="btn btn-primary" type="submit" :disabled="busy || !title.trim()">
+            {{ busy ? t('Recherche…') : t('Vérifier') }}
+          </button>
         </form>
         <template v-else>
           <PlatformSelect v-if="media === 'jeu'" v-model="platform" :empty-label="t('Console : à deviner')" />
@@ -218,7 +272,15 @@ function clearAll() {
       <p v-if="summary.count" class="card small summary">
         🛒 {{ plural(summary.count, '{n} achat', '{n} achats') }} · {{ t('dépensé {amount}', { amount: money(summary.spent) }) }}
         <template v-if="summary.valued">
-          · {{ plural(summary.valued, 'valeur Discogs de {n} disque : {value} pour {paid} payés', 'valeur Discogs de {n} disques : {value} pour {paid} payés', { value: money(summary.value), paid: money(summary.paidForValued) }) }}
+          ·
+          {{
+            plural(
+              summary.valued,
+              'valeur Discogs de {n} disque : {value} pour {paid} payés',
+              'valeur Discogs de {n} disques : {value} pour {paid} payés',
+              { value: money(summary.value), paid: money(summary.paidForValued) },
+            )
+          }}
           <strong>({{ summary.value >= summary.paidForValued ? '+' : '' }}{{ money(summary.value - summary.paidForValued) }})</strong>
         </template>
       </p>
@@ -232,7 +294,9 @@ function clearAll() {
           <div class="grow stack-tight">
             <strong>{{ titleLine(item) }}</strong>
             <span class="small muted">
-              {{ universeLabel(item.media) }}<template v-if="item.draft?.platform"> · {{ platformLabel(item.draft.platform) }}</template><template v-if="item.draft?.year"> · {{ item.draft.year }}</template><template v-if="item.code"> · {{ item.code }}</template>
+              {{ universeLabel(item.media) }}<template v-if="item.draft?.platform"> · {{ platformLabel(item.draft.platform) }}</template
+              ><template v-if="item.draft?.year"> · {{ item.draft.year }}</template
+              ><template v-if="item.code"> · {{ item.code }}</template>
             </span>
           </div>
         </div>
@@ -242,7 +306,8 @@ function clearAll() {
           <p class="verdict">{{ t(VERDICT[verdictOf(item)].text) }}</p>
           <ul v-if="item.exact.length || item.sameWork.length" class="plain small owned">
             <li v-for="c in item.exact" :key="c.id">
-              <RouterLink :to="{ name: 'cd', params: { id: c.id } }">{{ t('Exactement celui-ci') }}</RouterLink> {{ ownedAs(c) }}<template v-if="c.shelvedAt"> · {{ t('rangé') }}</template>
+              <RouterLink :to="{ name: 'cd', params: { id: c.id } }">{{ t('Exactement celui-ci') }}</RouterLink> {{ ownedAs(c)
+              }}<template v-if="c.shelvedAt"> · {{ t('rangé') }}</template>
             </li>
             <li v-for="c in item.sameWork" :key="c.id">
               <RouterLink :to="{ name: 'cd', params: { id: c.id } }">{{ c.title }}</RouterLink> {{ ownedAs(c) }}
@@ -250,11 +315,29 @@ function clearAll() {
           </ul>
         </template>
         <p v-if="item.wish && !item.bought" class="wish-alert">
-          ⭐ {{ t('Dans ta liste d’envies') }}<template v-if="item.wish.maxPrice != null"> · {{ t('prix max {price}', { price: money(item.wish.maxPrice) }) }}</template><template v-if="item.wish.note"> · {{ item.wish.note }}</template>
+          ⭐ {{ t('Dans ta liste d’envies')
+          }}<template v-if="item.wish.maxPrice != null"> · {{ t('prix max {price}', { price: money(item.wish.maxPrice) }) }}</template
+          ><template v-if="item.wish.note"> · {{ item.wish.note }}</template>
         </p>
         <p v-if="item.gap && !item.bought" class="gap-alert" :class="{ completes: item.gap.completes }">
-          🧩 {{ item.gap.completes ? t('Complète ta série « {name} »', { name: item.gap.series.name }) : t('Tu as déjà ce numéro de ta série « {name} »', { name: item.gap.series.name }) }}<template v-if="item.gap.numbers.length"> : {{ unitsOf(item.gap.series)[item.gap.numbers.length > 1 ? 'many' : 'one'] }} {{ seasonsText(item.gap.numbers) }}</template>
-          <span class="small">{{ ' ' }}({{ item.gap.series.missing.length ? t('tu as {owned}, il te manque {missing}', { owned: seasonsText(item.gap.series.owned), missing: seasonsText(item.gap.series.missing) }) : t('tu as {owned}', { owned: seasonsText(item.gap.series.owned) }) }})</span>
+          🧩
+          {{
+            item.gap.completes
+              ? t('Complète ta série « {name} »', { name: item.gap.series.name })
+              : t('Tu as déjà ce numéro de ta série « {name} »', { name: item.gap.series.name })
+          }}<template v-if="item.gap.numbers.length">
+            : {{ unitsOf(item.gap.series)[item.gap.numbers.length > 1 ? 'many' : 'one'] }} {{ seasonsText(item.gap.numbers) }}</template
+          >
+          <span class="small"
+            >{{ ' ' }}({{
+              item.gap.series.missing.length
+                ? t('tu as {owned}, il te manque {missing}', {
+                    owned: seasonsText(item.gap.series.owned),
+                    missing: seasonsText(item.gap.series.missing),
+                  })
+                : t('tu as {owned}', { owned: seasonsText(item.gap.series.owned) })
+            }})</span
+          >
         </p>
         <p v-if="item.state === 'hors-ligne'" class="small notice">
           {{ t('Hors connexion : seule ta collection a été vérifiée. Rescanne au retour du réseau.') }}
@@ -267,14 +350,24 @@ function clearAll() {
           <template v-if="item.price.suggested != null">
             <strong>{{ money(item.price.suggested, item.price.currency) }}</strong> {{ t('conseillé (état VG+)') }} ·
           </template>
-          <template v-if="item.price.lowest != null">{{ t('le moins cher {price}', { price: money(item.price.lowest, item.price.lowestCurrency ?? 'EUR') }) }} · </template>
+          <template v-if="item.price.lowest != null"
+            >{{ t('le moins cher {price}', { price: money(item.price.lowest, item.price.lowestCurrency ?? 'EUR') }) }} ·
+          </template>
           {{ t('{n} en vente', { n: item.price.forSale ?? 0 }) }}
         </p>
-        <p v-if="myValue(item)" class="small">{{ t('Ta valeur :') }} <strong>{{ myValue(item) }}</strong></p>
+        <p v-if="myValue(item)" class="small">
+          {{ t('Ta valeur :') }} <strong>{{ myValue(item) }}</strong>
+        </p>
 
         <!-- Je l'achète -->
         <p v-if="item.bought" class="notice notice-ok small">
-          🛒 {{ item.bought.price != null ? t('Acheté {price} : ajouté à ta collection', { price: money(item.bought.price) }) : t('Acheté : ajouté à ta collection') }} ·
+          🛒
+          {{
+            item.bought.price != null
+              ? t('Acheté {price} : ajouté à ta collection', { price: money(item.bought.price) })
+              : t('Acheté : ajouté à ta collection')
+          }}
+          ·
           <RouterLink :to="{ name: 'cd', params: { id: item.bought.id } }">{{ t('voir la fiche') }}</RouterLink>
           <template v-if="item.wish"> · {{ t('⭐ retiré de tes envies') }}</template>
           <template v-if="item.bought.price != null && marketValue(item) != null">
@@ -293,7 +386,16 @@ function clearAll() {
             </label>
           </div>
           <div v-if="!item.media" class="row chips" role="radiogroup" :aria-label="t('Univers')">
-            <button v-for="m in MEDIA" :key="m.id" type="button" class="chip" :class="{ active: buyMedia === m.id }" @click="buyMedia = m.id">{{ m.icon }} {{ m.label }}</button>
+            <button
+              v-for="m in MEDIA"
+              :key="m.id"
+              type="button"
+              class="chip"
+              :class="{ active: buyMedia === m.id }"
+              @click="buyMedia = m.id"
+            >
+              {{ m.icon }} {{ m.label }}
+            </button>
           </div>
           <p v-if="!item.draft" class="small muted">{{ t('Non identifié : ajouté « à vérifier ».') }}</p>
           <p v-if="buyError" class="small notice notice-danger">{{ buyError }}</p>
@@ -305,12 +407,18 @@ function clearAll() {
           </div>
         </form>
         <div v-else class="row">
-          <button class="btn btn-primary grow" :disabled="item.state === 'recherche'" @click="openBuy(item)">🛒 {{ t('Je l’achète') }}</button>
-          <button v-if="!item.wish && item.draft && item.media && !item.exact.length" class="btn" @click="wishIt(item)">⭐ {{ t('À mes envies') }}</button>
+          <button class="btn btn-primary grow" :disabled="item.state === 'recherche'" @click="openBuy(item)">
+            🛒 {{ t('Je l’achète') }}
+          </button>
+          <button v-if="!item.wish && item.draft && item.media && !item.exact.length" class="btn" @click="wishIt(item)">
+            ⭐ {{ t('À mes envies') }}
+          </button>
         </div>
 
         <div v-if="saleLinks(item).length" class="links">
-          <a v-for="(l, i) in saleLinks(item)" :key="`${i}-${l.label}`" :href="l.url" target="_blank" rel="noopener" class="btn btn-small">{{ t(l.label) }} ↗</a>
+          <a v-for="(l, i) in saleLinks(item)" :key="`${i}-${l.label}`" :href="l.url" target="_blank" rel="noopener" class="btn btn-small"
+            >{{ t(l.label) }} ↗</a
+          >
         </div>
       </article>
     </section>

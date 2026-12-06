@@ -44,12 +44,22 @@ const today = fmtDate(Date.now(), { dateStyle: 'long' })
       <RouterLink to="/sans-code" class="small">{{ t('← Retour aux {many} sans code-barres', { many: w.many }) }}</RouterLink>
       <div class="row">
         <button class="btn btn-primary" @click="print">🖨️ {{ t('Imprimer / enregistrer en PDF') }}</button>
-        <label class="row small"><input v-model="includeShelved" type="checkbox" /> {{ t('Inclure les {many} déjà rangés', { many: w.many }) }}</label>
+        <label class="row small"
+          ><input v-model="includeShelved" type="checkbox" /> {{ t('Inclure les {many} déjà rangés', { many: w.many }) }}</label
+        >
       </div>
     </div>
 
     <h1>{{ t('{Many} sans code-barres à ranger', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) }) }}</h1>
-    <p class="small">{{ t('{n} {word}, dans l’ordre du rangement · {date}', { n: entries.length, word: isOne(entries.length) ? w.one : w.many, date: today }) }}</p>
+    <p class="small">
+      {{
+        t('{n} {word}, dans l’ordre du rangement · {date}', {
+          n: entries.length,
+          word: isOne(entries.length) ? w.one : w.many,
+          date: today,
+        })
+      }}
+    </p>
 
     <table class="list">
       <thead>
@@ -70,7 +80,9 @@ const today = fmtDate(Date.now(), { dateStyle: 'long' })
               <strong>{{ e.cd.personalCompilation || e.cd.isCompilation ? e.cd.title : e.cd.artist }}</strong>
               <template v-if="!e.cd.personalCompilation && !e.cd.isCompilation"> — {{ e.cd.title }}</template>
             </template>
-            <template v-else><strong>{{ e.cd.title }}</strong> — {{ e.cd.artist }}</template>
+            <template v-else
+              ><strong>{{ e.cd.title }}</strong> — {{ e.cd.artist }}</template
+            >
           </td>
           <td><span class="dot" :style="{ background: themeOf(e.cd).color }"></span>{{ themeOf(e.cd).name }}</td>
           <td>{{ e.slotLabel ? `${e.slotLabel} · n° ${e.position}` : '—' }}</td>

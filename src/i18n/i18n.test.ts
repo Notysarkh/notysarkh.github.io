@@ -47,7 +47,13 @@ afterEach(() => {
 
 describe('traductions', () => {
   it('chaque texte de l’appli a sa traduction anglaise', () => {
-    const missing = [...new Set(extractKeys().filter((k) => !EN_KEYS.has(normKey(k.key))).map((k) => `${k.file} : ${k.key}`))]
+    const missing = [
+      ...new Set(
+        extractKeys()
+          .filter((k) => !EN_KEYS.has(normKey(k.key)))
+          .map((k) => `${k.file} : ${k.key}`),
+      ),
+    ]
     expect(missing).toEqual([])
   })
 

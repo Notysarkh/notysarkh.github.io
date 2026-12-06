@@ -23,13 +23,31 @@ export function scoreChips(cd: Pick<Cd, 'scores' | 'imdbId' | 'mbReleaseGroupId'
   const out: ScoreChip[] = []
   const q = encodeURIComponent(cd.title)
   if (s.metacritic != null) {
-    out.push({ key: 'metacritic', short: 'MC', source: 'Metacritic', text: String(s.metacritic), url: `https://www.metacritic.com/search/${q}/` })
+    out.push({
+      key: 'metacritic',
+      short: 'MC',
+      source: 'Metacritic',
+      text: String(s.metacritic),
+      url: `https://www.metacritic.com/search/${q}/`,
+    })
   }
   if (s.imdb != null) {
-    out.push({ key: 'imdb', short: 'IMDb', source: 'IMDb', text: fr(s.imdb), url: cd.imdbId ? `https://www.imdb.com/title/${cd.imdbId}/` : undefined })
+    out.push({
+      key: 'imdb',
+      short: 'IMDb',
+      source: 'IMDb',
+      text: fr(s.imdb),
+      url: cd.imdbId ? `https://www.imdb.com/title/${cd.imdbId}/` : undefined,
+    })
   }
   if (s.rottenTomatoes != null) {
-    out.push({ key: 'rottenTomatoes', short: 'RT', source: 'Rotten Tomatoes', text: `${s.rottenTomatoes} %`, url: `https://www.rottentomatoes.com/search?search=${q}` })
+    out.push({
+      key: 'rottenTomatoes',
+      short: 'RT',
+      source: 'Rotten Tomatoes',
+      text: `${s.rottenTomatoes} %`,
+      url: `https://www.rottentomatoes.com/search?search=${q}`,
+    })
   }
   if (s.musicbrainz != null && (s.musicbrainzVotes ?? 0) >= 3) {
     out.push({

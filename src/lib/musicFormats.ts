@@ -35,9 +35,9 @@ export const MUSIC_FORMATS: Record<MusicFormat, MusicFormatInfo> = {
   bdaudio: { label: 'Blu-ray Pure Audio', cdCase: false, thicknessMm: discBox(11, 15, 22), heightCm: 17, widthCm: 12.8 },
 }
 
-export const MUSIC_FORMAT_LABELS = labels(Object.fromEntries(
-  Object.entries(MUSIC_FORMATS).map(([k, v]) => [k, v.label]),
-) as Record<MusicFormat, string>)
+export const MUSIC_FORMAT_LABELS = labels(
+  Object.fromEntries(Object.entries(MUSIC_FORMATS).map(([k, v]) => [k, v.label])) as Record<MusicFormat, string>,
+)
 
 export function musicFormatInfo(f: MusicFormat | undefined): MusicFormatInfo {
   return MUSIC_FORMATS[f ?? 'cd'] ?? MUSIC_FORMATS.cd

@@ -5,7 +5,9 @@ import { cameraErrorMessage, closeAllCameras, openCamera, pickMainBack } from '.
 
 function fakeStream() {
   const track = { stop: vi.fn(), addEventListener: vi.fn() }
-  return { getTracks: () => [track], getVideoTracks: () => [track], track } as unknown as MediaStream & { track: { stop: ReturnType<typeof vi.fn> } }
+  return { getTracks: () => [track], getVideoTracks: () => [track], track } as unknown as MediaStream & {
+    track: { stop: ReturnType<typeof vi.fn> }
+  }
 }
 const busy = () => Object.assign(new Error('Could not start video source'), { name: 'NotReadableError' })
 
@@ -56,7 +58,12 @@ describe('caméra arrière principale', () => {
   const cam = (deviceId: string, label: string) => ({ deviceId, label, kind: 'videoinput' })
   it('Android : « camera2 0, facing back »', () => {
     expect(
-      pickMainBack([cam('f', 'camera2 1, facing front'), cam('w', 'camera2 2, facing back'), cam('m', 'camera2 0, facing back'), cam('t', 'camera2 3, facing back')]),
+      pickMainBack([
+        cam('f', 'camera2 1, facing front'),
+        cam('w', 'camera2 2, facing back'),
+        cam('m', 'camera2 0, facing back'),
+        cam('t', 'camera2 3, facing back'),
+      ]),
     ).toBe('m')
   })
   it('iPhone : « Caméra arrière » plutôt que l’ultra grand-angle ou le téléobjectif', () => {
@@ -80,7 +87,9 @@ describe('bascule sur la caméra principale', () => {
   it('le navigateur a ouvert l’ultra grand-angle : on rouvre la principale', async () => {
     const make = (id: string) => {
       const track = { stop: vi.fn(), addEventListener: vi.fn(), getSettings: () => ({ deviceId: id }) }
-      return { getTracks: () => [track], getVideoTracks: () => [track], track } as unknown as MediaStream & { track: { stop: ReturnType<typeof vi.fn> } }
+      return { getTracks: () => [track], getVideoTracks: () => [track], track } as unknown as MediaStream & {
+        track: { stop: ReturnType<typeof vi.fn> }
+      }
     }
     const wide = make('w')
     const main = make('m')

@@ -31,7 +31,11 @@ describe('liste d’envies', () => {
     const merged = mergeWishlists(local, incoming)
     expect(merged.find((w) => w.id === 'x')?.removedAt).toBe(5)
     expect(merged.find((w) => w.id === 'y')?.maxPrice).toBe(8)
-    expect(activeWishes(merged).map((w) => w.id).sort()).toEqual(['y', 'z'])
+    expect(
+      activeWishes(merged)
+        .map((w) => w.id)
+        .sort(),
+    ).toEqual(['y', 'z'])
   })
 
   it('ajout, doublon fusionné, retrait « trouvée »', async () => {
@@ -48,7 +52,24 @@ describe('liste d’envies', () => {
 
   it('envie à partir d’un objet trouvé ; déjà dans la collection ?', () => {
     const w = wishFromDraft(
-      { title: 'Okami', artist: 'Capcom', artistSort: 'Capcom', platform: 'ps2', genres: [], styles: [], format: 'autre', discCount: 1, thicknessMm: 14, coverUrls: ['x.jpg'], isCompilation: false, status: 'identifie', confidence: 90, confidenceReasons: [], source: 'rawg', media: 'jeu' },
+      {
+        title: 'Okami',
+        artist: 'Capcom',
+        artistSort: 'Capcom',
+        platform: 'ps2',
+        genres: [],
+        styles: [],
+        format: 'autre',
+        discCount: 1,
+        thicknessMm: 14,
+        coverUrls: ['x.jpg'],
+        isCompilation: false,
+        status: 'identifie',
+        confidence: 90,
+        confidenceReasons: [],
+        source: 'rawg',
+        media: 'jeu',
+      },
       'jeu',
       { maxPrice: 10 },
     )

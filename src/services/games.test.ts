@@ -119,9 +119,25 @@ describe('jeux : classement (console puis titre)', () => {
   let n = 0
   const game = (title: string, platform?: Platform): Cd =>
     ({
-      id: `j${++n}`, media: 'jeu', artist: 'X', artistSort: 'X', title, genres: [], styles: [], format: 'autre', discCount: 1,
-      thicknessMm: 14, coverUrls: [], isCompilation: false, status: 'identifie', confidence: 95, confidenceReasons: [],
-      source: 'bnf', platform, createdAt: 0, updatedAt: 0,
+      id: `j${++n}`,
+      media: 'jeu',
+      artist: 'X',
+      artistSort: 'X',
+      title,
+      genres: [],
+      styles: [],
+      format: 'autre',
+      discCount: 1,
+      thicknessMm: 14,
+      coverUrls: [],
+      isCompilation: false,
+      status: 'identifie',
+      confidence: 95,
+      confidenceReasons: [],
+      source: 'bnf',
+      platform,
+      createdAt: 0,
+      updatedAt: 0,
     }) as Cd
 
   it('range par console dans ton ordre, puis par titre ; les Super Nintendo gardent leur place', () => {
@@ -191,7 +207,16 @@ describe('consoles ajoutées le 16/11/2026', () => {
     expect(after.themes.find((t) => t.id === 'autres')!.keywords).toEqual(expect.arrayContaining(['Saturn', 'Game Boy Color']))
     expect(after.themes.map((t) => t.id)).toEqual(old.themes.map((t) => t.id))
     // Même sans ce rattrapage (sauvegarde d'un ancien appareil), un jeu Saturn va dans « Autres consoles ».
-    const saturn = { id: 'sat1', media: 'jeu', platform: 'saturn', title: 'Panzer Dragoon', artist: 'Sega', artistSort: 'Sega', genres: [], styles: [] } as unknown as Cd
+    const saturn = {
+      id: 'sat1',
+      media: 'jeu',
+      platform: 'saturn',
+      title: 'Panzer Dragoon',
+      artist: 'Sega',
+      artistSort: 'Sega',
+      genres: [],
+      styles: [],
+    } as unknown as Cd
     expect(buildPlan([saturn], old).placement.get('sat1')?.themeId).toBe('autres')
   })
 })
@@ -214,8 +239,16 @@ describe('Mes consoles', () => {
     expect(after.themes[1].name).toBe('PS1 (salon)')
     expect(after.themes.find((t) => t.id === 'autres')!.keywords).toContain('Nintendo DS')
     // Un jeu DS (console retirée) va dans « Autres consoles ».
-    let k = 0
-    const ds = { id: `ds${++k}`, media: 'jeu', platform: 'nds', title: 'Zelda', artist: 'N', artistSort: 'N', genres: [], styles: [] } as unknown as Cd
+    const ds = {
+      id: 'ds1',
+      media: 'jeu',
+      platform: 'nds',
+      title: 'Zelda',
+      artist: 'N',
+      artistSort: 'N',
+      genres: [],
+      styles: [],
+    } as unknown as Cd
     expect(buildPlan([ds], after).placement.get(ds.id)?.themeId).toBe('autres')
   })
 })

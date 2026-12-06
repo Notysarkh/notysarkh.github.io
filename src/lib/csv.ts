@@ -21,7 +21,7 @@ function detectSeparator(text: string): string {
 
 /** Lit un texte CSV (gère les guillemets, les retours à la ligne dans les cellules, le BOM d'Excel). */
 export function parseCsv(input: string): string[][] {
-  const text = input.replace(/^﻿/, '')
+  const text = input.replace(/^\uFEFF/, '') // marque UTF-8 (BOM) ajoutée par Excel
   const sep = detectSeparator(text)
   const rows: string[][] = []
   let row: string[] = []

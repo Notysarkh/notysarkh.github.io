@@ -11,7 +11,10 @@ const throttle = new Throttle(500)
 
 /** Le nom du produit (ex. « Harry Potter and the Philosopher's Stone DVD »), ou rien s'il est inconnu. */
 export async function productName(code: string, priority: Priority = 'normal'): Promise<string | undefined> {
-  const data = await throttledJson<{ status?: number; product?: { product_name?: string; product_name_en?: string; product_name_fr?: string } }>(
+  const data = await throttledJson<{
+    status?: number
+    product?: { product_name?: string; product_name_en?: string; product_name_fr?: string }
+  }>(
     throttle,
     `https://world.openproductsfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_en,product_name_fr`,
     {},

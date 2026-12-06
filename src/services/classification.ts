@@ -1,6 +1,13 @@
 import { reactive } from 'vue'
 import { artistKey, buildPlan, groupKeyOf, type Plan } from '../classification/engine'
-import { defaultBookRules, defaultGameRules, defaultRules, defaultVideoRules, withPlatforms, type ClassificationRules } from '../classification/themes'
+import {
+  defaultBookRules,
+  defaultGameRules,
+  defaultRules,
+  defaultVideoRules,
+  withPlatforms,
+  type ClassificationRules,
+} from '../classification/themes'
 import { db, itemsOf } from '../db/database'
 import { mediaOf, type MediaKind } from '../lib/media'
 import type { ArtistInfo, Cd, Platform } from '../db/types'
@@ -28,7 +35,13 @@ export function saveRules(rules: ClassificationRules, media: MediaKind = 'cd'): 
 
 export function resetRules(media: MediaKind = 'cd'): Promise<void> {
   const rules =
-    media === 'livre' ? defaultBookRules() : media === 'video' ? defaultVideoRules() : media === 'jeu' ? defaultGameRules(myPlatforms()) : defaultRules()
+    media === 'livre'
+      ? defaultBookRules()
+      : media === 'video'
+        ? defaultVideoRules()
+        : media === 'jeu'
+          ? defaultGameRules(myPlatforms())
+          : defaultRules()
   return saveRules(rules, media)
 }
 
@@ -45,12 +58,7 @@ export async function moveCdThemeChoices(fromId: string, toId: string): Promise<
 }
 
 /** Force un artiste (ou une compilation) dans un thème ; `null` annule le forçage. */
-export async function setOverride(
-  key: string,
-  isCompilation: boolean,
-  themeId: string | null,
-  media: MediaKind = 'cd',
-): Promise<void> {
+export async function setOverride(key: string, isCompilation: boolean, themeId: string | null, media: MediaKind = 'cd'): Promise<void> {
   const rules: ClassificationRules = JSON.parse(JSON.stringify(rulesFor(media)))
   const map = isCompilation ? rules.cdOverrides : rules.artistOverrides
   const id = isCompilation ? key.replace(/^cd:/, '') : key
@@ -135,9 +143,7 @@ export async function artistsToCheckSortName(): Promise<SortCheck[]> {
     const sort = sorts.find((x) => x.includes(',')) ?? sorts[0]
     // Nom à chercher : celui d'un CD dont le nom affiché correspond au nom de tri, sinon le premier en lettres latines.
     const name =
-      cds.find((c) => artistKey(c.artist) === artistKey(sort))?.artist ??
-      cds.find((c) => isLatin(c.artist))?.artist ??
-      cds[0].artist
+      cds.find((c) => artistKey(c.artist) === artistKey(sort))?.artist ?? cds.find((c) => isLatin(c.artist))?.artist ?? cds[0].artist
     const notInverted = sorts.some((x) => !x.includes(',') && x.split(/\s+/).length >= 2)
     const unrelated = !cds.some((c) => artistKey(c.artist) === artistKey(sort))
     // Nom de tri dans un autre alphabet (ex. « 倉木麻衣 ») : MusicBrainz connaît souvent sa forme latine.
@@ -223,9 +229,7 @@ export async function completeCollection(): Promise<void> {
     for (const check of checks) {
       if (completion.cancelled || !navigator.onLine) return
       try {
-        const found = (await searchArtists(check.name)).find(
-          (a) => (a.score ?? 0) >= 90 && artistKey(a.name) === artistKey(check.name),
-        )
+        const found = (await searchArtists(check.name)).find((a) => (a.score ?? 0) >= 90 && artistKey(a.name) === artistKey(check.name))
         const newSort = decideSortName(check, found)
         const now = Date.now()
         const toFix = newSort ? check.cds.filter((c) => c.artistSort !== newSort) : []

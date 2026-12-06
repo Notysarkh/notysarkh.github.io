@@ -29,7 +29,10 @@ import { setLanguage } from '../services/languageDefaults'
 const cdCount = useLiveQuery(() => db.cds.count(), 0)
 
 /** Clés configurées (pour le titre de la rubrique). */
-const keyCount = computed(() => (['discogsToken', 'tmdbKey', 'rawgKey', 'omdbKey', 'googleBooksKey', 'anthropicKey'] as const).filter((k) => settings[k].trim()).length)
+const keyCount = computed(
+  () =>
+    (['discogsToken', 'tmdbKey', 'rawgKey', 'omdbKey', 'googleBooksKey', 'anthropicKey'] as const).filter((k) => settings[k].trim()).length,
+)
 
 // --- Pays et monnaie ---
 const countryLabel = computed(() => t(COUNTRIES.find((c) => c.id === settings.country)?.label ?? settings.country))
@@ -78,8 +81,16 @@ async function importData(event: Event) {
     const r = await importBackup(file, replaceRules.value)
     backupMessage.value = {
       text:
-        t('Import terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s).', { added: r.added, updated: r.updated, unchanged: r.unchanged }) +
-        (r.layoutAdopted ? ' ' + t('Rangement, meubles et thèmes de l’autre appareil repris.') : r.rulesReplaced ? ' ' + t('Thèmes, règles et meubles remplacés.') : ''),
+        t('Import terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s).', {
+          added: r.added,
+          updated: r.updated,
+          unchanged: r.unchanged,
+        }) +
+        (r.layoutAdopted
+          ? ' ' + t('Rangement, meubles et thèmes de l’autre appareil repris.')
+          : r.rulesReplaced
+            ? ' ' + t('Thèmes, règles et meubles remplacés.')
+            : ''),
       cls: 'notice-ok',
     }
   } catch (e) {
@@ -105,7 +116,9 @@ async function importCsvFile(event: Event) {
     const r = await importCsv(file)
     backupMessage.value = {
       text: r.skipped
-        ? t('Import CSV terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s), {skipped} ligne(s) ignorée(s).', { ...r })
+        ? t('Import CSV terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s), {skipped} ligne(s) ignorée(s).', {
+            ...r,
+          })
         : t('Import CSV terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s).', { ...r }),
       cls: 'notice-ok',
     }
@@ -130,7 +143,9 @@ async function clearQueue() {
   }
 }
 async function wipeAll() {
-  const answer = window.prompt(t('Cela efface TOUTE la collection sur cet appareil. Pense à exporter une sauvegarde avant. Tape EFFACER pour confirmer.'))
+  const answer = window.prompt(
+    t('Cela efface TOUTE la collection sur cet appareil. Pense à exporter une sauvegarde avant. Tape EFFACER pour confirmer.'),
+  )
   // Le mot à taper dépend de la langue (EFFACER, DELETE) ; le mot français marche toujours.
   if (['EFFACER', t('EFFACER')].includes(answer?.trim().toUpperCase() ?? '')) {
     await db.cds.clear()
@@ -144,7 +159,10 @@ async function wipeAll() {
     <h1>{{ t('Réglages') }}</h1>
 
     <details class="card group">
-      <summary>🌍 {{ t('Langue, pays et monnaie') }} <span class="muted small">({{ countryLabel }} · {{ currencySymbol(settings.currency) }})</span></summary>
+      <summary>
+        🌍 {{ t('Langue, pays et monnaie') }}
+        <span class="muted small">({{ countryLabel }} · {{ currencySymbol(settings.currency) }})</span>
+      </summary>
       <div class="stack body">
         <label class="field">
           {{ t('Langue') }}
@@ -158,28 +176,79 @@ async function wipeAll() {
             <option v-for="c in COUNTRIES" :key="c.id" :value="c.id">{{ t(c.label) }}</option>
           </select>
         </label>
-        <p class="small muted">{{ t('Ses bases sont interrogées en premier (les autres aussi) ; ses sites de vente sont proposés en Brocante.') }}</p>
+        <p class="small muted">
+          {{ t('Ses bases sont interrogées en premier (les autres aussi) ; ses sites de vente sont proposés en Brocante.') }}
+        </p>
         <label class="field">
           {{ t('Monnaie') }}
           <select :value="settings.currency" @change="saveSetting('currency', ($event.target as HTMLSelectElement).value as Currency)">
             <option v-for="c in CURRENCIES" :key="c.id" :value="c.id">{{ t(c.label) }}</option>
           </select>
         </label>
-        <p class="small muted">{{ t('Prix payés, ma valeur, prix max et prix Discogs. Les montants déjà saisis ne sont pas convertis.') }}</p>
+        <p class="small muted">
+          {{ t('Prix payés, ma valeur, prix max et prix Discogs. Les montants déjà saisis ne sont pas convertis.') }}
+        </p>
       </div>
     </details>
 
     <details class="card group">
-      <summary>🔑 {{ t('Clés des services') }} <span class="muted small">({{ keyCount }}/6)</span></summary>
+      <summary>
+        🔑 {{ t('Clés des services') }} <span class="muted small">({{ keyCount }}/6)</span>
+      </summary>
       <div class="stack body">
-        <p class="small">{{ t('Aucune clé n’est nécessaire : l’appli marche sans. Chaque clé est un bonus (images, notes, recherches plus précises).') }}</p>
+        <p class="small">
+          {{ t('Aucune clé n’est nécessaire : l’appli marche sans. Chaque clé est un bonus (images, notes, recherches plus précises).') }}
+        </p>
         <p class="small muted">{{ t('Gratuites sauf Anthropic. Elles restent sur cet appareil (jamais dans les sauvegardes).') }}</p>
-        <ApiKeyField name="discogsToken" title="Discogs" :use="t('Musique : genres précis, plus de disques reconnus, prix.')" url="https://www.discogs.com/settings/developers" :test="testToken" :on-ok="startProcessing" :step="t('Sur la page des réglages développeur, génère un jeton personnel (« token »).')" />
-        <ApiKeyField name="tmdbKey" title="TMDB" :use="t('Films : affiches, sagas, recherche par titre plus précise.')" url="https://www.themoviedb.org/settings/api" :test="testTmdbKey" :step="t('Dans les réglages du compte, demande une clé API pour un usage personnel (gratuit).')" />
-        <ApiKeyField name="rawgKey" title="RAWG" :use="t('Jeux : images, recherche par titre plus précise, Metacritic.')" url="https://rawg.io/apidocs" :test="testRawgKey" :step="t('Demande une clé API gratuite (le formulaire demande un nom d’appli : « Mediamwa »).')" />
-        <ApiKeyField name="omdbKey" title="OMDb" :use="t('Films : Metacritic, IMDb, Rotten Tomatoes (clé à activer par e-mail).')" url="https://www.omdbapi.com/apikey.aspx" :test="testOmdbKey" :step="t('Choisis la formule gratuite : la clé arrive par e-mail, active-la avec le lien du message.')" />
-        <ApiKeyField name="googleBooksKey" title="Google Books" :use="t('Livres américains et anglais (marche sans clé, mais souvent saturé).')" url="https://console.cloud.google.com/apis/library/books.googleapis.com" :test="testGoogleBooksKey" :step="t('Crée un projet Google Cloud, active « Books API », puis crée une clé API.')" />
-        <ApiKeyField name="anthropicKey" title="Anthropic" :use="t('Reconnaissance par photo (payant, quelques centimes ; photos envoyées à Anthropic).')" url="https://console.anthropic.com/settings/keys" :test="testAnthropicKey" :step="t('Ajoute un peu de crédit (payant, quelques centimes par photo), puis crée une clé API.')" />
+        <ApiKeyField
+          name="discogsToken"
+          title="Discogs"
+          :use="t('Musique : genres précis, plus de disques reconnus, prix.')"
+          url="https://www.discogs.com/settings/developers"
+          :test="testToken"
+          :on-ok="startProcessing"
+          :step="t('Sur la page des réglages développeur, génère un jeton personnel (« token »).')"
+        />
+        <ApiKeyField
+          name="tmdbKey"
+          title="TMDB"
+          :use="t('Films : affiches, sagas, recherche par titre plus précise.')"
+          url="https://www.themoviedb.org/settings/api"
+          :test="testTmdbKey"
+          :step="t('Dans les réglages du compte, demande une clé API pour un usage personnel (gratuit).')"
+        />
+        <ApiKeyField
+          name="rawgKey"
+          title="RAWG"
+          :use="t('Jeux : images, recherche par titre plus précise, Metacritic.')"
+          url="https://rawg.io/apidocs"
+          :test="testRawgKey"
+          :step="t('Demande une clé API gratuite (le formulaire demande un nom d’appli : « Mediamwa »).')"
+        />
+        <ApiKeyField
+          name="omdbKey"
+          title="OMDb"
+          :use="t('Films : Metacritic, IMDb, Rotten Tomatoes (clé à activer par e-mail).')"
+          url="https://www.omdbapi.com/apikey.aspx"
+          :test="testOmdbKey"
+          :step="t('Choisis la formule gratuite : la clé arrive par e-mail, active-la avec le lien du message.')"
+        />
+        <ApiKeyField
+          name="googleBooksKey"
+          title="Google Books"
+          :use="t('Livres américains et anglais (marche sans clé, mais souvent saturé).')"
+          url="https://console.cloud.google.com/apis/library/books.googleapis.com"
+          :test="testGoogleBooksKey"
+          :step="t('Crée un projet Google Cloud, active « Books API », puis crée une clé API.')"
+        />
+        <ApiKeyField
+          name="anthropicKey"
+          title="Anthropic"
+          :use="t('Reconnaissance par photo (payant, quelques centimes ; photos envoyées à Anthropic).')"
+          url="https://console.anthropic.com/settings/keys"
+          :test="testAnthropicKey"
+          :step="t('Ajoute un peu de crédit (payant, quelques centimes par photo), puis crée une clé API.')"
+        />
       </div>
     </details>
 
@@ -192,9 +261,15 @@ async function wipeAll() {
     </details>
 
     <details class="card group">
-      <summary>💾 {{ t('Sauvegarde et export') }} <span class="muted small">({{ plural(cdCount, '{n} objet', '{n} objets') }})</span></summary>
+      <summary>
+        💾 {{ t('Sauvegarde et export') }} <span class="muted small">({{ plural(cdCount, '{n} objet', '{n} objets') }})</span>
+      </summary>
       <div class="stack body">
-        <p class="small muted">{{ t('Données sur cet appareil uniquement. Exporte ici, importe sur l’autre appareil : l’import fusionne, sans rien supprimer.') }}</p>
+        <p class="small muted">
+          {{
+            t('Données sur cet appareil uniquement. Exporte ici, importe sur l’autre appareil : l’import fusionne, sans rien supprimer.')
+          }}
+        </p>
         <div class="row">
           <button class="btn btn-primary" @click="exportData">⬆️ {{ t('Exporter') }}</button>
           <label class="btn">
@@ -203,7 +278,9 @@ async function wipeAll() {
           </label>
         </div>
         <h3>{{ t('Tableur (CSV)') }}</h3>
-        <p class="small muted">{{ t('Tous les univers. À l’import, une ligne avec un « id » connu met l’objet à jour ; sans id, elle l’ajoute.') }}</p>
+        <p class="small muted">
+          {{ t('Tous les univers. À l’import, une ligne avec un « id » connu met l’objet à jour ; sans id, elle l’ajoute.') }}
+        </p>
         <div class="row">
           <button class="btn" @click="exportCsv">📊 {{ t('Exporter') }}</button>
           <label class="btn">
@@ -228,7 +305,11 @@ async function wipeAll() {
       <summary>⚙️ {{ t('Scan et rangement') }}</summary>
       <div class="stack body">
         <label class="row small">
-          <input type="checkbox" :checked="settings.feedback" @change="saveSetting('feedback', ($event.target as HTMLInputElement).checked)" />
+          <input
+            type="checkbox"
+            :checked="settings.feedback"
+            @change="saveSetting('feedback', ($event.target as HTMLInputElement).checked)"
+          />
           {{ t('Bip et vibration à chaque code lu') }}
         </label>
         <label class="field">
@@ -242,7 +323,14 @@ async function wipeAll() {
         <div class="form-grid">
           <label v-for="(label, key) in FORMAT_LABELS" :key="key" class="field">
             {{ t(label) }}
-            <input v-model.number="thickness[key as CdFormat]" type="number" step="0.1" min="1" inputmode="decimal" @change="saveThickness" />
+            <input
+              v-model.number="thickness[key as CdFormat]"
+              type="number"
+              step="0.1"
+              min="1"
+              inputmode="decimal"
+              @change="saveThickness"
+            />
           </label>
         </div>
         <button class="btn btn-small" @click="resetThickness">{{ t('Valeurs par défaut') }}</button>
@@ -262,7 +350,9 @@ async function wipeAll() {
       </div>
     </details>
 
-    <p class="small center">{{ t('Mediamwa · version') }} <strong>{{ APP_VERSION }}</strong></p>
+    <p class="small center">
+      {{ t('Mediamwa · version') }} <strong>{{ APP_VERSION }}</strong>
+    </p>
     <p class="small center">
       <RouterLink to="/a-propos">🔒 {{ t('Confidentialité et sources des données') }}</RouterLink>
     </p>

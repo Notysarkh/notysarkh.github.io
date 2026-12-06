@@ -68,9 +68,18 @@ async function onPhoto(dataUrl: string) {
   const m = media.value
   try {
     const seen = await readItemsFromPhoto(dataUrl, m, isGame.value ? settings.scanPlatform || undefined : undefined)
-    if (!seen.length) error.value = t('Aucun {one} reconnu sur cette photo : rapproche-toi, évite les reflets, et cadre bien droit.', { one: w.value.one })
+    if (!seen.length)
+      error.value = t('Aucun {one} reconnu sur cette photo : rapproche-toi, évite les reflets, et cadre bien droit.', { one: w.value.one })
     const fresh = seen.map((s) => {
-      const row = reactive<Row>({ id: nextId++, seen: s, candidates: [], platform: s.platform, support: s.support, add: false, resolving: true })
+      const row = reactive<Row>({
+        id: nextId++,
+        seen: s,
+        candidates: [],
+        platform: s.platform,
+        support: s.support,
+        add: false,
+        resolving: true,
+      })
       rows.push(row)
       return row
     })
@@ -119,44 +128,88 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
     <RouterLink to="/scan" class="small">{{ t('← Retour au scanner') }}</RouterLink>
     <h1>📸 {{ t('{label} par photo', { label: w.label }) }}</h1>
     <p v-if="!hasAnthropicKey()" class="notice notice-warn">
-      <T k="Clé Anthropic à saisir dans {link}."><template #link><RouterLink to="/reglages">{{ t('Réglages → Clés des services') }}</RouterLink></template></T>
+      <T k="Clé Anthropic à saisir dans {link}."
+        ><template #link
+          ><RouterLink to="/reglages">{{ t('Réglages → Clés des services') }}</RouterLink></template
+        ></T
+      >
     </p>
     <template v-else>
       <p class="small muted">{{ advice }}</p>
       <label v-if="isGame" class="stack">
-        <span class="small"><strong>{{ t('Console') }}</strong></span>
-        <PlatformSelect :model-value="settings.scanPlatform || undefined" :empty-label="t('Plusieurs consoles / à deviner')" @update:model-value="saveSetting('scanPlatform', $event ?? '')" />
+        <span class="small"
+          ><strong>{{ t('Console') }}</strong></span
+        >
+        <PlatformSelect
+          :model-value="settings.scanPlatform || undefined"
+          :empty-label="t('Plusieurs consoles / à deviner')"
+          @update:model-value="saveSetting('scanPlatform', $event ?? '')"
+        />
       </label>
       <PhotoCapture :has-photo="!!photo" hd :label="rows.length ? t('Photo suivante') : t('Prendre la photo')" @photo="onPhoto" />
       <p v-if="reading" class="notice small">{{ t('Lecture de la photo…') }}</p>
       <p v-if="error" class="notice notice-warn small">{{ error }}</p>
-      <p v-if="added" class="notice notice-ok small">{{ plural(added, '{n} {word} ajouté à ta collection.', '{n} {word} ajoutés à ta collection.', { word: isOne(added) ? w.one : w.many }) }}</p>
+      <p v-if="added" class="notice notice-ok small">
+        {{
+          plural(added, '{n} {word} ajouté à ta collection.', '{n} {word} ajoutés à ta collection.', {
+            word: isOne(added) ? w.one : w.many,
+          })
+        }}
+      </p>
 
       <ul v-if="rows.length" class="plain stack list">
         <li v-for="row in rows" :key="row.id" class="card row item" :class="{ off: !row.add }">
-          <input v-model="row.add" type="checkbox" :aria-label="t('Ajouter {title}', { title: row.seen.title })" :disabled="row.resolving" />
+          <input
+            v-model="row.add"
+            type="checkbox"
+            :aria-label="t('Ajouter {title}', { title: row.seen.title })"
+            :disabled="row.resolving"
+          />
           <CoverImage :urls="row.chosen?.draft.coverUrls ?? []" :label="row.seen.title" :size="48" />
           <div class="grow stack info">
             <div>
               <strong>{{ titleOf(row) }}</strong>
               <span v-if="!isGame && creatorOf(row)" class="muted"> · {{ creatorOf(row) }}</span>
-              <span v-if="row.seen.confidence !== 'haute'" class="badge badge-warn">{{ row.seen.confidence === 'basse' ? t('lecture basse') : t('lecture moyenne') }}</span>
+              <span v-if="row.seen.confidence !== 'haute'" class="badge badge-warn">{{
+                row.seen.confidence === 'basse' ? t('lecture basse') : t('lecture moyenne')
+              }}</span>
             </div>
             <span class="small muted">
-              {{ t('Lu : « {title} »', { title: row.seen.title }) }}<template v-if="row.seen.creator"> · {{ row.seen.creator }}</template><template v-if="row.seen.volume"> · {{ t('n° {n}', { n: row.seen.volume }) }}</template><template v-if="row.seen.platform"> · {{ platformLabel(row.seen.platform) }}</template>
+              {{ t('Lu : « {title} »', { title: row.seen.title }) }}<template v-if="row.seen.creator"> · {{ row.seen.creator }}</template
+              ><template v-if="row.seen.volume"> · {{ t('n° {n}', { n: row.seen.volume }) }}</template
+              ><template v-if="row.seen.platform"> · {{ platformLabel(row.seen.platform) }}</template>
             </span>
             <span v-if="row.resolving" class="small muted">{{ t('Recherche…') }}</span>
             <span v-else-if="row.owned" class="small badge badge-info">{{ t('Déjà dans ta collection') }}</span>
             <span v-else-if="row.twin" class="small badge badge-info">{{ t('Déjà dans la liste') }}</span>
             <span v-else-if="!row.chosen" class="small muted">{{ t('Pas trouvé : ajouté « à vérifier ».') }}</span>
-            <select v-if="row.candidates.length > 1" :value="row.chosen?.key ?? ''" class="small" :aria-label="t('Autre résultat')" @change="choose(row, ($event.target as HTMLSelectElement).value)">
+            <select
+              v-if="row.candidates.length > 1"
+              :value="row.chosen?.key ?? ''"
+              class="small"
+              :aria-label="t('Autre résultat')"
+              @change="choose(row, ($event.target as HTMLSelectElement).value)"
+            >
               <option value="">{{ t('— garder le titre lu —') }}</option>
               <option v-for="c in row.candidates" :key="c.key" :value="c.key">
-                {{ c.draft.title }}<template v-if="!isGame && c.draft.artist"> · {{ c.draft.artist }}</template><template v-if="c.draft.platform"> · {{ platformLabel(c.draft.platform) }}</template><template v-if="c.draft.year"> · {{ c.draft.year }}</template>
+                {{ c.draft.title }}<template v-if="!isGame && c.draft.artist"> · {{ c.draft.artist }}</template
+                ><template v-if="c.draft.platform"> · {{ platformLabel(c.draft.platform) }}</template
+                ><template v-if="c.draft.year"> · {{ c.draft.year }}</template>
               </option>
             </select>
-            <PlatformSelect v-if="isGame" :model-value="row.platform" :empty-label="t('Console ?')" @update:model-value="row.platform = $event" />
-            <select v-if="supportLabels" :value="row.support ?? ''" class="small" :aria-label="t('Support')" @change="row.support = (($event.target as HTMLSelectElement).value || undefined) as VideoFormat | MusicFormat | undefined">
+            <PlatformSelect
+              v-if="isGame"
+              :model-value="row.platform"
+              :empty-label="t('Console ?')"
+              @update:model-value="row.platform = $event"
+            />
+            <select
+              v-if="supportLabels"
+              :value="row.support ?? ''"
+              class="small"
+              :aria-label="t('Support')"
+              @change="row.support = (($event.target as HTMLSelectElement).value || undefined) as VideoFormat | MusicFormat | undefined"
+            >
               <option value="">{{ t('Support : celui de la fiche trouvée') }}</option>
               <option v-for="(label, k) in supportLabels" :key="k" :value="k">{{ label }}</option>
             </select>

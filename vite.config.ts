@@ -51,7 +51,8 @@ export default defineConfig(({ mode }) => ({
         name: 'Mediamwa',
         short_name: 'Mediamwa',
         // Une seule description possible pour l'appli installée : en anglais et en français (diffusion publique).
-        description: 'Scan, identify and shelve your music, books, movies and games. Scanne, identifie et range tes disques, livres, films et jeux.',
+        description:
+          'Scan, identify and shelve your music, books, movies and games. Scanne, identifie et range tes disques, livres, films et jeux.',
         lang: 'en',
         theme_color: '#1d2740',
         background_color: '#f5f2ea',

@@ -3,7 +3,17 @@ import { canonicalBarcode } from '../lib/barcode'
 import { normalizeText } from '../lib/text'
 import type { Priority } from '../lib/throttle'
 import { all, bnfRecords, cleanResponsibility, cql, first, invertPersonName, num, person, type BnfRecord } from './books'
-import { bestTmdbMatch, hasTmdbKey, sagaName, searchTmdb, searchTmdbSaga, tmdbDirector, tmdbMovieDetails, tmdbSagaOfMovie, type TmdbResult } from './tmdb'
+import {
+  bestTmdbMatch,
+  hasTmdbKey,
+  sagaName,
+  searchTmdb,
+  searchTmdbSaga,
+  tmdbDirector,
+  tmdbMovieDetails,
+  tmdbSagaOfMovie,
+  type TmdbResult,
+} from './tmdb'
 import { hasOmdbKey, omdbScores } from './omdb'
 import { searchWikidataFilms } from './wikidata'
 
@@ -46,7 +56,8 @@ export function videoFormatFrom(physical: string | undefined): { format: VideoFo
 }
 
 /** Mentions de la BnF qui ne disent rien du genre du film. */
-const NOISE = /^(fiction|adaptation|edition video commerciale|document d origine|oeuvre d origine|presence d un public|associatif|enregistrement evenement)/
+const NOISE =
+  /^(fiction|adaptation|edition video commerciale|document d origine|oeuvre d origine|presence d un public|associatif|enregistrement evenement)/
 
 /**
  * Genres d'un film d'après la BnF (champ 608). Une série télévisée → « Série TV ».
@@ -61,7 +72,8 @@ export function filmGenres(forms: string[], discCount = 1): string[] {
 }
 
 /** Mots qui signalent un coffret dans le titre (« l'intégrale », « trilogie », « années 1-5 », « 5 films »…). */
-const BOX_WORDS = /coffret|int[ée]grale|trilogie|t[ée]tralogie|quadrilogie|hexalogie|\bsaga\b|\bcollection\b|ann[ée]es\s*\d+\s*(?:[-–à]|a)\s*\d+|\b\d+\s*films\b/i
+const BOX_WORDS =
+  /coffret|int[ée]grale|trilogie|t[ée]tralogie|quadrilogie|hexalogie|\bsaga\b|\bcollection\b|ann[ée]es\s*\d+\s*(?:[-–à]|a)\s*\d+|\b\d+\s*films\b/i
 
 /**
  * Les films d'un coffret d'après la note de contenu de la BnF (champ 327, ex. « Harry Potter et la coupe de feu /
@@ -69,7 +81,12 @@ const BOX_WORDS = /coffret|int[ée]grale|trilogie|t[ée]tralogie|quadrilogie|hex
  */
 export function boxContents(r: BnfRecord): string[] {
   const items = all(r, '327', 'a')
-    .map((s) => s.replace(/\s+\/.*$/, '').replace(/[\s.,;:]+$/, '').trim())
+    .map((s) =>
+      s
+        .replace(/\s+\/.*$/, '')
+        .replace(/[\s.,;:]+$/, '')
+        .trim(),
+    )
     .filter(Boolean)
   const unique = [...new Set(items)]
   return unique.length >= 2 ? unique : []
@@ -78,7 +95,10 @@ export function boxContents(r: BnfRecord): string[] {
 /** Nom de la saga d'un coffret, sans « l'intégrale », « coffret »… (« Les Tuche, l'intégrale 5 films » → « Les Tuche »). */
 export function sagaFromBoxTitle(title: string): string {
   return title
-    .replace(/\s*[,:\-–]?\s*(?:(?:le|la|l['’])\s*)?(?:coffret|int[ée]grale|trilogie|t[ée]tralogie|quadrilogie|hexalogie|saga|collection)\b.*$/i, '')
+    .replace(
+      /\s*[,:\-–]?\s*(?:(?:le|la|l['’])\s*)?(?:coffret|int[ée]grale|trilogie|t[ée]tralogie|quadrilogie|hexalogie|saga|collection)\b.*$/i,
+      '',
+    )
     .replace(/[\s.,;:\-–]+$/, '')
     .trim()
 }
@@ -135,7 +155,10 @@ export function filmDraftFromBnf(r: BnfRecord, ean?: string): CdDraft {
     title: title.replace(/\s+/g, ' ').trim(),
     year,
     releaseYear: year,
-    label: (first(r, '214', 'c') ?? first(r, '210', 'c'))?.replace(/\s*\[[^\]]*\]\s*/g, ' ').replace(/[[\]]/g, '').trim(),
+    label: (first(r, '214', 'c') ?? first(r, '210', 'c'))
+      ?.replace(/\s*\[[^\]]*\]\s*/g, ' ')
+      .replace(/[[\]]/g, '')
+      .trim(),
     genres,
     styles: [],
     videoFormat: format,
@@ -314,7 +337,10 @@ export async function searchFilms(title: string): Promise<Candidate[]> {
     bnfRecords(`bib.title all ${cql(title)}`, 30, 'high').then((rs) => rs.filter(isVideo)),
     keyless ? searchWikidataFilms(title) : Promise.resolve([] as Candidate[]),
   ])
-  const fromTmdb = tmdb.status === 'fulfilled' ? tmdb.value.map((t) => ({ key: `tmdb:${t.kind}:${t.id}`, draft: filmDraftFromTmdb(t), enriched: false })) : []
+  const fromTmdb =
+    tmdb.status === 'fulfilled'
+      ? tmdb.value.map((t) => ({ key: `tmdb:${t.kind}:${t.id}`, draft: filmDraftFromTmdb(t), enriched: false }))
+      : []
   const fromBnf =
     bnf.status === 'fulfilled'
       ? bnf.value.map((r, i) => {

@@ -118,7 +118,10 @@ function split(source: ThemeDef, index: number) {
   const name = splitName.value.trim()
   if (!name || !splitTags.value.length || nameTaken(name)) return
   const theme: ThemeDef = {
-    id: themeIdFromName(name, rules.themes.map((t) => t.id)),
+    id: themeIdFromName(
+      name,
+      rules.themes.map((t) => t.id),
+    ),
     name,
     color: THEME_COLORS[rules.themes.length % THEME_COLORS.length],
     keywords: [...splitTags.value],
@@ -139,7 +142,10 @@ function addTheme() {
   const name = newThemeName.value.trim()
   if (!name || nameTaken(name)) return
   rules.themes.push({
-    id: themeIdFromName(name, rules.themes.map((t) => t.id)),
+    id: themeIdFromName(
+      name,
+      rules.themes.map((t) => t.id),
+    ),
     name,
     color: THEME_COLORS[rules.themes.length % THEME_COLORS.length],
     keywords: [],
@@ -149,12 +155,23 @@ function addTheme() {
   void commit()
 }
 function remove(th: ThemeDef) {
-  if (!window.confirm(t('Supprimer le thème « {name} » ? Ses {many} seront reclassés ailleurs (ou « À classer »).', { name: th.name, many: info.many }))) return
+  if (
+    !window.confirm(
+      t('Supprimer le thème « {name} » ? Ses {many} seront reclassés ailleurs (ou « À classer »).', { name: th.name, many: info.many }),
+    )
+  )
+    return
   rules.themes = rules.themes.filter((x) => x.id !== th.id)
   for (const map of [rules.artistOverrides, rules.cdOverrides]) {
     for (const k of Object.keys(map)) if (map[k] === th.id) delete map[k]
   }
   for (const x of rules.themes) if (x.mergeInto === th.id) x.mergeInto = undefined
+  void commit()
+}
+
+/** Thème parent (regroupement automatique si le thème est trop petit) ; vide = jamais regroupé. */
+function setParent(th: ThemeDef, id: string) {
+  th.mergeInto = id || undefined
   void commit()
 }
 
@@ -169,45 +186,52 @@ function removeOverride(o: { key: string; cd: boolean }) {
 }
 
 async function reset() {
-  if (window.confirm(t('Revenir aux thèmes et règles par défaut ? Les choix forcés ({creators}) seront oubliés.', { creators: info.creators }))) {
+  if (
+    window.confirm(
+      t('Revenir aux thèmes et règles par défaut ? Les choix forcés ({creators}) seront oubliés.', { creators: info.creators }),
+    )
+  ) {
     await resetRules(media)
   }
 }
 
 // Libellés en français, traduits à l'affichage.
-const SORTS: Record<ThemeSort, string> = media === 'jeu'
-  ? {
-      artiste: 'Éditeur (A → Z), puis date',
-      titre: 'Titre (A → Z)',
-      compositeur: 'Compositeur (A → Z), puis date',
-      serie: 'Titre (A → Z)',
-    }
-  : media === 'video'
-  ? {
-      artiste: 'Réalisateur (A → Z), puis date',
-      titre: 'Titre (A → Z)',
-      compositeur: 'Compositeur (A → Z), puis date',
-      serie: 'Titre (A → Z) ; les saisons d’une série ensemble',
-    }
-  : isCd
-  ? {
-      artiste: 'Artiste (A → Z), puis albums par date',
-      titre: 'Titre de l’album (A → Z)',
-      compositeur: 'Compositeur (A → Z), puis date',
-      serie: 'Série (A → Z), puis numéro',
-    }
-  : {
-      artiste: 'Auteur (nom de famille, A → Z), puis date',
-      titre: 'Titre (A → Z)',
-      compositeur: 'Compositeur (A → Z), puis date',
-      serie: 'Série (A → Z), puis tome ; albums isolés au nom de l’auteur',
-    }
+const SORTS: Record<ThemeSort, string> =
+  media === 'jeu'
+    ? {
+        artiste: 'Éditeur (A → Z), puis date',
+        titre: 'Titre (A → Z)',
+        compositeur: 'Compositeur (A → Z), puis date',
+        serie: 'Titre (A → Z)',
+      }
+    : media === 'video'
+      ? {
+          artiste: 'Réalisateur (A → Z), puis date',
+          titre: 'Titre (A → Z)',
+          compositeur: 'Compositeur (A → Z), puis date',
+          serie: 'Titre (A → Z) ; les saisons d’une série ensemble',
+        }
+      : isCd
+        ? {
+            artiste: 'Artiste (A → Z), puis albums par date',
+            titre: 'Titre de l’album (A → Z)',
+            compositeur: 'Compositeur (A → Z), puis date',
+            serie: 'Série (A → Z), puis numéro',
+          }
+        : {
+            artiste: 'Auteur (nom de famille, A → Z), puis date',
+            titre: 'Titre (A → Z)',
+            compositeur: 'Compositeur (A → Z), puis date',
+            serie: 'Série (A → Z), puis tome ; albums isolés au nom de l’auteur',
+          }
 </script>
 
 <template>
   <main class="page stack">
     <RouterLink to="/classement" class="small">{{ t('← Retour au classement') }}</RouterLink>
-    <h1>{{ t('Thèmes et règles') }} <span class="muted small">· {{ info.icon }} {{ info.label }}</span></h1>
+    <h1>
+      {{ t('Thèmes et règles') }} <span class="muted small">· {{ info.icon }} {{ info.label }}</span>
+    </h1>
     <p v-if="media === 'jeu'" class="notice small row">
       <span class="grow">{{ t('Un thème par console : choisis tes consoles et leur ordre dans « Mes consoles ».') }}</span>
       <RouterLink class="btn btn-small" to="/consoles">🎮 {{ t('Mes consoles') }}</RouterLink>
@@ -226,17 +250,29 @@ const SORTS: Record<ThemeSort, string> = media === 'jeu'
         </label>
       </div>
       <p class="small muted">
-        {{ t('Un thème trop petit (ou en trop) est regroupé dans son « thème parent », choisi dans sa fiche ci-dessous. Les thèmes sans parent ne sont jamais regroupés.') }}
+        {{
+          t(
+            'Un thème trop petit (ou en trop) est regroupé dans son « thème parent », choisi dans sa fiche ci-dessous. Les thèmes sans parent ne sont jamais regroupés.',
+          )
+        }}
       </p>
       <label v-if="isCd" class="row small">
         <input v-model="rules.frenchTheme" type="checkbox" @change="commit" />
-        {{ t('Thème « Musique française » : les artistes qui chantent en français y sont rangés, quel que soit leur genre (sauf classique, BO, enfants et compilations)') }}
+        {{
+          t(
+            'Thème « Musique française » : les artistes qui chantent en français y sont rangés, quel que soit leur genre (sauf classique, BO, enfants et compilations)',
+          )
+        }}
       </label>
     </section>
 
     <h2>{{ t('Thèmes, dans l’ordre de rangement') }}</h2>
     <p class="small muted">
-      {{ t('Cet ordre sera celui des meubles (de gauche à droite, de haut en bas). Les « mots-clés » sont les genres et styles qui mènent à un thème.') }}
+      {{
+        t(
+          'Cet ordre sera celui des meubles (de gauche à droite, de haut en bas). Les « mots-clés » sont les genres et styles qui mènent à un thème.',
+        )
+      }}
     </p>
 
     <ul class="themes">
@@ -264,7 +300,7 @@ const SORTS: Record<ThemeSort, string> = media === 'jeu'
             </label>
             <label class="field">
               {{ t('Thème parent (si trop petit)') }}
-              <select :value="th.mergeInto ?? ''" @change="th.mergeInto = ($event.target as HTMLSelectElement).value || undefined; commit()">
+              <select :value="th.mergeInto ?? ''" @change="setParent(th, ($event.target as HTMLSelectElement).value)">
                 <option value="">{{ t('Jamais regroupé') }}</option>
                 <option v-for="o in rules.themes.filter((x) => x.id !== th.id)" :key="o.id" :value="o.id">{{ o.name }}</option>
               </select>
@@ -289,16 +325,25 @@ const SORTS: Record<ThemeSort, string> = media === 'jeu'
           </div>
 
           <details>
-            <summary class="small"><strong>{{ t('Scinder ce thème') }}</strong></summary>
+            <summary class="small">
+              <strong>{{ t('Scinder ce thème') }}</strong>
+            </summary>
             <p class="small muted">
-              {{ t('Coche les styles à sortir de « {name} » et donne un nom au nouveau thème. Les artistes dont ces styles sont majoritaires y passeront.', { name: th.name }) }}
+              {{
+                t(
+                  'Coche les styles à sortir de « {name} » et donne un nom au nouveau thème. Les artistes dont ces styles sont majoritaires y passeront.',
+                  { name: th.name },
+                )
+              }}
             </p>
             <div class="chips-wrap">
               <label v-for="x in tagsOf(th.id)" :key="x.tag" class="kw pick">
                 <input v-model="splitTags" type="checkbox" :value="x.tag" />
                 {{ x.tag }} <span class="muted">({{ x.count }})</span>
               </label>
-              <span v-if="!tagsOf(th.id).length" class="small muted">{{ t('Aucun {one} dans ce thème pour l’instant.', { one: info.one }) }}</span>
+              <span v-if="!tagsOf(th.id).length" class="small muted">{{
+                t('Aucun {one} dans ce thème pour l’instant.', { one: info.one })
+              }}</span>
             </div>
             <form class="row add" @submit.prevent="split(th, i)">
               <input v-model="splitName" class="grow" :placeholder="t('Nom du nouveau thème (ex. Punk)')" />
@@ -326,7 +371,11 @@ const SORTS: Record<ThemeSort, string> = media === 'jeu'
     <section class="card stack">
       <h2>{{ t('Choix forcés : {creators} ({n})', { creators: info.creators, n: overrides.length }) }}</h2>
       <p v-if="!overrides.length" class="small muted">
-        {{ isCd ? t('Aucun. Dans l’écran Classement, choisis un thème dans la liste à côté d’un artiste pour le forcer.') : t('Aucun. Dans l’écran Classement, choisis un thème dans la liste à côté d’un auteur ou d’une série pour le forcer.') }}
+        {{
+          isCd
+            ? t('Aucun. Dans l’écran Classement, choisis un thème dans la liste à côté d’un artiste pour le forcer.')
+            : t('Aucun. Dans l’écran Classement, choisis un thème dans la liste à côté d’un auteur ou d’une série pour le forcer.')
+        }}
       </p>
       <ul class="plain">
         <li v-for="o in overrides" :key="o.key" class="row small">

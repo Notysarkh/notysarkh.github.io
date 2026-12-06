@@ -218,7 +218,11 @@ export function withSupport(d: CdDraft, support: VideoFormat | MusicFormat): CdD
   if ((d.media ?? 'cd') === 'cd') {
     const f = support as MusicFormat
     const size = musicSize(f, d.discCount)
-    return { ...d, musicFormat: f === 'cd' ? undefined : f, ...(size ?? { thicknessMm: settings.thickness[d.format], heightCm: undefined }) }
+    return {
+      ...d,
+      musicFormat: f === 'cd' ? undefined : f,
+      ...(size ?? { thicknessMm: settings.thickness[d.format], heightCm: undefined }),
+    }
   }
   return d
 }
@@ -343,12 +347,18 @@ export async function sendUnknownToReview(): Promise<number> {
         styles: [],
         format: 'standard',
         discCount: 1,
-        thicknessMm: book ? 20 : film ? videoSize('dvd', 1).thicknessMm : game ? gameSize(item.platform).thicknessMm : settings.thickness.standard,
+        thicknessMm: book
+          ? 20
+          : film
+            ? videoSize('dvd', 1).thicknessMm
+            : game
+              ? gameSize(item.platform).thicknessMm
+              : settings.thickness.standard,
         coverUrls: [],
         isCompilation: false,
         status: 'a_verifier',
         confidence: 0,
-        confidenceReasons: [book ? 'ISBN inconnu de la BnF et d\'Open Library' : film || game ? 'Code-barres inconnu de la BnF' : reason],
+        confidenceReasons: [book ? "ISBN inconnu de la BnF et d'Open Library" : film || game ? 'Code-barres inconnu de la BnF' : reason],
         source: 'manuel',
       })
       await db.scans.delete(item.id)

@@ -16,8 +16,12 @@ const tmdb = computed(() => props.keys.some((k) => k.startsWith('tmdb:')))
 <template>
   <p v-if="rawg || google || tmdb" class="small muted credits">
     <a v-if="rawg" href="https://rawg.io" target="_blank" rel="noopener">{{ t('Données de jeux : RAWG ↗') }}</a>
-    <a v-if="tmdb" href="https://www.themoviedb.org" target="_blank" rel="noopener" class="logo"><img :src="tmdbLogo" alt="TMDB" height="12" /></a>
-    <a v-if="google" href="https://www.google.com" target="_blank" rel="noopener" class="logo google"><img :src="googleLogo" alt="Powered by Google" width="62" height="30" /></a>
+    <a v-if="tmdb" href="https://www.themoviedb.org" target="_blank" rel="noopener" class="logo"
+      ><img :src="tmdbLogo" alt="TMDB" height="12"
+    /></a>
+    <a v-if="google" href="https://www.google.com" target="_blank" rel="noopener" class="logo google"
+      ><img :src="googleLogo" alt="Powered by Google" width="62" height="30"
+    /></a>
   </p>
 </template>
 

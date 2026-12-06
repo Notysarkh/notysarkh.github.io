@@ -7,9 +7,24 @@ import { collectSeries, gapForItem, numbersOf, seriesKeyOf, unitsOf } from './ga
 let n = 0
 const item = (extra: Partial<Cd>): Cd =>
   ({
-    id: `i${++n}`, artist: 'Goscinny', artistSort: 'Goscinny', title: 'T', genres: [], styles: [], format: 'autre', discCount: 1,
-    thicknessMm: 10, coverUrls: [], isCompilation: false, status: 'identifie', confidence: 90, confidenceReasons: [], source: 'manuel',
-    createdAt: 0, updatedAt: 0, ...extra,
+    id: `i${++n}`,
+    artist: 'Goscinny',
+    artistSort: 'Goscinny',
+    title: 'T',
+    genres: [],
+    styles: [],
+    format: 'autre',
+    discCount: 1,
+    thicknessMm: 10,
+    coverUrls: [],
+    isCompilation: false,
+    status: 'identifie',
+    confidence: 90,
+    confidenceReasons: [],
+    source: 'manuel',
+    createdAt: 0,
+    updatedAt: 0,
+    ...extra,
   }) as Cd
 
 describe('manques', () => {

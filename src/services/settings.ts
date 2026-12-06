@@ -1,7 +1,15 @@
 import { reactive, watch } from 'vue'
 import { lang, type Lang } from '../i18n/lang'
 import { db } from '../db/database'
-import { defaultBookRules, defaultGameRules, defaultRules, defaultVideoRules, migrateRules, withNewPlatforms, type ClassificationRules } from '../classification/themes'
+import {
+  defaultBookRules,
+  defaultGameRules,
+  defaultRules,
+  defaultVideoRules,
+  migrateRules,
+  withNewPlatforms,
+  type ClassificationRules,
+} from '../classification/themes'
 import { DEFAULT_THICKNESS, type ThicknessTable } from '../lib/formats'
 import type { MediaKind } from '../lib/media'
 import type { Platform } from '../db/types'
@@ -167,7 +175,10 @@ export function loadSettings(): Promise<void> {
       const hasGames = settings.gameClassificationAppliedAt || (await db.cds.filter((c) => c.media === 'jeu').count())
       if (hasGames) {
         const ids = new Set<string>(PLATFORMS.map((p) => p.id))
-        await saveSetting('myPlatforms', settings.gameClassification.themes.map((t) => t.id).filter((id): id is Platform => ids.has(id)))
+        await saveSetting(
+          'myPlatforms',
+          settings.gameClassification.themes.map((t) => t.id).filter((id): id is Platform => ids.has(id)),
+        )
         await saveSetting('platformsSetupDone', 1)
       }
     }
@@ -229,7 +240,12 @@ export function layoutKey(media: MediaKind): LayoutKey {
 }
 
 type LayoutOptionsKey = 'layout' | 'bookLayout' | 'videoLayout' | 'gameLayout'
-const LAYOUT_OPTIONS_KEYS: Record<MediaKind, LayoutOptionsKey> = { cd: 'layout', livre: 'bookLayout', video: 'videoLayout', jeu: 'gameLayout' }
+const LAYOUT_OPTIONS_KEYS: Record<MediaKind, LayoutOptionsKey> = {
+  cd: 'layout',
+  livre: 'bookLayout',
+  video: 'videoLayout',
+  jeu: 'gameLayout',
+}
 
 /** Le réglage qui garde les options de répartition d'un univers (marge, nouvelle rangée par thème). */
 export function layoutOptionsKey(media: MediaKind): LayoutOptionsKey {

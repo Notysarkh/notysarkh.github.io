@@ -36,7 +36,8 @@ export function bnfEanVariants(raw: string): string[] {
 }
 
 /** Mentions de la BnF qui ne disent rien du genre du jeu. */
-const NOISE = /^(?:(?:jeu|jeu video|edition commerciale|jeunesse|adulte|adolescence|enfance|adaptation|non fiction|multimedia|telechargement|scenario original)$|oeuvre d origine)/
+const NOISE =
+  /^(?:(?:jeu|jeu video|edition commerciale|jeunesse|adulte|adolescence|enfance|adaptation|non fiction|multimedia|telechargement|scenario original)$|oeuvre d origine)/
 
 /** Genres d'un jeu d'après la BnF (« jeu d'arcade ou d'action »…), sans les mentions générales. */
 export function gameGenres(forms: string[]): string[] {
@@ -49,7 +50,9 @@ export function isGame(r: BnfRecord): boolean {
   const physical = all(r, '215', 'a').join(' ')
   if (/texte imprim|images anim|enregistrement sonore|musique/i.test(kind)) return false
   if (/DVD vid|BD vid|\bvol\.|\bp\.\)/i.test(physical)) return false
-  return /ressource [ée]lectronique/i.test(kind) || /cartouche|disque optique|\bUMD\b|carte de jeu|code de t[ée]l[ée]chargement/i.test(physical)
+  return (
+    /ressource [ée]lectronique/i.test(kind) || /cartouche|disque optique|\bUMD\b|carte de jeu|code de t[ée]l[ée]chargement/i.test(physical)
+  )
 }
 
 /** « [Nintendo co. Ltd] », « NINTENDO FRANCE », « Nintendo France [diff.] » → nom propre de l'éditeur. */
@@ -118,10 +121,16 @@ export interface GameIdentifyResult {
 /** Identifie un jeu par son code-barres dans le catalogue de la BnF. */
 export async function identifyGame(ean: string, fallbackPlatform?: Platform, priority: Priority = 'normal'): Promise<GameIdentifyResult> {
   const code = canonicalBarcode(ean)
-  const query = bnfEanVariants(code).map((v) => `bib.ean adj ${cql(v)}`).join(' or ')
+  const query = bnfEanVariants(code)
+    .map((v) => `bib.ean adj ${cql(v)}`)
+    .join(' or ')
   const records = (await bnfRecords(query, 5, priority)).filter(isGame)
   if (!records.length) return { state: 'introuvable', candidates: [] }
-  const candidates = records.map((r, i) => ({ key: `bnf:${r.ark ?? i}`, draft: gameDraftFromBnf(r, code, fallbackPlatform), enriched: !hasRawgKey() }))
+  const candidates = records.map((r, i) => ({
+    key: `bnf:${r.ark ?? i}`,
+    draft: gameDraftFromBnf(r, code, fallbackPlatform),
+    enriched: !hasRawgKey(),
+  }))
   // Une notice complète (avec la console) est préférée à une pré-notice qui porte le même code.
   const complete = candidates.filter((c) => c.draft.confidence >= 95)
   const list = complete.length ? complete : candidates
@@ -190,7 +199,10 @@ export async function searchGames(title: string, platform?: Platform): Promise<C
     bnfRecords(bnfQuery, 40, 'high').then((rs) => rs.filter(isGame)),
     keyless ? searchWikidataGames(title, platform) : Promise.resolve([] as Candidate[]),
   ])
-  const fromRawg = rawg.status === 'fulfilled' ? rawg.value.map((g) => ({ key: `rawg:${g.id}`, draft: gameDraftFromRawg(g, platform), enriched: true })) : []
+  const fromRawg =
+    rawg.status === 'fulfilled'
+      ? rawg.value.map((g) => ({ key: `rawg:${g.id}`, draft: gameDraftFromRawg(g, platform), enriched: true }))
+      : []
   const fromBnf =
     bnf.status === 'fulfilled'
       ? bnf.value

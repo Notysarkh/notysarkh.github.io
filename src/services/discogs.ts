@@ -66,21 +66,13 @@ export async function searchByBarcode(barcode: string): Promise<DgSearchResult[]
 }
 
 /** Recherche d'albums (« masters ») par artiste et titre ; à défaut, d'éditions. */
-export async function searchByText(
-  artist: string,
-  title: string,
-  priority: Priority = 'normal',
-): Promise<DgSearchResult[]> {
+export async function searchByText(artist: string, title: string, priority: Priority = 'normal'): Promise<DgSearchResult[]> {
   const params: Record<string, string> = { per_page: '15' }
   if (artist.trim()) params.artist = artist.trim()
   if (title.trim()) params.release_title = title.trim()
   const masters = await get<{ results?: DgSearchResult[] }>('/database/search', { ...params, type: 'master' }, priority)
   if (masters.results?.length) return masters.results
-  const releases = await get<{ results?: DgSearchResult[] }>(
-    '/database/search',
-    { ...params, type: 'release' },
-    priority,
-  )
+  const releases = await get<{ results?: DgSearchResult[] }>('/database/search', { ...params, type: 'release' }, priority)
   return releases.results ?? []
 }
 
@@ -103,7 +95,12 @@ export interface DgMarketStats {
 /** Prix le plus bas en vente (en euros) et nombre d'exemplaires en vente. Marche aussi sans jeton. */
 export function marketStats(releaseId: number, priority: Priority = 'normal'): Promise<DgMarketStats> {
   if (hasDiscogsToken()) return get<DgMarketStats>(`/marketplace/stats/${releaseId}`, { curr_abbr: settings.currency }, priority)
-  return throttledJson<DgMarketStats>(dgPublicThrottle, `${API}/marketplace/stats/${releaseId}?curr_abbr=${settings.currency}`, {}, priority)
+  return throttledJson<DgMarketStats>(
+    dgPublicThrottle,
+    `${API}/marketplace/stats/${releaseId}?curr_abbr=${settings.currency}`,
+    {},
+    priority,
+  )
 }
 
 /** Prix conseillés selon l'état (« Very Good Plus (VG+) »…). Jeton + paramètres de vendeur remplis sur Discogs. */

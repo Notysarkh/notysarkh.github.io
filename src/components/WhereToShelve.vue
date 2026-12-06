@@ -46,15 +46,16 @@ const info = computed(() =>
 )
 const parts = computed(() => {
   if (!cd.value || !info.value) return null
-  const fake = { ...cd.value, location: { furnitureId: info.value.slot.furnitureId, slotId: info.value.slot.id, position: info.value.position } }
+  const fake = {
+    ...cd.value,
+    location: { furnitureId: info.value.slot.furnitureId, slotId: info.value.slot.id, position: info.value.position },
+  }
   return locationParts(fake)
 })
 const furniture = computed(() => settings.furniture.find((f) => f.id === info.value?.slot.furnitureId))
 const theme = computed(() => {
   // Thème appliqué ; pour un CD ajouté (ou changé de thème) depuis, celui du classement actuel.
-  const id =
-    insertion.value?.plan.placement.get(props.cdId)?.themeId ??
-    cd.value?.themeId
+  const id = insertion.value?.plan.placement.get(props.cdId)?.themeId ?? cd.value?.themeId
   return (id && rulesFor(media.value).themes.find((th) => th.id === id)) || UNCLASSIFIED_THEME
 })
 
@@ -116,7 +117,8 @@ async function unshelve() {
         <template v-else>
           <strong>{{ cd.title }}</strong>
           <div class="small">
-            <template v-if="cd.platform">{{ platformLabel(cd.platform) }} · </template>{{ shown(cd.artist) }}<template v-if="cd.year"> ({{ cd.year }})</template>
+            <template v-if="cd.platform">{{ platformLabel(cd.platform) }} · </template>{{ shown(cd.artist)
+            }}<template v-if="cd.year"> ({{ cd.year }})</template>
           </div>
         </template>
       </div>
@@ -139,7 +141,8 @@ async function unshelve() {
         <div class="big">
           <template v-if="parts?.column">{{ t('case {n}', { n: parts.column }) }} · </template>
           <template v-if="parts?.layer">{{ t(parts.layer) }} · </template>
-          <template v-if="parts?.side">{{ t(parts.side) }} · </template>{{ info.position === 1 ? t('1re position') : t('{n}e position', { n: info.position }) }}
+          <template v-if="parts?.side">{{ t(parts.side) }} · </template
+          >{{ info.position === 1 ? t('1re position') : t('{n}e position', { n: info.position }) }}
         </div>
         <p v-if="!info.located" class="small">{{ t('Ajouté après le rangement : place proposée sans rien décaler ailleurs.') }}</p>
         <LocationMap v-if="furniture" :furniture="furniture" :slot-id="info.slot.id" :position="info.position" />
@@ -170,12 +173,21 @@ async function unshelve() {
           <div class="line">
             <span class="arrow">⬅</span>
             <template v-if="info.real.before">
-              <CoverImage :urls="info.real.before.coverUrls" :photo="info.real.before.coverPhoto" :label="info.real.before.title" :size="32" />
+              <CoverImage
+                :urls="info.real.before.coverUrls"
+                :photo="info.real.before.coverPhoto"
+                :label="info.real.before.title"
+                :size="32"
+              />
               <span class="grow text">{{ name(info.real.before) }}</span>
             </template>
             <span v-else class="grow text muted">
-              {{ info.real.gapBefore.count ? t('Aucun {one} posé à sa gauche pour l’instant', { one: w.one }) : t('Début de rangée') }}<template v-if="info.real.nearestBefore">
-                {{ t('(plus proche : « {name} », {slot})', { name: name(info.real.nearestBefore.cd), slot: info.real.nearestBefore.slot }) }}</template>
+              {{ info.real.gapBefore.count ? t('Aucun {one} posé à sa gauche pour l’instant', { one: w.one }) : t('Début de rangée')
+              }}<template v-if="info.real.nearestBefore">
+                {{
+                  t('(plus proche : « {name} », {slot})', { name: name(info.real.nearestBefore.cd), slot: info.real.nearestBefore.slot })
+                }}</template
+              >
             </span>
           </div>
           <div class="line">
@@ -185,24 +197,45 @@ async function unshelve() {
               <span class="grow text">{{ name(info.real.after) }}</span>
             </template>
             <span v-else class="grow text muted">
-              {{ info.real.gapAfter.count ? t('Aucun {one} posé à sa droite pour l’instant', { one: w.one }) : t('Fin de rangée') }}<template v-if="info.real.nearestAfter">
-                {{ t('(plus proche : « {name} », {slot})', { name: name(info.real.nearestAfter.cd), slot: info.real.nearestAfter.slot }) }}</template>
+              {{ info.real.gapAfter.count ? t('Aucun {one} posé à sa droite pour l’instant', { one: w.one }) : t('Fin de rangée')
+              }}<template v-if="info.real.nearestAfter">
+                {{
+                  t('(plus proche : « {name} », {slot})', { name: name(info.real.nearestAfter.cd), slot: info.real.nearestAfter.slot })
+                }}</template
+              >
             </span>
           </div>
         </template>
         <p class="instruction">{{ instruction }}</p>
         <p v-if="info.real.gapBefore.count" class="small gap">
-          ⬅ {{ t('{n} {word} encore à venir à sa gauche : laisse environ {cm} cm.', { n: info.real.gapBefore.count, word: isOne(info.real.gapBefore.count) ? w.one : w.many, cm: cm(info.real.gapBefore.mm) }) }}
+          ⬅
+          {{
+            t('{n} {word} encore à venir à sa gauche : laisse environ {cm} cm.', {
+              n: info.real.gapBefore.count,
+              word: isOne(info.real.gapBefore.count) ? w.one : w.many,
+              cm: cm(info.real.gapBefore.mm),
+            })
+          }}
         </p>
         <p v-if="info.real.gapAfter.count" class="small gap">
-          ➡ {{ t('{n} {word} encore à venir à sa droite : laisse environ {cm} cm.', { n: info.real.gapAfter.count, word: isOne(info.real.gapAfter.count) ? w.one : w.many, cm: cm(info.real.gapAfter.mm) }) }}
+          ➡
+          {{
+            t('{n} {word} encore à venir à sa droite : laisse environ {cm} cm.', {
+              n: info.real.gapAfter.count,
+              word: isOne(info.real.gapAfter.count) ? w.one : w.many,
+              cm: cm(info.real.gapAfter.mm),
+            })
+          }}
         </p>
       </div>
 
       <!-- Progression -->
       <div class="block progress small">
         <div class="row">
-          <span class="grow"><strong>{{ info.progress.total.done }} / {{ info.progress.total.all }}</strong> {{ t('{many} rangés', { many: w.many }) }}</span>
+          <span class="grow"
+            ><strong>{{ info.progress.total.done }} / {{ info.progress.total.all }}</strong>
+            {{ t('{many} rangés', { many: w.many }) }}</span
+          >
           <span>{{ pct(info.progress.total) }} %</span>
         </div>
         <progress :value="info.progress.total.done" :max="info.progress.total.all || 1"></progress>

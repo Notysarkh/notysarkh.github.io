@@ -83,11 +83,7 @@ export async function searchReleaseGroups(artist: string, title: string): Promis
   if (title.trim()) parts.push(`releasegroup:${quote(title.trim())}`)
   if (artist.trim()) parts.push(`artist:${quote(artist.trim())}`)
   if (!parts.length) return []
-  const data = await get<{ 'release-groups'?: MbReleaseGroup[] }>(
-    'release-group/',
-    { query: parts.join(' AND '), limit: '15' },
-    'high',
-  )
+  const data = await get<{ 'release-groups'?: MbReleaseGroup[] }>('release-group/', { query: parts.join(' AND '), limit: '15' }, 'high')
   return data['release-groups'] ?? []
 }
 
@@ -127,7 +123,10 @@ export function lookupArtist(id: string): Promise<MbArtist> {
 
 /** Artiste affiché, ex. « Simon & Garfunkel » ou « Daft Punk feat. Pharrell Williams ». */
 export function creditText(credits: MbArtistCredit[] | undefined): string {
-  return (credits ?? []).map((c) => c.name + (c.joinphrase ?? '')).join('').trim()
+  return (credits ?? [])
+    .map((c) => c.name + (c.joinphrase ?? ''))
+    .join('')
+    .trim()
 }
 
 /** Adresses des pochettes sur Cover Art Archive (l'édition exacte d'abord, puis l'album en général). */

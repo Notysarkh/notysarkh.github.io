@@ -11,8 +11,17 @@ import tmdbLogo from '../assets/logos/tmdb.svg'
 const SOURCES: { name: string; url: string; note: string; logo?: string; light?: boolean }[] = [
   { name: 'MusicBrainz', url: 'https://musicbrainz.org', note: 'Musique (données CC0 ; notes sous licence CC BY-NC-SA).' },
   { name: 'Cover Art Archive', url: 'https://coverartarchive.org', note: 'Pochettes de disques.' },
-  { name: 'Discogs', url: 'https://www.discogs.com', note: 'Musique et prix. Mediamwa n’est ni affilié à Discogs ni approuvé par Discogs.' },
-  { name: 'TMDB', url: 'https://www.themoviedb.org', note: 'Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.', logo: tmdbLogo },
+  {
+    name: 'Discogs',
+    url: 'https://www.discogs.com',
+    note: 'Musique et prix. Mediamwa n’est ni affilié à Discogs ni approuvé par Discogs.',
+  },
+  {
+    name: 'TMDB',
+    url: 'https://www.themoviedb.org',
+    note: 'Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.',
+    logo: tmdbLogo,
+  },
   { name: 'OMDb', url: 'https://www.omdbapi.com', note: 'Notes de films.' },
   { name: 'RAWG', url: 'https://rawg.io', note: 'Données et images de jeux vidéo.' },
   { name: 'BnF', url: 'https://catalogue.bnf.fr', note: 'Catalogue général de la Bibliothèque nationale de France.' },
@@ -30,13 +39,25 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
 
     <section class="card stack">
       <h2>{{ t('Tes données') }}</h2>
-      <p>{{ t('Ta collection, tes réglages et tes clés restent sur ton appareil, dans le navigateur. Pas de compte, pas de serveur Mediamwa, pas de statistiques, pas de publicité, pas de cookies.') }}</p>
+      <p>
+        {{
+          t(
+            'Ta collection, tes réglages et tes clés restent sur ton appareil, dans le navigateur. Pas de compte, pas de serveur Mediamwa, pas de statistiques, pas de publicité, pas de cookies.',
+          )
+        }}
+      </p>
       <p>{{ t('Une sauvegarde ne quitte l’appareil que si tu l’exportes toi-même ; tes clés n’y sont jamais incluses.') }}</p>
     </section>
 
     <section class="card stack">
       <h2>{{ t('Ce qui est envoyé, et à qui') }}</h2>
-      <p>{{ t('Pour reconnaître un objet, l’appli envoie seulement son code-barres, ou le titre que tu tapes, aux bases ci-dessous. Jamais ta collection ni ton nom.') }}</p>
+      <p>
+        {{
+          t(
+            'Pour reconnaître un objet, l’appli envoie seulement son code-barres, ou le titre que tu tapes, aux bases ci-dessous. Jamais ta collection ni ton nom.',
+          )
+        }}
+      </p>
       <ul class="small">
         <li>{{ t('Musique : MusicBrainz et Cover Art Archive ; Discogs avec ton jeton.') }}</li>
         <li>{{ t('Livres : BnF, Open Library, Google Books.') }}</li>
@@ -46,7 +67,9 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
         <li>{{ t('Photos : seulement si tu as une clé Anthropic et que tu prends une photo à lire ; elle est envoyée à Anthropic.') }}</li>
         <li>{{ t('Chaque clé n’est envoyée qu’à son propre service.') }}</li>
         <li>{{ t('Les images (pochettes, couvertures) viennent de ces services : comme tout site web, ils voient ton adresse IP.') }}</li>
-        <li>{{ t('Sites de vente (eBay, Leboncoin, Vinted, CeX, Mercari, PriceCharting) : ouverts seulement quand tu touches un lien.') }}</li>
+        <li>
+          {{ t('Sites de vente (eBay, Leboncoin, Vinted, CeX, Mercari, PriceCharting) : ouverts seulement quand tu touches un lien.') }}
+        </li>
         <li>{{ t('Hébergement : l’appli est servie par GitHub Pages, qui voit ton adresse IP quand elle se charge.') }}</li>
       </ul>
     </section>
@@ -55,7 +78,9 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
       <h2>{{ t('Sources des données') }}</h2>
       <ul class="plain sources">
         <li v-for="s in SOURCES" :key="s.name">
-          <a :href="s.url" target="_blank" rel="noopener"><strong>{{ s.name }}</strong> ↗</a>
+          <a :href="s.url" target="_blank" rel="noopener"
+            ><strong>{{ s.name }}</strong> ↗</a
+          >
           <img v-if="s.logo" :src="s.logo" :alt="s.name" class="logo" :class="{ light: s.light }" />
           <span class="small muted"> — {{ t(s.note) }}</span>
         </li>

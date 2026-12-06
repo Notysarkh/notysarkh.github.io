@@ -237,8 +237,7 @@ export function draftFromDiscogs(d: discogs.DgSearchResult, barcode?: string): C
 export function findDiscogsMatch(draft: CdDraft, results: discogs.DgSearchResult[]) {
   return results.find((d) => {
     const { artist, title } = discogs.splitDiscogsTitle(d.title)
-    const artistOk =
-      draft.isCompilation ? /^various/i.test(artist) : similarity(cleanDiscogsArtist(artist), draft.artist) >= 0.5
+    const artistOk = draft.isCompilation ? /^various/i.test(artist) : similarity(cleanDiscogsArtist(artist), draft.artist) >= 0.5
     return artistOk && similarity(title, draft.title) >= 0.6
   })
 }
@@ -426,8 +425,10 @@ export async function searchByText(artist: string, title: string): Promise<TextS
   ])
   const warnings: string[] = []
   const reason = (r: PromiseRejectedResult) => (r.reason instanceof Error ? r.reason.message : 'erreur')
-  if (mbAnswer.status === 'rejected') warnings.push(t("{site} n'a pas répondu ({reason}).", { site: 'MusicBrainz', reason: t(reason(mbAnswer)) }))
-  if (dgAnswer.status === 'rejected') warnings.push(t("{site} n'a pas répondu ({reason}).", { site: 'Discogs', reason: t(reason(dgAnswer)) }))
+  if (mbAnswer.status === 'rejected')
+    warnings.push(t("{site} n'a pas répondu ({reason}).", { site: 'MusicBrainz', reason: t(reason(mbAnswer)) }))
+  if (dgAnswer.status === 'rejected')
+    warnings.push(t("{site} n'a pas répondu ({reason}).", { site: 'Discogs', reason: t(reason(dgAnswer)) }))
   if (mbAnswer.status === 'rejected' && dgAnswer.status === 'rejected') throw new Error(warnings.join(' '))
   const mbGroups = mbAnswer.status === 'fulfilled' ? mbAnswer.value : []
   const dgResults = dgAnswer.status === 'fulfilled' ? dgAnswer.value : []
@@ -435,7 +436,10 @@ export async function searchByText(artist: string, title: string): Promise<TextS
   const usedDiscogs = new Set<number>()
   for (const rg of mbGroups) {
     const draft = draftFromMbReleaseGroup(rg)
-    const match = findDiscogsMatch(draft, dgResults.filter((d) => !usedDiscogs.has(d.id)))
+    const match = findDiscogsMatch(
+      draft,
+      dgResults.filter((d) => !usedDiscogs.has(d.id)),
+    )
     if (match) {
       mergeDiscogs(draft, match)
       usedDiscogs.add(match.id)

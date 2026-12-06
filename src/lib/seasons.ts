@@ -5,7 +5,7 @@ import { t } from '../i18n'
 export function seasonsText(seasons: number[]): string {
   const s = [...new Set(seasons)].filter((n) => n >= 0).sort((a, b) => a - b)
   const parts: string[] = []
-  for (let i = 0; i < s.length; ) {
+  for (let i = 0; i < s.length;) {
     let j = i
     while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++
     const from = s[i] === 0 ? t('épisodes spéciaux') : String(s[i])

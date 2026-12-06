@@ -77,7 +77,13 @@ describe('insertion d’un nouveau CD', () => {
     const placed = applied([cd('Abba'), cd('Blur'), cd('Cure'), cd('Doors')], [shelf(2, 3)], 0)
     const neu = cd('Beck')
     const plan = buildPlan([...placed, neu], rules())
-    const ins = suggestInsertion(neu, plan.themes.flatMap((t) => t.cds), placed, [shelf(2, 3)], (c) => plan.placement.get(c.id)?.themeId)!
+    const ins = suggestInsertion(
+      neu,
+      plan.themes.flatMap((t) => t.cds),
+      placed,
+      [shelf(2, 3)],
+      (c) => plan.placement.get(c.id)?.themeId,
+    )!
     expect(ins.fits).toBe(false)
   })
 
@@ -107,10 +113,16 @@ describe('étiquettes', () => {
 
 describe('CSV', () => {
   it('écrit et relit les guillemets, points-virgules et retours à la ligne', () => {
-    const rows = [['Artiste', 'Titre'], ['Simon & Garfunkel', 'Bridge; "over"\nTroubled']]
+    const rows = [
+      ['Artiste', 'Titre'],
+      ['Simon & Garfunkel', 'Bridge; "over"\nTroubled'],
+    ]
     expect(parseCsv('﻿' + toCsv(rows))).toEqual(rows)
   })
   it('lit un CSV à virgules (export Google Sheets)', () => {
-    expect(parseCsv('Artiste,Titre\r\nAir,Moon Safari\r\n')).toEqual([['Artiste', 'Titre'], ['Air', 'Moon Safari']])
+    expect(parseCsv('Artiste,Titre\r\nAir,Moon Safari\r\n')).toEqual([
+      ['Artiste', 'Titre'],
+      ['Air', 'Moon Safari'],
+    ])
   })
 })

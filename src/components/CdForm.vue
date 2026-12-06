@@ -78,7 +78,10 @@ function toggleSeason(n: number, on: boolean) {
 
 /** Coffret : une ligne par film (lignes vides ignorées). */
 function setContents(text: string) {
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
+  const lines = text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
   model.value.contents = lines.length ? lines : undefined
 }
 function setVideo(format: VideoFormat, discCount = model.value.discCount) {
@@ -90,7 +93,8 @@ const themes = computed(() => rulesFor(mediaOf(model.value)).themes)
 
 // Le nom de tri suit le nom d'artiste (ou d'auteur : « Albert Camus » → « Camus, Albert »)…
 // tant que tu ne l'as pas modifié toi-même.
-const autoSort = (name: string) => (isBook.value || isVideo.value ? invertPersonName(name.split(/\s*&\s*/)[0] ?? name) : guessSortName(name))
+const autoSort = (name: string) =>
+  isBook.value || isVideo.value ? invertPersonName(name.split(/\s*&\s*/)[0] ?? name) : guessSortName(name)
 if (!model.value.artistSort) model.value.artistSort = autoSort(model.value.artist)
 const sortTouched = ref(model.value.artistSort !== '' && model.value.artistSort !== autoSort(model.value.artist))
 watch(
@@ -160,7 +164,11 @@ function toNumber(text: string): number | undefined {
   <div class="form-grid">
     <div class="full row flags">
       <label class="row small">
-        <input type="checkbox" :checked="!!model.noBarcode" @change="model.noBarcode = ($event.target as HTMLInputElement).checked || undefined" />
+        <input
+          type="checkbox"
+          :checked="!!model.noBarcode"
+          @change="model.noBarcode = ($event.target as HTMLInputElement).checked || undefined"
+        />
         {{ isBook ? t('Sans ISBN / code-barres') : t('Sans code-barres') }}
       </label>
       <label v-if="!isBook" class="row small">
@@ -179,7 +187,11 @@ function toNumber(text: string): number | undefined {
     <div class="row full purchase">
       <label class="field grow">
         {{ t('Prix payé ({symbol})', { symbol: currencySymbol(settings.currency) }) }}
-        <input :value="model.purchase?.price ?? ''" inputmode="decimal" @change="setPurchase('price', toNumber(($event.target as HTMLInputElement).value))" />
+        <input
+          :value="model.purchase?.price ?? ''"
+          inputmode="decimal"
+          @change="setPurchase('price', toNumber(($event.target as HTMLInputElement).value))"
+        />
       </label>
       <label class="field grow">
         {{ t('Acheté le') }}
@@ -187,7 +199,12 @@ function toNumber(text: string): number | undefined {
       </label>
       <label class="field grow">
         {{ t('Où') }}
-        <input :value="model.purchase?.place ?? ''" :placeholder="t('ex. Brocante')" autocomplete="off" @change="setPurchase('place', ($event.target as HTMLInputElement).value.trim() || undefined)" />
+        <input
+          :value="model.purchase?.place ?? ''"
+          :placeholder="t('ex. Brocante')"
+          autocomplete="off"
+          @change="setPurchase('place', ($event.target as HTMLInputElement).value.trim() || undefined)"
+        />
       </label>
     </div>
     <label class="field">
@@ -202,15 +219,27 @@ function toNumber(text: string): number | undefined {
     <label class="field full">
       {{ t('Thème') }}
       <select :value="model.themeOverride ?? ''" @change="model.themeOverride = ($event.target as HTMLSelectElement).value || undefined">
-        <option value="">{{ model.personalCompilation ? t('— à choisir —') : isGame ? t('Automatique (d’après la console)') : t('Automatique (d’après les genres)') }}</option>
+        <option value="">
+          {{
+            model.personalCompilation
+              ? t('— à choisir —')
+              : isGame
+                ? t('Automatique (d’après la console)')
+                : t('Automatique (d’après les genres)')
+          }}
+        </option>
         <option v-for="th in themes" :key="th.id" :value="th.id">{{ th.name }}</option>
       </select>
       <span v-if="model.personalCompilation" class="hint">{{ t('Rangée à la fin de ce thème, par ordre alphabétique de son nom.') }}</span>
-      <span v-else-if="model.themeOverride && isVideo" class="hint">{{ t('S’applique à ce film (ou à toutes les saisons de la série).') }}</span>
+      <span v-else-if="model.themeOverride && isVideo" class="hint">{{
+        t('S’applique à ce film (ou à toutes les saisons de la série).')
+      }}</span>
       <span v-else-if="model.themeOverride && isBook" class="hint">
         {{ t("S'applique à tous les livres de cet auteur (ou de cette série) : ils restent ensemble.") }}
       </span>
-      <span v-else-if="model.themeOverride" class="hint">{{ t('S’applique à tous les CD de cet artiste (un artiste n’est jamais coupé en deux thèmes).') }}</span>
+      <span v-else-if="model.themeOverride" class="hint">{{
+        t('S’applique à tous les CD de cet artiste (un artiste n’est jamais coupé en deux thèmes).')
+      }}</span>
     </label>
 
     <!-- Jeux vidéo -->
@@ -221,7 +250,11 @@ function toNumber(text: string): number | undefined {
       </label>
       <label class="field">
         {{ t('Nombre de disques') }}
-        <input :value="model.discCount" inputmode="numeric" @change="model.discCount = toNumber(($event.target as HTMLInputElement).value) ?? 1" />
+        <input
+          :value="model.discCount"
+          inputmode="numeric"
+          @change="model.discCount = toNumber(($event.target as HTMLInputElement).value) ?? 1"
+        />
       </label>
       <label class="field full">
         {{ t('Titre') }}
@@ -237,12 +270,20 @@ function toNumber(text: string): number | undefined {
       </label>
       <label class="field full">
         {{ t('Genres (séparés par des virgules)') }}
-        <input :value="model.genres.join(', ')" autocomplete="off" @change="model.genres = toList(($event.target as HTMLInputElement).value)" />
+        <input
+          :value="model.genres.join(', ')"
+          autocomplete="off"
+          @change="model.genres = toList(($event.target as HTMLInputElement).value)"
+        />
       </label>
       <div class="row full">
         <label class="field grow">
           {{ t('Hauteur (cm)') }}
-          <input :value="model.heightCm ?? ''" inputmode="decimal" @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)" />
+          <input
+            :value="model.heightCm ?? ''"
+            inputmode="decimal"
+            @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)"
+          />
         </label>
         <label class="field grow">
           {{ t('Épaisseur (mm)') }}
@@ -289,17 +330,29 @@ function toNumber(text: string): number | undefined {
       </label>
       <label class="field">
         {{ t('N° dans la saga (ou saison)') }}
-        <input :value="model.volume ?? ''" inputmode="numeric" @input="model.volume = toNumber(($event.target as HTMLInputElement).value)" />
+        <input
+          :value="model.volume ?? ''"
+          inputmode="numeric"
+          @input="model.volume = toNumber(($event.target as HTMLInputElement).value)"
+        />
       </label>
       <label class="row small full">
-        <input type="checkbox" :checked="!!model.boxSet" @change="model.boxSet = ($event.target as HTMLInputElement).checked || undefined" />
+        <input
+          type="checkbox"
+          :checked="!!model.boxSet"
+          @change="model.boxSet = ($event.target as HTMLInputElement).checked || undefined"
+        />
         {{ t('Coffret (plusieurs films ou saisons dans une seule boîte)') }}
       </label>
       <div v-if="isSeriesBox" class="field full">
         {{ t('Saisons dans le coffret') }}
         <div class="season-grid">
           <label v-for="n in seasonMax" :key="n" class="season-box" :class="{ on: model.seasons?.includes(n) }">
-            <input type="checkbox" :checked="model.seasons?.includes(n)" @change="toggleSeason(n, ($event.target as HTMLInputElement).checked)" />
+            <input
+              type="checkbox"
+              :checked="model.seasons?.includes(n)"
+              @change="toggleSeason(n, ($event.target as HTMLInputElement).checked)"
+            />
             {{ n }}
           </label>
           <button type="button" class="btn btn-small" @click="seasonMax += 1">{{ t('+ saison') }}</button>
@@ -348,12 +401,20 @@ function toNumber(text: string): number | undefined {
       </label>
       <label class="field">
         {{ t('Genres (séparés par des virgules)') }}
-        <input :value="model.genres.join(', ')" autocomplete="off" @change="model.genres = toList(($event.target as HTMLInputElement).value)" />
+        <input
+          :value="model.genres.join(', ')"
+          autocomplete="off"
+          @change="model.genres = toList(($event.target as HTMLInputElement).value)"
+        />
       </label>
       <div class="row full">
         <label class="field grow">
           {{ t('Hauteur (cm)') }}
-          <input :value="model.heightCm ?? ''" inputmode="decimal" @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)" />
+          <input
+            :value="model.heightCm ?? ''"
+            inputmode="decimal"
+            @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)"
+          />
         </label>
         <label class="field grow">
           {{ t('Épaisseur (mm)') }}
@@ -400,7 +461,11 @@ function toNumber(text: string): number | undefined {
       </label>
       <label class="field">
         {{ t('Tome') }}
-        <input :value="model.volume ?? ''" inputmode="numeric" @input="model.volume = toNumber(($event.target as HTMLInputElement).value)" />
+        <input
+          :value="model.volume ?? ''"
+          inputmode="numeric"
+          @input="model.volume = toNumber(($event.target as HTMLInputElement).value)"
+        />
       </label>
       <label class="field">
         {{ t('Année') }}
@@ -416,16 +481,28 @@ function toNumber(text: string): number | undefined {
       </label>
       <label class="field">
         {{ t('Genres (séparés par des virgules)') }}
-        <input :value="model.genres.join(', ')" autocomplete="off" @change="model.genres = toList(($event.target as HTMLInputElement).value)" />
+        <input
+          :value="model.genres.join(', ')"
+          autocomplete="off"
+          @change="model.genres = toList(($event.target as HTMLInputElement).value)"
+        />
       </label>
       <div class="row full">
         <label class="field grow">
           {{ t('Pages') }}
-          <input :value="model.pages ?? ''" inputmode="numeric" @input="model.pages = toNumber(($event.target as HTMLInputElement).value)" />
+          <input
+            :value="model.pages ?? ''"
+            inputmode="numeric"
+            @input="model.pages = toNumber(($event.target as HTMLInputElement).value)"
+          />
         </label>
         <label class="field grow">
           {{ t('Hauteur (cm)') }}
-          <input :value="model.heightCm ?? ''" inputmode="decimal" @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)" />
+          <input
+            :value="model.heightCm ?? ''"
+            inputmode="decimal"
+            @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)"
+          />
         </label>
         <label class="field grow">
           {{ t('Épaisseur (mm)') }}
@@ -447,98 +524,102 @@ function toNumber(text: string): number | undefined {
     </template>
 
     <template v-else>
-    <template v-if="!model.personalCompilation">
-      <label class="field">
-        {{ t('Artiste') }}
-        <input v-model="model.artist" required autocomplete="off" />
+      <template v-if="!model.personalCompilation">
+        <label class="field">
+          {{ t('Artiste') }}
+          <input v-model="model.artist" required autocomplete="off" />
+        </label>
+        <label class="field">
+          {{ t('Nom de tri (ex. « Beatles, The », « Brassens, Georges »)') }}
+          <input v-model="model.artistSort" autocomplete="off" @input="sortTouched = true" />
+        </label>
+      </template>
+      <label class="field full">
+        {{ model.personalCompilation ? t('Nom de la compilation') : t('Titre de l’album') }}
+        <input v-model="model.title" required autocomplete="off" />
       </label>
       <label class="field">
-        {{ t('Nom de tri (ex. « Beatles, The », « Brassens, Georges »)') }}
-        <input v-model="model.artistSort" autocomplete="off" @input="sortTouched = true" />
+        {{ t("Année de sortie de l'album") }}
+        <input :value="model.year ?? ''" inputmode="numeric" @input="model.year = toNumber(($event.target as HTMLInputElement).value)" />
       </label>
-    </template>
-    <label class="field full">
-      {{ model.personalCompilation ? t('Nom de la compilation') : t('Titre de l’album') }}
-      <input v-model="model.title" required autocomplete="off" />
-    </label>
-    <label class="field">
-      {{ t("Année de sortie de l'album") }}
-      <input
-        :value="model.year ?? ''"
-        inputmode="numeric"
-        @input="model.year = toNumber(($event.target as HTMLInputElement).value)"
-      />
-    </label>
-    <label class="field">
-      {{ t('Label') }}
-      <input v-model="model.label" autocomplete="off" />
-    </label>
-    <label class="field">
-      {{ t('Genres (séparés par des virgules)') }}
-      <input
-        :value="model.genres.join(', ')"
-        autocomplete="off"
-        @change="model.genres = toList(($event.target as HTMLInputElement).value)"
-      />
-    </label>
-    <label class="field">
-      {{ t('Styles (séparés par des virgules)') }}
-      <input
-        :value="model.styles.join(', ')"
-        autocomplete="off"
-        @change="model.styles = toList(($event.target as HTMLInputElement).value)"
-      />
-    </label>
-    <label class="field">
-      {{ t('Support') }}
-      <select :value="model.musicFormat ?? 'cd'" @change="setMusic(($event.target as HTMLSelectElement).value as MusicFormat)">
-        <option v-for="(label, key) in MUSIC_FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
-      </select>
-    </label>
-    <label v-if="cdCase" class="field">
-      {{ t('Boîtier') }}
-      <select :value="model.format" @change="setFormat(($event.target as HTMLSelectElement).value as CdFormat)">
-        <option v-for="(label, key) in FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
-      </select>
-    </label>
-    <label v-else class="field">
-      {{ t('Hauteur (cm)') }}
-      <input :value="model.heightCm ?? ''" inputmode="decimal" @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)" />
-    </label>
-    <div class="row">
-      <label class="field grow">
-        {{ model.musicFormat === 'cassette' ? t('Nombre de cassettes') : t('Nombre de disques') }}
+      <label class="field">
+        {{ t('Label') }}
+        <input v-model="model.label" autocomplete="off" />
+      </label>
+      <label class="field">
+        {{ t('Genres (séparés par des virgules)') }}
         <input
-          :value="model.discCount"
-          inputmode="numeric"
-          @input="cdCase ? (model.discCount = toNumber(($event.target as HTMLInputElement).value) ?? 1) : setMusic(model.musicFormat ?? 'cd', toNumber(($event.target as HTMLInputElement).value) ?? 1)"
+          :value="model.genres.join(', ')"
+          autocomplete="off"
+          @change="model.genres = toList(($event.target as HTMLInputElement).value)"
         />
       </label>
-      <label class="field grow">
-        {{ t('Épaisseur (mm)') }}
+      <label class="field">
+        {{ t('Styles (séparés par des virgules)') }}
         <input
-          :value="model.thicknessMm"
+          :value="model.styles.join(', ')"
+          autocomplete="off"
+          @change="model.styles = toList(($event.target as HTMLInputElement).value)"
+        />
+      </label>
+      <label class="field">
+        {{ t('Support') }}
+        <select :value="model.musicFormat ?? 'cd'" @change="setMusic(($event.target as HTMLSelectElement).value as MusicFormat)">
+          <option v-for="(label, key) in MUSIC_FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
+        </select>
+      </label>
+      <label v-if="cdCase" class="field">
+        {{ t('Boîtier') }}
+        <select :value="model.format" @change="setFormat(($event.target as HTMLSelectElement).value as CdFormat)">
+          <option v-for="(label, key) in FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
+        </select>
+      </label>
+      <label v-else class="field">
+        {{ t('Hauteur (cm)') }}
+        <input
+          :value="model.heightCm ?? ''"
           inputmode="decimal"
-          @input="model.thicknessMm = toNumber(($event.target as HTMLInputElement).value) ?? model.thicknessMm"
+          @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)"
         />
       </label>
-    </div>
-    <label class="field">
-      {{ t('Compositeur (classique : sert au tri)') }}
-      <input v-model="model.composer" autocomplete="off" :placeholder="t('ex. Bach, Johann Sebastian')" />
-    </label>
-    <label class="field">
-      {{ t('Code-barres') }}
-      <input v-model="model.barcode" inputmode="numeric" autocomplete="off" />
-    </label>
-    <label class="row small compil">
-      <input v-model="model.isCompilation" type="checkbox" />
-      {{ t('Compilation multi-artistes') }}
-    </label>
-    <label class="field full">
-      {{ t('Notes') }}
-      <textarea v-model="model.notes" rows="2"></textarea>
-    </label>
+      <div class="row">
+        <label class="field grow">
+          {{ model.musicFormat === 'cassette' ? t('Nombre de cassettes') : t('Nombre de disques') }}
+          <input
+            :value="model.discCount"
+            inputmode="numeric"
+            @input="
+              cdCase
+                ? (model.discCount = toNumber(($event.target as HTMLInputElement).value) ?? 1)
+                : setMusic(model.musicFormat ?? 'cd', toNumber(($event.target as HTMLInputElement).value) ?? 1)
+            "
+          />
+        </label>
+        <label class="field grow">
+          {{ t('Épaisseur (mm)') }}
+          <input
+            :value="model.thicknessMm"
+            inputmode="decimal"
+            @input="model.thicknessMm = toNumber(($event.target as HTMLInputElement).value) ?? model.thicknessMm"
+          />
+        </label>
+      </div>
+      <label class="field">
+        {{ t('Compositeur (classique : sert au tri)') }}
+        <input v-model="model.composer" autocomplete="off" :placeholder="t('ex. Bach, Johann Sebastian')" />
+      </label>
+      <label class="field">
+        {{ t('Code-barres') }}
+        <input v-model="model.barcode" inputmode="numeric" autocomplete="off" />
+      </label>
+      <label class="row small compil">
+        <input v-model="model.isCompilation" type="checkbox" />
+        {{ t('Compilation multi-artistes') }}
+      </label>
+      <label class="field full">
+        {{ t('Notes') }}
+        <textarea v-model="model.notes" rows="2"></textarea>
+      </label>
     </template>
   </div>
 </template>

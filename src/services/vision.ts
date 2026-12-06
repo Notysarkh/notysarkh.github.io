@@ -146,29 +146,32 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
   const [header, data] = dataUrl.split(',', 2)
   const mediaType = /image\/png/.test(header) ? 'image/png' : 'image/jpeg'
   const hintText =
-    media === 'jeu' && hint ? ` Les jeux photographiés sont probablement sur ${PLATFORMS.find((p) => p.id === hint)?.label} (sauf indice contraire).` : ''
+    media === 'jeu' && hint
+      ? ` Les jeux photographiés sont probablement sur ${PLATFORMS.find((p) => p.id === hint)?.label} (sauf indice contraire).`
+      : ''
   const response = await client.messages
     .parse({
-    model: VISION_MODEL,
-    max_tokens: 8000,
-    // Lecture simple : peu de réflexion suffit (moins cher, plus rapide).
-    output_config: { effort: 'low', format: zodOutputFormat(Items) },
-    system: prompt.system,
-    messages: [
-      {
-        role: 'user',
-        content: [
-          { type: 'image', source: { type: 'base64', media_type: mediaType, data } },
-          { type: 'text', text: `${prompt.question}${hintText}` },
-        ],
-      },
-    ],
-  })
+      model: VISION_MODEL,
+      max_tokens: 8000,
+      // Lecture simple : peu de réflexion suffit (moins cher, plus rapide).
+      output_config: { effort: 'low', format: zodOutputFormat(Items) },
+      system: prompt.system,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mediaType, data } },
+            { type: 'text', text: `${prompt.question}${hintText}` },
+          ],
+        },
+      ],
+    })
     .catch((e: unknown) => {
       throw new Error(visionErrorMessage(e))
     })
   if (response.stop_reason === 'refusal') throw new Error('Claude a refusé de lire cette photo.')
-  if (response.stop_reason === 'max_tokens') throw new Error(t('Trop de {what} sur une seule photo : photographie la rangée en deux fois.', { what: t(prompt.what) }))
+  if (response.stop_reason === 'max_tokens')
+    throw new Error(t('Trop de {what} sur une seule photo : photographie la rangée en deux fois.', { what: t(prompt.what) }))
   const parsed = response.parsed_output
   if (!parsed) throw new Error("La réponse n'a pas pu être lue : réessaie.")
   return parsed.items
@@ -192,7 +195,8 @@ export function visionErrorMessage(e: unknown): string {
   const status = e && typeof e === 'object' && 'status' in e ? Number((e as { status: unknown }).status) : 0
   const text = e instanceof Error ? e.message : String(e)
   if (status === 401 || status === 403) return 'Anthropic refuse ta clé API : vérifie-la dans Réglages → Clés des services.'
-  if (/credit balance|billing/i.test(text)) return 'Crédit Anthropic épuisé : recharge ton compte (console.anthropic.com → Billing), puis réessaie.'
+  if (/credit balance|billing/i.test(text))
+    return 'Crédit Anthropic épuisé : recharge ton compte (console.anthropic.com → Billing), puis réessaie.'
   if (status === 429) return 'Trop de photos en peu de temps : attends une minute, puis réessaie.'
   if (status === 529 || status >= 500) return 'Anthropic est surchargé pour le moment : réessaie dans quelques minutes.'
   if (!status) return "Pas de réponse d'Anthropic (connexion internet ?)."

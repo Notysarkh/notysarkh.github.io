@@ -2,14 +2,16 @@
 export function sourceLabel(key: string): string {
   const prefix = key.split(':')[0]
   return (
-    {
-      bnf: 'BnF',
-      ol: 'Open Library',
-      gb: 'Google Books',
-      tmdb: 'TMDB',
-      rawg: 'RAWG',
-      mb: 'MusicBrainz',
-      wd: 'Wikidata',
-    } as Record<string, string>
-  )[prefix] ?? 'Discogs'
+    (
+      {
+        bnf: 'BnF',
+        ol: 'Open Library',
+        gb: 'Google Books',
+        tmdb: 'TMDB',
+        rawg: 'RAWG',
+        mb: 'MusicBrainz',
+        wd: 'Wikidata',
+      } as Record<string, string>
+    )[prefix] ?? 'Discogs'
+  )
 }

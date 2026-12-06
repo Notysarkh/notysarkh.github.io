@@ -93,10 +93,7 @@ describe('un artiste = un seul thème', () => {
   })
 
   it('signale un artiste partagé entre deux thèmes', () => {
-    const cds = [
-      cd('Artiste', 'Un', { styles: ['Jazz'] }),
-      cd('Artiste', 'Deux', { styles: ['House'] }),
-    ]
+    const cds = [cd('Artiste', 'Un', { styles: ['Jazz'] }), cd('Artiste', 'Deux', { styles: ['House'] })]
     const plan = buildPlan(cds, rules())
     expect(plan.disputed.map((a) => a.name)).toEqual(['Artiste'])
   })
@@ -238,9 +235,7 @@ describe('genres inconnus et règles', () => {
   it('met de côté les artistes sans genre, puis utilise les genres de l’artiste', () => {
     const x = cd('Inconnu', 'Album', { mbArtistId: 'a2' })
     expect(themeOf(buildPlan([x], rules()), x.id)).toBe(UNCLASSIFIED)
-    const infos = new Map<string, ArtistInfo>([
-      ['a2', { mbArtistId: 'a2', name: 'Inconnu', genres: ['Jazz'], tags: [], fetchedAt: 0 }],
-    ])
+    const infos = new Map<string, ArtistInfo>([['a2', { mbArtistId: 'a2', name: 'Inconnu', genres: ['Jazz'], tags: [], fetchedAt: 0 }]])
     expect(themeOf(buildPlan([x], rules(), infos), x.id)).toBe('jazz')
   })
 
@@ -330,7 +325,11 @@ describe('livres et BD (v2)', () => {
     const cds = [
       book('Tome & Janry', 'Tome, Philippe', 'Spirou à New York', { genres: ['BD'], series: 'Spirou et Fantasio', volume: 39 }),
       book('Franquin', 'Franquin, André', 'Le nid des Marsupilamis', { genres: ['BD'], series: 'Spirou et Fantasio', volume: 12 }),
-      book('Uderzo & Goscinny', 'Uderzo, Albert', 'Astérix le Gaulois', { genres: ['BD'], series: '\u0088Une \u0089aventure d\'Astérix', volume: 1 }),
+      book('Uderzo & Goscinny', 'Uderzo, Albert', 'Astérix le Gaulois', {
+        genres: ['BD'],
+        series: "\u0088Une \u0089aventure d'Astérix",
+        volume: 1,
+      }),
       book('Bilal', 'Bilal, Enki', 'La foire aux immortels', { genres: ['BD'] }),
       book('Oda', 'Oda, Eiichirō', 'One Piece, tome 2', { genres: ['Manga'], series: 'One piece', volume: 2 }),
       book('Oda', 'Oda, Eiichirō', 'One Piece, tome 1', { genres: ['Manga'], series: 'One piece', volume: 1 }),
@@ -338,14 +337,24 @@ describe('livres et BD (v2)', () => {
     const plan = buildPlan(cds, bookRules())
     const bd = plan.themes.find((t) => t.theme.id === 'bd')!
     // « aventure d'Astérix » (A), Bilal (B, album isolé), Spirou (S) tomes 12 puis 39
-    expect(bd.cds.map((c) => c.title)).toEqual(['Astérix le Gaulois', 'La foire aux immortels', 'Le nid des Marsupilamis', 'Spirou à New York'])
+    expect(bd.cds.map((c) => c.title)).toEqual([
+      'Astérix le Gaulois',
+      'La foire aux immortels',
+      'Le nid des Marsupilamis',
+      'Spirou à New York',
+    ])
     const manga = plan.themes.find((t) => t.theme.id === 'manga')!
     expect(manga.cds.map((c) => c.volume)).toEqual([1, 2])
   })
 
   it('romans : par auteur (nom de famille) puis date ; une série de romans reste chez son auteur', () => {
     const cds = [
-      book('Frank Herbert', 'Herbert, Frank', 'Le Messie de Dune', { genres: ['Science-fiction'], series: 'Le cycle de Dune', volume: 2, year: 1972 }),
+      book('Frank Herbert', 'Herbert, Frank', 'Le Messie de Dune', {
+        genres: ['Science-fiction'],
+        series: 'Le cycle de Dune',
+        volume: 2,
+        year: 1972,
+      }),
       book('Frank Herbert', 'Herbert, Frank', 'Dune', { genres: ['Science-fiction'], series: 'Le cycle de Dune', volume: 1, year: 1970 }),
       book('Isaac Asimov', 'Asimov, Isaac', 'Fondation', { genres: ['Science-fiction'], year: 1966 }),
       book('Albert Camus', 'Camus, Albert', 'La Peste', { genres: ['Roman'], year: 1947 }),

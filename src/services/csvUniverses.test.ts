@@ -9,17 +9,49 @@ import { lang } from '../i18n'
 
 const base = (extra: Partial<Cd>): Cd =>
   ({
-    artist: 'X', artistSort: 'X', title: 'T', genres: [], styles: [], format: 'standard', discCount: 1, thicknessMm: 10.4,
-    coverUrls: [], isCompilation: false, status: 'identifie', confidence: 90, confidenceReasons: [], source: 'manuel',
-    createdAt: 0, updatedAt: 0, ...extra,
+    artist: 'X',
+    artistSort: 'X',
+    title: 'T',
+    genres: [],
+    styles: [],
+    format: 'standard',
+    discCount: 1,
+    thicknessMm: 10.4,
+    coverUrls: [],
+    isCompilation: false,
+    status: 'identifie',
+    confidence: 90,
+    confidenceReasons: [],
+    source: 'manuel',
+    createdAt: 0,
+    updatedAt: 0,
+    ...extra,
   }) as Cd
 
 describe('CSV de tous les univers', () => {
   it('exporte puis réimporte un CD, un livre et un jeu', async () => {
     await db.cds.bulkAdd([
       base({ id: 'c1', artist: 'Daft Punk', title: 'Discovery' }),
-      base({ id: 'l1', media: 'livre', artist: 'Goscinny', title: 'Astérix le Gaulois', bookKind: 'bd', series: 'Astérix', volume: 1, format: 'autre' }),
-      base({ id: 'j1', media: 'jeu', artist: 'Sony', title: 'Gran Turismo 4', platform: 'ps2', heightCm: 19, format: 'autre', barcode: '0711719630523' }),
+      base({
+        id: 'l1',
+        media: 'livre',
+        artist: 'Goscinny',
+        title: 'Astérix le Gaulois',
+        bookKind: 'bd',
+        series: 'Astérix',
+        volume: 1,
+        format: 'autre',
+      }),
+      base({
+        id: 'j1',
+        media: 'jeu',
+        artist: 'Sony',
+        title: 'Gran Turismo 4',
+        platform: 'ps2',
+        heightCm: 19,
+        format: 'autre',
+        barcode: '0711719630523',
+      }),
     ])
     const csv = await (await buildCsv()).text()
     expect(csv).toMatch(/Univers/)
@@ -42,7 +74,16 @@ describe('CSV de tous les univers', () => {
   it('en anglais : en-têtes et libellés anglais, relus dans les deux langues (même date d’achat)', async () => {
     await db.cds.clear()
     await db.cds.bulkAdd([
-      base({ id: 'v1', media: 'video', artist: 'Nolan', title: 'Inception', videoFormat: 'bluray', format: 'autre', status: 'a_verifier', purchase: { price: 4.5, date: new Date(2026, 2, 7, 12).getTime(), place: 'Brocante' } }),
+      base({
+        id: 'v1',
+        media: 'video',
+        artist: 'Nolan',
+        title: 'Inception',
+        videoFormat: 'bluray',
+        format: 'autre',
+        status: 'a_verifier',
+        purchase: { price: 4.5, date: new Date(2026, 2, 7, 12).getTime(), place: 'Brocante' },
+      }),
       base({ id: 'c2', artist: 'Various', title: 'Hits', isCompilation: true }),
     ])
     lang.current = 'en'
@@ -58,7 +99,12 @@ describe('CSV de tous les univers', () => {
       await db.cds.clear()
       const r = await importCsv(new File([csv], 'export.csv'))
       expect(r.added).toBe(2)
-      expect(await db.cds.get('v1')).toMatchObject({ media: 'video', videoFormat: 'bluray', status: 'a_verifier', purchase: { price: 4.5 } })
+      expect(await db.cds.get('v1')).toMatchObject({
+        media: 'video',
+        videoFormat: 'bluray',
+        status: 'a_verifier',
+        purchase: { price: 4.5 },
+      })
       expect(new Date((await db.cds.get('v1'))!.purchase!.date!).getMonth()).toBe(2)
       expect((await db.cds.get('c2'))?.isCompilation).toBe(true)
     }

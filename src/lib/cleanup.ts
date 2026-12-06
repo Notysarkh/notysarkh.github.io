@@ -9,7 +9,9 @@ export function isJunkTag(tag: string): boolean {
   if (!t || t.length > 30) return true
   if (/\d/.test(t) || /[€$£]/.test(t)) return true
   // (?<!\p{L}) … (?!\p{L}) : « mot entier », y compris avec des lettres accentuées (« Rayé »).
-  return /(?<!\p{L})(fix(me)?|pseudo|releases?|isrc|credits?|buyee|mercari|ray[ée]|owned|wishlist|seen live|favou?rites?|my collection)(?!\p{L})/iu.test(t)
+  return /(?<!\p{L})(fix(me)?|pseudo|releases?|isrc|credits?|buyee|mercari|ray[ée]|owned|wishlist|seen live|favou?rites?|my collection)(?!\p{L})/iu.test(
+    t,
+  )
 }
 
 /** Garde les vrais genres/styles d'une liste. */

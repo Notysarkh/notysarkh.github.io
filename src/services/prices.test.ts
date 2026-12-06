@@ -24,7 +24,10 @@ const disc = (extra: Partial<Cd>) => ({ id: 'x', media: undefined, title: 'T', .
 describe('valeur des disques', () => {
   it('ma valeur, sinon le prix conseillé, sinon le plus bas', () => {
     expect(estimatedValue(disc({ myValue: 30, market: { suggested: 12, lowest: 3, at: 1 } }))).toMatchObject({ value: 30, source: 'moi' })
-    expect(estimatedValue(disc({ market: { suggested: 12, suggestedCurrency: 'EUR', lowest: 3, at: 1 } }))).toMatchObject({ value: 12, source: 'conseille' })
+    expect(estimatedValue(disc({ market: { suggested: 12, suggestedCurrency: 'EUR', lowest: 3, at: 1 } }))).toMatchObject({
+      value: 12,
+      source: 'conseille',
+    })
     expect(estimatedValue(disc({ market: { lowest: 3, at: 1 } }))).toMatchObject({ value: 3, source: 'plus-bas' })
     expect(estimatedValue(disc({ market: { at: 1 } }))).toBeUndefined()
   })
@@ -43,7 +46,10 @@ describe('valeur des disques', () => {
   it('prix conseillé (VG+) et prix le plus bas ; l’édition est retrouvée par le code-barres', async () => {
     dg.searchByBarcode.mockResolvedValue([{ id: 7, type: 'release' }])
     dg.marketStats.mockResolvedValue({ num_for_sale: 42, lowest_price: { value: 3.2, currency: 'EUR' } })
-    dg.priceSuggestions.mockResolvedValue({ 'Very Good Plus (VG+)': { value: 11.456, currency: 'EUR' }, 'Mint (M)': { value: 20, currency: 'EUR' } })
+    dg.priceSuggestions.mockResolvedValue({
+      'Very Good Plus (VG+)': { value: 11.456, currency: 'EUR' },
+      'Mint (M)': { value: 20, currency: 'EUR' },
+    })
     const run: PriceRun = { suggestions: 'inconnu' }
     const c = await priceFor(disc({ barcode: '0077774644020' }), run)
     expect(c.discogsReleaseId).toBe(7)

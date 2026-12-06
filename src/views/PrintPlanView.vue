@@ -37,9 +37,7 @@ const bySlot = computed(() => {
 const furnitureBlocks = computed(() =>
   myFurniture.value.map((f) => ({
     furniture: f,
-    rows: slots.value
-      .filter((s) => s.furnitureId === f.id)
-      .map((s) => ({ slot: s, cds: bySlot.value.get(s.id) ?? [] })),
+    rows: slots.value.filter((s) => s.furnitureId === f.id).map((s) => ({ slot: s, cds: bySlot.value.get(s.id) ?? [] })),
   })),
 )
 const known = computed(() => new Set(slots.value.map((s) => s.id)))
@@ -74,12 +72,7 @@ const print = () => window.print()
       <p class="small">{{ t('{n} {many} rangés · {date}', { n: placedCount, many: w.many, date: today }) }}</p>
     </header>
 
-    <section
-      v-for="(b, i) in furnitureBlocks"
-      :key="b.furniture.id"
-      class="furniture"
-      :class="{ 'new-page': pagePerFurniture && i > 0 }"
-    >
+    <section v-for="(b, i) in furnitureBlocks" :key="b.furniture.id" class="furniture" :class="{ 'new-page': pagePerFurniture && i > 0 }">
       <h2>{{ b.furniture.name }}</h2>
       <div class="rows">
         <article v-for="r in b.rows" :key="r.slot.id" class="row-block">
@@ -111,7 +104,13 @@ const print = () => window.print()
 
     <section v-if="unplaced.length && placedCount" class="furniture new-page">
       <h2>{{ t('À ranger ({n})', { n: unplaced.length }) }}</h2>
-      <p class="small muted">{{ t('{Many} ajoutés depuis le dernier rangement : l’onglet Rangement indique où les glisser.', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) }) }}</p>
+      <p class="small muted">
+        {{
+          t('{Many} ajoutés depuis le dernier rangement : l’onglet Rangement indique où les glisser.', {
+            Many: w.many.charAt(0).toUpperCase() + w.many.slice(1),
+          })
+        }}
+      </p>
       <ul class="list">
         <li v-for="cd in unplaced" :key="cd.id">{{ itemLabel(cd) }}</li>
       </ul>

@@ -9,7 +9,9 @@
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "icons": "pwa-assets-generator --preset minimal-2023 public/icon.svg"
+    "icons": "pwa-assets-generator --preset minimal-2023 public/icon.svg",
+    "lint": "eslint src && prettier --check \"src/**/*.{ts,vue}\"",
+    "format": "prettier --write \"src/**/*.{ts,vue}\" && eslint --fix src"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.9.0",
@@ -21,16 +23,24 @@
     "zxing-wasm": "^3.1.6"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.2",
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vue/tsconfig": "^0.9.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-vue": "^10.13.0",
     "fake-indexeddb": "^6.2.6",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
     "vite": "^8.3.4",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.0.5",
+    "vue-eslint-parser": "^10.5.1",
     "vue-tsc": "^3.3.13"
   }
 }

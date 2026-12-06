@@ -39,17 +39,28 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="!online" class="offline">{{ t('Hors connexion : consultation possible, les identifications reprendront au retour du réseau.') }}</div>
+  <div v-if="!online" class="offline">
+    {{ t('Hors connexion : consultation possible, les identifications reprendront au retour du réseau.') }}
+  </div>
 
   <RouterLink v-if="!onHome" to="/" class="universe" :aria-label="t('Univers {name} : changer d’univers', { name: media.label })">
-    <span class="universe-name"><span aria-hidden="true">{{ media.icon }}</span> {{ media.label }} ▾</span>
+    <span class="universe-name"
+      ><span aria-hidden="true">{{ media.icon }}</span> {{ media.label }} ▾</span
+    >
     <span class="universe-brand">Mediamwa</span>
   </RouterLink>
 
   <main v-if="notYet" class="page stack">
     <h1>{{ media.icon }} {{ media.label }}</h1>
     <div class="card stack">
-      <p>{{ t('Cet écran arrive pour les {many} à l’étape {step} de la version 2. En attendant, il ne sert que pour les CD.', { many: media.many, step: stepForScreen }) }}</p>
+      <p>
+        {{
+          t('Cet écran arrive pour les {many} à l’étape {step} de la version 2. En attendant, il ne sert que pour les CD.', {
+            many: media.many,
+            step: stepForScreen,
+          })
+        }}
+      </p>
       <RouterLink to="/" class="btn">{{ t('← Choisir un autre univers') }}</RouterLink>
     </div>
   </main>
@@ -63,7 +74,12 @@ onBeforeUnmount(() => {
     <RouterLink to="/scan" class="tab tab-scan" active-class="active">
       <span class="icon" aria-hidden="true">📷</span>
       <span>{{ t('Scanner') }}</span>
-      <span v-if="inQueue + toReview" class="count" :title="t('{queue} dans la file, {review} à vérifier', { queue: inQueue, review: toReview })">{{ inQueue + toReview }}</span>
+      <span
+        v-if="inQueue + toReview"
+        class="count"
+        :title="t('{queue} dans la file, {review} à vérifier', { queue: inQueue, review: toReview })"
+        >{{ inQueue + toReview }}</span
+      >
     </RouterLink>
     <RouterLink to="/classement" class="tab" active-class="active">
       <span class="icon" aria-hidden="true">🗂️</span>

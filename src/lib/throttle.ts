@@ -133,7 +133,7 @@ async function throttledResponse(
             e instanceof DOMException && e.name === 'TimeoutError'
               ? 'Le service met trop de temps à répondre.'
               : 'Pas de réponse du service (connexion internet ?)',
-          // Messages en français : traduits à l'affichage (t(e.message)), et reconnus par isRateLimited().
+            // Messages en français : traduits à l'affichage (t(e.message)), et reconnus par isRateLimited().
           )
         }),
       priority,
@@ -146,6 +146,9 @@ async function throttledResponse(
     if (res.status === 503 || res.status === 429) {
       throw new HttpError(res.status, 'Le service est surchargé pour le moment.')
     }
-    throw new HttpError(res.status, t('Le service a répondu {status} ({text})', { status: res.status, text: res.statusText || t('erreur') }))
+    throw new HttpError(
+      res.status,
+      t('Le service a répondu {status} ({text})', { status: res.status, text: res.statusText || t('erreur') }),
+    )
   }
 }

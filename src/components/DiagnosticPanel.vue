@@ -59,9 +59,7 @@ const report = computed(() =>
       ? `Base locale : ${dbTest.value.count} CD lus en ${dbTest.value.readMs} ms · écriture ${dbTest.value.writeMs} ms`
       : 'Base locale : test non lancé',
     `Actions lentes (> 200 ms) :`,
-    ...(perf.slowInteractions.length
-      ? perf.slowInteractions.map((i) => `  ${i.at} · ${i.ms} ms · ${i.what}`)
-      : ['  aucune mesurée']),
+    ...(perf.slowInteractions.length ? perf.slowInteractions.map((i) => `  ${i.at} · ${i.ms} ms · ${i.what}`) : ['  aucune mesurée']),
   ].join('\n'),
 )
 
@@ -80,7 +78,11 @@ async function copy() {
 <template>
   <div class="stack">
     <p class="small muted">
-      {{ t('Si l’appli est lente : utilise-la normalement quelques minutes (scan, recherche…), reviens ici, lance le test de la base, puis « Copier le diagnostic » et envoie-le.') }}
+      {{
+        t(
+          'Si l’appli est lente : utilise-la normalement quelques minutes (scan, recherche…), reviens ici, lance le test de la base, puis « Copier le diagnostic » et envoie-le.',
+        )
+      }}
     </p>
     <button class="btn btn-small" @click="testDb">{{ t('Tester la base locale') }}</button>
     <!-- Le rapport reste en français : il est destiné au développeur. -->

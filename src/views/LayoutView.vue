@@ -33,11 +33,7 @@ const moves = computed(() => countMoves(layout.value, cds.value))
 
 const meters = (mm: number) => (mm / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const fillPct = computed(() => Math.round((layout.value.neededMm / Math.max(1, layout.value.capacityMm)) * 100))
-const appliedAt = computed(() =>
-  appliedAtMs.value
-    ? fmtDateTime(appliedAtMs.value, { dateStyle: 'short', timeStyle: 'short' })
-    : null,
-)
+const appliedAt = computed(() => (appliedAtMs.value ? fmtDateTime(appliedAtMs.value, { dateStyle: 'short', timeStyle: 'short' }) : null))
 
 // --- Options ---
 // Propres à cet univers : changer la marge des jeux ne touche pas au plan des CD.
@@ -108,7 +104,9 @@ async function apply() {
       <RouterLink class="btn btn-small" to="/rangement/meubles"><ShelfIcon /> {{ t('Mes meubles') }}</RouterLink>
     </div>
 
-    <p v-if="!cds.length" class="notice">{{ t('Scanne d’abord des {many} : le rangement se calcule à partir de ta collection.', { many: w.many }) }}</p>
+    <p v-if="!cds.length" class="notice">
+      {{ t('Scanne d’abord des {many} : le rangement se calcule à partir de ta collection.', { many: w.many }) }}
+    </p>
 
     <template v-else>
       <!-- 1. Rangement : état, application, nouveaux à glisser, alertes -->
@@ -124,28 +122,49 @@ async function apply() {
         <div class="stack group-body">
           <!-- Une ligne de chiffres, une ligne de changements, puis les actions sur une seule ligne. -->
           <p class="small summary">
-            <strong>{{ plan.cdCount }} {{ isOne(plan.cdCount) ? w.one : w.many }}</strong> · {{ meters(layout.neededMm) }} / {{ meters(layout.capacityMm) }} m ({{ fillPct }} %)<template v-if="appliedAt"> · {{ t('appliqué le {date}', { date: appliedAt }) }}</template>
+            <strong>{{ plan.cdCount }} {{ isOne(plan.cdCount) ? w.one : w.many }}</strong> · {{ meters(layout.neededMm) }} /
+            {{ meters(layout.capacityMm) }} m ({{ fillPct }} %)<template v-if="appliedAt">
+              · {{ t('appliqué le {date}', { date: appliedAt }) }}</template
+            >
           </p>
           <p v-if="layout.overflow.length" class="notice notice-danger small">
             <strong>{{ t('Surcharge :') }}</strong> {{ t('{n} {many} sans place.', { n: layout.overflow.length, many: w.many }) }}
           </p>
           <p v-if="appliedAt && moves.total" class="small summary">
-            {{ moveParts.join(' · ') }}<template v-if="moves.shelvedToMove"> · <strong>{{ plural(moves.shelvedToMove, '{n} déjà rangé à déplacer', '{n} déjà rangés à déplacer') }}</strong></template>
+            {{ moveParts.join(' · ')
+            }}<template v-if="moves.shelvedToMove">
+              · <strong>{{ plural(moves.shelvedToMove, '{n} déjà rangé à déplacer', '{n} déjà rangés à déplacer') }}</strong></template
+            >
           </p>
 
           <div class="row actions">
-            <button class="btn btn-primary grow" :disabled="applying || (!!appliedAt && !moves.total)" @click="apply">{{ t('✓ Appliquer') }}</button>
+            <button class="btn btn-primary grow" :disabled="applying || (!!appliedAt && !moves.total)" @click="apply">
+              {{ t('✓ Appliquer') }}
+            </button>
             <RouterLink class="btn" to="/imprimer/plan" :aria-label="t('Plan imprimable')">🖨️ {{ t('Plan') }}</RouterLink>
-            <RouterLink class="btn" to="/imprimer/etiquettes" :aria-label="t('Étiquettes intercalaires')">🏷️ {{ t('Étiquettes') }}</RouterLink>
+            <RouterLink class="btn" to="/imprimer/etiquettes" :aria-label="t('Étiquettes intercalaires')"
+              >🏷️ {{ t('Étiquettes') }}</RouterLink
+            >
           </div>
           <p v-if="message" class="notice notice-ok small" role="status">{{ message }}</p>
 
           <details class="sub">
-            <summary>{{ layout.suggestions.length ? t('Options et conseils ({n})', { n: layout.suggestions.length }) : t('Options') }}</summary>
+            <summary>
+              {{ layout.suggestions.length ? t('Options et conseils ({n})', { n: layout.suggestions.length }) : t('Options') }}
+            </summary>
             <div class="stack opts">
               <label class="row small inline">
                 {{ t('Place libre par rangée') }}
-                <input v-model.number="margin" class="pct" type="number" min="0" max="300" :aria-label="t('Place libre par rangée, en %')" @change="saveMargin" /> %
+                <input
+                  v-model.number="margin"
+                  class="pct"
+                  type="number"
+                  min="0"
+                  max="300"
+                  :aria-label="t('Place libre par rangée, en %')"
+                  @change="saveMargin"
+                />
+                %
               </label>
               <label class="row small inline">
                 <input
@@ -166,14 +185,18 @@ async function apply() {
             <p class="small muted">{{ t('Glisse chaque {one} à sa place, puis « C’est rangé ».', { one: w.one }) }}</p>
             <ul class="plain inserts">
               <li v-for="x in toInsert" :key="x.cd.id" class="stack">
-                <RouterLink :to="{ name: 'cd', params: { id: x.cd.id } }"><strong>{{ neighbour(x.cd) }}</strong></RouterLink>
+                <RouterLink :to="{ name: 'cd', params: { id: x.cd.id } }"
+                  ><strong>{{ neighbour(x.cd) }}</strong></RouterLink
+                >
                 <template v-if="x.ins">
                   <span class="small">
                     📍 {{ t('{slot}, place n° {n}', { slot: x.ins.slot.label, n: x.ins.position }) }}
                     <template v-if="x.ins.after"><br />{{ t('après « {name} »', { name: neighbour(x.ins.after) }) }}</template>
                     <template v-if="x.ins.before"><br />{{ t('avant « {name} »', { name: neighbour(x.ins.before) }) }}</template>
                   </span>
-                  <span v-if="!x.ins.fits" class="small notice notice-warn">{{ t('Rangée pleine : pousse le dernier dans la rangée suivante.') }}</span>
+                  <span v-if="!x.ins.fits" class="small notice notice-warn">{{
+                    t('Rangée pleine : pousse le dernier dans la rangée suivante.')
+                  }}</span>
                   <button class="btn btn-small" @click="placeCd(x.cd, x.ins, plan)">{{ t('✓ C’est rangé') }}</button>
                 </template>
                 <span v-else class="small muted">{{ t('Pas de voisin rangé : applique le rangement.') }}</span>
@@ -187,7 +210,12 @@ async function apply() {
             <ul class="small plain">
               <li v-for="th in layout.tooTall.slice(0, 50)" :key="th.cd.id">
                 <RouterLink :to="{ name: 'cd', params: { id: th.cd.id } }">{{ neighbour(th.cd) }}</RouterLink> :
-                {{ (th.lying ? t('{h} cm de large (couché) pour {s} cm ({slot})') : t('{h} cm pour {s} cm ({slot})')).replace('{h}', cmText(th.heightCm)).replace('{s}', cmText(th.shelfCm)).replace('{slot}', th.slotLabel) }}
+                {{
+                  (th.lying ? t('{h} cm de large (couché) pour {s} cm ({slot})') : t('{h} cm pour {s} cm ({slot})'))
+                    .replace('{h}', cmText(th.heightCm))
+                    .replace('{s}', cmText(th.shelfCm))
+                    .replace('{slot}', th.slotLabel)
+                }}
               </li>
             </ul>
           </details>
@@ -201,7 +229,13 @@ async function apply() {
             </ul>
           </details>
           <details v-if="layout.cuts.length" class="sub">
-            <summary>{{ media === 'cd' ? t('{n} artiste(s) sur plusieurs rangées', { n: layout.cuts.length }) : t('{n} {creators} sur plusieurs rangées', { n: layout.cuts.length, creators: w.creators }) }}</summary>
+            <summary>
+              {{
+                media === 'cd'
+                  ? t('{n} artiste(s) sur plusieurs rangées', { n: layout.cuts.length })
+                  : t('{n} {creators} sur plusieurs rangées', { n: layout.cuts.length, creators: w.creators })
+              }}
+            </summary>
             <ul class="small plain">
               <li v-for="c in layout.cuts" :key="c.label + c.slotLabels[0]">
                 <strong>{{ c.label }}</strong> : {{ c.slotLabels.join(' → ') }}
@@ -219,10 +253,16 @@ async function apply() {
 
       <!-- 2. Meubles : le plan de chaque meuble, case par case -->
       <details class="card group">
-        <summary><ShelfIcon /> {{ t('Meubles') }} <span class="muted small">({{ myFurniture.length }})</span></summary>
+        <summary>
+          <ShelfIcon /> {{ t('Meubles') }} <span class="muted small">({{ myFurniture.length }})</span>
+        </summary>
         <div class="stack group-body">
           <p v-if="!myFurniture.length" class="notice notice-warn small">
-            <T k="Aucun meuble pour les {many} : attribue-en un dans {link}." :params="{ many: w.many }"><template #link><RouterLink to="/rangement/meubles">{{ t('Mes meubles') }}</RouterLink></template></T>
+            <T k="Aucun meuble pour les {many} : attribue-en un dans {link}." :params="{ many: w.many }"
+              ><template #link
+                ><RouterLink to="/rangement/meubles">{{ t('Mes meubles') }}</RouterLink></template
+              ></T
+            >
           </p>
           <p v-else class="small muted">{{ t('Touche une case pour voir son contenu.') }}</p>
           <section v-for="f in myFurniture" :key="f.id" class="stack">
@@ -235,8 +275,9 @@ async function apply() {
                 <button class="btn btn-small" @click="selected = undefined">{{ t('Fermer') }}</button>
               </div>
               <p class="small muted">
-                {{ selectedContent.cds.length }} {{ isOne(selectedContent.cds.length) ? w.one : w.many }} · {{ Math.round(selectedContent.usedMm / 10) }} /
-                {{ Math.round(selectedContent.slot.capacityMm / 10) }} cm · {{ t('de gauche à droite :') }}
+                {{ selectedContent.cds.length }} {{ isOne(selectedContent.cds.length) ? w.one : w.many }} ·
+                {{ Math.round(selectedContent.usedMm / 10) }} / {{ Math.round(selectedContent.slot.capacityMm / 10) }} cm ·
+                {{ t('de gauche à droite :') }}
               </p>
               <ol class="small cds">
                 <li v-for="cd in selectedContent.cds" :key="cd.id">
@@ -252,7 +293,9 @@ async function apply() {
 
       <!-- 3. Thèmes : où commence et où finit chaque thème -->
       <details class="card group">
-        <summary>🎨 {{ t('Thèmes') }} <span class="muted small">({{ layout.themeRanges.length }})</span></summary>
+        <summary>
+          🎨 {{ t('Thèmes') }} <span class="muted small">({{ layout.themeRanges.length }})</span>
+        </summary>
         <div class="group-body">
           <ul class="legend">
             <li v-for="r in layout.themeRanges" :key="r.theme.id">

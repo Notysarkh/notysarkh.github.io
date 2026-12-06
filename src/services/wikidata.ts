@@ -45,14 +45,27 @@ export interface WdDetails {
 /** 1. Les objets dont le nom ressemble au texte tapé, dans la langue de l'appli. */
 async function searchHits(text: string, priority: Priority): Promise<Hit[]> {
   const lang = settings.language
-  const params = new URLSearchParams({ action: 'wbsearchentities', search: text, language: lang, uselang: lang, type: 'item', limit: '20', format: 'json', origin: '*' })
+  const params = new URLSearchParams({
+    action: 'wbsearchentities',
+    search: text,
+    language: lang,
+    uselang: lang,
+    type: 'item',
+    limit: '20',
+    format: 'json',
+    origin: '*',
+  })
   const data = await throttledJson<{ search?: Hit[] }>(throttle, `${SEARCH}?${params}`, {}, priority, 0)
   return data.search ?? []
 }
 
 /** 2. Les détails (type, date, réalisateur ou créateur, genres, consoles, éditeur) des objets trouvés. */
 export function detailsQuery(ids: string[], types: string[], lang: 'fr' | 'en' = 'fr'): string {
-  const q = (list: string[]) => list.filter((x) => /^Q\d+$/.test(x)).map((x) => `wd:${x}`).join(' ')
+  const q = (list: string[]) =>
+    list
+      .filter((x) => /^Q\d+$/.test(x))
+      .map((x) => `wd:${x}`)
+      .join(' ')
   return `SELECT ?item ?type ?date ?creatorLabel ?genreLabel ?platformLabel ?publisherLabel WHERE {
   VALUES ?item { ${q(ids)} }
   VALUES ?type { ${q(types)} }
@@ -172,15 +185,25 @@ export function gameDraftFromWikidata(hit: Hit, d: WdDetails, platform?: Platfor
 export async function searchWikidataFilms(title: string, priority: Priority = 'high'): Promise<Candidate[]> {
   if (!title.trim()) return []
   const hits = await searchHits(title, priority)
-  const info = await details(hits.map((h) => h.id), FILM_TYPES, priority)
-  return hits.filter((h) => info.has(h.id)).map((h) => ({ key: `wd:${h.id}`, draft: filmDraftFromWikidata(h, info.get(h.id)!), enriched: true }))
+  const info = await details(
+    hits.map((h) => h.id),
+    FILM_TYPES,
+    priority,
+  )
+  return hits
+    .filter((h) => info.has(h.id))
+    .map((h) => ({ key: `wd:${h.id}`, draft: filmDraftFromWikidata(h, info.get(h.id)!), enriched: true }))
 }
 
 /** Jeux par leur titre ; une console choisie ne garde que les jeux sortis sur elle (ou de console inconnue). */
 export async function searchWikidataGames(title: string, platform?: Platform, priority: Priority = 'high'): Promise<Candidate[]> {
   if (!title.trim()) return []
   const hits = await searchHits(title, priority)
-  const info = await details(hits.map((h) => h.id), GAME_TYPES, priority)
+  const info = await details(
+    hits.map((h) => h.id),
+    GAME_TYPES,
+    priority,
+  )
   return hits
     .filter((h) => info.has(h.id))
     .filter((h) => {

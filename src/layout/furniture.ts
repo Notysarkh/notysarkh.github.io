@@ -366,15 +366,26 @@ export function furnitureWarnings(f: Furniture): string[] {
     const over = num(Math.round((neededDepth - f.depthCm) * 10) / 10)
     w.push(
       f.depthRows > 1
-        ? t('Double rangée : il faut {need} cm de profondeur, il y en a {have} : les CD de devant dépasseront d’environ {over} cm.', { need: num(neededDepth), have: num(f.depthCm), over })
-        : t('Profondeur de {have} cm : un boîtier ({box} cm) dépassera d’environ {over} cm.', { have: num(f.depthCm), box: cm(depthMm), over }),
+        ? t('Double rangée : il faut {need} cm de profondeur, il y en a {have} : les CD de devant dépasseront d’environ {over} cm.', {
+            need: num(neededDepth),
+            have: num(f.depthCm),
+            over,
+          })
+        : t('Profondeur de {have} cm : un boîtier ({box} cm) dépassera d’environ {over} cm.', {
+            have: num(f.depthCm),
+            box: cm(depthMm),
+            over,
+          }),
     )
   }
   const neededHeight = (f.layers * upMm) / 10
   if (f.innerHeightCm < neededHeight) {
     w.push(
       f.layers > 1
-        ? t('Deux couches demandent au moins {need} cm de hauteur utile (il y en a {have}).', { need: num(neededHeight), have: num(f.innerHeightCm) })
+        ? t('Deux couches demandent au moins {need} cm de hauteur utile (il y en a {have}).', {
+            need: num(neededHeight),
+            have: num(f.innerHeightCm),
+          })
         : lying
           ? t('Hauteur de {have} cm : un boîtier standard couché (14,2 cm de large) dépasse.', { have: num(f.innerHeightCm) })
           : t('Hauteur de {have} cm : un boîtier standard (12,5 cm) ne tient pas debout.', { have: num(f.innerHeightCm) }),

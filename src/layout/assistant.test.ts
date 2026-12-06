@@ -102,7 +102,17 @@ describe('fiche « Où le ranger »', () => {
   it('fonctionne pour un CD ajouté après le rangement (place proposée)', () => {
     const all = row(1, 'ABD', 'ABD')
     const neu: Cd = { ...all[0], id: 'C', artist: 'C', location: undefined, shelvedAt: undefined }
-    const slot = { id: 'e:1-1-1-1', furnitureId: 'e', furnitureName: 'Étagère', level: 1, column: 1, layer: 1, depthRow: 1, capacityMm: 400, label: 'Étagère · niveau 1' }
+    const slot = {
+      id: 'e:1-1-1-1',
+      furnitureId: 'e',
+      furnitureName: 'Étagère',
+      level: 1,
+      column: 1,
+      layer: 1,
+      depthRow: 1,
+      capacityMm: 400,
+      label: 'Étagère · niveau 1',
+    }
     const w = whereToShelve(neu, [...all, neu], [shelf], 2, { slot, position: 3, after: all[1], before: all[2], fits: true, freeMm: 370 })!
     expect(w.located).toBe(false)
     expect(w.real.before?.id).toBe('B')

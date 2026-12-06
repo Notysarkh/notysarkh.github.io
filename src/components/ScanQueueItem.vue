@@ -5,7 +5,18 @@ import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { BOOK_KIND_LABELS, FORMAT_LABELS } from '../lib/formats'
 import { VIDEO_FORMAT_LABELS } from '../services/films'
 import { CONFIDENCE_THRESHOLD } from '../services/identify'
-import { chooseCandidate, finalDraft, isBookScan, isReady, removeScan, retryErrors, setInclude, setScanPlatform, setScanSupport, useSearchResult } from '../services/scanQueue'
+import {
+  chooseCandidate,
+  finalDraft,
+  isBookScan,
+  isReady,
+  removeScan,
+  retryErrors,
+  setInclude,
+  setScanPlatform,
+  setScanSupport,
+  useSearchResult,
+} from '../services/scanQueue'
 import { searchBooks } from '../services/books'
 import { searchFilms } from '../services/films'
 import { searchGames } from '../services/games'
@@ -71,7 +82,11 @@ const hasSupport = computed(() => media.value === 'video' || media.value === 'cd
 const currentSupport = computed(() => (media.value === 'video' ? (draft.value?.videoFormat ?? 'dvd') : (draft.value?.musicFormat ?? 'cd')))
 /** « la jaquette », « la couverture », « la pochette ». */
 const photoLabel = computed(() =>
-  media.value === 'livre' ? t('📷 Lire la couverture (photo)') : media.value === 'cd' ? t('📷 Lire la pochette (photo)') : t('📷 Lire la jaquette (photo)'),
+  media.value === 'livre'
+    ? t('📷 Lire la couverture (photo)')
+    : media.value === 'cd'
+      ? t('📷 Lire la pochette (photo)')
+      : t('📷 Lire la jaquette (photo)'),
 )
 const results = ref<Candidate[] | null>(null)
 const searching = ref(false)
@@ -123,7 +138,12 @@ async function readCover(event: Event) {
 async function pick(c: Candidate) {
   picking.value = c.key
   try {
-    await useSearchResult(props.item.id, c, searchPlatform.value, hasSupport.value ? (searchSupport.value as VideoFormat | MusicFormat) : undefined)
+    await useSearchResult(
+      props.item.id,
+      c,
+      searchPlatform.value,
+      hasSupport.value ? (searchSupport.value as VideoFormat | MusicFormat) : undefined,
+    )
     results.value = null
   } finally {
     picking.value = ''
@@ -131,14 +151,17 @@ async function pick(c: Candidate) {
 }
 const sourceOf = sourceLabel
 const placeholder = computed(() =>
-  media.value === 'jeu' ? t('Titre du jeu') : media.value === 'video' ? t('Titre du film ou de la série') : media.value === 'livre' ? t('Titre du livre') : t('Titre de l’album'),
+  media.value === 'jeu'
+    ? t('Titre du jeu')
+    : media.value === 'video'
+      ? t('Titre du film ou de la série')
+      : media.value === 'livre'
+        ? t('Titre du livre')
+        : t('Titre de l’album'),
 )
 
 const otherEdition = computed(
-  () =>
-    !props.item.duplicateOfIds.length &&
-    !!draft.value?.mbReleaseGroupId &&
-    props.ownedAlbums.has(draft.value.mbReleaseGroupId),
+  () => !props.item.duplicateOfIds.length && !!draft.value?.mbReleaseGroupId && props.ownedAlbums.has(draft.value.mbReleaseGroupId),
 )
 </script>
 
@@ -159,8 +182,13 @@ const otherEdition = computed(
           <template v-if="draft">
             {{ shown(draft.artist) }}<template v-if="draft.year"> · {{ draft.year }}</template>
             <template v-if="draft.media === 'jeu'"> · {{ draft.platform ? platformLabel(draft.platform) : t('Console ?') }}</template>
-            <template v-else-if="draft.media === 'video'"> · {{ VIDEO_FORMAT_LABELS[draft.videoFormat ?? 'dvd'] }}<template v-if="draft.discCount > 1"> × {{ draft.discCount }}</template></template>
-            <template v-else-if="draft.media === 'livre'"> · {{ BOOK_KIND_LABELS[draft.bookKind ?? 'livre'] }}<template v-if="draft.label"> · {{ draft.label }}</template></template>
+            <template v-else-if="draft.media === 'video'">
+              · {{ VIDEO_FORMAT_LABELS[draft.videoFormat ?? 'dvd']
+              }}<template v-if="draft.discCount > 1"> × {{ draft.discCount }}</template></template
+            >
+            <template v-else-if="draft.media === 'livre'">
+              · {{ BOOK_KIND_LABELS[draft.bookKind ?? 'livre'] }}<template v-if="draft.label"> · {{ draft.label }}</template></template
+            >
             <template v-else> · {{ FORMAT_LABELS[draft.format] }}</template>
           </template>
           <template v-else>{{ item.barcode }}</template>
@@ -179,7 +207,11 @@ const otherEdition = computed(
     </label>
     <label v-if="hasSupport && draft && (item.state === 'trouve' || item.state === 'a_choisir')" class="row small support">
       {{ t('Support :') }}
-      <select :value="currentSupport" :aria-label="t('Support')" @change="setScanSupport(item.id, ($event.target as HTMLSelectElement).value as VideoFormat | MusicFormat)">
+      <select
+        :value="currentSupport"
+        :aria-label="t('Support')"
+        @change="setScanSupport(item.id, ($event.target as HTMLSelectElement).value as VideoFormat | MusicFormat)"
+      >
         <option v-for="(label, key) in supportLabels" :key="key" :value="key">{{ label }}</option>
       </select>
     </label>
@@ -218,7 +250,9 @@ const otherEdition = computed(
           <span class="grow">
             <strong>{{ c.draft.title }}</strong><br />
             <span class="muted small">
-              <template v-if="c.draft.media === 'jeu'">{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} · </template>
+              <template v-if="c.draft.media === 'jeu'"
+                >{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} ·
+              </template>
               {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
             </span>
           </span>
@@ -230,12 +264,7 @@ const otherEdition = computed(
     <!-- Plusieurs albums possibles : tu choisis -->
     <fieldset v-if="item.state === 'a_choisir'" class="choices">
       <legend class="small muted">{{ t('Plusieurs fiches : laquelle as-tu ?') }}</legend>
-      <button
-        v-for="c in item.candidates"
-        :key="c.key"
-        class="choice"
-        @click="chooseCandidate(item.id, c.key)"
-      >
+      <button v-for="c in item.candidates" :key="c.key" class="choice" @click="chooseCandidate(item.id, c.key)">
         <CoverImage :urls="c.draft.coverUrls" :label="c.draft.title" :size="44" />
         <span class="grow">
           <strong>{{ c.draft.title }}</strong><br />

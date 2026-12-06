@@ -94,7 +94,9 @@ describe('lecture sur photo dans les autres univers (Claude simulé)', () => {
 describe('erreurs d’Anthropic en clair', () => {
   it('clé refusée, crédit épuisé, trop de demandes, surcharge', () => {
     expect(visionErrorMessage(Object.assign(new Error('401 invalid x-api-key'), { status: 401 }))).toMatch(/refuse ta clé/)
-    expect(visionErrorMessage(Object.assign(new Error('Your credit balance is too low'), { status: 400 }))).toMatch(/Crédit Anthropic épuisé/)
+    expect(visionErrorMessage(Object.assign(new Error('Your credit balance is too low'), { status: 400 }))).toMatch(
+      /Crédit Anthropic épuisé/,
+    )
     expect(visionErrorMessage(Object.assign(new Error('rate'), { status: 429 }))).toMatch(/attends une minute/)
     expect(visionErrorMessage(Object.assign(new Error('overloaded'), { status: 529 }))).toMatch(/surchargé/)
     expect(visionErrorMessage(new Error('Connection error.'))).toMatch(/connexion/)

@@ -61,9 +61,7 @@ interface Column {
 }
 
 const themeName = (cd: Cd) =>
-  cd.themeId
-    ? (rulesFor(mediaOf(cd)).themes.find((t) => t.id === cd.themeId)?.name ?? UNCLASSIFIED_THEME.name)
-    : ''
+  cd.themeId ? (rulesFor(mediaOf(cd)).themes.find((t) => t.id === cd.themeId)?.name ?? UNCLASSIFIED_THEME.name) : ''
 
 /** « Jeux vidéo », « jeu », « video », « Video games »… → univers (en français ou en anglais). */
 export function mediaFromText(v: string): MediaKind | undefined {
@@ -76,8 +74,7 @@ function columnTitle(c: Column): string {
   return c.money ? `${base} (${currencySymbol(settings.currency)})` : base
 }
 /** Une colonne reconnue par son nom français ou anglais (le symbole de monnaie est ignoré). */
-const columnMatches = (c: Column, h: string) =>
-  normalizeText(c.header) === h || normalizeText(c.en ?? tEn(c.header)) === h
+const columnMatches = (c: Column, h: string) => normalizeText(c.header) === h || normalizeText(c.en ?? tEn(c.header)) === h
 const platformFromCell = (v: string): Platform | undefined =>
   PLATFORMS.find((p) => normalizeText(p.label) === normalizeText(v) || p.id === v.trim().toLowerCase())?.id
 
@@ -247,7 +244,8 @@ const COLUMNS: Column[] = [
   },
   {
     header: 'Prix conseillé Discogs (VG+)',
-    get: (c) => (c.market?.suggested != null ? `${String(c.market.suggested).replace('.', ',')} ${c.market.suggestedCurrency ?? 'EUR'}` : ''),
+    get: (c) =>
+      c.market?.suggested != null ? `${String(c.market.suggested).replace('.', ',')} ${c.market.suggestedCurrency ?? 'EUR'}` : '',
   },
   {
     header: 'Prix le plus bas Discogs',
@@ -313,8 +311,8 @@ export async function buildCsv(): Promise<File> {
   )
   const rows = [COLUMNS.map(columnTitle), ...cds.map((cd) => COLUMNS.map((c) => c.get(cd)))]
   const date = new Date().toISOString().slice(0, 10)
-  // Le caractère invisible ﻿ au début indique à Excel que le fichier est en UTF-8 (accents).
-  return new File(['﻿' + toCsv(rows)], `mediamwa-${date}.csv`, { type: 'text/csv' })
+  // Le caractère invisible (BOM) au début indique à Excel que le fichier est en UTF-8 (accents).
+  return new File(['\uFEFF' + toCsv(rows)], `mediamwa-${date}.csv`, { type: 'text/csv' })
 }
 
 export interface CsvReport {
@@ -350,12 +348,9 @@ export async function importCsv(file: File): Promise<CsvReport> {
       // On ne garde que ce qui change vraiment : un CD identique n'est pas touché
       // (sa date de modification reste la même, ce qui compte pour la synchro téléphone ↔ PC).
       const diff = Object.fromEntries(
-        Object.entries(changes).filter(
-          ([k, v]) =>
-            // « Sans code-barres » est souvent déduit (pas de code enregistré) : pas un vrai changement.
-            k === 'noBarcode'
-              ? !!v !== withoutBarcode(existing)
-              : JSON.stringify(v) !== JSON.stringify(existing[k as keyof Cd]),
+        Object.entries(changes).filter(([k, v]) =>
+          // « Sans code-barres » est souvent déduit (pas de code enregistré) : pas un vrai changement.
+          k === 'noBarcode' ? !!v !== withoutBarcode(existing) : JSON.stringify(v) !== JSON.stringify(existing[k as keyof Cd]),
         ),
       ) as Partial<CdDraft>
       if (Object.keys(diff).length) {

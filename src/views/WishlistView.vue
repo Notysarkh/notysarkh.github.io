@@ -26,9 +26,10 @@ const found = computed(() =>
     .slice(0, 10),
 )
 const groups = computed(() =>
-  MEDIA.map((m) => ({ media: m, wishes: wishes.value.filter((w) => w.media === m.id).sort((a, b) => a.title.localeCompare(b.title, 'fr')) })).filter(
-    (g) => g.wishes.length,
-  ),
+  MEDIA.map((m) => ({
+    media: m,
+    wishes: wishes.value.filter((w) => w.media === m.id).sort((a, b) => a.title.localeCompare(b.title, 'fr')),
+  })).filter((g) => g.wishes.length),
 )
 
 // --- Ajouter ---
@@ -51,7 +52,12 @@ async function add() {
   message.value = ''
   try {
     const extra = { maxPrice: toNumber(maxPrice.value), note: note.value.trim() || undefined }
-    const seen = { title: title.value.trim(), creator: who.value.trim() || undefined, platform: platform.value, confidence: 'haute' as const }
+    const seen = {
+      title: title.value.trim(),
+      creator: who.value.trim() || undefined,
+      platform: platform.value,
+      confidence: 'haute' as const,
+    }
     // On cherche l'objet dans les bases pour retenir son vrai titre, son auteur et son image (si le réseau le permet).
     const r = navigator.onLine ? await resolveSeenItem(seen, media.value).catch(() => null) : null
     const w = r?.chosen
@@ -83,16 +89,32 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
   <main class="page stack">
     <h1>⭐ {{ t('Mes envies') }}</h1>
     <p class="small muted">
-      {{ t('Ce que tu cherches, avec le prix maximum que tu es prêt à payer. En mode Brocante, l’appli te prévient quand tu tombes dessus ; une envie achetée quitte la liste toute seule.') }}
+      {{
+        t(
+          'Ce que tu cherches, avec le prix maximum que tu es prêt à payer. En mode Brocante, l’appli te prévient quand tu tombes dessus ; une envie achetée quitte la liste toute seule.',
+        )
+      }}
     </p>
 
     <form class="card stack" @submit.prevent="add">
       <h2>{{ t('Ajouter une envie') }}</h2>
       <div class="row chips" role="radiogroup" :aria-label="t('Univers')">
-        <button v-for="m in MEDIA" :key="m.id" type="button" class="chip" :class="{ active: media === m.id }" @click="media = m.id">{{ m.icon }} {{ m.label }}</button>
+        <button v-for="m in MEDIA" :key="m.id" type="button" class="chip" :class="{ active: media === m.id }" @click="media = m.id">
+          {{ m.icon }} {{ m.label }}
+        </button>
       </div>
-      <input v-model="title" :placeholder="media === 'cd' ? t('Titre de l’album') : t('Titre')" :aria-label="t('Titre')" autocomplete="off" />
-      <input v-if="media !== 'jeu'" v-model="who" :placeholder="media === 'cd' ? t('Artiste') : media === 'livre' ? t('Auteur') : t('Réalisateur (facultatif)')" autocomplete="off" />
+      <input
+        v-model="title"
+        :placeholder="media === 'cd' ? t('Titre de l’album') : t('Titre')"
+        :aria-label="t('Titre')"
+        autocomplete="off"
+      />
+      <input
+        v-if="media !== 'jeu'"
+        v-model="who"
+        :placeholder="media === 'cd' ? t('Artiste') : media === 'livre' ? t('Auteur') : t('Réalisateur (facultatif)')"
+        autocomplete="off"
+      />
       <PlatformSelect v-else v-model="platform" :empty-label="t('N’importe quelle console')" />
       <div class="row">
         <label class="field grow">
@@ -104,7 +126,9 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
           <input v-model="note" :placeholder="t('ex. édition originale')" autocomplete="off" />
         </label>
       </div>
-      <button class="btn btn-primary" type="submit" :disabled="busy || !title.trim()">{{ busy ? t('Recherche…') : t('⭐ Ajouter') }}</button>
+      <button class="btn btn-primary" type="submit" :disabled="busy || !title.trim()">
+        {{ busy ? t('Recherche…') : t('⭐ Ajouter') }}
+      </button>
       <p v-if="message" class="small notice">{{ message }}</p>
     </form>
 
@@ -117,10 +141,18 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
           <strong>{{ w.title }}</strong>
           <span v-if="subtitle(w)" class="small muted">{{ subtitle(w) }}</span>
           <span v-if="w.note" class="small">{{ w.note }}</span>
-          <span v-if="ownedForWish(w, all).length" class="small badge badge-info">{{ t('Déjà dans ta collection ? (« {title} »)', { title: ownedForWish(w, all)[0].title }) }}</span>
+          <span v-if="ownedForWish(w, all).length" class="small badge badge-info">{{
+            t('Déjà dans ta collection ? (« {title} »)', { title: ownedForWish(w, all)[0].title })
+          }}</span>
           <label class="row small max">
             {{ t('Prix max') }}
-            <input :value="w.maxPrice ?? ''" inputmode="decimal" placeholder="—" :aria-label="t('Prix max')" @change="setMax(w, ($event.target as HTMLInputElement).value)" />
+            <input
+              :value="w.maxPrice ?? ''"
+              inputmode="decimal"
+              placeholder="—"
+              :aria-label="t('Prix max')"
+              @change="setMax(w, ($event.target as HTMLInputElement).value)"
+            />
             {{ currencySymbol(settings.currency) }}
           </label>
         </div>
@@ -131,7 +163,8 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
     <section v-if="found.length" class="stack">
       <h2>✅ {{ t('Trouvées récemment') }}</h2>
       <p v-for="w in found" :key="w.id" class="small">
-        {{ mediaInfo(w.media).icon }} {{ w.title }} · {{ t('le {date}', { date: fmtDate(w.foundAt!) }) }}<template v-if="w.maxPrice != null"> ({{ t('max {price}', { price: money(w.maxPrice) }) }})</template>
+        {{ mediaInfo(w.media).icon }} {{ w.title }} · {{ t('le {date}', { date: fmtDate(w.foundAt!) })
+        }}<template v-if="w.maxPrice != null"> ({{ t('max {price}', { price: money(w.maxPrice) }) }})</template>
       </p>
     </section>
   </main>

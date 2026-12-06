@@ -87,7 +87,11 @@ export interface ItemGap {
 }
 
 /** Un objet vu en brocante appartient-il à une de tes séries ? Et la complète-t-il ? */
-export function gapForItem(all: Cd[], draft: Pick<CdDraft, 'series' | 'volume' | 'seasons'>, media: MediaKind | undefined): ItemGap | undefined {
+export function gapForItem(
+  all: Cd[],
+  draft: Pick<CdDraft, 'series' | 'volume' | 'seasons'>,
+  media: MediaKind | undefined,
+): ItemGap | undefined {
   if (!media || !GAP_MEDIA.includes(media) || !draft.series?.trim()) return undefined
   const key = seriesKeyOf(media, draft.series)
   const list = collectSeries(all)

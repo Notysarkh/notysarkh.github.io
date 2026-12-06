@@ -40,7 +40,13 @@ describe('supports de musique', () => {
   })
 
   it('une cassette de Discogs', () => {
-    const d = draftFromDiscogs({ id: 9, type: 'release', title: 'Renaud - Morgane De Toi', format: ['Cassette', 'Album'], format_quantity: 1 })
+    const d = draftFromDiscogs({
+      id: 9,
+      type: 'release',
+      title: 'Renaud - Morgane De Toi',
+      format: ['Cassette', 'Album'],
+      format_quantity: 1,
+    })
     expect(d.musicFormat).toBe('cassette')
     expect(d.thicknessMm).toBe(17)
   })

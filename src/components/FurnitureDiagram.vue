@@ -37,7 +37,9 @@ const pct = (s: SlotContent) => Math.round((s.usedMm / s.slot.capacityMm) * 100)
     <div class="grid" :style="{ gridTemplateColumns: `repeat(${furniture.columns}, minmax(0, 1fr))` }">
       <template v-for="level in furniture.levels" :key="level">
         <div v-for="column in furniture.columns" :key="`${level}-${column}`" class="case">
-          <span class="case-name">Niv. {{ level }}<template v-if="furniture.columns > 1"> · {{ column }}</template></span>
+          <span class="case-name"
+            >Niv. {{ level }}<template v-if="furniture.columns > 1"> · {{ column }}</template></span
+          >
           <div v-if="!byCase.get(`${level}-${column}`)" class="reserved">{{ t('réservée') }}</div>
           <button
             v-for="s in byCase.get(`${level}-${column}`)"
@@ -57,11 +59,14 @@ const pct = (s: SlotContent) => Math.round((s.usedMm / s.slot.capacityMm) * 100)
             </span>
             <span class="text">
               <span class="who">
-                <template v-if="s.cds.length">{{ s.first }}<template v-if="s.last !== s.first"> → {{ s.last }}</template></template>
+                <template v-if="s.cds.length"
+                  >{{ s.first }}<template v-if="s.last !== s.first"> → {{ s.last }}</template></template
+                >
                 <template v-else>{{ t('vide') }}</template>
               </span>
               <span class="meta">
-                <template v-if="rowName(s)">{{ rowName(s) }} · </template>{{ s.cds.length }} {{ isOne(s.cds.length) ? w.one : w.many }} · {{ pct(s) }} %
+                <template v-if="rowName(s)">{{ rowName(s) }} · </template>{{ s.cds.length }} {{ isOne(s.cds.length) ? w.one : w.many }} ·
+                {{ pct(s) }} %
               </span>
             </span>
           </button>

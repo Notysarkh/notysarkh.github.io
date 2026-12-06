@@ -56,8 +56,17 @@ async function save() {
       </ol>
     </details>
     <div class="row">
-      <input v-model="value" class="grow" :type="show ? 'text' : 'password'" autocomplete="off" :placeholder="t('Clé {name}', { name: title })" :aria-label="t('Clé {name}', { name: title })" />
-      <button class="btn btn-small" type="button" :aria-label="show ? t('Masquer') : t('Afficher')" @click="show = !show">{{ show ? '🙈' : '👁️' }}</button>
+      <input
+        v-model="value"
+        class="grow"
+        :type="show ? 'text' : 'password'"
+        autocomplete="off"
+        :placeholder="t('Clé {name}', { name: title })"
+        :aria-label="t('Clé {name}', { name: title })"
+      />
+      <button class="btn btn-small" type="button" :aria-label="show ? t('Masquer') : t('Afficher')" @click="show = !show">
+        {{ show ? '🙈' : '👁️' }}
+      </button>
       <button class="btn btn-small btn-primary" type="button" @click="save">{{ t('Tester') }}</button>
     </div>
     <p v-if="status === 'test'" class="small muted">{{ t('Test…') }}</p>

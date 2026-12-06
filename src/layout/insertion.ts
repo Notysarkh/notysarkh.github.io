@@ -71,9 +71,7 @@ export function suggestInsertion(
   const theme = themeOf(cd)
   const prevSame = prev && themeOf(prev) === theme
   const nextSame = next && themeOf(next) === theme
-  const candidates = (!prevSame && nextSame ? [beforeNext, afterPrev] : [afterPrev, beforeNext]).filter(
-    (x): x is Insertion => !!x,
-  )
+  const candidates = (!prevSame && nextSame ? [beforeNext, afterPrev] : [afterPrev, beforeNext]).filter((x): x is Insertion => !!x)
   // La première proposition qui a de la place ; sinon la première (il faudra décaler un peu).
   return candidates.find((c) => c.fits) ?? candidates[0] ?? null
 }

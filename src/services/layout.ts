@@ -158,7 +158,11 @@ export function locationLabel(cd: Cd): string | null {
   if (f.layers > 1) parts.push(layer === 1 ? t('couche du haut') : t('couche du bas'))
   if (f.depthRows > 1) parts.push(depthRow === 1 ? t('devant') : t('derrière'))
   const one = mediaInfo(mediaOf(cd)).one
-  parts.push(loc.position === 1 ? t('1er {one} en partant de la gauche', { one }) : t('{n}e {one} en partant de la gauche', { n: loc.position, one }))
+  parts.push(
+    loc.position === 1
+      ? t('1er {one} en partant de la gauche', { one })
+      : t('{n}e {one} en partant de la gauche', { n: loc.position, one }),
+  )
   return parts.join(' · ')
 }
 

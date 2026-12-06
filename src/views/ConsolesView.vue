@@ -49,10 +49,18 @@ async function save() {
     <RouterLink v-if="!firstTime" to="/classement/themes" class="small">{{ t('← Retour aux thèmes') }}</RouterLink>
     <h1>🎮 {{ t('Mes consoles') }}</h1>
     <p v-if="firstTime" class="notice">
-      {{ t('Bienvenue dans les jeux vidéo ! Choisis d’abord les consoles dont tu as des jeux : chacune aura sa place dans le classement et dans tes meubles, dans l’ordre que tu choisis. Tu pourras changer ce réglage plus tard (Classement → Thèmes et règles).') }}
+      {{
+        t(
+          'Bienvenue dans les jeux vidéo ! Choisis d’abord les consoles dont tu as des jeux : chacune aura sa place dans le classement et dans tes meubles, dans l’ordre que tu choisis. Tu pourras changer ce réglage plus tard (Classement → Thèmes et règles).',
+        )
+      }}
     </p>
     <p v-else class="small muted">
-      {{ t('Chaque console de la liste a sa place dans le classement, dans cet ordre. Les jeux des autres consoles vont dans « Autres consoles ».') }}
+      {{
+        t(
+          'Chaque console de la liste a sa place dans le classement, dans cet ordre. Les jeux des autres consoles vont dans « Autres consoles ».',
+        )
+      }}
     </p>
 
     <section class="card stack">
@@ -62,9 +70,25 @@ async function save() {
         <li v-for="(id, i) in chosen" :key="id" class="row">
           <span class="badge badge-info">{{ i + 1 }}</span>
           <strong class="grow">{{ platformLabel(id) }}</strong>
-          <button class="btn btn-small" :disabled="i === 0" :aria-label="t('Monter {name}', { name: platformLabel(id) })" @click="move(i, -1)">↑</button>
-          <button class="btn btn-small" :disabled="i === chosen.length - 1" :aria-label="t('Descendre {name}', { name: platformLabel(id) })" @click="move(i, 1)">↓</button>
-          <button class="btn btn-small btn-danger" :aria-label="t('Retirer {title}', { title: platformLabel(id) })" @click="remove(i)">✕</button>
+          <button
+            class="btn btn-small"
+            :disabled="i === 0"
+            :aria-label="t('Monter {name}', { name: platformLabel(id) })"
+            @click="move(i, -1)"
+          >
+            ↑
+          </button>
+          <button
+            class="btn btn-small"
+            :disabled="i === chosen.length - 1"
+            :aria-label="t('Descendre {name}', { name: platformLabel(id) })"
+            @click="move(i, 1)"
+          >
+            ↓
+          </button>
+          <button class="btn btn-small btn-danger" :aria-label="t('Retirer {title}', { title: platformLabel(id) })" @click="remove(i)">
+            ✕
+          </button>
         </li>
       </ol>
     </section>

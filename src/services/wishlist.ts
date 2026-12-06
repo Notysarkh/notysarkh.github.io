@@ -115,7 +115,11 @@ export function mergeWishlists(local: Wish[], incoming: Wish[]): Wish[] {
 }
 
 /** Une envie à partir d'un objet trouvé (fiche), pour le bouton « ⭐ Ajouter à mes envies ». */
-export function wishFromDraft(draft: CdDraft, media: MediaKind, extra: { maxPrice?: number; note?: string } = {}): Omit<Wish, 'id' | 'addedAt' | 'updatedAt'> {
+export function wishFromDraft(
+  draft: CdDraft,
+  media: MediaKind,
+  extra: { maxPrice?: number; note?: string } = {},
+): Omit<Wish, 'id' | 'addedAt' | 'updatedAt'> {
   return {
     media,
     title: draft.title,
