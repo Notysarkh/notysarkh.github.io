@@ -141,7 +141,33 @@ const total = computed(() => totalValue(filtered.value))
 
 <template>
   <main class="page stack">
-    <h1>{{ t('Mes {many}', { many: media.many }) }}</h1>
+    <!-- Titre, avec les statistiques et la bascule liste / pochettes sur la même ligne. -->
+    <div class="title-row">
+      <h1 class="grow">{{ t('Mes {many}', { many: media.many }) }}</h1>
+      <RouterLink v-if="cds.length" to="/statistiques" class="btn btn-small stats-link"><Icon name="chart" /> {{ t('Stats') }}</RouterLink>
+      <div v-if="cds.length" class="segmented" role="radiogroup" :aria-label="t('Affichage')">
+        <button
+          type="button"
+          role="radio"
+          :aria-checked="settings.collectionView === 'liste'"
+          :aria-label="t('Liste')"
+          :class="{ on: settings.collectionView === 'liste' }"
+          @click="saveSetting('collectionView', 'liste')"
+        >
+          <Icon name="list" />
+        </button>
+        <button
+          type="button"
+          role="radio"
+          :aria-checked="settings.collectionView === 'pochettes'"
+          :aria-label="t('Pochettes')"
+          :class="{ on: settings.collectionView === 'pochettes' }"
+          @click="saveSetting('collectionView', 'pochettes')"
+        >
+          <Icon name="grid" />
+        </button>
+      </div>
+    </div>
     <BackupReminder />
     <RouterLink v-if="counts.a_verifier" to="/a-verifier" class="notice notice-warn review-link">
       <Icon name="search" />
@@ -226,29 +252,6 @@ const total = computed(() => totalValue(filtered.value))
           >
         </template>
       </p>
-      <RouterLink v-if="cds.length" to="/statistiques" class="btn btn-small stats-link"><Icon name="chart" /> {{ t('Stats') }}</RouterLink>
-      <div v-if="cds.length" class="segmented" role="radiogroup" :aria-label="t('Affichage')">
-        <button
-          type="button"
-          role="radio"
-          :aria-checked="settings.collectionView === 'liste'"
-          :aria-label="t('Liste')"
-          :class="{ on: settings.collectionView === 'liste' }"
-          @click="saveSetting('collectionView', 'liste')"
-        >
-          <Icon name="list" />
-        </button>
-        <button
-          type="button"
-          role="radio"
-          :aria-checked="settings.collectionView === 'pochettes'"
-          :aria-label="t('Pochettes')"
-          :class="{ on: settings.collectionView === 'pochettes' }"
-          @click="saveSetting('collectionView', 'pochettes')"
-        >
-          <Icon name="grid" />
-        </button>
-      </div>
     </div>
 
     <ul v-if="settings.collectionView === 'pochettes'" class="cover-grid">
@@ -455,7 +458,16 @@ const total = computed(() => totalValue(filtered.value))
 .count-row p {
   margin: 0;
 }
-.count-row .segmented button {
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.title-row h1 {
+  margin: 0;
+  min-width: 0;
+}
+.title-row .segmented button {
   min-height: 32px;
   padding: 0 10px;
 }

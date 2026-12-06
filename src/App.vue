@@ -79,14 +79,14 @@ onBeforeUnmount(() => {
       <span>{{ t('Scanner') }}</span>
       <span v-if="inQueue" class="count" :title="t('{n} dans la file', { n: inQueue })">{{ inQueue }}</span>
     </RouterLink>
+    <RouterLink to="/brocante" class="tab">
+      <span class="icon"><Icon name="bag" /></span>
+      <span>{{ t('Brocante') }}</span>
+    </RouterLink>
     <!-- Rangement réunit le classement (thèmes) et la répartition dans les meubles. -->
     <RouterLink to="/rangement" class="tab" active-class="active" :class="{ active: route.path.startsWith('/classement') }">
       <span class="icon"><Icon name="box" /></span>
       <span>{{ t('Rangement') }}</span>
-    </RouterLink>
-    <RouterLink to="/brocante" class="tab">
-      <span class="icon"><Icon name="bag" /></span>
-      <span>{{ t('Brocante') }}</span>
     </RouterLink>
     <RouterLink to="/reglages" class="tab" active-class="active">
       <span class="icon"><Icon name="settings" /></span>
