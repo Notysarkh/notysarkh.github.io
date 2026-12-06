@@ -32,7 +32,7 @@ def twaManifest = [
     navigationColorDark: '#1B2030', // The color used for the dark navbar.
     navigationDividerColor: '#FFFFFF', // The navbar divider color.
     navigationDividerColorDark: '#1B2030', // The dark navbar divider color.
-    backgroundColor: '#F5F2EA', // The color used for the splash screen background.
+    backgroundColor: '#1D2740', // The color used for the splash screen background.
     enableNotifications: false, // Set to true to enable notification delegation.
     // Every shortcut must include the following fields:
     // - name: String that will show up in the shortcut.
