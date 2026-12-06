@@ -52,8 +52,10 @@ const furnitureBlocks = computed(() =>
   })),
 )
 const known = computed(() => new Set(slots.value.map((s) => s.id)))
-const unplaced = computed(() => cds.value.filter((cd) => !cd.location || !known.value.has(cd.location.slotId)))
-const placedCount = computed(() => cds.value.length - unplaced.value.length)
+const isPlaced = (cd: Cd) => !!cd.location && known.value.has(cd.location.slotId)
+/** À ranger : sans place dans les meubles (les objets sans boîte, rangés à part, n'en ont jamais). */
+const unplaced = computed(() => cds.value.filter((cd) => !isPlaced(cd) && !cd.noBox))
+const placedCount = computed(() => cds.value.filter(isPlaced).length)
 /** Numéro de chaque objet dans la pile triée (option « sans code-barres »). */
 const pileNumber = computed(() => {
   const m = new Map<string, number>()

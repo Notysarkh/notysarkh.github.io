@@ -13,7 +13,6 @@ import { furnitureFor, furnitureWarnings } from '../layout/furniture'
 import { itemLabel } from '../lib/media'
 import { useMedia } from '../composables/useMedia'
 import { applyLayout, computeLayout, countMoves, insertionFor, placeCd } from '../services/layout'
-import { countChanges } from '../services/classification'
 import { layoutAppliedAtFor, layoutOptionsFor, layoutOptionsKey, rulesFor, saveSetting, settings } from '../services/settings'
 
 // Écran « Rangement » : répartition des objets de l'univers en cours dans ses meubles, case par case.
@@ -33,9 +32,22 @@ const layout = computed(() => computeLayout(plan.value, media.value))
 const myFurniture = computed(() => furnitureFor(settings.furniture, media.value))
 const appliedAtMs = computed(() => layoutAppliedAtFor(media.value))
 const moves = computed(() => countMoves(layout.value, cds.value))
-/** Changements de thème ou d'ordre venus du Classement (même sans meuble pour cet univers). */
-const themeChanges = computed(() => countChanges(plan.value, cds.value))
-const pending = computed(() => moves.value.total + themeChanges.value.theme + themeChanges.value.order)
+/**
+ * Changements de thème venus du Classement pour des objets qui ne changent PAS de place dans les meubles
+ * (sinon ils sont déjà comptés ci-dessus) : utile surtout sans meuble pour cet univers, ou pour les objets sans boîte.
+ * Un simple décalage d'ordre sans changement de place n'est pas compté (rien à faire pour toi).
+ */
+const classOnly = computed(
+  () =>
+    cds.value.filter((cd) => {
+      const p = plan.value.placement.get(cd.id)
+      if (!p || cd.themeId === p.themeId) return false
+      const lp = layout.value.placement.get(cd.id)
+      const moved = (!!lp || !!cd.location) && (lp?.slotId !== cd.location?.slotId || lp?.position !== cd.location?.position)
+      return !moved
+    }).length,
+)
+const pending = computed(() => moves.value.total + classOnly.value)
 
 const meters = (mm: number) => (mm / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const fillPct = computed(() => Math.round((layout.value.neededMm / Math.max(1, layout.value.capacityMm)) * 100))
@@ -77,14 +89,13 @@ const themeColor = (cd: Cd) => {
 }
 
 // --- Nouveaux CD à glisser à leur place (sans tout recalculer) ---
+// Les objets sans boîte n'ont jamais de place dans les meubles (rangés à part) : ils ne sont pas « nouveaux à ranger ».
+const unplaced = computed(() => cds.value.filter((cd) => !cd.location && !cd.noBox))
 const toInsert = computed(() => {
   if (!appliedAtMs.value) return []
-  return cds.value
-    .filter((cd) => !cd.location)
-    .slice(0, 30)
-    .map((cd) => ({ cd, ins: insertionFor(cd, plan.value, cds.value) }))
+  return unplaced.value.slice(0, 30).map((cd) => ({ cd, ins: insertionFor(cd, plan.value, cds.value) }))
 })
-const unplacedCount = computed(() => cds.value.filter((cd) => !cd.location).length)
+const unplacedCount = computed(() => unplaced.value.length)
 const neighbour = (cd: Cd | undefined) => (cd ? itemLabel(cd) : '')
 /** « 22,5 » en français, « 22.5 » en anglais. */
 const cmText = (n: number) => n.toLocaleString(locale())
@@ -105,10 +116,10 @@ async function apply() {
 
 <template>
   <main class="page stack">
-    <div class="row head">
-      <h1 class="grow">{{ t('Rangement') }}</h1>
-      <RouterLink class="btn btn-small" to="/classement"><Icon name="themes" /> {{ t('Classement') }}</RouterLink>
-      <RouterLink class="btn btn-small" to="/rangement/meubles"><ShelfIcon /> {{ t('Mes meubles') }}</RouterLink>
+    <h1 class="title">{{ t('Rangement') }}</h1>
+    <div class="row links">
+      <RouterLink class="btn grow" to="/classement"><Icon name="themes" /> {{ t('Classement') }}</RouterLink>
+      <RouterLink class="btn grow" to="/rangement/meubles"><ShelfIcon /> {{ t('Mes meubles') }}</RouterLink>
     </div>
 
     <p v-if="!cds.length" class="notice">
@@ -137,8 +148,8 @@ async function apply() {
           <p v-if="layout.overflow.length" class="notice notice-danger small">
             <strong>{{ t('Surcharge :') }}</strong> {{ t('{n} {many} sans place.', { n: layout.overflow.length, many: w.many }) }}
           </p>
-          <p v-if="appliedAt && (moves.total || themeChanges.theme)" class="small summary">
-            {{ [...moveParts, ...(themeChanges.theme ? [t('{n} changent de thème', { n: themeChanges.theme })] : [])].join(' · ')
+          <p v-if="appliedAt && pending" class="small summary">
+            {{ [...moveParts, ...(classOnly ? [plural(classOnly, '{n} changement de thème', '{n} changements de thème')] : [])].join(' · ')
             }}<template v-if="moves.shelvedToMove">
               · <strong>{{ plural(moves.shelvedToMove, '{n} déjà rangé à déplacer', '{n} déjà rangés à déplacer') }}</strong></template
             >
@@ -385,12 +396,14 @@ async function apply() {
 h2 {
   margin-bottom: 0;
 }
-.head {
-  flex-wrap: nowrap;
-  align-items: center;
-}
-.head h1 {
+.title {
   margin: 0;
+}
+.links {
+  flex-wrap: nowrap;
+}
+.links .btn {
+  justify-content: center;
 }
 h2.sub {
   margin: 0;

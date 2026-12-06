@@ -1515,8 +1515,9 @@ export const EN: Record<string, string> = {
     'For a more accurate sorting: {n} item(s) to complete online (about {m} min).',
   '{n} fiche à vérifier': '{n} item to check',
   '{n} fiches à vérifier': '{n} items to check',
-  '{n} changent de thème': '{n} change theme',
   'Ranger ma pile': 'Shelve my pile',
   '← Retour à la collection': '← Back to the collection',
   'Compléter mes fiches': 'Complete my items',
+  '{n} changement de thème': '{n} theme change',
+  '{n} changements de thème': '{n} theme changes',
 }
