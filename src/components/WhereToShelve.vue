@@ -137,17 +137,20 @@ async function unshelve() {
 
     <template v-else>
       <!-- Bloc 1 : emplacement cible -->
+      <!-- Compact : le texte à gauche, le meuble en petit à droite, pour voir les listes sans faire défiler. -->
       <div class="block target">
-        <h3><Icon name="pin" /> {{ t('Emplacement') }}</h3>
-        <div class="big">{{ parts?.furniture }} · {{ t('niveau {n}', { n: parts?.level }) }}</div>
-        <div class="big">
-          <template v-if="parts?.column">{{ t('case {n}', { n: parts.column }) }} · </template>
-          <template v-if="parts?.layer">{{ t(parts.layer) }} · </template>
-          <template v-if="parts?.side">{{ t(parts.side) }} · </template
-          >{{ info.position === 1 ? t('1re position') : t('{n}e position', { n: info.position }) }}
+        <div class="grow">
+          <h3><Icon name="pin" /> {{ t('Emplacement') }}</h3>
+          <div class="big">{{ parts?.furniture }} · {{ t('niveau {n}', { n: parts?.level }) }}</div>
+          <div class="big">
+            <template v-if="parts?.column">{{ t('case {n}', { n: parts.column }) }} · </template>
+            <template v-if="parts?.layer">{{ t(parts.layer) }} · </template>
+            <template v-if="parts?.side">{{ t(parts.side) }} · </template
+            >{{ info.position === 1 ? t('1re position') : t('{n}e position', { n: info.position }) }}
+          </div>
+          <p v-if="!info.located" class="small added">{{ t('Ajouté après le rangement : place proposée sans rien décaler ailleurs.') }}</p>
         </div>
-        <p v-if="!info.located" class="small">{{ t('Ajouté après le rangement : place proposée sans rien décaler ailleurs.') }}</p>
-        <LocationMap v-if="furniture" :furniture="furniture" :slot-id="info.slot.id" :position="info.position" />
+        <LocationMap v-if="furniture" small :furniture="furniture" :slot-id="info.slot.id" :position="info.position" />
       </div>
 
       <!-- Bloc 2 : liste réelle (ce qui est déjà posé), en premier -->
@@ -291,15 +294,21 @@ h3 {
   letter-spacing: 0.03em;
 }
 .target {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   background: var(--surface-2);
   border: 0;
   border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  padding: 8px 10px;
 }
 .big {
-  font-size: 1.35rem;
+  font-size: 1.15rem;
   font-weight: 800;
   line-height: 1.25;
+}
+.added {
+  margin: 4px 0 0;
 }
 .lines {
   list-style: none;

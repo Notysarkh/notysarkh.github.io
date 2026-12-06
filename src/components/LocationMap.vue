@@ -5,7 +5,8 @@ import { t } from '../i18n'
 
 // Petit dessin d'un meuble avec la rangée d'un CD en surbrillance : pour le retrouver d'un coup d'œil.
 
-const props = defineProps<{ furniture: Furniture; slotId: string; position: number }>()
+// small : version miniature (à droite de l'emplacement), sans le numéro de place, déjà écrit à côté.
+const props = defineProps<{ furniture: Furniture; slotId: string; position: number; small?: boolean }>()
 
 const target = computed(() => {
   const [level, column, layer, depthRow] = props.slotId.split(':')[1].split('-').map(Number)
@@ -17,7 +18,7 @@ const rowIndex = computed(() => (target.value.layer - 1) * props.furniture.depth
 </script>
 
 <template>
-  <div class="map" :aria-label="t('Position dans {name}', { name: furniture.name })">
+  <div class="map" :class="{ small }" :aria-label="t('Position dans {name}', { name: furniture.name })">
     <div class="grid" :style="{ gridTemplateColumns: `repeat(${furniture.columns}, minmax(0, 1fr))` }">
       <template v-for="level in furniture.levels" :key="level">
         <div
@@ -28,7 +29,7 @@ const rowIndex = computed(() => (target.value.layer - 1) * props.furniture.depth
         >
           <template v-if="isTarget(level, column)">
             <span v-for="r in rowsOf" :key="r" class="row" :class="{ hit: r === rowIndex }">
-              <template v-if="r === rowIndex">n° {{ position }}</template>
+              <template v-if="r === rowIndex && !small">n° {{ position }}</template>
             </span>
           </template>
         </div>
@@ -70,6 +71,24 @@ const rowIndex = computed(() => (target.value.layer - 1) * props.furniture.depth
   font-weight: 700;
   line-height: 14px;
   padding: 0 4px;
+}
+.map.small {
+  flex: none;
+  width: 96px;
+  border-width: 3px;
+}
+.small .grid {
+  gap: 2px;
+}
+.small .case {
+  min-height: 9px;
+  gap: 1px;
+  padding: 1px;
+}
+.small .row {
+  min-height: 5px;
+  line-height: 5px;
+  padding: 0;
 }
 .row.hit {
   background: var(--accent);

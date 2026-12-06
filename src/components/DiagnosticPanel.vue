@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { db } from '../db/database'
 import { dgThrottle } from '../services/discogs'
 import { mbThrottle } from '../services/musicbrainz'
-import { perf } from '../services/perf'
+import { perf, resetPerf } from '../services/perf'
 import { t } from '../i18n'
 
 // Diagnostic : mesures prises sur CET appareil, à copier et envoyer en cas de lenteur.
@@ -64,8 +64,18 @@ const report = computed(() =>
   ].join('\n'),
 )
 
+const started = ref(false)
+/** Étape 1 : mesures remises à zéro. */
+function launch() {
+  resetPerf()
+  dbTest.value = null
+  started.value = true
+}
+
 const copied = ref(false)
+/** Étape 3 : test de la base locale (rapide), puis copie du rapport. */
 async function copy() {
+  if (!dbTest.value) await testDb()
   try {
     await navigator.clipboard.writeText(report.value)
     copied.value = true
@@ -78,14 +88,14 @@ async function copy() {
 
 <template>
   <div class="stack">
-    <p class="small muted">
-      {{
-        t(
-          'Si l’appli est lente : utilise-la normalement quelques minutes (scan, recherche…), reviens ici, lance le test de la base, puis « Copier le diagnostic » et envoie-le.',
-        )
-      }}
-    </p>
-    <button class="btn btn-small" @click="testDb">{{ t('Tester la base locale') }}</button>
+    <p class="small muted">{{ t('Si l’appli est lente :') }}</p>
+    <ol class="small muted steps">
+      <li>{{ t('touche « Lancer le diagnostic » (les mesures repartent de zéro) ;') }}</li>
+      <li>{{ t('utilise l’appli normalement quelques minutes (scan, recherche…), sans la fermer ;') }}</li>
+      <li>{{ t('reviens ici, touche « Copier le diagnostic » et envoie le texte.') }}</li>
+    </ol>
+    <button class="btn" @click="launch"><Icon name="wrench" /> {{ t('Lancer le diagnostic') }}</button>
+    <p v-if="started" class="notice notice-ok small" role="status">{{ t('Diagnostic lancé : utilise l’appli, puis reviens ici.') }}</p>
     <!-- Le rapport reste en français : il est destiné au développeur. -->
     <pre class="report">{{ report }}</pre>
     <button class="btn btn-primary" @click="copy"><Icon name="copy" /> {{ copied ? t('✓ Copié') : t('Copier le diagnostic') }}</button>
@@ -93,6 +103,10 @@ async function copy() {
 </template>
 
 <style scoped>
+.steps {
+  margin: 0;
+  padding-left: 20px;
+}
 .report {
   margin: 0;
   padding: 10px;

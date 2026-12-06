@@ -1028,9 +1028,13 @@ export const EN: Record<string, string> = {
   'Position dans {name}': 'Position in {name}',
   'Image de {label}': 'Picture of {label}',
   Image: 'Picture',
-  "Si l'appli est lente : utilise-la normalement quelques minutes (scan, recherche…), reviens ici, lance le test de la base, puis « Copier le diagnostic » et envoie-le.":
-    'If the app is slow: use it normally for a few minutes (scanning, searching…), come back here, run the database test, then "Copy the diagnostics" and send it.',
-  'Tester la base locale': 'Test the local database',
+  "Si l'appli est lente :": 'If the app is slow:',
+  'touche « Lancer le diagnostic » (les mesures repartent de zéro) ;': 'tap "Start the diagnostics" (measurements start again from zero);',
+  "utilise l'appli normalement quelques minutes (scan, recherche…), sans la fermer ;":
+    'use the app normally for a few minutes (scanning, searching…), without closing it;',
+  'reviens ici, touche « Copier le diagnostic » et envoie le texte.': 'come back here, tap "Copy the diagnostics" and send the text.',
+  'Lancer le diagnostic': 'Start the diagnostics',
+  "Diagnostic lancé : utilise l'appli, puis reviens ici.": 'Diagnostics started: use the app, then come back here.',
   '✓ Copié': '✓ Copied',
   'Copier le diagnostic': 'Copy the diagnostics',
   'Autres consoles': 'Other consoles',

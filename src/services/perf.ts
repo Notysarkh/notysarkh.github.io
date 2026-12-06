@@ -9,14 +9,44 @@ export interface SlowInteraction {
   at: string
 }
 
-export const perf = reactive({
-  scanner: { engine: '' as '' | 'natif' | 'ZXing', frames: 0, avgMs: 0, maxMs: 0, lastIntervalMs: 0 },
-  /** Moments où l'appli a été bloquée plus de 50 ms d'affilée. */
-  longTasks: { count: 0, totalMs: 0, maxMs: 0 },
-  /** Touches / clics dont l'affichage a mis plus de 200 ms à réagir. */
-  slowInteractions: [] as SlowInteraction[],
-  startedAt: Date.now(),
-})
+function fresh() {
+  return {
+    scanner: { engine: '' as '' | 'natif' | 'ZXing', frames: 0, avgMs: 0, maxMs: 0, lastIntervalMs: 0 },
+    /** Moments où l'appli a été bloquée plus de 50 ms d'affilée. */
+    longTasks: { count: 0, totalMs: 0, maxMs: 0 },
+    /** Touches / clics dont l'affichage a mis plus de 200 ms à réagir. */
+    slowInteractions: [] as SlowInteraction[],
+    startedAt: Date.now(),
+  }
+}
+
+// Les mesures survivent à un rechargement de l'écran (nouvelle version chargée pendant le diagnostic).
+const SAVED_KEY = 'mediamwa-diagnostic'
+function restore(): ReturnType<typeof fresh> {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SAVED_KEY) ?? 'null') as ReturnType<typeof fresh> | null
+    if (saved?.scanner && saved.longTasks && Array.isArray(saved.slowInteractions)) return { ...fresh(), ...saved }
+  } catch {
+    // stockage indisponible ou illisible : on repart de zéro
+  }
+  return fresh()
+}
+
+export const perf = reactive(restore())
+
+/** « Lancer le diagnostic » : remet toutes les mesures à zéro. */
+export function resetPerf(): void {
+  Object.assign(perf, fresh())
+}
+
+function save() {
+  try {
+    sessionStorage.setItem(SAVED_KEY, JSON.stringify(perf))
+  } catch {
+    // stockage indisponible : tant pis
+  }
+}
+if (typeof window !== 'undefined') window.addEventListener('pagehide', save)
 
 /** Enregistre le temps d'analyse d'une image par le lecteur de codes-barres. */
 export function recordScanFrame(ms: number, intervalMs: number): void {
