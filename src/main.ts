@@ -8,12 +8,15 @@ import { requestPersistentStorage } from './db/database'
 import { startPerfMonitoring } from './services/perf'
 import { startAppearance } from './services/appearance'
 import { reloadOnNewVersion } from './services/updates'
+import { rememberPlayApp } from './services/support'
 import './styles.css'
 
 // Point de départ de l'appli : on charge les réglages, puis on affiche l'interface.
 async function start() {
   // Nouvelle version mise en ligne pendant l'ouverture : on la charge aussitôt.
   reloadOnNewVersion()
+  // Appli Google Play ou site ? (le bouton « Offrir un café » n'existe que sur le site)
+  rememberPlayApp()
   startPerfMonitoring()
   await loadSettings()
   startAppearance()

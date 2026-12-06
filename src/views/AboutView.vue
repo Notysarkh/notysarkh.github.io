@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
+import SupportCard from '../components/SupportCard.vue'
 import { t } from '../i18n'
 import { APP_VERSION } from '../version'
 import googleLogo from '../assets/logos/powered-by-google.png'
@@ -88,6 +89,8 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
         </li>
       </ul>
     </section>
+
+    <SupportCard />
 
     <p class="small muted center">{{ t('Mediamwa · version') }} {{ APP_VERSION }}</p>
   </main>

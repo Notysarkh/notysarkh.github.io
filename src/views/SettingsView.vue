@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
+import SupportCard from '../components/SupportCard.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db, requestPersistentStorage } from '../db/database'
@@ -379,6 +380,8 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <button class="btn btn-danger" @click="wipeAll">{{ t('Effacer toute la collection') }}</button>
       </div>
     </details>
+
+    <SupportCard />
 
     <p class="small center">
       {{ t('Mediamwa · version') }} <strong>{{ APP_VERSION }}</strong>

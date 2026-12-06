@@ -1306,4 +1306,7 @@ export const EN: Record<string, string> = {
   Liste: 'List',
   Pochettes: 'Covers',
   'Icônes de l’appli (licence ISC).': 'App icons (ISC licence).',
+  'Mediamwa est gratuit et sans publicité. S’il te rend service, tu peux offrir un café au développeur.':
+    'Mediamwa is free and ad-free. If it helps you, you can buy the developer a coffee.',
+  'Offrir un café': 'Buy a coffee',
 }
