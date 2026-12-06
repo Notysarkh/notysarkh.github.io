@@ -53,7 +53,7 @@ async function backupNow() {
         {{
           settings.lastBackupAt
             ? plural(daysSince(settings.lastBackupAt), 'Dernière sauvegarde il y a {n} jour.', 'Dernière sauvegarde il y a {n} jours.')
-            : t('Aucune sauvegarde pour l’instant.')
+            : t('Aucune sauvegarde notée sur ce téléphone.')
         }}
         {{
           t(

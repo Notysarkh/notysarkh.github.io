@@ -1315,7 +1315,7 @@ export const EN: Record<string, string> = {
   'Pense à sauvegarder ta collection': 'Remember to back up your collection',
   'Dernière sauvegarde il y a {n} jour.': 'Last backup {n} day ago.',
   'Dernière sauvegarde il y a {n} jours.': 'Last backup {n} days ago.',
-  'Aucune sauvegarde pour l’instant.': 'No backup yet.',
+  'Aucune sauvegarde notée sur ce téléphone.': 'No backup recorded on this phone.',
   'Ta collection n’existe que sur ce téléphone : en cas de perte ou de panne, seule une sauvegarde permet de la retrouver. Garde le fichier ailleurs (Drive, e-mail, ordinateur).':
     'Your collection only exists on this phone: if it is lost or breaks, only a backup can bring it back. Keep the file somewhere else (Drive, email, computer).',
   'Sauvegarder maintenant': 'Back up now',
@@ -1324,7 +1324,8 @@ export const EN: Record<string, string> = {
     'Backup done. Keep the file off the phone. Next reminder in {n} days.',
   OK: 'OK',
   'Dernière sauvegarde depuis ce téléphone : le {date}.': 'Last backup from this phone: {date}.',
-  'Aucune sauvegarde exportée depuis ce téléphone.': 'No backup exported from this phone yet.',
+  'Pas encore de sauvegarde notée sur ce téléphone (les exports faits avant décembre 2026 ne sont pas comptés).':
+    'No backup recorded on this phone yet (exports made before December 2026 are not counted).',
   // Statistiques
   Stats: 'Stats',
   Statistiques: 'Statistics',

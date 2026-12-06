@@ -310,7 +310,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           {{
             settings.lastBackupAt
               ? t('Dernière sauvegarde depuis ce téléphone : le {date}.', { date: fmtDate(settings.lastBackupAt) })
-              : t('Aucune sauvegarde exportée depuis ce téléphone.')
+              : t('Pas encore de sauvegarde notée sur ce téléphone (les exports faits avant décembre 2026 ne sont pas comptés).')
           }}
         </p>
         <div class="row">

@@ -5,6 +5,7 @@ import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { unlockAudio } from '../lib/feedback'
 import { perf, recordScanFrame } from '../services/perf'
 import { cameraErrorMessage, closeCamera, openCamera } from '../lib/camera'
+import { recoverIfUpdated } from '../services/updates'
 import { t } from '../i18n'
 
 // Lecteur de code-barres par la caméra.
@@ -40,8 +41,16 @@ function getDetector(): Promise<Detector> {
         // on bascule sur ZXing
       }
     }
-    const { BarcodeDetector, prepareZXingModule } = await import('barcode-detector/ponyfill')
-    const wasmUrl = (await import('zxing-wasm/reader/zxing_reader.wasm?url')).default
+    let engine: [typeof import('barcode-detector/ponyfill'), string]
+    try {
+      engine = [await import('barcode-detector/ponyfill'), (await import('zxing-wasm/reader/zxing_reader.wasm?url')).default]
+    } catch (e) {
+      // Échec : on pourra réessayer (sans garder l'échec en mémoire). Nouvelle version arrivée entre-temps : on recharge l'écran.
+      detectorPromise = null
+      recoverIfUpdated()
+      throw e
+    }
+    const [{ BarcodeDetector, prepareZXingModule }, wasmUrl] = engine
     prepareZXingModule({
       overrides: { locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? wasmUrl : prefix + path) },
     })
