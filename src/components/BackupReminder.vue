@@ -43,7 +43,7 @@ async function backupNow() {
     <template v-if="done">
       <p>
         <Icon name="check" />
-        {{ t('Sauvegarde faite. Garde le fichier hors du téléphone. Prochain rappel dans {n} jours.', { n: REMIND_AFTER_DAYS }) }}
+        {{ t('Sauvegarde faite : garde-la hors du téléphone. Rappel dans {n} jours.', { n: REMIND_AFTER_DAYS }) }}
       </p>
       <button type="button" class="btn btn-small" @click="done = false">{{ t('OK') }}</button>
     </template>
@@ -55,11 +55,7 @@ async function backupNow() {
             ? plural(daysSince(settings.lastBackupAt), 'Dernière sauvegarde il y a {n} jour.', 'Dernière sauvegarde il y a {n} jours.')
             : t('Aucune sauvegarde notée sur ce téléphone.')
         }}
-        {{
-          t(
-            'Ta collection n’existe que sur ce téléphone : en cas de perte ou de panne, seule une sauvegarde permet de la retrouver. Garde le fichier ailleurs (Drive, e-mail, ordinateur).',
-          )
-        }}
+        {{ t('Ta collection n’existe que sur ce téléphone : sauvegarde-la et garde le fichier ailleurs (Drive, e-mail, ordinateur).') }}
       </p>
       <div class="row">
         <button type="button" class="btn btn-primary" :disabled="busy" @click="backupNow">

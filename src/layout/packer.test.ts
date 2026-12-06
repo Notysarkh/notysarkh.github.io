@@ -73,7 +73,7 @@ describe('meubles', () => {
 
   it('signale une double rangée trop profonde', () => {
     const [, billy] = defaultFurniture()
-    expect(furnitureWarnings(billy).join(' ')).toContain('dépasseront')
+    expect(furnitureWarnings(billy).join(' ')).toContain('dépassement')
   })
 })
 

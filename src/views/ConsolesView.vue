@@ -52,21 +52,17 @@ async function save() {
     <p v-if="firstTime" class="notice">
       {{
         t(
-          'Bienvenue dans les jeux vidéo ! Choisis d’abord les consoles dont tu as des jeux : chacune aura sa place dans le classement et dans tes meubles, dans l’ordre que tu choisis. Tu pourras changer ce réglage plus tard (Classement → Thèmes et règles).',
+          'Bienvenue ! Choisis les consoles dont tu as des jeux, dans l’ordre voulu : chacune aura sa place dans tes meubles. Modifiable plus tard (Classement → Thèmes et règles).',
         )
       }}
     </p>
     <p v-else class="small muted">
-      {{
-        t(
-          'Chaque console de la liste a sa place dans le classement, dans cet ordre. Les jeux des autres consoles vont dans « Autres consoles ».',
-        )
-      }}
+      {{ t('Chaque console a sa place, dans cet ordre. Les autres vont dans « Autres consoles ».') }}
     </p>
 
     <section class="card stack">
       <h2>{{ t('Ordre de rangement') }}</h2>
-      <p v-if="!chosen.length" class="muted small">{{ t('Aucune console pour l’instant : touche celles que tu possèdes ci-dessous.') }}</p>
+      <p v-if="!chosen.length" class="muted small">{{ t('Aucune console : touche celles que tu possèdes ci-dessous.') }}</p>
       <ol class="chosen">
         <li v-for="(id, i) in chosen" :key="id" class="row">
           <span class="badge badge-info">{{ i + 1 }}</span>

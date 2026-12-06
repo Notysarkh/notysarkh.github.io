@@ -28,7 +28,7 @@ async function run() {
   result.value =
     plural(p.done, '{n} disque vérifié, {found} avec un prix.', '{n} disques vérifiés, {found} avec un prix.', { found: p.found }) +
     (p.suggestions === 'refuse'
-      ? ' ' + t('Prix conseillés indisponibles : remplis tes paramètres de vendeur sur Discogs (voir ci-dessus), puis relance.')
+      ? ' ' + t('Prix conseillés indisponibles : remplis tes paramètres de vendeur Discogs, puis relance.')
       : p.suggestions === 'ok'
         ? ' ' + t('Prix conseillés (état VG+) récupérés.')
         : '')
@@ -42,7 +42,7 @@ const minutes = computed(() => Math.max(1, Math.round((priceable.value * (hasDis
   <div class="stack">
     <h3>{{ t('Valeur de ta musique (Discogs)') }}</h3>
     <p class="small muted">
-      {{ t('Prix le plus bas en vente ; avec ton jeton, prix conseillé état VG+ (paramètres de vendeur Discogs à remplir une fois).') }}
+      {{ t('Prix le plus bas en vente ; avec ton jeton, aussi le prix conseillé (état VG+).') }}
     </p>
     <a class="small" href="https://www.discogs.com/settings/seller" target="_blank" rel="noopener">{{
       t('Mes paramètres de vendeur Discogs ↗')
@@ -65,17 +65,13 @@ const minutes = computed(() => Math.max(1, Math.round((priceable.value * (hasDis
       </p>
       <p v-if="progress.pausedUntil" class="notice small">
         {{
-          t('Pause d’une minute : Discogs limite le nombre de demandes. Reprise automatique vers {time}, puis à un rythme plus lent.', {
+          t('Pause d’une minute (limite de Discogs) : reprise vers {time}, plus lentement.', {
             time: fmtTime(progress.pausedUntil, { hour: '2-digit', minute: '2-digit' }),
           })
         }}
       </p>
       <p v-if="progress.suggestions === 'refuse'" class="notice notice-warn small">
-        {{
-          t(
-            'Discogs refuse le prix conseillé : remplis tes paramètres de vendeur (lien ci-dessus). Les prix les plus bas continuent d’être récupérés.',
-          )
-        }}
+        {{ t('Prix conseillé refusé : remplis tes paramètres de vendeur Discogs. Les prix les plus bas continuent.') }}
       </p>
       <button class="btn btn-small btn-stop" @click="stop = true">{{ t('Arrêter') }}</button>
     </template>

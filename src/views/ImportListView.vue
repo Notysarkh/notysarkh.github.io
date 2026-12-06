@@ -38,7 +38,7 @@ function load(text: string) {
   error.value = ''
   const tbl = readTable(text)
   if (!tbl.headers.length || !tbl.rows.length) {
-    error.value = t('Aucune ligne trouvée : la première ligne doit contenir le nom des colonnes, les suivantes les objets.')
+    error.value = t('Aucune ligne trouvée : la 1re ligne doit contenir le nom des colonnes.')
     table.value = null
     return
   }
@@ -139,11 +139,7 @@ function again() {
   <main class="page stack">
     <h1><Icon name="file-up" /> {{ t('Importer une liste') }}</h1>
     <p class="small muted">
-      {{
-        t(
-          'Une liste tenue dans Excel (ou un autre tableur), ou exportée de PriceCharting ou d’une autre appli : chaque ligne devient une fiche. Rien n’est modifié dans ta collection actuelle.',
-        )
-      }}
+      {{ t('Une liste Excel, PriceCharting ou d’une autre appli : chaque ligne devient une fiche. Ta collection actuelle ne change pas.') }}
     </p>
 
     <!-- Résultat -->
@@ -184,7 +180,7 @@ function again() {
           <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="sr-only" @change="onFile" />
         </label>
         <p class="small muted">
-          {{ t('Fichier Excel : « Fichier → Enregistrer sous → CSV ». Ou copie les cellules dans Excel et colle-les ici :') }}
+          {{ t('Excel : « Enregistrer sous → CSV », ou copie les cellules et colle-les ici :') }}
         </p>
         <textarea v-model="pasted" rows="4" :placeholder="t('Titre	Console	État	Prix payé…')" :aria-label="t('Cellules collées')"></textarea>
         <button class="btn" :disabled="!pasted.trim()" @click="load(pasted)">{{ t('Lire le texte collé') }}</button>
@@ -229,7 +225,7 @@ function again() {
         >
         <label class="row small">
           <input v-model="enrich" type="checkbox" />
-          {{ t('Compléter en ligne chaque fiche (image, année, genres) : plus long, environ 1 à 2 s par ligne') }}
+          {{ t('Compléter en ligne (image, année, genres) : 1 à 2 s par ligne') }}
         </label>
         <div v-if="running" class="stack">
           <progress :value="done" :max="runTotal || 1"></progress>

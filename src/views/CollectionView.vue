@@ -326,7 +326,7 @@ const total = computed(() => totalValue(filtered.value))
       <p>
         <Icon :name="media.icon" />
         {{
-          t('L’univers {label} arrive à l’étape {step} de la version 2 : scan, identification, classement et rangement.', {
+          t('L’univers {label} arrive à l’étape {step} de la version 2.', {
             label: media.label,
             step: media.comingInStep,
           })

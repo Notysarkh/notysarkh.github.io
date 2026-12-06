@@ -234,7 +234,7 @@ const SORTS: Record<ThemeSort, string> =
       {{ t('Thèmes et règles') }} <span class="muted small">· <Icon :name="info.icon" /> {{ info.label }}</span>
     </h1>
     <p v-if="media === 'jeu'" class="notice small row">
-      <span class="grow">{{ t('Un thème par console : choisis tes consoles et leur ordre dans « Mes consoles ».') }}</span>
+      <span class="grow">{{ t('Un thème par console : choisis-les dans « Mes consoles ».') }}</span>
       <RouterLink class="btn btn-small" to="/consoles"><Icon name="game" /> {{ t('Mes consoles') }}</RouterLink>
     </p>
 
@@ -252,16 +252,14 @@ const SORTS: Record<ThemeSort, string> =
       </div>
       <p class="small muted">
         {{
-          t(
-            'Un thème trop petit (ou en trop) est regroupé dans son « thème parent », choisi dans sa fiche ci-dessous. Les thèmes sans parent ne sont jamais regroupés.',
-          )
+          t('Un thème trop petit est regroupé dans son « thème parent » (choisi dans sa fiche ci-dessous). Sans parent, jamais regroupé.')
         }}
       </p>
       <label v-if="isCd" class="row small">
         <input v-model="rules.frenchTheme" type="checkbox" @change="commit" />
         {{
           t(
-            'Thème « Musique française » : les artistes qui chantent en français y sont rangés, quel que soit leur genre (sauf classique, BO, enfants et compilations)',
+            'Thème « Musique française » : les artistes qui chantent en français, quel que soit leur genre (sauf classique, BO, enfants, compilations)',
           )
         }}
       </label>
@@ -269,11 +267,7 @@ const SORTS: Record<ThemeSort, string> =
 
     <h2>{{ t('Thèmes, dans l’ordre de rangement') }}</h2>
     <p class="small muted">
-      {{
-        t(
-          'Cet ordre sera celui des meubles (de gauche à droite, de haut en bas). Les « mots-clés » sont les genres et styles qui mènent à un thème.',
-        )
-      }}
+      {{ t('Cet ordre est celui des meubles. Les « mots-clés » sont les genres et styles qui mènent à un thème.') }}
     </p>
 
     <ul class="themes">
@@ -331,10 +325,9 @@ const SORTS: Record<ThemeSort, string> =
             </summary>
             <p class="small muted">
               {{
-                t(
-                  'Coche les styles à sortir de « {name} » et donne un nom au nouveau thème. Les artistes dont ces styles sont majoritaires y passeront.',
-                  { name: th.name },
-                )
+                t('Coche les styles à sortir de « {name} » et nomme le nouveau thème : les artistes de ces styles y passeront.', {
+                  name: th.name,
+                })
               }}
             </p>
             <div class="chips-wrap">
@@ -374,8 +367,8 @@ const SORTS: Record<ThemeSort, string> =
       <p v-if="!overrides.length" class="small muted">
         {{
           isCd
-            ? t('Aucun. Dans l’écran Classement, choisis un thème dans la liste à côté d’un artiste pour le forcer.')
-            : t('Aucun. Dans l’écran Classement, choisis un thème dans la liste à côté d’un auteur ou d’une série pour le forcer.')
+            ? t('Aucun. Pour forcer un artiste, choisis son thème dans l’écran Classement.')
+            : t('Aucun. Pour forcer un auteur ou une série, choisis son thème dans l’écran Classement.')
         }}
       </p>
       <ul class="plain">

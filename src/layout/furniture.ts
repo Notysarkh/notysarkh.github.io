@@ -366,7 +366,7 @@ export function furnitureWarnings(f: Furniture): string[] {
     const over = num(Math.round((neededDepth - f.depthCm) * 10) / 10)
     w.push(
       f.depthRows > 1
-        ? t('Double rangée : il faut {need} cm de profondeur, il y en a {have} : les CD de devant dépasseront d’environ {over} cm.', {
+        ? t('Double rangée : profondeur {have} cm au lieu de {need} ; dépassement d’environ {over} cm.', {
             need: num(neededDepth),
             have: num(f.depthCm),
             over,

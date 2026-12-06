@@ -128,11 +128,11 @@ async function unshelve() {
 
     <p v-if="cd.noBox" class="notice">
       <Icon name="box" />
-      {{ t('Sans boîte : ce {one} est rangé à part, hors des meubles, avec tes autres {many} en vrac.', { one: w.one, many: w.many }) }}
+      {{ t('Sans boîte : rangé à part, avec tes autres {many} en vrac.', { one: w.one, many: w.many }) }}
     </p>
 
     <p v-else-if="!info" class="notice notice-warn">
-      {{ t('Ce {one} n’a pas encore d’emplacement : applique d’abord le rangement (onglet Rangement).', { one: w.one }) }}
+      {{ t('Pas encore d’emplacement : applique d’abord le rangement.', { one: w.one }) }}
     </p>
 
     <template v-else>
@@ -148,7 +148,7 @@ async function unshelve() {
             <template v-if="parts?.side">{{ t(parts.side) }} · </template
             >{{ info.position === 1 ? t('1re position') : t('{n}e position', { n: info.position }) }}
           </div>
-          <p v-if="!info.located" class="small added">{{ t('Ajouté après le rangement : place proposée sans rien décaler ailleurs.') }}</p>
+          <p v-if="!info.located" class="small added">{{ t('Ajouté après le rangement : place proposée sans rien décaler.') }}</p>
         </div>
         <LocationMap v-if="furniture" small :furniture="furniture" :slot-id="info.slot.id" :position="info.position" />
       </div>

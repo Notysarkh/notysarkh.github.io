@@ -106,7 +106,7 @@ async function apply() {
     </div>
 
     <p v-if="!cds.length" class="notice">
-      {{ t('Scanne d’abord des {many} : le rangement se calcule à partir de ta collection.', { many: w.many }) }}
+      {{ t('Scanne d’abord des {many}.', { many: w.many }) }}
     </p>
 
     <template v-else>
@@ -209,7 +209,7 @@ async function apply() {
 
           <details v-if="layout.tooTall.length" class="sub">
             <summary>{{ t('Trop hauts pour leur case ({n})', { n: layout.tooTall.length }) }}</summary>
-            <p class="small muted">{{ t('Remonte la tablette, corrige la hauteur sur la fiche, ou passe le meuble en « Couchés ».') }}</p>
+            <p class="small muted">{{ t('Remonte la tablette, corrige la hauteur, ou passe le meuble en « Couchés ».') }}</p>
             <ul class="small plain">
               <li v-for="th in layout.tooTall.slice(0, 50)" :key="th.cd.id">
                 <RouterLink :to="{ name: 'cd', params: { id: th.cd.id } }">{{ neighbour(th.cd) }}</RouterLink> :

@@ -223,11 +223,7 @@ async function save() {
       <section v-if="isVideo && !cdId" class="card stack">
         <h2><Icon name="box" /> {{ t('Un coffret ?') }}</h2>
         <p class="muted small">
-          {{
-            t(
-              'Plusieurs films (une saga) ou plusieurs saisons d’une série dans une seule boîte : une seule fiche, avec les films ou les saisons choisis depuis la recherche.',
-            )
-          }}
+          {{ t('Une saga ou plusieurs saisons dans une seule boîte : une seule fiche.') }}
         </p>
         <button class="btn" @click="boxBuilder = true"><Icon name="box" /> {{ t('Créer un coffret') }}</button>
       </section>
@@ -243,7 +239,7 @@ async function save() {
                   : t('1. Photo de la pochette (facultatif)')
           }}
         </h2>
-        <p class="muted small">{{ t('Elle te servira de repère et remplacera la pochette si aucune n’est trouvée en ligne.') }}</p>
+        <p class="muted small">{{ t('Elle sert de repère, et de pochette si aucune n’est trouvée.') }}</p>
         <CoverImage v-if="photo" :photo="photo" :size="96" :label="t('Photo')" />
         <PhotoCapture :has-photo="!!photo" @photo="photo = $event" />
       </section>
@@ -263,7 +259,7 @@ async function save() {
         <p v-if="isVideo" class="muted small">
           <template v-if="hasTmdbKey()">{{ t('Sur TMDB (affiches, films du monde entier) et dans le catalogue de la BnF.') }}</template>
           <template v-else>
-            <T k="Dans le catalogue de la BnF. Ajoute ta clé TMDB dans les {link} pour chercher aussi sur TMDB (affiches, films étrangers)."
+            <T k="Catalogue de la BnF. Ajoute ta clé TMDB dans les {link} pour chercher aussi sur TMDB."
               ><template #link
                 ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
               ></T
@@ -273,8 +269,7 @@ async function save() {
         <p v-if="isGame" class="muted small">
           <template v-if="hasRawgKey()">{{ t('Sur RAWG (images, jeux du monde entier) et dans le catalogue de la BnF.') }}</template>
           <template v-else>
-            <T
-              k="Dans le catalogue de la BnF (jeux édités en France). Ajoute ta clé RAWG dans les {link} pour chercher aussi sur RAWG (images, jeux importés)."
+            <T k="Catalogue de la BnF (jeux édités en France). Ajoute ta clé RAWG dans les {link} pour les jeux importés."
               ><template #link
                 ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
               ></T
@@ -284,7 +279,7 @@ async function save() {
         <p v-if="isBook" class="muted small">
           {{
             t(
-              'Dans la BnF, Google Books et Open Library (même les livres anciens sans ISBN). Quelques mots du titre suffisent ; ajoute le nom de l’auteur s’il y a trop de résultats.',
+              'BnF, Google Books et Open Library (même sans ISBN). Quelques mots du titre suffisent ; ajoute l’auteur si trop de résultats.',
             )
           }}
         </p>
@@ -353,10 +348,8 @@ async function save() {
         <p class="muted small grow">
           {{ t('Vérifie et complète la fiche, puis enregistre.') }}<br />
           <template v-if="isGame">{{ t('Vérifie la console : elle décide de la place du jeu.') }}</template>
-          <template v-else-if="isVideo">{{
-            t('Vérifie le support (DVD, Blu-ray, VHS…) et le nombre de disques ou de cassettes : ils décident de la place occupée.')
-          }}</template>
-          <template v-else-if="isBook">{{ t('Épaisseur estimée d’après le nombre de pages : corrige-la si tu l’as mesurée.') }}</template>
+          <template v-else-if="isVideo">{{ t('Vérifie le support et le nombre de disques : ils décident de la place occupée.') }}</template>
+          <template v-else-if="isBook">{{ t('Épaisseur estimée d’après les pages : corrige-la si tu l’as mesurée.') }}</template>
           <template v-else>{{
             t('Format : {format} (par défaut si inconnu — corrige si besoin).', { format: FORMAT_LABELS[draft.format] })
           }}</template>

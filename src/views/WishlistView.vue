@@ -116,7 +116,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
     <p class="small muted">
       {{
         t(
-          'Ce que tu cherches, avec le prix maximum que tu es prêt à payer. En mode Brocante, l’appli te prévient quand tu tombes dessus ; une envie achetée quitte la liste toute seule.',
+          'Ce que tu cherches, avec ton prix maximum. En Brocante, l’appli te prévient quand tu tombes dessus ; une envie achetée quitte la liste.',
         )
       }}
     </p>
@@ -160,7 +160,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
     <section class="card stack">
       <h2><Icon name="upload" /> {{ t('Partager mes listes') }}</h2>
       <p class="small muted">
-        {{ t('Pour tes amis : ce que tu cherches (tes envies) et ce dont tu veux te séparer (fiches cochées « À échanger / à vendre »).') }}
+        {{ t('Pour tes amis : tes envies et tes objets « À échanger / à vendre ».') }}
       </p>
       <p class="small">
         {{ plural(wishes.length, '{n} envie', '{n} envies') }} · {{ plural(tradeCount, '{n} objet à échanger', '{n} objets à échanger') }}

@@ -112,9 +112,7 @@ function next(done: Cd) {
     <h1>{{ t('{Many} sans code-barres', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) }) }}</h1>
     <p class="small muted">
       {{ t('{n} à ranger sur {total}.', { n: toShelve, total: noBarcode.length }) }}
-      <template v-if="!layoutAppliedAtFor(media)">
-        {{ t('Applique d’abord le rangement (onglet Rangement) pour connaître leur place.') }}</template
-      >
+      <template v-if="!layoutAppliedAtFor(media)"> {{ t('Applique d’abord le rangement pour connaître leur place.') }}</template>
     </p>
 
     <div class="steps" role="tablist">
@@ -134,10 +132,7 @@ function next(done: Cd) {
     <template v-if="step === 'trier'">
       <p class="notice small">
         {{
-          t(
-            'Trie ta pile dans cet ordre : le n° 1 sur le dessus. Ensuite, passe à « 2. Ranger ». Tu peux aussi toucher un {one} pour ouvrir directement sa fiche.',
-            { one: w.one },
-          )
+          t('Trie ta pile dans cet ordre (n° 1 dessus), puis passe à « 2. Ranger ». Touche un {one} pour ouvrir sa fiche.', { one: w.one })
         }}
       </p>
       <div class="row">

@@ -145,12 +145,10 @@ export async function openCamera(size: { width: number; height: number }): Promi
 /** Message clair pour une erreur de caméra. */
 export function cameraErrorMessage(e: unknown): string {
   const name = errName(e)
-  if (name === 'NotAllowedError') return t("L'accès à la caméra a été refusé. Autorise-le dans les réglages du navigateur, puis réessaie.")
+  if (name === 'NotAllowedError') return t('Caméra refusée : autorise-la dans les réglages du navigateur, puis réessaie.')
   if (name === 'NotFoundError') return t('Aucune caméra trouvée sur cet appareil.')
   if (isBusyError(e)) {
-    return t(
-      'La caméra est occupée (appareil photo du téléphone ou autre appli encore ouverts). Ferme-les, puis touche « Réessayer ». Si ça continue, ferme complètement Mediamwa (glisse-la hors des applis récentes) et rouvre-la.',
-    )
+    return t('Caméra occupée par une autre appli : ferme-la, puis « Réessayer ». Sinon, ferme complètement Mediamwa et rouvre-la.')
   }
   return e instanceof Error ? t(e.message) : t('Impossible de démarrer la caméra.')
 }

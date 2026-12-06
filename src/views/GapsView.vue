@@ -35,16 +35,12 @@ function setTotal(s: SeriesGaps, v: string) {
     <p class="small muted">
       {{
         t(
-          'Les numéros qui manquent dans tes séries : tomes de livres et BD, films d’une saga, saisons d’une série TV (coffrets compris). L’appli voit les trous jusqu’au plus grand numéro que tu as ; indique le nombre total d’une série pour voir aussi ceux d’après. En brocante, un objet qui complète une série est signalé.',
+          'Les numéros qui manquent dans tes séries (tomes, films d’une saga, saisons). Indique le total d’une série pour voir aussi les derniers. En brocante, un objet qui complète une série est signalé.',
         )
       }}
     </p>
     <p v-if="!series.length" class="notice">
-      {{
-        t(
-          'Aucune série numérotée dans ta collection pour l’instant. Renseigne « Série » et « Tome » (livres, BD) ou « Saga ou série TV » et « N° » (films) sur les fiches.',
-        )
-      }}
+      {{ t('Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.') }}
     </p>
     <p v-else class="small">
       {{ plural(totalMissing, '{n} manque', '{n} manques') }} {{ plural(withGaps.length, 'dans {n} série.', 'dans {n} séries.') }}
@@ -83,7 +79,7 @@ function setTotal(s: SeriesGaps, v: string) {
       </button>
       <template v-if="showComplete">
         <p class="small muted">
-          {{ t('Sans trou jusqu’au dernier numéro que tu as : indique le nombre total pour vérifier la fin de la série.') }}
+          {{ t('Pas de trou jusqu’à ton dernier numéro : indique le total pour vérifier la fin.') }}
         </p>
         <article v-for="s in complete" :key="s.key" class="card row serie-ok">
           <span class="grow">

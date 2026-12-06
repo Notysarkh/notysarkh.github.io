@@ -57,7 +57,7 @@ function move(i: number, delta: number) {
 }
 
 function remove(f: Furniture) {
-  if (!window.confirm(t('Retirer « {name} » ? Ce qui y était rangé sera réparti ailleurs au prochain calcul.', { name: f.name }))) return
+  if (!window.confirm(t('Retirer « {name} » ? Son contenu sera réparti ailleurs au prochain calcul.', { name: f.name }))) return
   list.splice(list.indexOf(f), 1)
   void commit()
 }
@@ -122,7 +122,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
     <RouterLink to="/rangement" class="small">{{ t('← Rangement') }}</RouterLink>
     <h1><ShelfIcon /> {{ t('Mes meubles') }}</h1>
     <p class="small muted">
-      {{ t('Remplis dans l’ordre de la liste, puis de haut en bas et de gauche à droite. Capacité : ≈ {n} CD.', { n: total }) }}
+      {{ t('Rempli dans l’ordre de la liste, de haut en bas et de gauche à droite. Capacité : ≈ {n} CD.', { n: total }) }}
     </p>
 
     <!-- Un menu déroulant par meuble : la liste reste lisible, on n'ouvre que celui qu'on modifie. -->

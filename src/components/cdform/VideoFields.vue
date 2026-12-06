@@ -101,7 +101,7 @@ function setContents(text: string) {
       </label>
       <button type="button" class="btn btn-small" @click="seasonMax += 1">{{ t('+ saison') }}</button>
     </div>
-    <span class="hint">{{ t('Le coffret se range à la place de sa première saison, avec les saisons achetées à part.') }}</span>
+    <span class="hint">{{ t('Vaut pour tous les livres de cet auteur ou de cette série.') }}</span>
   </div>
   <label v-if="model.boxSet && !isSeriesBox" class="field full">
     {{ t("Films du coffret (un par ligne, dans l'ordre)") }}
@@ -112,7 +112,7 @@ function setContents(text: string) {
       @change="setContents(($event.target as HTMLTextAreaElement).value)"
     ></textarea>
     <span class="hint">
-      {{ t('Le coffret est rangé comme un seul objet, en tête de sa saga. Chercher un de ces films trouve le coffret.') }}
+      {{ t('Vaut pour tous les CD de cet artiste.') }}
     </span>
   </label>
   <div v-if="model.boxSet" class="full">

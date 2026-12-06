@@ -24,7 +24,7 @@ const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + money(Math.ab
 async function undo(id: string) {
   const s = sales.value.find((x) => x.item.id === id)
   if (!s) return
-  if (window.confirm(t('Annuler la vente de « {title} » ? Il revient dans ta collection (à ranger).', { title: s.item.title }))) {
+  if (window.confirm(t('Annuler la vente de « {title} » ? Il revient dans ta collection.', { title: s.item.title }))) {
     await cancelSale(id)
   }
 }
@@ -58,7 +58,7 @@ async function undo(id: string) {
       </p>
     </section>
     <p v-else class="notice">
-      {{ t('Aucune vente pour l’instant. Sur la fiche d’un objet : « Prêter ou vendre », puis « Je l’ai vendu ».') }}
+      {{ t('Aucune vente. Sur une fiche : « Prêter ou vendre », puis « Je l’ai vendu ».') }}
     </p>
 
     <ul v-if="sales.length" class="plain sales">

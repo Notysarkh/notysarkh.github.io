@@ -50,11 +50,7 @@ async function run(media: MediaKind, everything = true) {
   <div class="stack">
     <h2 class="sub">{{ t('Avis extérieurs') }}</h2>
     <p class="small muted">
-      {{
-        t(
-          'Jeux : Metacritic (RAWG) · Films : Metacritic, IMDb, Rotten Tomatoes (OMDb) · Musique : MusicBrainz. Garde l’écran ouvert pendant la mise à jour.',
-        )
-      }}
+      {{ t('Jeux : Metacritic · Films : Metacritic, IMDb, Rotten Tomatoes · Musique : MusicBrainz. Garde l’écran allumé.') }}
     </p>
     <div v-for="u in UNIVERSES" :key="u.id" class="row universe">
       <span class="grow small">

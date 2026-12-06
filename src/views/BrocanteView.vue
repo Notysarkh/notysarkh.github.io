@@ -285,7 +285,7 @@ async function wishIt(item: BrocanteItem) {
 }
 
 function clearAll() {
-  if (window.confirm(t('Effacer la liste de la brocante ? (Rien n’est retiré de ta collection.)'))) brocante.items.splice(0)
+  if (window.confirm(t('Effacer la liste ? (Ta collection ne change pas.)'))) brocante.items.splice(0)
 }
 </script>
 
@@ -385,7 +385,7 @@ function clearAll() {
         <template v-else>
           <h2><Icon name="layers" /> {{ t('Un lot pour un seul prix') }}</h2>
           <p class="small muted">
-            {{ t('Cochés d’office : les objets vérifiés depuis ton dernier achat. Coche ou décoche « Dans le lot » sur chaque objet.') }}
+            {{ t('Cochés d’office : ceux vérifiés depuis ton dernier achat.') }}
           </p>
           <div class="row">
             <label class="field grow">
@@ -418,7 +418,7 @@ function clearAll() {
             {{ t('Ajouter aussi ceux que j’ai déjà (marqués « à échanger / à vendre »)') }}
           </label>
           <p class="small muted">
-            {{ t('Le prix est réparti entre les objets selon leur valeur si elle est connue pour tous, sinon à parts égales.') }}
+            {{ t('Prix réparti selon la valeur des objets si elle est connue pour tous, sinon à parts égales.') }}
           </p>
           <p v-if="lotError" class="small notice notice-danger">{{ lotError }}</p>
           <div class="row">
@@ -514,7 +514,7 @@ function clearAll() {
           >
         </p>
         <p v-if="item.state === 'hors-ligne'" class="small notice">
-          {{ t('Hors connexion : seule ta collection a été vérifiée. Rescanne au retour du réseau.') }}
+          {{ t('Hors connexion : seule ta collection a été vérifiée.') }}
         </p>
         <p v-if="item.state === 'erreur'" class="small notice notice-danger">{{ item.error && t(item.error) }}</p>
         <p v-if="item.ambiguous" class="small muted">{{ t('Plusieurs éditions possibles : la première est affichée.') }}</p>

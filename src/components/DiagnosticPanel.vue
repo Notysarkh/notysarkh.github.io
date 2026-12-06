@@ -91,7 +91,7 @@ async function copy() {
     <p class="small muted">{{ t('Si l’appli est lente :') }}</p>
     <ol class="small muted steps">
       <li>{{ t('touche « Lancer le diagnostic » (les mesures repartent de zéro) ;') }}</li>
-      <li>{{ t('utilise l’appli normalement quelques minutes (scan, recherche…), sans la fermer ;') }}</li>
+      <li>{{ t('utilise l’appli quelques minutes (scan, recherche…) sans la fermer ;') }}</li>
       <li>{{ t('reviens ici, touche « Copier le diagnostic » et envoie le texte.') }}</li>
     </ol>
     <button class="btn" @click="launch"><Icon name="wrench" /> {{ t('Lancer le diagnostic') }}</button>

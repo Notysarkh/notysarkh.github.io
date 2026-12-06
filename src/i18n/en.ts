@@ -23,11 +23,7 @@ export const EN: Record<string, string> = {
   'films et séries': 'movies and series',
   '{n} disque': '{n} record',
   '{n} disques': '{n} records',
-  'Hors connexion : consultation possible, les identifications reprendront au retour du réseau.':
-    'Offline: you can browse, identification will resume when you are back online.',
   "changer d'univers": 'switch collection',
-  "Cet écran arrive pour les {many} à l'étape {step} de la version 2. En attendant, il ne sert que pour les CD.":
-    'This screen is coming for {many} in step {step} of version 2. For now, it only works for CDs.',
   '← Choisir un autre univers': '← Choose another collection',
   'Navigation principale': 'Main navigation',
   Collection: 'Collection',
@@ -61,14 +57,8 @@ export const EN: Record<string, string> = {
   'Euro (€)': 'Euro (€)',
   'Dollar US ($)': 'US dollar ($)',
   'Livre sterling (£)': 'Pound sterling (£)',
-  'Ses bases sont interrogées en premier (les autres aussi) ; ses sites de vente sont proposés en Brocante.':
-    'Its databases are searched first (the others too); its sale sites are suggested at the flea market.',
   Monnaie: 'Currency',
-  'Prix payés, ma valeur, prix max et prix Discogs. Les montants déjà saisis ne sont pas convertis.':
-    'Prices paid, my value, max prices and Discogs prices. Amounts already entered are not converted.',
   'Clés des services': 'Service keys',
-  'Gratuites sauf Anthropic. Elles restent sur cet appareil (jamais dans les sauvegardes).':
-    'Free except Anthropic. They stay on this device (never in backups).',
   'Musique : genres précis, plus de disques reconnus, prix.': 'Music: precise genres, more records recognised, prices.',
   'Films : affiche, sagas, recherche par titre.': 'Movies: poster, sagas, search by title.',
   'Jeux : image, recherche par titre, Metacritic.': 'Games: picture, search by title, Metacritic.',
@@ -81,13 +71,9 @@ export const EN: Record<string, string> = {
   'Sauvegarde et export': 'Backup and export',
   '{n} objet': '{n} item',
   '{n} objets': '{n} items',
-  "Données sur cet appareil uniquement. Exporte ici, importe sur l'autre appareil : l'import fusionne, sans rien supprimer.":
-    'Data lives on this device only. Export here, import on the other device: importing merges, without deleting anything.',
   Exporter: 'Export',
   Importer: 'Import',
   'Tableur (CSV)': 'Spreadsheet (CSV)',
-  "Tous les univers. À l'import, une ligne avec un « id » connu met l'objet à jour ; sans id, elle l'ajoute.":
-    'All collections. On import, a row with a known "id" updates the item; without an id, it adds it.',
   "À l'import : remplacer aussi thèmes, règles et meubles": 'On import: also replace themes, rules and furniture',
   "Le navigateur pourrait effacer les données si l'appareil manque de place.":
     'The browser might delete the data if the device runs out of space.',
@@ -120,10 +106,6 @@ export const EN: Record<string, string> = {
     'CSV import complete: {added} added, {updated} updated, {unchanged} unchanged, {skipped} row(s) skipped.',
   'Import CSV terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s).':
     'CSV import complete: {added} added, {updated} updated, {unchanged} unchanged.',
-  "Vider la file d'attente du scan ? Les objets déjà ajoutés à la collection ne sont pas touchés.":
-    'Empty the scan queue? Items already added to the collection are not affected.',
-  'Cela efface TOUTE la collection sur cet appareil. Pense à exporter une sauvegarde avant. Tape EFFACER pour confirmer.':
-    'This deletes the WHOLE collection on this device. Remember to export a backup first. Type DELETE to confirm.',
   EFFACER: 'DELETE',
   'Boîtier standard': 'Standard case',
   'Boîtier slim': 'Slim case',
@@ -187,8 +169,6 @@ export const EN: Record<string, string> = {
   'Ma valeur': 'My value',
   'Estimation Discogs': 'Discogs estimate',
   'Afficher plus ({n} restants)': 'Show more ({n} left)',
-  "L'univers {label} arrive à l'étape {step} de la version 2 : scan, identification, classement et rangement.":
-    'The {label} collection is coming in step {step} of version 2: scanning, identification, sorting and shelving.',
   "Ta collection est vide pour l'instant.": 'Your collection is empty for now.',
   'Scanner mes premiers {many}': 'Scan my first {many}',
   'Obtenir la clé ↗': 'Get the key ↗',
@@ -206,8 +186,6 @@ export const EN: Record<string, string> = {
   'clé RAWG requise': 'RAWG key required',
   'clé OMDb requise': 'OMDb key required',
   '{done} vérifiés, {found} avec une note.': '{done} checked, {found} with a rating.',
-  "Jeux : Metacritic (RAWG) · Films : Metacritic, IMDb, Rotten Tomatoes (OMDb) · Musique : MusicBrainz. Garde l'écran ouvert pendant la mise à jour.":
-    'Games: Metacritic (RAWG) · Movies: Metacritic, IMDb, Rotten Tomatoes (OMDb) · Music: MusicBrainz. Keep the screen on during the update.',
   '{n} à noter': '{n} to rate',
   'dernière mise à jour le {date}': 'last updated on {date}',
   'Récupérer toutes les notes': 'Fetch all ratings',
@@ -215,21 +193,13 @@ export const EN: Record<string, string> = {
   Arrêter: 'Stop',
   '{n} disque vérifié, {found} avec un prix.': '{n} record checked, {found} with a price.',
   '{n} disques vérifiés, {found} avec un prix.': '{n} records checked, {found} with a price.',
-  'Prix conseillés indisponibles : remplis tes paramètres de vendeur sur Discogs (voir ci-dessus), puis relance.':
-    'Suggested prices unavailable: fill in your Discogs seller settings (see above), then run again.',
   'Prix conseillés (état VG+) récupérés.': 'Suggested prices (VG+ condition) fetched.',
   'Valeur de ta musique (Discogs)': 'Value of your music (Discogs)',
-  'Prix le plus bas en vente ; avec ton jeton, prix conseillé état VG+ (paramètres de vendeur Discogs à remplir une fois).':
-    'Lowest price for sale; with your token, suggested price for VG+ condition (Discogs seller settings to fill in once).',
   'Mes paramètres de vendeur Discogs ↗': 'My Discogs seller settings ↗',
   'à évaluer': 'to value',
   '(sans jeton : seulement ceux déjà reliés à Discogs)': '(without a token: only those already linked to Discogs)',
   'Mettre à jour les prix (environ {n} min)': 'Update prices (about {n} min)',
   '{done} / {total} · {found} avec un prix': '{done} / {total} · {found} with a price',
-  "Pause d'une minute : Discogs limite le nombre de demandes. Reprise automatique vers {time}, puis à un rythme plus lent.":
-    'One-minute pause: Discogs limits the number of requests. Resuming automatically around {time}, then at a slower pace.',
-  "Discogs refuse le prix conseillé : remplis tes paramètres de vendeur (lien ci-dessus). Les prix les plus bas continuent d'être récupérés.":
-    'Discogs refuses the suggested price: fill in your seller settings (link above). Lowest prices are still being fetched.',
   "Garde l'écran ouvert pendant la mise à jour.": 'Keep the screen on during the update.',
   "ISBN {code} : c'est un livre, il ira dans « Livres & BD ».": 'ISBN {code}: it\'s a book, it will go into "Books & Comics".',
   'Code {code} ajouté à la file.': 'Code {code} added to the queue.',
@@ -312,10 +282,6 @@ export const EN: Record<string, string> = {
   "+ L'ajouter à la collection": '+ Add it to the collection',
   '{done} / {n} {many} rangés': '{done} / {n} {many} shelved',
   'Remettre à zéro': 'Reset',
-  "Aucun rangement appliqué : va d'abord dans l'onglet Rangement et appuie sur « Appliquer ce rangement ».":
-    'No shelving applied: first go to the Shelving tab and tap "Apply".',
-  "Scanne un {one} de ta pile : sa fiche « Où le ranger » s'ouvre. Pose-le, puis appuie sur « Rangé ✓ ».":
-    'Scan a {one} from your pile: its "Where to shelve it" card opens. Put it in place, then tap "Shelved ✓".',
   '{Many} sans code-barres : méthode de la pile triée': '{Many} without barcode: sorted pile method',
   'Touchez pour scanner le suivant': 'Tap to scan the next one',
   'Démarrage de la caméra…': 'Starting the camera…',
@@ -329,11 +295,7 @@ export const EN: Record<string, string> = {
   'Reprendre la photo': 'Retake the photo',
   'Prendre une photo': 'Take a photo',
   'Choisir une image': 'Choose a picture',
-  "L'accès à la caméra a été refusé. Autorise-le dans les réglages du navigateur, puis réessaie.":
-    'Camera access was denied. Allow it in the browser settings, then try again.',
   'Aucune caméra trouvée sur cet appareil.': 'No camera found on this device.',
-  'La caméra est occupée (appareil photo du téléphone ou autre appli encore ouverts). Ferme-les, puis touche « Réessayer ». Si ça continue, ferme complètement Mediamwa (glisse-la hors des applis récentes) et rouvre-la.':
-    'The camera is busy (phone camera or another app still open). Close them, then tap "Retry". If it keeps happening, fully close Mediamwa (swipe it out of recent apps) and reopen it.',
   'Impossible de démarrer la caméra.': 'Could not start the camera.',
   'Le service met trop de temps à répondre.': 'The service is taking too long to respond.',
   'Pas de réponse du service (connexion internet ?)': 'No response from the service (internet connection?)',
@@ -355,8 +317,6 @@ export const EN: Record<string, string> = {
   '{n} en vente': '{n} for sale',
   'voir sur Discogs ↗': 'see on Discogs ↗',
   'Ma photo pour cette fiche': 'My photo for this item',
-  "Elle remplace l'image trouvée automatiquement (tu pourras la remettre).":
-    'It replaces the picture found automatically (you can restore it).',
   'Où le ranger': 'Where to shelve it',
   'à part (sans boîte)': 'kept apart (no box)',
   Fermer: 'Close',
@@ -373,10 +333,6 @@ export const EN: Record<string, string> = {
   'Nom de tri appliqué aussi aux {n} autre(s) livre(s) de cet auteur ou de cette série.':
     'Sort name also applied to the {n} other book(s) by this author or in this series.',
   'Nom de tri appliqué aussi aux {n} autre(s) CD de cet artiste.': 'Sort name also applied to the {n} other CD(s) by this artist.',
-  'Changement de thème : {n} objet à déplacer. Il est maintenant « à ranger » ; la fiche « Où le ranger » indique la nouvelle place, sans rien décaler ailleurs.':
-    'Theme changed: {n} item to move. It is now "to shelve"; its "Where to shelve it" card shows the new spot, without shifting anything else.',
-  'Changement de thème : {n} objets à déplacer. Ils sont maintenant « à ranger » ; la fiche « Où le ranger » indique la nouvelle place, sans rien décaler ailleurs.':
-    'Theme changed: {n} items to move. They are now "to shelve"; their "Where to shelve it" card shows the new spot, without shifting anything else.',
   Supprimer: 'Delete',
   Enregistrer: 'Save',
   'Ma note sur 100': 'My rating out of 100',
@@ -395,17 +351,11 @@ export const EN: Record<string, string> = {
   'Place-le au début de la rangée, avant « {after} ».': 'Put it at the start of the row, before "{after}".',
   'Place-le à droite de « {before} ».': 'Put it right of "{before}".',
   'Place-le à la fin de la rangée, après « {before} ».': 'Put it at the end of the row, after "{before}".',
-  'Sans boîte : ce {one} est rangé à part, hors des meubles, avec tes autres {many} en vrac.':
-    'No box: this {one} is kept apart, outside the furniture, with your other loose {many}.',
-  "Ce {one} n'a pas encore d'emplacement : applique d'abord le rangement (onglet Rangement).":
-    'This {one} has no spot yet: apply the shelving first (Shelving tab).',
   Emplacement: 'Location',
   'niveau {n}': 'shelf {n}',
   'case {n}': 'compartment {n}',
   '1re position': '1st position',
   '{n}e position': 'position {n}',
-  'Ajouté après le rangement : place proposée sans rien décaler ailleurs.':
-    'Added after shelving: suggested spot, without shifting anything else.',
   'Liste théorique (le plan)': 'Planned list (the plan)',
   'ce {one}': 'this {one}',
   'Rangé ✓': 'Shelved ✓',
@@ -427,8 +377,6 @@ export const EN: Record<string, string> = {
   'Compilation perso (CD gravé, mix…)': 'Personal compilation (burned CD, mix…)',
   'Acheté le': 'Bought on',
   Où: 'Where',
-  "S'applique à tous les livres de cet auteur (ou de cette série) : ils restent ensemble.":
-    'Applies to all books by this author (or in this series): they stay together.',
   'Nombre de disques': 'Number of discs',
   Titre: 'Title',
   Année: 'Year',
@@ -442,8 +390,6 @@ export const EN: Record<string, string> = {
   'Coffret (plusieurs films ou saisons dans une seule boîte)': 'Box set (several movies or seasons in one box)',
   'Saisons dans le coffret': 'Seasons in the box set',
   "Films du coffret (un par ligne, dans l'ordre)": 'Movies in the box set (one per line, in order)',
-  'Le coffret est rangé comme un seul objet, en tête de sa saga. Chercher un de ces films trouve le coffret.':
-    'The box set is shelved as a single item, at the head of its saga. Searching for one of these movies finds the box set.',
   Type: 'Type',
   'Auteur(s)': 'Author(s)',
   'Nom de tri (ex. « Camus, Albert »)': 'Sort name (e.g. "Camus, Albert")',
@@ -463,8 +409,6 @@ export const EN: Record<string, string> = {
   'Nom du coffret': 'Box set name',
   'Nom de la série': 'Series name',
   'Nombre de saisons de la série': 'Number of seasons in the series',
-  'Hors connexion : seule ta collection a été vérifiée. Rescanne au retour du réseau.':
-    'Offline: only your collection was checked. Scan again when you are back online.',
   'Discogs :': 'Discogs:',
   Note: 'Note',
   'Prix max': 'Max price',
@@ -488,10 +432,6 @@ export const EN: Record<string, string> = {
   'Pile triée : commencer le rangement →': 'Sorted pile: start shelving →',
   Découpage: 'Layout',
   Format: 'Size',
-  "Dans la fenêtre d'impression : format A4, échelle 100 % (« taille réelle »), marges « par défaut ».":
-    'In the print window: A4 paper, 100% scale ("actual size"), "default" margins.',
-  "Dans la fenêtre d'impression, choisis « Enregistrer au format PDF » comme imprimante pour obtenir un fichier.":
-    'In the print window, choose "Save as PDF" as the printer to get a file.',
   'Sans ISBN / code-barres': 'No ISBN / barcode',
   'Sans code-barres': 'No barcode',
   'Prix payé ({symbol})': 'Price paid ({symbol})',
@@ -503,12 +443,8 @@ export const EN: Record<string, string> = {
   "Automatique (d'après les genres)": 'Automatic (from the genres)',
   'Rangée à la fin de ce thème, par ordre alphabétique de son nom.': 'Shelved at the end of this theme, alphabetically by its name.',
   "S'applique à ce film (ou à toutes les saisons de la série).": 'Applies to this movie (or to all seasons of the series).',
-  "S'applique à tous les CD de cet artiste (un artiste n'est jamais coupé en deux thèmes).":
-    'Applies to all CDs by this artist (an artist is never split across two themes).',
   'ex. Harry Potter': 'e.g. Harry Potter',
   '+ saison': '+ season',
-  'Le coffret se range à la place de sa première saison, avec les saisons achetées à part.':
-    'The box set goes in the place of its first season, with the seasons bought separately.',
   "Harry Potter à l'école des sorciers": "Harry Potter and the Philosopher's Stone",
   'Harry Potter et la chambre des secrets': 'Harry Potter and the Chamber of Secrets',
   'Retrouver la série et ses saisons (TMDB)': 'Find the series and its seasons (TMDB)',
@@ -530,8 +466,6 @@ export const EN: Record<string, string> = {
   'Objet inconnu': 'Unknown item',
   'Prix incompréhensible : tape un nombre (ex. 2 ou 2,50).': 'Price not understood: type a number (e.g. 2 or 2.50).',
   'Ajout impossible.': 'Could not add.',
-  "Effacer la liste de la brocante ? (Rien n'est retiré de ta collection.)":
-    'Clear the flea market list? (Nothing is removed from your collection.)',
   Vérifier: 'Check',
   'Console : à deviner': 'Console: guess it',
   'Photographier (pochette, jaquette ou rangée)': 'Take a photo (sleeve, cover or row)',
@@ -584,8 +518,6 @@ export const EN: Record<string, string> = {
   '« {title} » ajouté à tes envies.': '"{title}" added to your wishlist.',
   'Retirer « {title} » de tes envies ?': 'Remove "{title}" from your wishlist?',
   'Mes envies': 'My wishlist',
-  "Ce que tu cherches, avec le prix maximum que tu es prêt à payer. En mode Brocante, l'appli te prévient quand tu tombes dessus ; une envie achetée quitte la liste toute seule.":
-    'What you are looking for, with the maximum price you are willing to pay. In flea market mode, the app alerts you when you come across it; a wish you buy leaves the list by itself.',
   'Ajouter une envie': 'Add a wish',
   'Réalisateur (facultatif)': 'Director (optional)',
   "N'importe quelle console": 'Any console',
@@ -597,10 +529,6 @@ export const EN: Record<string, string> = {
   'Retirer {title}': 'Remove {title}',
   'Trouvées récemment': 'Found recently',
   'max {price}': 'max {price}',
-  "Les numéros qui manquent dans tes séries : tomes de livres et BD, films d'une saga, saisons d'une série TV (coffrets compris). L'appli voit les trous jusqu'au plus grand numéro que tu as ; indique le nombre total d'une série pour voir aussi ceux d'après. En brocante, un objet qui complète une série est signalé.":
-    "The numbers missing from your series: volumes of books and comics, movies in a saga, seasons of a TV series (box sets included). The app sees gaps up to the highest number you own; enter a series' total to also see the ones after. At the flea market, an item that completes a series is flagged.",
-  "Aucune série numérotée dans ta collection pour l'instant. Renseigne « Série » et « Tome » (livres, BD) ou « Saga ou série TV » et « N° » (films) sur les fiches.":
-    'No numbered series in your collection yet. Fill in "Series" and "Volume" (books, comics) or "Saga or TV series" and "No." (movies) on the items.',
   '{n} manque': '{n} missing',
   '{n} manques': '{n} missing',
   'dans {n} série.': 'in {n} series.',
@@ -612,8 +540,6 @@ export const EN: Record<string, string> = {
   'Nombre total de {units} de {name}': 'Total number of {units} of {name}',
   'Masquer les séries sans trou ({n})': 'Hide series without gaps ({n})',
   'Afficher les séries sans trou ({n})': 'Show series without gaps ({n})',
-  "Sans trou jusqu'au dernier numéro que tu as : indique le nombre total pour vérifier la fin de la série.":
-    'No gaps up to the last number you own: enter the total to check the end of the series.',
   sur: 'of',
   tome: 'volume',
   tomes: 'volumes',
@@ -621,16 +547,6 @@ export const EN: Record<string, string> = {
   saisons: 'seasons',
   'épisodes spéciaux': 'specials',
   '{from} à {to}': '{from} to {to}',
-  "Une jaquette ou une rangée de jeux vus par la tranche, bien droits et sans reflets. Vérifie avant d'ajouter.":
-    'A game cover or a row of games seen by the spine, straight and without glare. Check before adding.',
-  "Une couverture ou une rangée de livres vus par le dos, bien droits et sans reflets. Vérifie avant d'ajouter.":
-    'A book cover or a row of books seen by the spine, straight and without glare. Check before adding.',
-  "Une pochette ou une rangée de CD ou de vinyles vus par la tranche, bien droits et sans reflets. Vérifie avant d'ajouter.":
-    'A sleeve or a row of CDs or records seen by the spine, straight and without glare. Check before adding.',
-  "Une jaquette ou une rangée de DVD ou de Blu-ray vus par la tranche, bien droits et sans reflets. Vérifie avant d'ajouter.":
-    'A cover or a row of DVDs or Blu-rays seen by the spine, straight and without glare. Check before adding.',
-  'Aucun {one} reconnu sur cette photo : rapproche-toi, évite les reflets, et cadre bien droit.':
-    'No {one} recognised in this photo: get closer, avoid glare, and frame it straight.',
   'Lecture impossible pour le moment.': 'Reading unavailable right now.',
   '← Retour au scanner': '← Back to the scanner',
   '{label} par photo': '{label} by photo',
@@ -663,15 +579,11 @@ export const EN: Record<string, string> = {
   'Corriger un CD': 'Fix a CD',
   'Ajouter un CD sans code-barres': 'Add a CD without barcode',
   'Un coffret ?': 'A box set?',
-  "Plusieurs films (une saga) ou plusieurs saisons d'une série dans une seule boîte : une seule fiche, avec les films ou les saisons choisis depuis la recherche.":
-    'Several movies (a saga) or several seasons of a series in one box: a single item, with the movies or seasons picked from search.',
   'Créer un coffret': 'Create a box set',
   '1. Photo de la couverture (facultatif)': '1. Photo of the cover (optional)',
   '1. Photo de la jaquette (facultatif)': '1. Photo of the cover (optional)',
   '1. Photo de la boîte (facultatif)': '1. Photo of the box (optional)',
   '1. Photo de la pochette (facultatif)': '1. Photo of the sleeve (optional)',
-  "Elle te servira de repère et remplacera la pochette si aucune n'est trouvée en ligne.":
-    'It helps you recognise it and replaces the cover if none is found online.',
   Photo: 'Photo',
   '2. Rechercher par titre et auteur': '2. Search by title and author',
   '2. Rechercher par titre': '2. Search by title',
@@ -679,14 +591,8 @@ export const EN: Record<string, string> = {
   '2. Rechercher par artiste et titre': '2. Search by artist and title',
   'Sur TMDB (affiches, films du monde entier) et dans le catalogue de la BnF.':
     'On TMDB (posters, movies from around the world) and in the BnF catalogue.',
-  'Dans le catalogue de la BnF. Ajoute ta clé TMDB dans les {link} pour chercher aussi sur TMDB (affiches, films étrangers).':
-    'In the BnF catalogue. Add your TMDB key in {link} to also search TMDB (posters, foreign movies).',
   'Sur RAWG (images, jeux du monde entier) et dans le catalogue de la BnF.':
     'On RAWG (pictures, games from around the world) and in the BnF catalogue.',
-  'Dans le catalogue de la BnF (jeux édités en France). Ajoute ta clé RAWG dans les {link} pour chercher aussi sur RAWG (images, jeux importés).':
-    'In the BnF catalogue (games published in France). Add your RAWG key in {link} to also search RAWG (pictures, imported games).',
-  "Dans la BnF, Google Books et Open Library (même les livres anciens sans ISBN). Quelques mots du titre suffisent ; ajoute le nom de l'auteur s'il y a trop de résultats.":
-    "In the BnF, Google Books and Open Library (even old books without ISBN). A few words of the title are enough; add the author's name if there are too many results.",
   'Auteur (nom de famille)': 'Author (surname)',
   'Recherche sur MusicBrainz uniquement (Discogs non configuré).': 'Searching MusicBrainz only (Discogs not set up).',
   'Réessaie dans quelques secondes.': 'Try again in a few seconds.',
@@ -696,23 +602,9 @@ export const EN: Record<string, string> = {
   'Saisir à la main': 'Enter manually',
   'Vérifie et complète la fiche, puis enregistre.': 'Check and complete the item, then save.',
   'Vérifie la console : elle décide de la place du jeu.': 'Check the console: it decides where the game goes.',
-  'Vérifie le support (DVD, Blu-ray, VHS…) et le nombre de disques ou de cassettes : ils décident de la place occupée.':
-    'Check the format (DVD, Blu-ray, VHS…) and the number of discs or tapes: they decide how much space it takes.',
-  "Épaisseur estimée d'après le nombre de pages : corrige-la si tu l'as mesurée.":
-    'Thickness estimated from the number of pages: correct it if you measured it.',
   'Format : {format} (par défaut si inconnu — corrige si besoin).': 'Format: {format} (default if unknown — correct if needed).',
   '← Retour': '← Back',
-  "Aucune saga de films trouvée sous ce nom. Si c'est une série, choisis « Série TV » ; sinon ajoute les films avec la recherche ci-dessous.":
-    'No movie saga found under this name. If it\'s a series, choose "TV series"; otherwise add the movies with the search below.',
-  '{n} films de la saga « {name} » proposés : décoche ceux qui ne sont pas dans ton coffret.':
-    '{n} movies from the "{name}" saga suggested: untick the ones not in your box set.',
-  'TMDB ne répond pas pour le moment : ajoute les films avec la recherche ci-dessous.':
-    'TMDB is not responding right now: add the movies with the search below.',
   'Saison {n}': 'Season {n}',
-  'Aucune série trouvée sous ce nom : indique le nombre de saisons ci-dessous.':
-    'No series found under this name: enter the number of seasons below.',
-  'TMDB ne répond pas pour le moment : indique le nombre de saisons ci-dessous.':
-    'TMDB is not responding right now: enter the number of seasons below.',
   'Épisodes spéciaux': 'Specials',
   "{name} : l'intégrale": '{name}: The Complete Collection',
   'Créateurs divers': 'Various creators',
@@ -722,10 +614,6 @@ export const EN: Record<string, string> = {
   "ex. Friends : l'intégrale": 'e.g. Friends: The Complete Series',
   'Films de la saga': 'Movies of the saga',
   'Chercher la série': 'Find the series',
-  "Avec une clé TMDB (Réglages), l'appli propose directement les films de la saga.":
-    "With a TMDB key (Settings), the app suggests the saga's movies directly.",
-  "Avec une clé TMDB (Réglages), l'appli propose directement la série et ses saisons.":
-    'With a TMDB key (Settings), the app suggests the series and its seasons directly.',
   'Ajouter un film : son titre': 'Add a movie: its title',
   "Titre d'un film à ajouter": 'Title of a movie to add',
   'Aucun résultat.': 'No results.',
@@ -745,8 +633,6 @@ export const EN: Record<string, string> = {
   '{n} sans place': '{n} without a spot',
   'Rangement appliqué : chaque {one} connaît maintenant son emplacement.': 'Shelving applied: each {one} now knows its spot.',
   'Mes meubles': 'My furniture',
-  "Scanne d'abord des {many} : le rangement se calcule à partir de ta collection.":
-    'Scan some {many} first: shelving is calculated from your collection.',
   'pas encore appliqué': 'not applied yet',
   '{n} changement': '{n} change',
   '{n} changements': '{n} changes',
@@ -773,8 +659,6 @@ export const EN: Record<string, string> = {
   "✓ C'est rangé": '✓ Shelved',
   'Pas de voisin rangé : applique le rangement.': 'No shelved neighbour: apply the shelving.',
   'Trop hauts pour leur case ({n})': 'Too tall for their compartment ({n})',
-  'Remonte la tablette, corrige la hauteur sur la fiche, ou passe le meuble en « Couchés ».':
-    'Raise the shelf, correct the height on the item, or set the furniture to "Lying flat".',
   '{h} cm de large (couché) pour {s} cm ({slot})': '{h} cm wide (lying) for {s} cm ({slot})',
   '{h} cm pour {s} cm ({slot})': '{h} cm for {s} cm ({slot})',
   'Sans boîte, rangés à part ({n})': 'No box, kept apart ({n})',
@@ -788,11 +672,7 @@ export const EN: Record<string, string> = {
   'Touche une case pour voir son contenu.': 'Tap a compartment to see its contents.',
   'de gauche à droite :': 'from left to right:',
   Thèmes: 'Themes',
-  'Retirer « {name} » ? Ce qui y était rangé sera réparti ailleurs au prochain calcul.':
-    'Remove "{name}"? What was shelved there will be spread elsewhere at the next calculation.',
   '← Rangement': '← Shelving',
-  "Remplis dans l'ordre de la liste, puis de haut en bas et de gauche à droite. Capacité : ≈ {n} CD.":
-    'Filled in list order, then top to bottom and left to right. Capacity: ≈ {n} CDs.',
   'Nom du meuble {n}': 'Name of furniture {n}',
   'Remplir avant': 'Fill earlier',
   'Remplir après': 'Fill later',
@@ -811,8 +691,6 @@ export const EN: Record<string, string> = {
   Modèle: 'Model',
   '+ Ajouter': '+ Add',
   'Dimensions modifiables ensuite.': 'Dimensions can be changed afterwards.',
-  "Double rangée : il faut {need} cm de profondeur, il y en a {have} : les CD de devant dépasseront d'environ {over} cm.":
-    'Double row: {need} cm of depth needed, there are {have}: the front CDs will stick out by about {over} cm.',
   "Profondeur de {have} cm : un boîtier ({box} cm) dépassera d'environ {over} cm.":
     'Depth of {have} cm: a case ({box} cm) will stick out by about {over} cm.',
   'Deux couches demandent au moins {need} cm de hauteur utile (il y en a {have}).':
@@ -846,18 +724,6 @@ export const EN: Record<string, string> = {
     'You can raise the growth margin up to {m}% to give every row more room.',
   'Ou coche « chaque thème dans une nouvelle rangée » pour des séparations plus nettes.':
     'Or tick "each theme in a new row" for clearer separations.',
-  '{n} artiste(s) à cheval sur deux rangées (trop grands pour une rangée, ou pour éviter un trou).':
-    '{n} artist(s) spanning two rows (too big for one row, or to avoid a gap).',
-  '{n} {creators} à cheval sur deux rangées (trop grands pour une rangée, ou pour éviter un trou).':
-    '{n} {creators} spanning two rows (too big for one row, or to avoid a gap).',
-  '{n} {word} trop haut pour son étagère (hauteur utile {shelves} cm) : remonte la tablette, ou corrige la hauteur dans « Mes meubles ».':
-    '{n} {word} too tall for its shelf (usable height {shelves} cm): raise the shelf, or correct the height in "My furniture".',
-  '{n} {word} trop hauts pour leur étagère (hauteur utile {shelves} cm) : remonte la tablette, ou corrige la hauteur dans « Mes meubles ».':
-    '{n} {word} too tall for their shelf (usable height {shelves} cm): raise the shelf, or correct the height in "My furniture".',
-  "{n} d'entre eux tiendrait couché, tranche vers le haut : si c'est ainsi que tu les ranges (tiroir, bac), choisis « Couchés » dans « Mes meubles ».":
-    '{n} of them would fit lying flat, spine up: if that\'s how you store them (drawer, bin), choose "Lying flat" in "My furniture".',
-  "{n} d'entre eux tiendraient couchés, tranche vers le haut : si c'est ainsi que tu les ranges (tiroir, bac), choisis « Couchés » dans « Mes meubles ».":
-    '{n} of them would fit lying flat, spine up: if that\'s how you store them (drawer, bin), choose "Lying flat" in "My furniture".',
   'à gauche': 'on the left',
   'au centre': 'in the middle',
   'à droite': 'on the right',
@@ -885,8 +751,6 @@ export const EN: Record<string, string> = {
   'Fiches des artistes (MusicBrainz)': 'Artist records (MusicBrainz)',
   'Styles des CD (Discogs)': 'CD styles (Discogs)',
   'Thèmes et règles': 'Themes and rules',
-  "Scanne d'abord quelques {many} : le classement se calcule à partir de ta collection.":
-    'Scan a few {many} first: sorting is calculated from your collection.',
   '{n} thème': '{n} theme',
   '{n} thèmes': '{n} themes',
   'dernier classement appliqué le {date}': 'last sorting applied on {date}',
@@ -898,16 +762,6 @@ export const EN: Record<string, string> = {
   '{n} film(s) ou série(s) sans genre connu': '{n} movie(s) or series without a known genre',
   '{n} jeu(x) sans console connue': '{n} game(s) without a known console',
   '{n} auteur(s) ou série(s) sans genre connu': '{n} author(s) or series without a known genre',
-  "Ils sont dans « À classer » (en fin de liste). Choisis leur thème ci-dessous, ou laisse l'appli chercher les genres des artistes sur MusicBrainz.":
-    'They are in "To sort" (at the end of the list). Choose their theme below, or let the app look up the artists\' genres on MusicBrainz.',
-  'Ils sont dans « À classer » (en fin de liste). Choisis leur genre ci-dessous : il vaudra pour tous les livres de cet auteur (ou de cette série), y compris les prochains.':
-    'They are in "To sort" (at the end of the list). Choose their genre below: it will apply to all books by this author (or in this series), including future ones.',
-  'Ils sont dans « À classer » (en fin de liste). Indique leur console sur leur fiche (ou choisis leur thème ci-dessous).':
-    'They are in "To sort" (at the end of the list). Set their console on their item (or choose their theme below).',
-  'Ils sont dans « À classer » (en fin de liste). Choisis leur genre ci-dessous.':
-    'They are in "To sort" (at the end of the list). Choose their genre below.',
-  'Ils sont dans « À classer » (en fin de liste). Choisis leur genre ci-dessous, ou ajoute ta clé TMDB dans les Réglages : les prochains films auront leur genre automatiquement.':
-    'They are in "To sort" (at the end of the list). Choose their genre below, or add your TMDB key in Settings: future movies will get their genre automatically.',
   '{n} artiste(s) au nom de tri à vérifier (ex. « Joan Baez » au lieu de « Baez, Joan ») ;':
     '{n} artist(s) with a sort name to check (e.g. "Joan Baez" instead of "Baez, Joan");',
   "{n} CD sans langue des textes ni type d'album (scannés avant la mise à jour) ;":
@@ -915,13 +769,9 @@ export const EN: Record<string, string> = {
   "{n} fiche(s) d'artiste MusicBrainz (genres, pays → artistes français) ;":
     '{n} MusicBrainz artist record(s) (genres, country → French artists);',
   '{n} CD sans styles Discogs (recherche par artiste + titre).': '{n} CD(s) without Discogs styles (search by artist + title).',
-  "Durée : environ {n} min. Tu peux continuer à utiliser l'appli pendant ce temps.":
-    'Duration: about {n} min. You can keep using the app meanwhile.',
   'Compléter ma collection': 'Complete my collection',
   '{n} élément(s) non récupéré(s).': '{n} item(s) not fetched.',
   '{n} nom(s) de tri corrigé(s)': '{n} sort name(s) corrected',
-  "Un nom ne te convient pas ? Corrige le champ « Nom de tri » sur la fiche d'un de ses CD.":
-    'Don\'t like a name? Correct the "Sort name" field on one of their CDs.',
   '{n} {creators} à cheval sur plusieurs thèmes': '{n} {creators} spanning several themes',
   'vérifie que le thème choisi te convient': 'check that the chosen theme suits you',
   'aussi : {list}': 'also: {list}',
@@ -963,17 +813,9 @@ export const EN: Record<string, string> = {
   'Auteur (nom de famille, A → Z), puis date': 'Author (surname, A → Z), then date',
   "Série (A → Z), puis tome ; albums isolés au nom de l'auteur": "Series (A → Z), then volume; standalone albums under the author's name",
   '← Retour au classement': '← Back to sorting',
-  'Un thème par console : choisis tes consoles et leur ordre dans « Mes consoles ».':
-    'One theme per console: choose your consoles and their order in "My consoles".',
   'Regroupements automatiques': 'Automatic merging',
   'Minimum de {many} par thème': 'Minimum {many} per theme',
-  'Un thème trop petit (ou en trop) est regroupé dans son « thème parent », choisi dans sa fiche ci-dessous. Les thèmes sans parent ne sont jamais regroupés.':
-    'A theme that is too small (or one too many) is merged into its "parent theme", chosen in its card below. Themes without a parent are never merged.',
-  'Thème « Musique française » : les artistes qui chantent en français y sont rangés, quel que soit leur genre (sauf classique, BO, enfants et compilations)':
-    '"French music" theme: artists who sing in French go there, whatever their genre (except classical, soundtracks, children\'s and compilations)',
   "Thèmes, dans l'ordre de rangement": 'Themes, in shelving order',
-  'Cet ordre sera celui des meubles (de gauche à droite, de haut en bas). Les « mots-clés » sont les genres et styles qui mènent à un thème.':
-    'This order will be the furniture\'s (left to right, top to bottom). "Keywords" are the genres and styles that lead to a theme.',
   'Couleur de {name}': 'Colour of {name}',
   'Nom du thème {name}': 'Name of theme {name}',
   Monter: 'Move up',
@@ -984,8 +826,6 @@ export const EN: Record<string, string> = {
   'Mots-clés ({n})': 'Keywords ({n})',
   'Ajouter un genre ou style (ex. shoegaze)': 'Add a genre or style (e.g. shoegaze)',
   'Scinder ce thème': 'Split this theme',
-  'Coche les styles à sortir de « {name} » et donne un nom au nouveau thème. Les artistes dont ces styles sont majoritaires y passeront.':
-    'Tick the styles to take out of "{name}" and name the new theme. Artists for whom these styles dominate will move there.',
   "Aucun {one} dans ce thème pour l'instant.": 'No {one} in this theme yet.',
   'Nom du nouveau thème (ex. Punk)': 'New theme name (e.g. Punk)',
   Créer: 'Create',
@@ -995,17 +835,8 @@ export const EN: Record<string, string> = {
   "Nom d'un nouveau thème": 'Name of a new theme',
   '+ Ajouter un thème': '+ Add a theme',
   'Choix forcés : {creators} ({n})': 'Forced choices: {creators} ({n})',
-  "Aucun. Dans l'écran Classement, choisis un thème dans la liste à côté d'un artiste pour le forcer.":
-    'None. On the Sorting screen, choose a theme in the list next to an artist to force it.',
-  "Aucun. Dans l'écran Classement, choisis un thème dans la liste à côté d'un auteur ou d'une série pour le forcer.":
-    'None. On the Sorting screen, choose a theme in the list next to an author or series to force it.',
   'Revenir aux réglages par défaut': 'Back to default settings',
   '← Retour aux thèmes': '← Back to themes',
-  "Bienvenue dans les jeux vidéo ! Choisis d'abord les consoles dont tu as des jeux : chacune aura sa place dans le classement et dans tes meubles, dans l'ordre que tu choisis. Tu pourras changer ce réglage plus tard (Classement → Thèmes et règles).":
-    'Welcome to video games! First choose the consoles you have games for: each gets its place in the sorting and in your furniture, in the order you choose. You can change this later (Sorting → Themes and rules).',
-  'Chaque console de la liste a sa place dans le classement, dans cet ordre. Les jeux des autres consoles vont dans « Autres consoles ».':
-    'Each console in the list has its place in the sorting, in this order. Games for other consoles go into "Other consoles".',
-  "Aucune console pour l'instant : touche celles que tu possèdes ci-dessous.": 'No consoles yet: tap the ones you own below.',
   'Monter {name}': 'Move {name} up',
   'Descendre {name}': 'Move {name} down',
   'Ajouter une console': 'Add a console',
@@ -1030,8 +861,6 @@ export const EN: Record<string, string> = {
   Image: 'Picture',
   "Si l'appli est lente :": 'If the app is slow:',
   'touche « Lancer le diagnostic » (les mesures repartent de zéro) ;': 'tap "Start the diagnostics" (measurements start again from zero);',
-  "utilise l'appli normalement quelques minutes (scan, recherche…), sans la fermer ;":
-    'use the app normally for a few minutes (scanning, searching…), without closing it;',
   'reviens ici, touche « Copier le diagnostic » et envoie le texte.': 'come back here, tap "Copy the diagnostics" and send the text.',
   'Lancer le diagnostic': 'Start the diagnostics',
   "Diagnostic lancé : utilise l'appli, puis reviens ici.": 'Diagnostics started: use the app, then come back here.',
@@ -1041,15 +870,11 @@ export const EN: Record<string, string> = {
   '← Retour au rangement': '← Back to shelving',
   '{Many} sans code-barres': '{Many} without barcode',
   '{n} à ranger sur {total}.': '{n} to shelve out of {total}.',
-  "Applique d'abord le rangement (onglet Rangement) pour connaître leur place.":
-    'Apply the shelving first (Shelving tab) to know their spot.',
   '1. Trier la pile': '1. Sort the pile',
   '2. Ranger': '2. Shelve',
   'Filtrer par thème': 'Filter by theme',
   'Tous les thèmes': 'All themes',
   'Afficher aussi les rangés': 'Also show shelved ones',
-  'Trie ta pile dans cet ordre : le n° 1 sur le dessus. Ensuite, passe à « 2. Ranger ». Tu peux aussi toucher un {one} pour ouvrir directement sa fiche.':
-    'Sort your pile in this order: no. 1 on top. Then go to "2. Shelve". You can also tap a {one} to open its card directly.',
   'Retrouver un {one} (titre, {creator}…)': 'Find a {one} (title, {creator}…)',
   'Liste à cocher': 'Checklist',
   'Aucun {one} sans code-barres à ranger.': 'No {one} without barcode to shelve.',
@@ -1064,15 +889,11 @@ export const EN: Record<string, string> = {
   'Intercalaires 12 × 14 cm (2 par page)': 'Dividers 12 × 14 cm (2 per page)',
   "Indiquer l'emplacement sur l'étiquette": 'Show the location on the label',
   'Imprimer {n} étiquette(s) / PDF': 'Print {n} label(s) / PDF',
-  "Aucun {one} n'a encore d'emplacement : applique d'abord le rangement (onglet Rangement).":
-    'No {one} has a spot yet: apply the shelving first (Shelving tab).',
   'Imprimer / enregistrer en PDF': 'Print / save as PDF',
   Années: 'Years',
   'Une page par meuble': 'One page per furniture',
   'Plan de rangement': 'Shelving plan',
   '{n} {many} rangés · {date}': '{n} {many} shelved · {date}',
-  "{Many} ajoutés depuis le dernier rangement : l'onglet Rangement indique où les glisser.":
-    '{Many} added since the last shelving: the Shelving tab shows where to slide them in.',
   '← Retour aux {many} sans code-barres': '← Back to {many} without barcode',
   'Inclure les {many} déjà rangés': 'Include {many} already shelved',
   '{Many} sans code-barres à ranger': '{Many} without barcode to shelve',
@@ -1241,18 +1062,8 @@ export const EN: Record<string, string> = {
   "Comment l'obtenir ?": 'How do I get it?',
   'Ouvre « Obtenir la clé » et crée un compte gratuit (ou connecte-toi).': 'Open "Get the key" and create a free account (or sign in).',
   'Copie la clé dans le champ ci-dessous, puis touche « Tester ».': 'Copy the key into the field below, then tap "Test".',
-  "Aucune clé n'est nécessaire : l'appli marche sans. Chaque clé est un bonus (images, notes, recherches plus précises).":
-    'No key is needed: the app works without them. Each key is a bonus (pictures, ratings, more precise searches).',
-  'Sur la page des réglages développeur, génère un jeton personnel (« token »).':
-    'On the developer settings page, generate a personal token.',
   'Films : affiches, sagas, recherche par titre plus précise.': 'Movies: posters, sagas, more precise title search.',
-  'Dans les réglages du compte, demande une clé API pour un usage personnel (gratuit).':
-    'In the account settings, request an API key for personal use (free).',
   'Jeux : images, recherche par titre plus précise, Metacritic.': 'Games: pictures, more precise title search, Metacritic.',
-  "Demande une clé API gratuite (le formulaire demande un nom d'appli : « Mediamwa »).":
-    'Request a free API key (the form asks for an app name: "Mediamwa").',
-  'Choisis la formule gratuite : la clé arrive par e-mail, active-la avec le lien du message.':
-    'Choose the free plan: the key arrives by email, activate it with the link in the message.',
   'Crée un projet Google Cloud, active « Books API », puis crée une clé API.':
     'Create a Google Cloud project, enable "Books API", then create an API key.',
   'Ajoute un peu de crédit (payant, quelques centimes par photo), puis crée une clé API.':
@@ -1260,28 +1071,14 @@ export const EN: Record<string, string> = {
   '← Réglages': '← Settings',
   'Confidentialité et sources': 'Privacy and sources',
   'Tes données': 'Your data',
-  'Ta collection, tes réglages et tes clés restent sur ton appareil, dans le navigateur. Pas de compte, pas de serveur Mediamwa, pas de statistiques, pas de publicité, pas de cookies.':
-    'Your collection, settings and keys stay on your device, in the browser. No account, no Mediamwa server, no analytics, no ads, no cookies.',
-  "Une sauvegarde ne quitte l'appareil que si tu l'exportes toi-même ; tes clés n'y sont jamais incluses.":
-    'A backup only leaves the device if you export it yourself; your keys are never included.',
   'Ce qui est envoyé, et à qui': 'What is sent, and to whom',
-  "Pour reconnaître un objet, l'appli envoie seulement son code-barres, ou le titre que tu tapes, aux bases ci-dessous. Pour mettre à jour les prix et les avis, ou compléter tes séries, elle cherche chaque objet de la même façon, un par un. Jamais ta liste en un seul envoi, jamais ton nom.":
-    'To recognise an item, the app only sends its barcode, or the title you type, to the databases below. To update prices and reviews, or complete your series, it looks up each item the same way, one at a time. Never your whole list in one go, never your name.',
   'Musique : MusicBrainz et Cover Art Archive ; Discogs avec ton jeton.':
     'Music: MusicBrainz and Cover Art Archive; Discogs with your token.',
   'Livres : BnF, Open Library, Google Books.': 'Books: BnF, Open Library, Google Books.',
   'Films : BnF et Wikidata ; TMDB et OMDb avec tes clés.': 'Movies: BnF and Wikidata; TMDB and OMDb with your keys.',
   'Jeux : BnF et Wikidata ; RAWG avec ta clé.': 'Games: BnF and Wikidata; RAWG with your key.',
   'Code-barres inconnu (film ou jeu) : Open Products Facts.': 'Unknown barcode (movie or game): Open Products Facts.',
-  'Photos : seulement si tu as une clé Anthropic et que tu prends une photo à lire ; elle est envoyée à Anthropic.':
-    'Photos: only if you have an Anthropic key and take a photo to be read; it is sent to Anthropic.',
   "Chaque clé n'est envoyée qu'à son propre service.": 'Each key is only sent to its own service.',
-  'Les images (pochettes, couvertures) viennent de ces services : comme tout site web, ils voient ton adresse IP.':
-    'Pictures (sleeves, covers) come from these services: like any website, they see your IP address.',
-  'Sites de vente (eBay, Leboncoin, Vinted, CeX, Mercari, PriceCharting) : ouverts seulement quand tu touches un lien.':
-    'Sale sites (eBay, Leboncoin, Vinted, CeX, Mercari, PriceCharting): opened only when you tap a link.',
-  "Hébergement : l'appli est servie par GitHub Pages, qui voit ton adresse IP quand elle se charge.":
-    'Hosting: the app is served by GitHub Pages, which sees your IP address when it loads.',
   'Sources des données': 'Data sources',
   'Musique (données CC0 ; notes sous licence CC BY-NC-SA).': 'Music (CC0 data; ratings under CC BY-NC-SA licence).',
   'Pochettes de disques.': 'Record sleeves.',
@@ -1312,24 +1109,16 @@ export const EN: Record<string, string> = {
   Liste: 'List',
   Pochettes: 'Covers',
   'Icônes de l’appli (licence ISC).': 'App icons (ISC licence).',
-  'Mediamwa est gratuit et sans publicité. S’il te rend service, tu peux offrir un café au développeur.':
-    'Mediamwa is free and ad-free. If it helps you, you can buy the developer a coffee.',
   'Offrir un café': 'Buy a coffee',
   // Rappel de sauvegarde
   'Pense à sauvegarder ta collection': 'Remember to back up your collection',
   'Dernière sauvegarde il y a {n} jour.': 'Last backup {n} day ago.',
   'Dernière sauvegarde il y a {n} jours.': 'Last backup {n} days ago.',
   'Aucune sauvegarde notée sur ce téléphone.': 'No backup recorded on this phone.',
-  'Ta collection n’existe que sur ce téléphone : en cas de perte ou de panne, seule une sauvegarde permet de la retrouver. Garde le fichier ailleurs (Drive, e-mail, ordinateur).':
-    'Your collection only exists on this phone: if it is lost or breaks, only a backup can bring it back. Keep the file somewhere else (Drive, email, computer).',
   'Sauvegarder maintenant': 'Back up now',
   'Plus tard': 'Later',
-  'Sauvegarde faite. Garde le fichier hors du téléphone. Prochain rappel dans {n} jours.':
-    'Backup done. Keep the file off the phone. Next reminder in {n} days.',
   OK: 'OK',
   'Dernière sauvegarde depuis ce téléphone : le {date}.': 'Last backup from this phone: {date}.',
-  'Pas encore de sauvegarde notée sur ce téléphone (les exports faits avant décembre 2026 ne sont pas comptés).':
-    'No backup recorded on this phone yet (exports made before December 2026 are not counted).',
   // Statistiques
   Stats: 'Stats',
   Statistiques: 'Statistics',
@@ -1351,8 +1140,6 @@ export const EN: Record<string, string> = {
   'Achats des 12 derniers mois': 'Purchases over the last 12 months',
   '{amount} pour {n} achat dont le prix est noté.': '{amount} for {n} purchase with a recorded price.',
   '{amount} pour {n} achats dont le prix est noté.': '{amount} for {n} purchases with a recorded price.',
-  'Note le prix payé sur une fiche (« Prix payé », « Acheté le ») pour suivre tes achats ici.':
-    'Record the price paid on an item ("Price paid", "Bought on") to follow your purchases here.',
   'Toutes tes collections': 'All your collections',
   État: 'Condition',
   '— non précisé —': '— not specified —',
@@ -1377,8 +1164,6 @@ export const EN: Record<string, string> = {
   'plus cher que sa valeur': "more than it's worth",
   'Valeur inconnue : regarde la cote de chaque objet (liens plus bas).': "Value unknown: check each item's price guide (links below).",
   "Ajouter aussi ceux que j'ai déjà (marqués « à échanger / à vendre »)": 'Also add the ones I already have (marked "to trade / for sale")',
-  'Le prix est réparti entre les objets selon leur valeur si elle est connue pour tous, sinon à parts égales.':
-    "The price is split between the items by value if it's known for all of them, otherwise equally.",
   "J'achète le lot": "I'm buying the bundle",
   'Dans le lot': 'In the bundle',
   '{n} déjà dans ta collection': '{n} already in your collection',
@@ -1402,20 +1187,14 @@ export const EN: Record<string, string> = {
   'À échanger / à vendre ({n})': 'To trade / for sale ({n})',
   'à échanger': 'to trade',
   'Importer une liste (Excel, PriceCharting…)': 'Import a list (Excel, PriceCharting…)',
-  'Aucune ligne trouvée : la première ligne doit contenir le nom des colonnes, les suivantes les objets.':
-    'No rows found: the first row must hold the column names, the following ones the items.',
   'console ?': 'console?',
   'payé {price}': 'paid {price}',
   'valeur {price}': 'value {price}',
   'Importer une liste': 'Import a list',
-  "Une liste tenue dans Excel (ou un autre tableur), ou exportée de PriceCharting ou d'une autre appli : chaque ligne devient une fiche. Rien n'est modifié dans ta collection actuelle.":
-    'A list kept in Excel (or another spreadsheet), or exported from PriceCharting or another app: each row becomes an item. Nothing in your current collection is changed.',
   'Voir ma collection': 'See my collection',
   'Importer une autre liste': 'Import another list',
   '1. La liste': '1. The list',
   'Choisir un fichier CSV': 'Choose a CSV file',
-  'Fichier Excel : « Fichier → Enregistrer sous → CSV ». Ou copie les cellules dans Excel et colle-les ici :':
-    'Excel file: "File → Save as → CSV". Or copy the cells in Excel and paste them here:',
   'Titre\tConsole\tÉtat\tPrix payé…': 'Title\tConsole\tCondition\tPrice paid…',
   'Cellules collées': 'Pasted cells',
   'Lire le texte collé': 'Read the pasted text',
@@ -1427,8 +1206,6 @@ export const EN: Record<string, string> = {
   'déjà dans ta collection': 'already in your collection',
   '3. Import': '3. Import',
   "Ne pas ajouter ceux que j'ai déjà": "Don't add the ones I already have",
-  'Compléter en ligne chaque fiche (image, année, genres) : plus long, environ 1 à 2 s par ligne':
-    'Complete each item online (picture, year, genres): slower, about 1 to 2 s per row',
   '{done} / {all} lignes': '{done} / {all} rows',
   '{n} fiche ajoutée.': '{n} item added.',
   '{n} fiches ajoutées.': '{n} items added.',
@@ -1444,14 +1221,10 @@ export const EN: Record<string, string> = {
   '← Retour à mes envies': '← Back to my wishlist',
   'Mes listes': 'My lists',
   'Aucun objet coché « À échanger / à vendre ».': 'No item ticked "To trade / for sale".',
-  'Annuler la vente de « {title} » ? Il revient dans ta collection (à ranger).':
-    'Undo the sale of "{title}"? It comes back into your collection (to shelve).',
   'Mes ventes': 'My sales',
   '« {title} » est vendu : il a quitté ta collection.': '"{title}" is sold: it has left your collection.',
   'encaissé {amount}': '{amount} received',
   'Cette année : {n} · encaissé {amount}': 'This year: {n} · {amount} received',
-  "Aucune vente pour l'instant. Sur la fiche d'un objet : « Prêter ou vendre », puis « Je l'ai vendu ».":
-    'No sales yet. On an item\'s page: "Lend or sell", then "I sold it".',
   'vendu le {date}': 'sold on {date}',
   'Vendu {price}': 'Sold for {price}',
   'Prix de vente non noté': 'Sale price not recorded',
@@ -1472,8 +1245,6 @@ export const EN: Record<string, string> = {
   'Listes copiées : colle-les dans un message.': 'Lists copied: paste them into a message.',
   'Copie ce texte :': 'Copy this text:',
   'Partager mes listes': 'Share my lists',
-  'Pour tes amis : ce que tu cherches (tes envies) et ce dont tu veux te séparer (fiches cochées « À échanger / à vendre »).':
-    'For your friends: what you\'re looking for (your wishlist) and what you want to part with (items ticked "To trade / for sale").',
   'Envoyer en texte': 'Send as text',
   'Imprimer / PDF': 'Print / PDF',
   '{n} envie': '{n} wish',
@@ -1512,8 +1283,6 @@ export const EN: Record<string, string> = {
   'Coter les autres': 'Value the others',
   'Encore {n} sans valeur': '{n} left without a value',
   'Enregistrer et suivant': 'Save and next',
-  'Les {many} sans valeur, un par un : ouvre un lien pour voir les prix de vente réels, tape la valeur, et on passe au suivant.':
-    'Your {many} without a value, one at a time: open a link to see real sale prices, type the value, and move on to the next.',
   Passer: 'Skip',
   'Plus rien à coter pour cette fois.': 'Nothing left to value for now.',
   'Retour aux statistiques': 'Back to statistics',
@@ -1523,10 +1292,191 @@ export const EN: Record<string, string> = {
   '{n} coté': '{n} valued',
   '{n} cotés': '{n} valued',
   'À coter': 'To value',
-  'La courbe se dessine au fil des mois : un relevé de la valeur est noté chaque mois. Premier relevé : {month}.':
-    'The curve builds up over the months: the value is recorded every month. First record: {month}.',
   'Valeur dans le temps': 'Value over time',
   'Console trouvée par la recherche : à vérifier': 'Console found by the search: to check',
-  'Cochés d’office : les objets vérifiés depuis ton dernier achat. Coche ou décoche « Dans le lot » sur chaque objet.':
-    'Ticked by default: items checked since your last purchase. Tick or untick “In the bundle” on each item.',
+  'Hors connexion : les identifications reprendront avec le réseau.': 'Offline: identification will resume once back online.',
+  'Pas encore disponible pour les {many} (étape {step} de la version 2).': 'Not available yet for {many} (step {step} of version 2).',
+  'Sauvegarde faite : garde-la hors du téléphone. Rappel dans {n} jours.': 'Backup done: keep it off the phone. Reminder in {n} days.',
+  'Ta collection n’existe que sur ce téléphone : sauvegarde-la et garde le fichier ailleurs (Drive, e-mail, ordinateur).':
+    'Your collection only lives on this phone: back it up and keep the file elsewhere (Drive, email, computer).',
+  'Aucune saga trouvée. Une série ? Choisis « Série TV ». Sinon, ajoute les films ci-dessous.':
+    'No saga found. A series? Choose "TV series". Otherwise, add the movies below.',
+  '{n} films de « {name} » : décoche ceux absents de ton coffret.': '{n} movies from "{name}": untick those not in your box set.',
+  'TMDB ne répond pas : ajoute les films ci-dessous.': "TMDB isn't responding: add the movies below.",
+  'Aucune série trouvée : indique le nombre de saisons ci-dessous.': 'No series found: enter the number of seasons below.',
+  'TMDB ne répond pas : indique le nombre de saisons ci-dessous.': "TMDB isn't responding: enter the number of seasons below.",
+  'Avec une clé TMDB (Réglages), les films de la saga sont proposés.': "With a TMDB key (Settings), the saga's movies are suggested.",
+  'Avec une clé TMDB (Réglages), la série et ses saisons sont proposées.':
+    'With a TMDB key (Settings), the series and its seasons are suggested.',
+  'Vaut pour tous les livres de cet auteur ou de cette série.': 'Applies to all books by this author or in this series.',
+  'Vaut pour tous les CD de cet artiste.': 'Applies to all CDs by this artist.',
+  'Rangé à la place de sa première saison.': 'Shelved in place of its first season.',
+  'Rangé comme un seul objet, en tête de sa saga.': 'Shelved as one item, at the head of its saga.',
+  'utilise l’appli quelques minutes (scan, recherche…) sans la fermer ;':
+    'use the app for a few minutes (scanning, searching…) without closing it;',
+  'Prix conseillés indisponibles : remplis tes paramètres de vendeur Discogs, puis relance.':
+    'Suggested prices unavailable: fill in your Discogs seller settings, then run again.',
+  'Prix le plus bas en vente ; avec ton jeton, aussi le prix conseillé (état VG+).':
+    'Lowest price for sale; with your token, also the suggested price (VG+).',
+  'Pause d’une minute (limite de Discogs) : reprise vers {time}, plus lentement.':
+    'One-minute pause (Discogs limit): resuming around {time}, more slowly.',
+  'Prix conseillé refusé : remplis tes paramètres de vendeur Discogs. Les prix les plus bas continuent.':
+    'Suggested price refused: fill in your Discogs seller settings. Lowest prices continue.',
+  'Jeux : Metacritic · Films : Metacritic, IMDb, Rotten Tomatoes · Musique : MusicBrainz. Garde l’écran allumé.':
+    'Games: Metacritic · Movies: Metacritic, IMDb, Rotten Tomatoes · Music: MusicBrainz. Keep the screen on.',
+  'Aucun rangement appliqué : onglet Rangement, « Appliquer ce rangement ».': 'No shelving applied: Shelving tab, "Apply".',
+  'Scanne un {one} de ta pile, pose-le à sa place, puis « Rangé ✓ ».': 'Scan a {one} from your pile, put it in place, then "Shelved ✓".',
+  'Mediamwa est gratuit et sans publicité. Tu peux offrir un café au développeur.':
+    'Mediamwa is free and ad-free. You can buy the developer a coffee.',
+  'Sans boîte : rangé à part, avec tes autres {many} en vrac.': 'No box: kept apart, with your other loose {many}.',
+  'Pas encore d’emplacement : applique d’abord le rangement.': 'No spot yet: apply the shelving first.',
+  'Ajouté après le rangement : place proposée sans rien décaler.': 'Added after shelving: suggested spot, nothing else moves.',
+  'Double rangée : profondeur {have} cm au lieu de {need} ; dépassement d’environ {over} cm.':
+    'Double row: depth {have} cm instead of {need}; sticks out by about {over} cm.',
+  '{n} artiste(s) à cheval sur deux rangées.': '{n} artist(s) spanning two rows.',
+  '{n} {creators} à cheval sur deux rangées.': '{n} {creators} spanning two rows.',
+  '{n} {word} trop haut pour son étagère ({shelves} cm utiles) : remonte la tablette ou corrige la hauteur (« Mes meubles »).':
+    '{n} {word} too tall for its shelf ({shelves} cm usable): raise the shelf or fix the height ("My furniture").',
+  '{n} {word} trop hauts pour leur étagère ({shelves} cm utiles) : remonte la tablette ou corrige la hauteur (« Mes meubles »).':
+    '{n} {word} too tall for their shelf ({shelves} cm usable): raise the shelf or fix the height ("My furniture").',
+  "{n} d'entre eux tiendrait couché : si tu les ranges ainsi, choisis « Couchés » dans « Mes meubles ».":
+    '{n} of them would fit lying flat: if you store them that way, choose "Lying flat" in "My furniture".',
+  "{n} d'entre eux tiendraient couchés : si tu les ranges ainsi, choisis « Couchés » dans « Mes meubles ».":
+    '{n} of them would fit lying flat: if you store them that way, choose "Lying flat" in "My furniture".',
+  'Caméra refusée : autorise-la dans les réglages du navigateur, puis réessaie.':
+    'Camera denied: allow it in the browser settings, then try again.',
+  'Caméra occupée par une autre appli : ferme-la, puis « Réessayer ». Sinon, ferme complètement Mediamwa et rouvre-la.':
+    'Camera busy with another app: close it, then "Retry". Otherwise, fully close Mediamwa and reopen it.',
+  'Tes données et tes clés restent sur ton appareil. Pas de compte, pas de serveur, pas de statistiques, pas de publicité, pas de cookies.':
+    'Your data and keys stay on your device. No account, no server, no analytics, no ads, no cookies.',
+  'Une sauvegarde ne quitte l’appareil que si tu l’exportes ; tes clés n’y sont jamais.':
+    'A backup only leaves the device if you export it; your keys are never in it.',
+  'Pour reconnaître un objet, l’appli envoie seulement son code-barres ou le titre tapé aux bases ci-dessous, objet par objet. Jamais ta liste entière, jamais ton nom.':
+    'To recognise an item, the app only sends its barcode or typed title to the databases below, one item at a time. Never your whole list, never your name.',
+  'Photos : envoyées à Anthropic seulement si tu as une clé et demandes leur lecture.':
+    'Photos: sent to Anthropic only if you have a key and ask for them to be read.',
+  'Les images viennent de ces services, qui voient ton adresse IP (comme tout site).':
+    'Pictures come from these services, which see your IP address (like any website).',
+  'Sites de vente : ouverts seulement quand tu touches un lien.': 'Sale sites: opened only when you tap a link.',
+  'Hébergement : GitHub Pages, qui voit ton adresse IP au chargement.': 'Hosting: GitHub Pages, which sees your IP address on load.',
+  'Une saga ou plusieurs saisons dans une seule boîte : une seule fiche.': 'A saga or several seasons in one box: a single item.',
+  'Elle sert de repère, et de pochette si aucune n’est trouvée.': 'It helps you recognise it, and serves as cover if none is found.',
+  'BnF, Google Books et Open Library (même sans ISBN). Quelques mots du titre suffisent ; ajoute l’auteur si trop de résultats.':
+    'BnF, Google Books and Open Library (even without ISBN). A few title words are enough; add the author if too many results.',
+  'Vérifie le support et le nombre de disques : ils décident de la place occupée.':
+    'Check the format and number of discs: they decide the space taken.',
+  'Épaisseur estimée d’après les pages : corrige-la si tu l’as mesurée.': 'Thickness estimated from pages: correct it if you measured it.',
+  'Catalogue de la BnF. Ajoute ta clé TMDB dans les {link} pour chercher aussi sur TMDB.':
+    'BnF catalogue. Add your TMDB key in {link} to also search TMDB.',
+  'Catalogue de la BnF (jeux édités en France). Ajoute ta clé RAWG dans les {link} pour les jeux importés.':
+    'BnF catalogue (games published in France). Add your RAWG key in {link} for imported games.',
+  'Effacer la liste ? (Ta collection ne change pas.)': "Clear the list? (Your collection doesn't change.)",
+  'Cochés d’office : ceux vérifiés depuis ton dernier achat.': 'Ticked by default: those checked since your last purchase.',
+  'Prix réparti selon la valeur des objets si elle est connue pour tous, sinon à parts égales.':
+    'Price split by item value if known for all, otherwise equally.',
+  'Hors connexion : seule ta collection a été vérifiée.': 'Offline: only your collection was checked.',
+  'Elle remplace l’image trouvée (réversible).': 'It replaces the picture found (reversible).',
+  'Changement de thème : {n} objet à déplacer, maintenant « à ranger ». Sa fiche « Où le ranger » donne la nouvelle place.':
+    'Theme changed: {n} item to move, now "to shelve". Its "Where to shelve it" card shows the new spot.',
+  'Changement de thème : {n} objets à déplacer, maintenant « à ranger ». Leur fiche « Où le ranger » donne la nouvelle place.':
+    'Theme changed: {n} items to move, now "to shelve". Their "Where to shelve it" card shows the new spot.',
+  'Scanne d’abord quelques {many}.': 'Scan a few {many} first.',
+  'Ils sont dans « À classer ». Choisis leur thème ci-dessous, ou cherche les genres sur MusicBrainz.':
+    'They are in "To sort". Choose their theme below, or look up genres on MusicBrainz.',
+  'Ils sont dans « À classer ». Choisis leur genre ci-dessous : il vaudra pour tout l’auteur ou toute la série.':
+    'They are in "To sort". Choose their genre below: it applies to the whole author or series.',
+  'Ils sont dans « À classer ». Indique leur console sur leur fiche, ou choisis leur thème ci-dessous.':
+    'They are in "To sort". Set their console on their item, or choose their theme below.',
+  'Ils sont dans « À classer ». Choisis leur genre ci-dessous.': 'They are in "To sort". Choose their genre below.',
+  'Ils sont dans « À classer ». Choisis leur genre ci-dessous ; avec une clé TMDB, il sera trouvé tout seul.':
+    'They are in "To sort". Choose their genre below; with a TMDB key, it will be found automatically.',
+  'Environ {n} min. Tu peux continuer à utiliser l’appli.': 'About {n} min. You can keep using the app.',
+  'Pour corriger un nom : champ « Nom de tri » sur la fiche d’un de ses CD.': 'To fix a name: "Sort name" field on one of their CDs.',
+  'L’univers {label} arrive à l’étape {step} de la version 2.': 'The {label} collection arrives in step {step} of version 2.',
+  'Bienvenue ! Choisis les consoles dont tu as des jeux, dans l’ordre voulu : chacune aura sa place dans tes meubles. Modifiable plus tard (Classement → Thèmes et règles).':
+    'Welcome! Choose the consoles you have games for, in your preferred order: each gets its place in your furniture. You can change this later (Sorting → Themes and rules).',
+  'Chaque console a sa place, dans cet ordre. Les autres vont dans « Autres consoles ».':
+    'Each console has its place, in this order. Others go into "Other consoles".',
+  'Aucune console : touche celles que tu possèdes ci-dessous.': 'No consoles yet: tap the ones you own below.',
+  'Retirer « {name} » ? Son contenu sera réparti ailleurs au prochain calcul.':
+    'Remove "{name}"? Its contents will be spread elsewhere at the next calculation.',
+  'Rempli dans l’ordre de la liste, de haut en bas et de gauche à droite. Capacité : ≈ {n} CD.':
+    'Filled in list order, top to bottom, left to right. Capacity: ≈ {n} CDs.',
+  'Les numéros qui manquent dans tes séries (tomes, films d’une saga, saisons). Indique le total d’une série pour voir aussi les derniers. En brocante, un objet qui complète une série est signalé.':
+    "Numbers missing from your series (volumes, saga movies, seasons). Enter a series' total to see the last ones too. At the flea market, an item that completes a series is flagged.",
+  'Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.':
+    'No numbered series: fill in "Series" and "Volume" (books) or "Saga or TV series" and "No." (movies) on the items.',
+  'Pas de trou jusqu’à ton dernier numéro : indique le total pour vérifier la fin.':
+    'No gaps up to your last number: enter the total to check the end.',
+  'Aucune ligne trouvée : la 1re ligne doit contenir le nom des colonnes.': 'No rows found: the first row must hold the column names.',
+  'Une liste Excel, PriceCharting ou d’une autre appli : chaque ligne devient une fiche. Ta collection actuelle ne change pas.':
+    "A list from Excel, PriceCharting or another app: each row becomes an item. Your current collection doesn't change.",
+  'Excel : « Enregistrer sous → CSV », ou copie les cellules et colle-les ici :':
+    'Excel: "Save as → CSV", or copy the cells and paste them here:',
+  'Compléter en ligne (image, année, genres) : 1 à 2 s par ligne': 'Complete online (picture, year, genres): 1 to 2 s per row',
+  'Aucun {one} n’a d’emplacement : applique d’abord le rangement.': 'No {one} has a spot yet: apply the shelving first.',
+  'À l’impression : A4, échelle 100 %, marges par défaut.': 'When printing: A4, 100% scale, default margins.',
+  'Scanne d’abord des {many}.': 'Scan some {many} first.',
+  'Remonte la tablette, corrige la hauteur, ou passe le meuble en « Couchés ».':
+    'Raise the shelf, fix the height, or set the furniture to "Lying flat".',
+  'Applique d’abord le rangement pour connaître leur place.': 'Apply the shelving first to know their spot.',
+  'Trie ta pile dans cet ordre (n° 1 dessus), puis passe à « 2. Ranger ». Touche un {one} pour ouvrir sa fiche.':
+    'Sort your pile in this order (no. 1 on top), then go to "2. Shelve". Tap a {one} to open its card.',
+  'Une jaquette ou une rangée de jeux par la tranche, bien droite, sans reflets.':
+    'A cover or a row of games by the spine, straight, without glare.',
+  'Une couverture ou une rangée de livres par le dos, bien droite, sans reflets.':
+    'A cover or a row of books by the spine, straight, without glare.',
+  'Une pochette ou une rangée de disques par la tranche, bien droite, sans reflets.':
+    'A sleeve or a row of records by the spine, straight, without glare.',
+  'Une jaquette ou une rangée de films par la tranche, bien droite, sans reflets.':
+    'A cover or a row of movies by the spine, straight, without glare.',
+  'Aucun {one} reconnu : rapproche-toi, évite les reflets, cadre droit.': 'No {one} recognised: get closer, avoid glare, frame straight.',
+  'Pour un fichier : choisis « Enregistrer au format PDF » comme imprimante.': 'For a file: choose "Save as PDF" as the printer.',
+  '{Many} ajoutés depuis le rangement : l’onglet Rangement indique leur place.':
+    '{Many} added since shelving: the Shelving tab shows their spot.',
+  'Un par un : ouvre un lien pour voir les prix réels, tape la valeur, puis suivant.':
+    'One at a time: open a link to see real prices, type the value, then next.',
+  'Annuler la vente de « {title} » ? Il revient dans ta collection.': 'Undo the sale of "{title}"? It comes back into your collection.',
+  'Aucune vente. Sur une fiche : « Prêter ou vendre », puis « Je l’ai vendu ».':
+    'No sales yet. On an item: "Lend or sell", then "I sold it".',
+  'Vider la file d’attente ? Ta collection ne change pas.': "Empty the queue? Your collection doesn't change.",
+  'Efface TOUTE la collection de cet appareil (exporte une sauvegarde avant). Tape EFFACER pour confirmer.':
+    'Deletes the WHOLE collection on this device (export a backup first). Type DELETE to confirm.',
+  'Ses bases passent en premier, et ses sites de vente sont proposés en Brocante.':
+    'Its databases come first, and its sale sites are suggested at the flea market.',
+  'Pour tous les montants. Ceux déjà saisis ne sont pas convertis.': 'For all amounts. Those already entered are not converted.',
+  'Aucune clé n’est nécessaire : chacune est un bonus (images, notes, recherches plus précises).':
+    'No key is needed: each one is a bonus (pictures, ratings, more precise searches).',
+  'Gratuites sauf Anthropic. Elles restent sur cet appareil, hors sauvegardes.':
+    'Free except Anthropic. They stay on this device, outside backups.',
+  'Réglages développeur : génère un jeton personnel (« token »).': 'Developer settings: generate a personal token.',
+  'Réglages du compte : demande une clé API d’usage personnel (gratuit).': 'Account settings: request a personal-use API key (free).',
+  'Demande une clé API gratuite (nom d’appli : « Mediamwa »).': 'Request a free API key (app name: "Mediamwa").',
+  'Formule gratuite : la clé arrive par e-mail, active-la avec son lien.':
+    'Free plan: the key arrives by email, activate it with its link.',
+  'Exporte ici, importe sur l’autre appareil : l’import fusionne sans rien supprimer.':
+    'Export here, import on the other device: importing merges without deleting anything.',
+  'Pas encore de sauvegarde notée sur ce téléphone.': 'No backup recorded on this phone yet.',
+  'Tous les univers. À l’import, un « id » connu met l’objet à jour ; sinon, il est ajouté.':
+    'All collections. On import, a known "id" updates the item; otherwise it is added.',
+  'Un relevé par mois : la courbe apparaîtra au fil des mois. Premier relevé : {month}.':
+    'One record a month: the curve will appear over time. First record: {month}.',
+  'Note le prix payé sur tes fiches pour suivre tes achats ici.': 'Record the price paid on your items to follow your purchases here.',
+  'Un thème par console : choisis-les dans « Mes consoles ».': 'One theme per console: choose them in "My consoles".',
+  'Un thème trop petit est regroupé dans son « thème parent » (choisi dans sa fiche ci-dessous). Sans parent, jamais regroupé.':
+    'A theme that is too small is merged into its "parent theme" (chosen in its card below). Without a parent, never merged.',
+  'Thème « Musique française » : les artistes qui chantent en français, quel que soit leur genre (sauf classique, BO, enfants, compilations)':
+    '"French music" theme: artists who sing in French, whatever their genre (except classical, soundtracks, children\'s, compilations)',
+  'Cet ordre est celui des meubles. Les « mots-clés » sont les genres et styles qui mènent à un thème.':
+    'This order is the furniture\'s. "Keywords" are the genres and styles that lead to a theme.',
+  'Coche les styles à sortir de « {name} » et nomme le nouveau thème : les artistes de ces styles y passeront.':
+    'Tick the styles to take out of "{name}" and name the new theme: artists of these styles will move there.',
+  'Aucun. Pour forcer un artiste, choisis son thème dans l’écran Classement.':
+    'None. To force an artist, choose its theme on the Sorting screen.',
+  'Aucun. Pour forcer un auteur ou une série, choisis son thème dans l’écran Classement.':
+    'None. To force an author or series, choose its theme on the Sorting screen.',
+  'Ce que tu cherches, avec ton prix maximum. En Brocante, l’appli te prévient quand tu tombes dessus ; une envie achetée quitte la liste.':
+    "What you're looking for, with your maximum price. At the flea market, the app alerts you when you find it; a wish you buy leaves the list.",
+  'Pour tes amis : tes envies et tes objets « À échanger / à vendre ».':
+    'For your friends: your wishes and your items "To trade / for sale".',
 }

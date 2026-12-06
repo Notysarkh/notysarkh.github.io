@@ -123,7 +123,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
     </div>
 
     <p v-if="!cds.length" class="notice">
-      {{ t('Scanne d’abord quelques {many} : le classement se calcule à partir de ta collection.', { many: info.many }) }}
+      {{ t('Scanne d’abord quelques {many}.', { many: info.many }) }}
     </p>
 
     <template v-else>
@@ -170,29 +170,19 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
                 : t('{n} auteur(s) ou série(s) sans genre connu', { n: plan.unclassified.length })
         }}</strong>
         <span v-if="isCd" class="small">
-          {{
-            t(
-              'Ils sont dans « À classer » (en fin de liste). Choisis leur thème ci-dessous, ou laisse l’appli chercher les genres des artistes sur MusicBrainz.',
-            )
-          }}
+          {{ t('Ils sont dans « À classer ». Choisis leur thème ci-dessous, ou cherche les genres sur MusicBrainz.') }}
         </span>
         <span v-else-if="media === 'livre'" class="small">
-          {{
-            t(
-              'Ils sont dans « À classer » (en fin de liste). Choisis leur genre ci-dessous : il vaudra pour tous les livres de cet auteur (ou de cette série), y compris les prochains.',
-            )
-          }}
+          {{ t('Ils sont dans « À classer ». Choisis leur genre ci-dessous : il vaudra pour tout l’auteur ou toute la série.') }}
         </span>
         <span v-else-if="media === 'jeu'" class="small">
-          {{ t('Ils sont dans « À classer » (en fin de liste). Indique leur console sur leur fiche (ou choisis leur thème ci-dessous).') }}
+          {{ t('Ils sont dans « À classer ». Indique leur console sur leur fiche, ou choisis leur thème ci-dessous.') }}
         </span>
         <span v-else class="small">
           {{
             hasTmdbKey()
-              ? t('Ils sont dans « À classer » (en fin de liste). Choisis leur genre ci-dessous.')
-              : t(
-                  'Ils sont dans « À classer » (en fin de liste). Choisis leur genre ci-dessous, ou ajoute ta clé TMDB dans les Réglages : les prochains films auront leur genre automatiquement.',
-                )
+              ? t('Ils sont dans « À classer ». Choisis leur genre ci-dessous.')
+              : t('Ils sont dans « À classer ». Choisis leur genre ci-dessous ; avec une clé TMDB, il sera trouvé tout seul.')
           }}
         </span>
       </section>
@@ -221,7 +211,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
             <template v-if="missingDiscogs"
               ><br />· {{ t('{n} CD sans styles Discogs (recherche par artiste + titre).', { n: missingDiscogs }) }}</template
             >
-            <br />{{ t('Durée : environ {n} min. Tu peux continuer à utiliser l’appli pendant ce temps.', { n: etaMinutes }) }}
+            <br />{{ t('Environ {n} min. Tu peux continuer à utiliser l’appli.', { n: etaMinutes }) }}
           </p>
           <button class="btn" @click="completeCollection"><Icon name="search" /> {{ t('Compléter ma collection') }}</button>
         </template>
@@ -231,7 +221,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
           <ul>
             <li v-for="c in completion.sortChanges" :key="c">{{ c }}</li>
           </ul>
-          <p class="muted">{{ t('Un nom ne te convient pas ? Corrige le champ « Nom de tri » sur la fiche d’un de ses CD.') }}</p>
+          <p class="muted">{{ t('Pour corriger un nom : champ « Nom de tri » sur la fiche d’un de ses CD.') }}</p>
         </details>
       </section>
 

@@ -142,7 +142,7 @@ const perUniverse = computed(() => MEDIA.map((m) => ({ m, n: everything.value.fi
         <ValueChart v-if="history.length > 1" :points="history" />
         <p v-else class="small muted">
           {{
-            t('La courbe se dessine au fil des mois : un relevé de la valeur est noté chaque mois. Premier relevé : {month}.', {
+            t('Un relevé par mois : la courbe apparaîtra au fil des mois. Premier relevé : {month}.', {
               month: firstRecord,
             })
           }}
@@ -200,7 +200,7 @@ const perUniverse = computed(() => MEDIA.map((m) => ({ m, n: everything.value.fi
           </div>
         </template>
         <p v-else class="small muted">
-          {{ t('Note le prix payé sur une fiche (« Prix payé », « Acheté le ») pour suivre tes achats ici.') }}
+          {{ t('Note le prix payé sur tes fiches pour suivre tes achats ici.') }}
         </p>
       </section>
 

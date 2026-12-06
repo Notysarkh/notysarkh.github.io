@@ -292,8 +292,8 @@ export function packLayout(fullPlan: Plan, furniture: Furniture[], options: Layo
   if (cuts.length) {
     suggestions.push(
       media === 'cd'
-        ? t('{n} artiste(s) à cheval sur deux rangées (trop grands pour une rangée, ou pour éviter un trou).', { n: cuts.length })
-        : t('{n} {creators} à cheval sur deux rangées (trop grands pour une rangée, ou pour éviter un trou).', {
+        ? t('{n} artiste(s) à cheval sur deux rangées.', { n: cuts.length })
+        : t('{n} {creators} à cheval sur deux rangées.', {
             n: cuts.length,
             creators: info.creators,
           }),
@@ -304,8 +304,8 @@ export function packLayout(fullPlan: Plan, furniture: Furniture[], options: Layo
     suggestions.push(
       plural(
         tooTall.length,
-        '{n} {word} trop haut pour son étagère (hauteur utile {shelves} cm) : remonte la tablette, ou corrige la hauteur dans « Mes meubles ».',
-        '{n} {word} trop hauts pour leur étagère (hauteur utile {shelves} cm) : remonte la tablette, ou corrige la hauteur dans « Mes meubles ».',
+        '{n} {word} trop haut pour son étagère ({shelves} cm utiles) : remonte la tablette ou corrige la hauteur (« Mes meubles »).',
+        '{n} {word} trop hauts pour leur étagère ({shelves} cm utiles) : remonte la tablette ou corrige la hauteur (« Mes meubles »).',
         {
           word: isOne(tooTall.length) ? info.one : info.many,
           shelves,
@@ -316,8 +316,8 @@ export function packLayout(fullPlan: Plan, furniture: Furniture[], options: Layo
       suggestions.push(
         plural(
           fitLying,
-          "{n} d'entre eux tiendrait couché, tranche vers le haut : si c'est ainsi que tu les ranges (tiroir, bac), choisis « Couchés » dans « Mes meubles ».",
-          "{n} d'entre eux tiendraient couchés, tranche vers le haut : si c'est ainsi que tu les ranges (tiroir, bac), choisis « Couchés » dans « Mes meubles ».",
+          "{n} d'entre eux tiendrait couché : si tu les ranges ainsi, choisis « Couchés » dans « Mes meubles ».",
+          "{n} d'entre eux tiendraient couchés : si tu les ranges ainsi, choisis « Couchés » dans « Mes meubles ».",
         ),
       )
     }

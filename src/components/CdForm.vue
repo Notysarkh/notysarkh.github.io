@@ -154,11 +154,9 @@ function setPersonal(on: boolean) {
         t('S’applique à ce film (ou à toutes les saisons de la série).')
       }}</span>
       <span v-else-if="model.themeOverride && isBook" class="hint">
-        {{ t("S'applique à tous les livres de cet auteur (ou de cette série) : ils restent ensemble.") }}
+        {{ t('Rangé à la place de sa première saison.') }}
       </span>
-      <span v-else-if="model.themeOverride" class="hint">{{
-        t('S’applique à tous les CD de cet artiste (un artiste n’est jamais coupé en deux thèmes).')
-      }}</span>
+      <span v-else-if="model.themeOverride" class="hint">{{ t('Rangé comme un seul objet, en tête de sa saga.') }}</span>
     </label>
 
     <GameFields v-if="isGame" v-model="model" />

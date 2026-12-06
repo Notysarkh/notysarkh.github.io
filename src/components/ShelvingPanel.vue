@@ -76,10 +76,10 @@ async function reset() {
         </div>
         <progress :value="shelvedCount" :max="located.length || 1"></progress>
         <p v-if="!layoutAppliedAtFor(media)" class="notice notice-warn small">
-          {{ t('Aucun rangement appliqué : va d’abord dans l’onglet Rangement et appuie sur « Appliquer ce rangement ».') }}
+          {{ t('Aucun rangement appliqué : onglet Rangement, « Appliquer ce rangement ».') }}
         </p>
         <p v-else class="small muted">
-          {{ t('Scanne un {one} de ta pile : sa fiche « Où le ranger » s’ouvre. Pose-le, puis appuie sur « Rangé ✓ ».', { one: w.one }) }}
+          {{ t('Scanne un {one} de ta pile, pose-le à sa place, puis « Rangé ✓ ».', { one: w.one }) }}
         </p>
         <RouterLink class="btn btn-small" to="/sans-code"
           ><Icon :name="w.icon" />

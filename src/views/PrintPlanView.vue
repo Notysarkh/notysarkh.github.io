@@ -61,10 +61,10 @@ const print = () => window.print()
         <label class="row small"><input v-model="pagePerFurniture" type="checkbox" /> {{ t('Une page par meuble') }}</label>
       </div>
       <p class="small muted">
-        {{ t("Dans la fenêtre d'impression, choisis « Enregistrer au format PDF » comme imprimante pour obtenir un fichier.") }}
+        {{ t('Pour un fichier : choisis « Enregistrer au format PDF » comme imprimante.') }}
       </p>
       <p v-if="!placedCount" class="notice notice-warn">
-        {{ t('Aucun {one} n’a encore d’emplacement : applique d’abord le rangement (onglet Rangement).', { one: w.one }) }}
+        {{ t('Aucun {one} n’a d’emplacement : applique d’abord le rangement.', { one: w.one }) }}
       </p>
     </div>
 
@@ -107,7 +107,7 @@ const print = () => window.print()
       <h2>{{ t('À ranger ({n})', { n: unplaced.length }) }}</h2>
       <p class="small muted">
         {{
-          t('{Many} ajoutés depuis le dernier rangement : l’onglet Rangement indique où les glisser.', {
+          t('{Many} ajoutés depuis le rangement : l’onglet Rangement indique leur place.', {
             Many: w.many.charAt(0).toUpperCase() + w.many.slice(1),
           })
         }}

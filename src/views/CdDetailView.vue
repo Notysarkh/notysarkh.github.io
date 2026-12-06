@@ -256,7 +256,7 @@ async function remove() {
 
       <section v-if="photoOpen" class="card stack">
         <h2>{{ t('Ma photo pour cette fiche') }}</h2>
-        <p class="small muted">{{ t('Elle remplace l’image trouvée automatiquement (tu pourras la remettre).') }}</p>
+        <p class="small muted">{{ t('Elle remplace l’image trouvée (réversible).') }}</p>
         <PhotoCapture :has-photo="!!edited.coverPhoto" :max-size="480" @photo="setPhoto" />
         <button class="btn btn-small" @click="photoOpen = false">{{ t('Annuler') }}</button>
       </section>
@@ -345,8 +345,8 @@ async function remove() {
         {{
           plural(
             moved,
-            'Changement de thème : {n} objet à déplacer. Il est maintenant « à ranger » ; la fiche « Où le ranger » indique la nouvelle place, sans rien décaler ailleurs.',
-            'Changement de thème : {n} objets à déplacer. Ils sont maintenant « à ranger » ; la fiche « Où le ranger » indique la nouvelle place, sans rien décaler ailleurs.',
+            'Changement de thème : {n} objet à déplacer, maintenant « à ranger ». Sa fiche « Où le ranger » donne la nouvelle place.',
+            'Changement de thème : {n} objets à déplacer, maintenant « à ranger ». Leur fiche « Où le ranger » donne la nouvelle place.',
           )
         }}
       </p>

@@ -45,11 +45,11 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
       <p>
         {{
           t(
-            'Ta collection, tes réglages et tes clés restent sur ton appareil, dans le navigateur. Pas de compte, pas de serveur Mediamwa, pas de statistiques, pas de publicité, pas de cookies.',
+            'Tes données et tes clés restent sur ton appareil. Pas de compte, pas de serveur, pas de statistiques, pas de publicité, pas de cookies.',
           )
         }}
       </p>
-      <p>{{ t('Une sauvegarde ne quitte l’appareil que si tu l’exportes toi-même ; tes clés n’y sont jamais incluses.') }}</p>
+      <p>{{ t('Une sauvegarde ne quitte l’appareil que si tu l’exportes ; tes clés n’y sont jamais.') }}</p>
     </section>
 
     <section class="card stack">
@@ -57,7 +57,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
       <p>
         {{
           t(
-            'Pour reconnaître un objet, l’appli envoie seulement son code-barres, ou le titre que tu tapes, aux bases ci-dessous. Pour mettre à jour les prix et les avis, ou compléter tes séries, elle cherche chaque objet de la même façon, un par un. Jamais ta liste en un seul envoi, jamais ton nom.',
+            'Pour reconnaître un objet, l’appli envoie seulement son code-barres ou le titre tapé aux bases ci-dessous, objet par objet. Jamais ta liste entière, jamais ton nom.',
           )
         }}
       </p>
@@ -67,13 +67,13 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
         <li>{{ t('Films : BnF et Wikidata ; TMDB et OMDb avec tes clés.') }}</li>
         <li>{{ t('Jeux : BnF et Wikidata ; RAWG avec ta clé.') }}</li>
         <li>{{ t('Code-barres inconnu (film ou jeu) : Open Products Facts.') }}</li>
-        <li>{{ t('Photos : seulement si tu as une clé Anthropic et que tu prends une photo à lire ; elle est envoyée à Anthropic.') }}</li>
+        <li>{{ t('Photos : envoyées à Anthropic seulement si tu as une clé et demandes leur lecture.') }}</li>
         <li>{{ t('Chaque clé n’est envoyée qu’à son propre service.') }}</li>
-        <li>{{ t('Les images (pochettes, couvertures) viennent de ces services : comme tout site web, ils voient ton adresse IP.') }}</li>
+        <li>{{ t('Les images viennent de ces services, qui voient ton adresse IP (comme tout site).') }}</li>
         <li>
-          {{ t('Sites de vente (eBay, Leboncoin, Vinted, CeX, Mercari, PriceCharting) : ouverts seulement quand tu touches un lien.') }}
+          {{ t('Sites de vente : ouverts seulement quand tu touches un lien.') }}
         </li>
-        <li>{{ t('Hébergement : l’appli est servie par GitHub Pages, qui voit ton adresse IP quand elle se charge.') }}</li>
+        <li>{{ t('Hébergement : GitHub Pages, qui voit ton adresse IP au chargement.') }}</li>
       </ul>
     </section>
 

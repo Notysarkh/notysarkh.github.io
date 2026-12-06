@@ -86,19 +86,17 @@ async function findSaga() {
   try {
     const s = await searchTmdbSaga(baseName(), 'high')
     if (!s || !s.parts.length) {
-      message.value = t(
-        'Aucune saga de films trouvée sous ce nom. Si c’est une série, choisis « Série TV » ; sinon ajoute les films avec la recherche ci-dessous.',
-      )
+      message.value = t('Aucune saga trouvée. Une série ? Choisis « Série TV ». Sinon, ajoute les films ci-dessous.')
       return
     }
     saga.value = { name: sagaName(s.name), poster: s.posterUrl }
     for (const p of s.parts) addFilm({ key: `tmdb:${p.id}`, title: p.title, year: p.year, genres: p.genres, poster: p.posterUrl })
-    message.value = t('{n} films de la saga « {name} » proposés : décoche ceux qui ne sont pas dans ton coffret.', {
+    message.value = t('{n} films de « {name} » : décoche ceux absents de ton coffret.', {
       n: s.parts.length,
       name: sagaName(s.name),
     })
   } catch {
-    message.value = t('TMDB ne répond pas pour le moment : ajoute les films avec la recherche ci-dessous.')
+    message.value = t('TMDB ne répond pas : ajoute les films ci-dessous.')
   } finally {
     busy.value = false
   }
@@ -158,9 +156,9 @@ async function findShows() {
   message.value = ''
   try {
     shows.value = await searchTmdbShows(baseName())
-    if (!shows.value.length) message.value = t('Aucune série trouvée sous ce nom : indique le nombre de saisons ci-dessous.')
+    if (!shows.value.length) message.value = t('Aucune série trouvée : indique le nombre de saisons ci-dessous.')
   } catch {
-    message.value = t('TMDB ne répond pas pour le moment : indique le nombre de saisons ci-dessous.')
+    message.value = t('TMDB ne répond pas : indique le nombre de saisons ci-dessous.')
   } finally {
     busy.value = false
   }
@@ -180,7 +178,7 @@ async function chooseShow(r: TmdbResult) {
     shows.value = null
     if (!name.value.trim() || name.value.trim() === baseName()) name.value = t('{name} : l’intégrale', { name: show.value.name })
   } catch {
-    message.value = t('TMDB ne répond pas pour le moment : indique le nombre de saisons ci-dessous.')
+    message.value = t('TMDB ne répond pas : indique le nombre de saisons ci-dessous.')
   } finally {
     busy.value = false
   }
@@ -285,8 +283,8 @@ function done() {
     <p v-if="!hasTmdbKey()" class="small muted">
       {{
         kind === 'films'
-          ? t('Avec une clé TMDB (Réglages), l’appli propose directement les films de la saga.')
-          : t('Avec une clé TMDB (Réglages), l’appli propose directement la série et ses saisons.')
+          ? t('Avec une clé TMDB (Réglages), les films de la saga sont proposés.')
+          : t('Avec une clé TMDB (Réglages), la série et ses saisons sont proposées.')
       }}
     </p>
     <p v-if="message" class="small notice">{{ message }}</p>

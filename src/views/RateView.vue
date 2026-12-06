@@ -79,7 +79,7 @@ function skip() {
     <h1><Icon name="euro" /> {{ t('À coter') }}</h1>
     <p class="small muted">
       {{
-        t('Les {many} sans valeur, un par un : ouvre un lien pour voir les prix de vente réels, tape la valeur, et on passe au suivant.', {
+        t('Un par un : ouvre un lien pour voir les prix réels, tape la valeur, puis suivant.', {
           many: w.many,
         })
       }}

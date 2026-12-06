@@ -149,14 +149,12 @@ async function askPersist() {
 
 // --- Effacement ---
 async function clearQueue() {
-  if (window.confirm(t('Vider la file d’attente du scan ? Les objets déjà ajoutés à la collection ne sont pas touchés.'))) {
+  if (window.confirm(t('Vider la file d’attente ? Ta collection ne change pas.'))) {
     await db.scans.clear()
   }
 }
 async function wipeAll() {
-  const answer = window.prompt(
-    t('Cela efface TOUTE la collection sur cet appareil. Pense à exporter une sauvegarde avant. Tape EFFACER pour confirmer.'),
-  )
+  const answer = window.prompt(t('Efface TOUTE la collection de cet appareil (exporte une sauvegarde avant). Tape EFFACER pour confirmer.'))
   // Le mot à taper dépend de la langue (EFFACER, DELETE) ; le mot français marche toujours.
   if (['EFFACER', t('EFFACER')].includes(answer?.trim().toUpperCase() ?? '')) {
     await db.cds.clear()
@@ -215,7 +213,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           </select>
         </label>
         <p class="small muted">
-          {{ t('Ses bases sont interrogées en premier (les autres aussi) ; ses sites de vente sont proposés en Brocante.') }}
+          {{ t('Ses bases passent en premier, et ses sites de vente sont proposés en Brocante.') }}
         </p>
         <label class="field">
           {{ t('Monnaie') }}
@@ -224,7 +222,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           </select>
         </label>
         <p class="small muted">
-          {{ t('Prix payés, ma valeur, prix max et prix Discogs. Les montants déjà saisis ne sont pas convertis.') }}
+          {{ t('Pour tous les montants. Ceux déjà saisis ne sont pas convertis.') }}
         </p>
       </div>
     </details>
@@ -235,9 +233,9 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
       </summary>
       <div class="stack body">
         <p class="small">
-          {{ t('Aucune clé n’est nécessaire : l’appli marche sans. Chaque clé est un bonus (images, notes, recherches plus précises).') }}
+          {{ t('Aucune clé n’est nécessaire : chacune est un bonus (images, notes, recherches plus précises).') }}
         </p>
-        <p class="small muted">{{ t('Gratuites sauf Anthropic. Elles restent sur cet appareil (jamais dans les sauvegardes).') }}</p>
+        <p class="small muted">{{ t('Gratuites sauf Anthropic. Elles restent sur cet appareil, hors sauvegardes.') }}</p>
         <ApiKeyField
           name="discogsToken"
           title="Discogs"
@@ -245,7 +243,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           url="https://www.discogs.com/settings/developers"
           :test="testToken"
           :on-ok="startProcessing"
-          :step="t('Sur la page des réglages développeur, génère un jeton personnel (« token »).')"
+          :step="t('Réglages développeur : génère un jeton personnel (« token »).')"
         />
         <ApiKeyField
           name="tmdbKey"
@@ -253,7 +251,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           :use="t('Films : affiches, sagas, recherche par titre plus précise.')"
           url="https://www.themoviedb.org/settings/api"
           :test="testTmdbKey"
-          :step="t('Dans les réglages du compte, demande une clé API pour un usage personnel (gratuit).')"
+          :step="t('Réglages du compte : demande une clé API d’usage personnel (gratuit).')"
         />
         <ApiKeyField
           name="rawgKey"
@@ -261,7 +259,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           :use="t('Jeux : images, recherche par titre plus précise, Metacritic.')"
           url="https://rawg.io/apidocs"
           :test="testRawgKey"
-          :step="t('Demande une clé API gratuite (le formulaire demande un nom d’appli : « Mediamwa »).')"
+          :step="t('Demande une clé API gratuite (nom d’appli : « Mediamwa »).')"
         />
         <ApiKeyField
           name="omdbKey"
@@ -269,7 +267,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           :use="t('Films : Metacritic, IMDb, Rotten Tomatoes (clé à activer par e-mail).')"
           url="https://www.omdbapi.com/apikey.aspx"
           :test="testOmdbKey"
-          :step="t('Choisis la formule gratuite : la clé arrive par e-mail, active-la avec le lien du message.')"
+          :step="t('Formule gratuite : la clé arrive par e-mail, active-la avec son lien.')"
         />
         <ApiKeyField
           name="googleBooksKey"
@@ -305,15 +303,13 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
       </summary>
       <div class="stack body">
         <p class="small muted">
-          {{
-            t('Données sur cet appareil uniquement. Exporte ici, importe sur l’autre appareil : l’import fusionne, sans rien supprimer.')
-          }}
+          {{ t('Exporte ici, importe sur l’autre appareil : l’import fusionne sans rien supprimer.') }}
         </p>
         <p class="small">
           {{
             settings.lastBackupAt
               ? t('Dernière sauvegarde depuis ce téléphone : le {date}.', { date: fmtDate(settings.lastBackupAt) })
-              : t('Pas encore de sauvegarde notée sur ce téléphone (les exports faits avant décembre 2026 ne sont pas comptés).')
+              : t('Pas encore de sauvegarde notée sur ce téléphone.')
           }}
         </p>
         <div class="row">
@@ -325,7 +321,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         </div>
         <h2 class="sub">{{ t('Tableur (CSV)') }}</h2>
         <p class="small muted">
-          {{ t('Tous les univers. À l’import, une ligne avec un « id » connu met l’objet à jour ; sans id, elle l’ajoute.') }}
+          {{ t('Tous les univers. À l’import, un « id » connu met l’objet à jour ; sinon, il est ajouté.') }}
         </p>
         <div class="row">
           <button class="btn" @click="exportCsv"><Icon name="file-down" /> {{ t('Exporter') }}</button>

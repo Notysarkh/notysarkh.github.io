@@ -41,7 +41,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="!online" class="offline">
-    {{ t('Hors connexion : consultation possible, les identifications reprendront au retour du réseau.') }}
+    {{ t('Hors connexion : les identifications reprendront avec le réseau.') }}
   </div>
 
   <header v-if="!onHome" class="universe-bar">
@@ -57,7 +57,7 @@ onBeforeUnmount(() => {
     <div class="card stack">
       <p>
         {{
-          t('Cet écran arrive pour les {many} à l’étape {step} de la version 2. En attendant, il ne sert que pour les CD.', {
+          t('Pas encore disponible pour les {many} (étape {step} de la version 2).', {
             many: media.many,
             step: stepForScreen,
           })

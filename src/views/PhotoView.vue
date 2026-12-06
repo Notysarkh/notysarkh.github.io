@@ -42,10 +42,10 @@ const supportLabels = computed<Record<string, string> | null>(() =>
 const advice = computed(
   () =>
     ({
-      jeu: t('Une jaquette ou une rangée de jeux vus par la tranche, bien droits et sans reflets. Vérifie avant d’ajouter.'),
-      livre: t('Une couverture ou une rangée de livres vus par le dos, bien droits et sans reflets. Vérifie avant d’ajouter.'),
-      cd: t('Une pochette ou une rangée de CD ou de vinyles vus par la tranche, bien droits et sans reflets. Vérifie avant d’ajouter.'),
-      video: t('Une jaquette ou une rangée de DVD ou de Blu-ray vus par la tranche, bien droits et sans reflets. Vérifie avant d’ajouter.'),
+      jeu: t('Une jaquette ou une rangée de jeux par la tranche, bien droite, sans reflets.'),
+      livre: t('Une couverture ou une rangée de livres par le dos, bien droite, sans reflets.'),
+      cd: t('Une pochette ou une rangée de disques par la tranche, bien droite, sans reflets.'),
+      video: t('Une jaquette ou une rangée de films par la tranche, bien droite, sans reflets.'),
     })[media.value],
 )
 
@@ -69,8 +69,7 @@ async function onPhoto(dataUrl: string) {
   const m = media.value
   try {
     const seen = await readItemsFromPhoto(dataUrl, m, isGame.value ? settings.scanPlatform || undefined : undefined)
-    if (!seen.length)
-      error.value = t('Aucun {one} reconnu sur cette photo : rapproche-toi, évite les reflets, et cadre bien droit.', { one: w.value.one })
+    if (!seen.length) error.value = t('Aucun {one} reconnu : rapproche-toi, évite les reflets, cadre droit.', { one: w.value.one })
     const fresh = seen.map((s) => {
       const row = reactive<Row>({
         id: nextId++,
