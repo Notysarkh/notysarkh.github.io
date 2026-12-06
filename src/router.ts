@@ -47,6 +47,7 @@ export const router = createRouter({
     { path: '/ventes', name: 'ventes', component: () => import('./views/SalesView.vue') },
     { path: '/importer', name: 'importer', component: () => import('./views/ImportListView.vue') },
     { path: '/imprimer/listes', name: 'imprimer-listes', component: () => import('./views/PrintListsView.vue') },
+    { path: '/a-coter', name: 'a-coter', component: () => import('./views/RateView.vue') },
     { path: '/a-completer', name: 'manques', component: () => import('./views/GapsView.vue') },
     { path: '/manques', redirect: '/a-completer' },
     { path: '/photo', name: 'photo', component: () => import('./views/PhotoView.vue'), meta: cdAndBooks },

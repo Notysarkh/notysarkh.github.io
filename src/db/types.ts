@@ -294,6 +294,20 @@ export interface SoldItem {
   to?: string
 }
 
+/** Valeur totale d'un univers à la fin d'un mois (la dernière relevée ce mois-là), pour la courbe des Statistiques. */
+export interface ValuePoint {
+  /** « 2026-12 ». */
+  month: string
+  media: MediaKind
+  /** Valeur totale (dans la monnaie indiquée). */
+  value: number
+  /** Nombre d'objets qui ont une valeur. */
+  counted: number
+  currency: string
+  /** Moment du relevé (le plus récent l'emporte à la fusion de deux sauvegardes). */
+  at: number
+}
+
 /** Les informations d'un CD avant qu'il soit enregistré dans la collection. */
 export type CdDraft = Omit<Cd, 'id' | 'createdAt' | 'updatedAt' | 'location'>
 

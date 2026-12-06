@@ -1,5 +1,5 @@
 import { db } from '../db/database'
-import type { Candidate, Cd, CdDraft } from '../db/types'
+import type { Candidate, Cd, CdDraft, GameCondition } from '../db/types'
 import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
@@ -19,7 +19,7 @@ import { gapForItem, type ItemGap } from './gaps'
 import { settings } from './settings'
 import { t } from '../i18n'
 import type { Country } from '../lib/region'
-import { gameCopyText, homeRegion } from '../lib/gameInfo'
+import { CONDITION_RANK, conditionOf, gameCopyText, homeRegion } from '../lib/gameInfo'
 
 // Mode Brocante (étape 1, décidée le 05/12/2026) : depuis l'accueil, on scanne (ou photographie, ou cherche par titre)
 // des objets des 4 univers, pour savoir tout de suite :
@@ -54,6 +54,8 @@ export interface BrocanteItem {
   wish?: Wish
   /** Appartient à une de mes séries numérotées (et la complète, ou pas). */
   gap?: ItemGap
+  /** Jeu : l'état de l'exemplaire que tu as en main (complet, en vrac…), choisi sur place. */
+  condition?: GameCondition
   /** Acheté : la fiche ajoutée à la collection et le prix payé. */
   bought?: { id: string; price?: number }
 }
@@ -306,6 +308,8 @@ export interface BuyChoice {
   media?: MediaKind
   /** Acheté dans un lot alors que je l'ai déjà : à échanger ou à revendre. */
   forTrade?: boolean
+  /** Jeu : l'état de l'exemplaire acheté. */
+  condition?: GameCondition
 }
 
 /** Champs propres à ton exemplaire, qu'on ne recopie pas pour un 2e exemplaire. */
@@ -321,6 +325,11 @@ const OWN_FIELDS = [
   'myValue',
   'rating',
   'notes',
+  'loan',
+  'playStatus',
+  'forTrade',
+  'condition',
+  'noBox',
 ] as const
 
 /**
@@ -359,6 +368,10 @@ export async function purchaseDraft(item: BrocanteItem, choice: BuyChoice, now =
   const place = choice.place?.trim() || 'Brocante'
   draft.purchase = { ...(choice.price != null ? { price: choice.price } : {}), date: now, place }
   if (choice.forTrade) draft.forTrade = true
+  if (media === 'jeu' && choice.condition) {
+    draft.condition = choice.condition
+    if (choice.condition === 'loose') draft.noBox = true
+  }
   draft.confidenceReasons = [...(draft.confidenceReasons ?? []), t('Acheté : {place} (mode Brocante)', { place })]
   return draft
 }
@@ -369,6 +382,24 @@ export async function buyItem(item: BrocanteItem, choice: BuyChoice): Promise<st
   // Trouvé ! L'envie quitte la liste (marquée « trouvée »).
   if (item.wish) await removeWish(item.wish.id, true)
   return id
+}
+
+/**
+ * Jeu : l'exemplaire vu est-il mieux, pareil ou moins bien que le tien (le plus complet des tiens, sur la même console) ?
+ * Rien si son état n'est pas indiqué, ou si tu n'as pas ce jeu (ou pas son état).
+ */
+export function versusMine(
+  item: Pick<BrocanteItem, 'condition' | 'exact' | 'sameWork' | 'draft'>,
+): { mine: GameCondition; verdict: 'mieux' | 'pareil' | 'moins' } | undefined {
+  if (!item.condition) return undefined
+  const platform = item.draft?.platform
+  const mine = [...item.exact, ...item.sameWork.filter((c) => !platform || c.platform === platform)]
+    .map(conditionOf)
+    .filter((c): c is GameCondition => !!c)
+  if (!mine.length) return undefined
+  const best = mine.reduce((a, b) => (CONDITION_RANK[b] > CONDITION_RANK[a] ? b : a))
+  const d = CONDITION_RANK[item.condition] - CONDITION_RANK[best]
+  return { mine: best, verdict: d > 0 ? 'mieux' : d < 0 ? 'moins' : 'pareil' }
 }
 
 /** Valeur estimée d'un objet vu en brocante : prix conseillé Discogs, sinon le moins cher (musique seulement). */

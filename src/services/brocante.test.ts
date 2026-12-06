@@ -29,6 +29,7 @@ import {
   saleLinks,
   searchText,
   verdictOf,
+  versusMine,
   type BrocanteItem,
 } from './brocante'
 
@@ -202,6 +203,42 @@ describe('mode Brocante : « Je l’achète »', () => {
     expect(d).not.toHaveProperty('rating')
     expect(d.purchase).toMatchObject({ place: 'Brocante' })
     expect(d.purchase?.price).toBeUndefined()
+  })
+
+  it('jeu : 2e exemplaire avec l’état choisi sur place ; ni le prêt, ni « où j’en suis » du premier', async () => {
+    vi.stubGlobal('navigator', { onLine: false })
+    const mine = cd({
+      id: 'z',
+      media: 'jeu',
+      title: 'Zelda',
+      platform: 'snes',
+      condition: 'loose',
+      noBox: true,
+      playStatus: 'termine',
+      loan: { to: 'Julie', at: 1 },
+      forTrade: true,
+    })
+    const d = await purchaseDraft(item({ media: 'jeu', code: '1', draft: JSON.parse(JSON.stringify(mine)), exact: [mine] }), {
+      condition: 'cib',
+    })
+    expect(d.condition).toBe('cib')
+    expect(d.noBox).toBeUndefined()
+    expect(d).not.toHaveProperty('loan')
+    expect(d).not.toHaveProperty('playStatus')
+    expect(d).not.toHaveProperty('forTrade')
+  })
+
+  it('jeu : celui vu en brocante comparé au plus complet des tiens, sur la même console', () => {
+    const loose = cd({ media: 'jeu', platform: 'snes', condition: 'loose' })
+    const cib = cd({ media: 'jeu', platform: 'snes', condition: 'cib' })
+    const otherConsole = cd({ media: 'jeu', platform: 'gba', condition: 'neuf' })
+    const draft = { platform: 'snes' } as CdDraft
+    expect(versusMine(item({ condition: 'cib', exact: [loose], draft }))).toEqual({ mine: 'loose', verdict: 'mieux' })
+    expect(versusMine(item({ condition: 'cib', exact: [loose, cib], draft }))).toEqual({ mine: 'cib', verdict: 'pareil' })
+    expect(versusMine(item({ condition: 'loose', sameWork: [cib, otherConsole], draft }))).toEqual({ mine: 'cib', verdict: 'moins' })
+    // État pas indiqué, ou jeu pas possédé : pas de comparaison.
+    expect(versusMine(item({ exact: [loose], draft }))).toBeUndefined()
+    expect(versusMine(item({ condition: 'cib', sameWork: [otherConsole], draft }))).toBeUndefined()
   })
 
   it('objet non identifié : fiche « à vérifier » avec son code, dans l’univers choisi', async () => {

@@ -216,6 +216,9 @@ const total = computed(() => totalValue(filtered.value))
               ? t('{n} avec un prix, les autres comptés à 0', { n: total.counted })
               : t('{n} avec un prix', { n: total.counted })
           }})
+          <template v-if="total.counted < filtered.length">
+            · <RouterLink to="/a-coter">{{ t('Coter les autres') }}</RouterLink></template
+          >
         </template>
       </p>
       <RouterLink v-if="cds.length" to="/statistiques" class="btn btn-small stats-link"><Icon name="chart" /> {{ t('Stats') }}</RouterLink>

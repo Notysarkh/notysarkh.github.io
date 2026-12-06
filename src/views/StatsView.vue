@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
 import StatBars from '../components/StatBars.vue'
-import { computed } from 'vue'
+import ValueChart from '../components/ValueChart.vue'
+import { computed, onMounted } from 'vue'
 import { buildPlan, UNCLASSIFIED_THEME } from '../classification/engine'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { useMedia } from '../composables/useMedia'
@@ -20,6 +21,7 @@ import type { StatBar } from '../services/stats'
 import { CONDITION_LABELS, PLAY_LABELS, conditionOf } from '../lib/gameInfo'
 import { salesSummary } from '../services/sales'
 import { settings } from '../services/settings'
+import { historyFor, recordValues } from '../services/valueHistory'
 
 // Statistiques de l'univers en cours : chiffres-clés, répartitions, achats des 12 derniers mois.
 
@@ -72,6 +74,16 @@ const stats = computed(() =>
   }),
 )
 const value = computed(() => totalValue(all.value))
+// Courbe de la valeur : le relevé du mois est mis à jour à l'ouverture de l'écran.
+onMounted(() => void recordValues())
+const history = computed(() => historyFor(settings.valueHistory, media.value, settings.currency))
+/** Mois du premier relevé (ce mois-ci s'il n'y en a pas encore). */
+const firstRecord = computed(() => {
+  const m = history.value[0]?.month
+  const time = m ? new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1).getTime() : Date.now()
+  return fmtDate(time, { month: 'long', year: 'numeric' })
+})
+const unvalued = computed(() => all.value.length - value.value.counted)
 
 // Jeux : état des exemplaires et où j'en suis (seulement les jeux renseignés).
 function bars<K extends string>(names: Record<K, string>, pick: (cd: Cd) => K | undefined): StatBar[] {
@@ -111,6 +123,7 @@ const perUniverse = computed(() => MEDIA.map((m) => ({ m, n: everything.value.fi
           <span class="tile-label">{{ t('Valeur estimée') }}</span>
           <strong class="tile-value">{{ value.counted ? money(value.sum) : '—' }}</strong>
           <span class="small muted">{{ t('{n} avec un prix', { n: value.counted }) }}</span>
+          <RouterLink v-if="unvalued" to="/a-coter" class="small">{{ t('Coter les autres') }}</RouterLink>
         </div>
         <div class="tile">
           <span class="tile-label">{{ t('Dépensé cette année') }}</span>
@@ -122,6 +135,18 @@ const perUniverse = computed(() => MEDIA.map((m) => ({ m, n: everything.value.fi
           <strong class="tile-value">{{ stats.addedThisMonth }}</strong>
           <span class="small muted">{{ fmtDate(Date.now(), { month: 'long', year: 'numeric' }) }}</span>
         </div>
+      </section>
+
+      <section class="card stack">
+        <h2>{{ t('Valeur dans le temps') }}</h2>
+        <ValueChart v-if="history.length > 1" :points="history" />
+        <p v-else class="small muted">
+          {{
+            t('La courbe se dessine au fil des mois : un relevé de la valeur est noté chaque mois. Premier relevé : {month}.', {
+              month: firstRecord,
+            })
+          }}
+        </p>
       </section>
 
       <section class="card stack">

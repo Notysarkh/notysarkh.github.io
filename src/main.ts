@@ -9,6 +9,7 @@ import { startPerfMonitoring } from './services/perf'
 import { startAppearance } from './services/appearance'
 import { reloadOnNewVersion } from './services/updates'
 import { rememberPlayApp } from './services/support'
+import { startValueHistory } from './services/valueHistory'
 import './styles.css'
 
 // Point de départ de l'appli : on charge les réglages, puis on affiche l'interface.
@@ -27,6 +28,8 @@ async function start() {
   void recoverQueue()
   // Demande au navigateur de ne pas effacer nos données.
   void requestPersistentStorage()
+  // Valeur de la collection relevée chaque mois (courbe des Statistiques).
+  startValueHistory()
 }
 
 void start()

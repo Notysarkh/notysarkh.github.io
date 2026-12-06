@@ -49,3 +49,9 @@ export function gameCopyText(cd: Pick<Cd, 'condition' | 'noBox' | 'region'>): st
   const c = conditionOf(cd)
   return [c && CONDITION_SHORT[c], cd.region && REGION_SHORT[cd.region]].filter(Boolean).join(' · ')
 }
+
+/** De l'exemplaire le moins complet au plus complet (pour comparer deux exemplaires). */
+export const CONDITION_RANK: Record<GameCondition, number> = { loose: 1, boite: 2, cib: 3, neuf: 4 }
+
+/** Le nom de la colonne de prix à regarder sur PriceCharting pour cet état. */
+export const PRICECHARTING_COLUMN: Record<GameCondition, string> = { loose: 'Loose', boite: 'Box Only', cib: 'CIB', neuf: 'New' }

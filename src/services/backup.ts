@@ -2,8 +2,9 @@ import { db } from '../db/database'
 import type { ClassificationRules } from '../classification/themes'
 import type { Furniture, LayoutOptions } from '../layout/furniture'
 import type { Platform } from '../db/types'
-import type { Cd, SoldItem } from '../db/types'
+import type { Cd, SoldItem, ValuePoint } from '../db/types'
 import { mergeSales } from './sales'
+import { mergeHistory } from './valueHistory'
 import { saveSetting, settings } from './settings'
 import type { Country, Currency } from '../lib/region'
 import { addV2Furniture } from '../layout/furniture'
@@ -49,6 +50,7 @@ interface BackupFile {
   wishlist?: Wish[]
   /** Objets vendus (sortis de la collection), avec leur prix de vente. */
   soldItems?: SoldItem[]
+  valueHistory?: ValuePoint[]
   /** Manques : nombre total de tomes / saisons par série. */
   seriesTotals?: Record<string, number>
   /** Pays et monnaie de la collection (les montants saisis sont dans cette monnaie). */
@@ -83,6 +85,7 @@ export async function buildBackup(): Promise<File> {
     myPlatforms: [...settings.myPlatforms],
     wishlist: JSON.parse(JSON.stringify(settings.wishlist)),
     soldItems: JSON.parse(JSON.stringify(settings.soldItems)),
+    valueHistory: JSON.parse(JSON.stringify(settings.valueHistory)),
     seriesTotals: { ...settings.seriesTotals },
     country: settings.country,
     currency: settings.currency,
@@ -193,6 +196,10 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
       kept.push(sale)
     }
     await saveSetting('soldItems', kept)
+  }
+  // Courbe de la valeur : les relevés des deux appareils, mois par mois (le plus récent l'emporte).
+  if (Array.isArray(data.valueHistory) && data.valueHistory.length) {
+    await saveSetting('valueHistory', mergeHistory(settings.valueHistory, data.valueHistory))
   }
   // Liste d'envies : toujours fusionnée (chaque envie garde sa version la plus récente).
   if (Array.isArray(data.wishlist) && data.wishlist.length) {

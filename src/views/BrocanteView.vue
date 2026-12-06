@@ -6,7 +6,8 @@ import BarcodeScanner from '../components/BarcodeScanner.vue'
 import CoverImage from '../components/CoverImage.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
 import PlatformSelect from '../components/PlatformSelect.vue'
-import type { CdDraft, Platform } from '../db/types'
+import type { CdDraft, GameCondition, Platform } from '../db/types'
+import { CONDITION_RANK, CONDITION_SHORT } from '../lib/gameInfo'
 import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { signal, unlockAudio } from '../lib/feedback'
 import { MEDIA, itemLabel, mediaInfo, type MediaKind } from '../lib/media'
@@ -23,6 +24,7 @@ import {
   splitLotPrice,
   universeLabel,
   verdictOf,
+  versusMine,
   type BrocanteItem,
 } from '../services/brocante'
 import { brocante, putItem } from '../services/brocanteStore'
@@ -154,6 +156,17 @@ function myValue(item: BrocanteItem): string | undefined {
   const e = [...item.exact, ...item.sameWork].map((c) => estimatedValue(c)).find(Boolean)
   return e ? money(e.value, e.currency) : undefined
 }
+// --- Jeux : état de l'exemplaire vu (comparé au tien) ---
+const CONDITIONS = (Object.keys(CONDITION_RANK) as GameCondition[]).sort((a, b) => CONDITION_RANK[b] - CONDITION_RANK[a])
+function setCondition(item: BrocanteItem, c: GameCondition) {
+  putItem({ ...item, condition: item.condition === c ? undefined : c })
+}
+const VERSUS = {
+  mieux: 'Mieux que le tien ({mine})',
+  pareil: 'Même état que le tien ({mine})',
+  moins: 'Moins bien que le tien ({mine})',
+} as const
+
 // --- « Je l'achète » ---
 /** Objet dont le formulaire d'achat est ouvert. */
 const buying = ref<number | null>(null)
@@ -175,7 +188,7 @@ async function confirmBuy(item: BrocanteItem) {
   }
   saving.value = true
   try {
-    const id = await buyItem(item, { price, place: brocante.place, media: buyMedia.value })
+    const id = await buyItem(item, { price, place: brocante.place, media: buyMedia.value, condition: item.condition })
     putItem({ ...item, media: item.media ?? buyMedia.value, bought: { id, price } })
     buying.value = null
   } catch (e) {
@@ -219,7 +232,13 @@ async function buyLot() {
     for (const item of chosen) {
       const price = split.get(item.id)
       const m = item.media ?? currentMedia()
-      const id = await buyItem(item, { price, place: brocante.place, media: m, forTrade: item.exact.length > 0 })
+      const id = await buyItem(item, {
+        price,
+        place: brocante.place,
+        media: m,
+        forTrade: item.exact.length > 0,
+        condition: item.condition,
+      })
       putItem({ ...item, media: m, bought: { id, price } })
     }
     lotOpen.value = false
@@ -423,6 +442,26 @@ function clearAll() {
             </li>
           </ul>
         </template>
+        <div v-if="item.media === 'jeu' && !item.bought && item.state !== 'recherche'" class="stack-tight copy">
+          <div class="row copy-chips" role="radiogroup" :aria-label="t('État de celui-ci')">
+            <span class="small muted">{{ t('Celui-ci :') }}</span>
+            <button
+              v-for="c in CONDITIONS"
+              :key="c"
+              type="button"
+              class="chip"
+              role="radio"
+              :aria-checked="item.condition === c"
+              :class="{ active: item.condition === c }"
+              @click="setCondition(item, c)"
+            >
+              {{ CONDITION_SHORT[c] }}
+            </button>
+          </div>
+          <p v-if="versusMine(item)" class="small versus" :class="versusMine(item)!.verdict">
+            {{ t(VERSUS[versusMine(item)!.verdict], { mine: CONDITION_SHORT[versusMine(item)!.mine] }) }}
+          </p>
+        </div>
         <p v-if="item.wish && !item.bought" class="wish-alert">
           <Icon name="star" /> {{ t('Dans ta liste d’envies')
           }}<template v-if="item.wish.maxPrice != null"> · {{ t('prix max {price}', { price: money(item.wish.maxPrice) }) }}</template
@@ -613,5 +652,22 @@ function clearAll() {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+.copy-chips {
+  gap: 6px;
+}
+.copy-chips .chip {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+.versus {
+  margin: 0;
+  font-weight: 600;
+}
+.versus.mieux {
+  color: var(--ok);
+}
+.versus.moins {
+  color: var(--warn);
 }
 </style>

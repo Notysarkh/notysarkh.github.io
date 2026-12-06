@@ -1,6 +1,20 @@
 import { UNCLASSIFIED_THEME } from '../classification/engine'
 import { db } from '../db/database'
-import type { BookKind, Cd, CdDraft, CdFormat, CdStatus, MusicFormat, Platform, VideoFormat } from '../db/types'
+import type {
+  BookKind,
+  Cd,
+  CdDraft,
+  CdFormat,
+  CdStatus,
+  GameCondition,
+  GameRegion,
+  MusicFormat,
+  Platform,
+  PlayStatus,
+  VideoFormat,
+} from '../db/types'
+import { CONDITION_LABELS, PLAY_LABELS, REGION_LABELS } from '../lib/gameInfo'
+import { conditionCell, playCell, regionCell } from './listImport'
 import { MUSIC_FORMAT_LABELS, musicSize } from '../lib/musicFormats'
 import { digitsOnly } from '../lib/barcode'
 import { parseCsv, toCsv } from '../lib/csv'
@@ -286,6 +300,53 @@ const COLUMNS: Column[] = [
     get: (c) => (c.noBox ? 'oui' : 'non'),
     set: (d, v) => (d.noBox = yes(v) || undefined),
   },
+  // --- Jeux : état, région, où j'en suis ; tous univers : prêt, à échanger ---
+  {
+    header: 'État',
+    get: (c) => (c.condition ? CONDITION_LABELS[c.condition] : ''),
+    set: (d, v, media) => {
+      const k = media === 'jeu' ? (findKey<GameCondition>(CONDITION_LABELS, v) ?? conditionCell(v)) : undefined
+      if (k) {
+        d.condition = k
+        if (k === 'loose') d.noBox = true
+      }
+    },
+  },
+  {
+    header: 'Région',
+    get: (c) => (c.region ? REGION_LABELS[c.region] : ''),
+    set: (d, v, media) => {
+      const k = media === 'jeu' ? (findKey<GameRegion>(REGION_LABELS, v) ?? regionCell(v)) : undefined
+      if (k) d.region = k
+    },
+  },
+  {
+    header: 'Où j’en suis',
+    en: 'Progress',
+    get: (c) => (c.playStatus ? PLAY_LABELS[c.playStatus] : ''),
+    set: (d, v, media) => {
+      const k = media === 'jeu' ? (findKey<PlayStatus>(PLAY_LABELS, v) ?? playCell(v)) : undefined
+      if (k) d.playStatus = k
+    },
+  },
+  {
+    header: 'Prêté à',
+    get: (c) => c.loan?.to,
+    set: (d, v) => (d.loan = { to: v, at: d.loan?.at ?? 0 }),
+  },
+  {
+    header: 'Prêté le',
+    get: (c) => (c.loan ? new Date(c.loan.at).toLocaleDateString('fr-FR') : ''),
+    set: (d, v) => {
+      const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+      if (m) d.loan = { to: d.loan?.to ?? '', at: new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 12).getTime() }
+    },
+  },
+  {
+    header: 'À échanger / à vendre',
+    get: (c) => yesNo(c.forTrade),
+    set: (d, v) => (d.forTrade = yes(v) || undefined),
+  },
   {
     header: 'Hauteur (cm)',
     get: (c) => (c.heightCm ? String(c.heightCm).replace('.', ',') : ''),
@@ -344,6 +405,11 @@ export async function importCsv(file: File): Promise<CsvReport> {
       const value = raw.replace(/^="(.*)"$/, '$1')
       if (value.trim() !== '') columns[i]?.set?.(changes, value.trim(), media)
     })
+    // Prêt : il faut le nom ; sans date, celle déjà connue pour ce prêt, sinon aujourd'hui.
+    if (changes.loan) {
+      if (!changes.loan.to) delete changes.loan
+      else if (!changes.loan.at) changes.loan.at = existing?.loan?.to === changes.loan.to ? existing.loan.at : Date.now()
+    }
     if (existing) {
       // On ne garde que ce qui change vraiment : un CD identique n'est pas touché
       // (sa date de modification reste la même, ce qui compte pour la synchro téléphone ↔ PC).

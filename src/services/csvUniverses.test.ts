@@ -110,4 +110,40 @@ describe('CSV de tous les univers', () => {
     }
     lang.current = 'fr'
   })
+
+  it('jeux : état, région, où j’en suis ; prêt et « à échanger » (tous univers) font l’aller-retour', async () => {
+    await db.cds.clear()
+    await db.cds.bulkAdd([
+      base({
+        id: 'g1',
+        media: 'jeu',
+        artist: 'Nintendo',
+        title: 'Zelda',
+        platform: 'snes',
+        format: 'autre',
+        condition: 'cib',
+        region: 'ntscj',
+        playStatus: 'cent',
+        loan: { to: 'Julie', at: new Date(2026, 11, 6, 12).getTime() },
+      }),
+      base({ id: 'c2', artist: 'Daft Punk', title: 'Homework', forTrade: true }),
+    ])
+    const csv = await (await buildCsv()).text()
+    expect(csv).toMatch(/Complet \(boîte \+ notice\)/)
+    expect(csv).toMatch(/NTSC-J \(Japon\)/)
+    expect(csv).toMatch(/Julie;06\/12\/2026/)
+
+    await db.cds.clear()
+    await importCsv(new File([csv], 'export.csv'))
+    expect(await db.cds.get('g1')).toMatchObject({
+      condition: 'cib',
+      region: 'ntscj',
+      playStatus: 'cent',
+      loan: { to: 'Julie', at: new Date(2026, 11, 6, 12).getTime() },
+    })
+    expect((await db.cds.get('c2'))?.forTrade).toBe(true)
+    expect((await db.cds.get('c2'))?.loan).toBeUndefined()
+    // Réimporter le même fichier ne change rien.
+    expect((await importCsv(new File([csv], 'export.csv'))).unchanged).toBe(2)
+  })
 })
