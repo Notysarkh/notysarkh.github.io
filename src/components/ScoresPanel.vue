@@ -88,7 +88,4 @@ h3 {
 .universe {
   flex-wrap: nowrap;
 }
-progress {
-  width: 100%;
-}
 </style>

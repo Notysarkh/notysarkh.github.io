@@ -374,9 +374,6 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
 .bar span {
   min-width: 4px;
 }
-progress {
-  width: 100%;
-}
 .plain {
   margin: 8px 0 0;
   padding-left: 18px;

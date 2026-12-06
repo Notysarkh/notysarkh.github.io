@@ -348,9 +348,6 @@ h3 {
   margin: 4px 0 0;
   color: var(--warn);
 }
-.progress progress {
-  width: 100%;
-}
 .actions {
   position: sticky;
   bottom: calc(var(--nav-height) + 8px + env(safe-area-inset-bottom));

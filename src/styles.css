@@ -352,3 +352,8 @@ details.group[open] > summary {
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* Barres de progression (recherches de prix, de notes, rangement…) : toute la largeur. */
+progress {
+  width: 100%;
+}

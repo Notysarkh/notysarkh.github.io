@@ -90,9 +90,3 @@ async function reset() {
     </template>
   </section>
 </template>
-
-<style scoped>
-progress {
-  width: 100%;
-}
-</style>

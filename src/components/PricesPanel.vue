@@ -82,9 +82,3 @@ const minutes = computed(() => Math.max(1, Math.round((priceable.value * (hasDis
     <p class="small muted">{{ t('Garde l’écran ouvert pendant la mise à jour.') }}</p>
   </div>
 </template>
-
-<style scoped>
-progress {
-  width: 100%;
-}
-</style>
