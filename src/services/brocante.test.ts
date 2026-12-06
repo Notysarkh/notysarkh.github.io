@@ -239,6 +239,9 @@ describe('mode Brocante : « Je l’achète »', () => {
     // État pas indiqué, ou jeu pas possédé : pas de comparaison.
     expect(versusMine(item({ exact: [loose], draft }))).toBeUndefined()
     expect(versusMine(item({ condition: 'cib', sameWork: [otherConsole], draft }))).toBeUndefined()
+    // Console inconnue : seulement l'exemplaire exact, pas le même jeu sur une autre console.
+    expect(versusMine(item({ condition: 'loose', sameWork: [otherConsole] }))).toBeUndefined()
+    expect(versusMine(item({ condition: 'loose', exact: [cib] }))).toEqual({ mine: 'cib', verdict: 'moins' })
   })
 
   it('objet non identifié : fiche « à vérifier » avec son code, dans l’univers choisi', async () => {

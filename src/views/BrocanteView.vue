@@ -202,23 +202,38 @@ const summary = computed(() => purchaseSummary(brocante.items))
 // --- Lot : plusieurs objets pour un seul prix ---
 const lotOpen = ref(false)
 const lotPrice = ref('')
-/** Objets retirés du lot (par défaut, tous les objets vérifiés pas encore achetés en font partie). */
-const lotOut = ref(new Set<number>())
+/** Objets du lot : cochés d'office à l'ouverture, ceux vérifiés depuis ton dernier achat. */
+const lotIn = ref(new Set<number>())
 const keepOwned = ref(true)
 const lotError = ref('')
 const lotBusy = ref(false)
-const lotItems = computed(() => items.value.filter((i) => !i.bought && !lotOut.value.has(i.id)))
+const lotItems = computed(() => items.value.filter((i) => !i.bought && lotIn.value.has(i.id)))
 const lotPriceValue = computed(() => {
   const n = Number(lotPrice.value.replace(',', '.'))
   return lotPrice.value.trim() && n >= 0 ? n : undefined
 })
 const lot = computed(() => lotSummary(lotItems.value, lotPriceValue.value))
 function toggleLot(id: number) {
-  const next = new Set(lotOut.value)
+  const next = new Set(lotIn.value)
   if (next.has(id)) next.delete(id)
   else next.add(id)
-  lotOut.value = next
+  lotIn.value = next
 }
+function openLot() {
+  const lastBought = Math.max(0, ...items.value.filter((i) => i.bought).map((i) => i.at))
+  lotIn.value = new Set(items.value.filter((i) => !i.bought && i.at > lastBought).map((i) => i.id))
+  pending = null
+  lotOpen.value = true
+}
+function closeLot() {
+  lotOpen.value = false
+  pending = null
+}
+/**
+ * Répartition du lot en cours d'achat. Gardée si l'achat s'interrompt (erreur) : en recommençant, les objets restants
+ * reçoivent leur part prévue, pas de nouveau tout le prix du lot.
+ */
+let pending: { price: number; parts: Map<number, number>; spent: number } | null = null
 async function buyLot() {
   if (lotPrice.value.trim() && lotPriceValue.value == null) {
     lotError.value = t('Prix incompréhensible : tape un nombre (ex. 2 ou 2,50).')
@@ -228,7 +243,16 @@ async function buyLot() {
   lotBusy.value = true
   try {
     const chosen = lotItems.value.filter((i) => keepOwned.value || !i.exact.length)
-    const split = lotPriceValue.value != null ? splitLotPrice(chosen, lotPriceValue.value) : new Map<number, number>()
+    const total = lotPriceValue.value
+    let split = new Map<number, number>()
+    if (total != null) {
+      const same = pending?.price === total
+      if (!pending || !same || chosen.some((i) => !pending!.parts.has(i.id))) {
+        const spent = same ? pending!.spent : 0
+        pending = { price: total, parts: splitLotPrice(chosen, Math.max(0, Math.round((total - spent) * 100) / 100)), spent }
+      }
+      split = pending.parts
+    }
     for (const item of chosen) {
       const price = split.get(item.id)
       const m = item.media ?? currentMedia()
@@ -240,10 +264,12 @@ async function buyLot() {
         condition: item.condition,
       })
       putItem({ ...item, media: m, bought: { id, price } })
+      if (pending && price != null) pending.spent = Math.round((pending.spent + price) * 100) / 100
     }
+    pending = null
     lotOpen.value = false
     lotPrice.value = ''
-    lotOut.value = new Set()
+    lotIn.value = new Set()
   } catch (e) {
     lotError.value = e instanceof Error ? t(e.message) : t('Ajout impossible.')
   } finally {
@@ -355,11 +381,11 @@ function clearAll() {
       </p>
       <!-- Lot -->
       <section class="card stack lot">
-        <button v-if="!lotOpen" class="btn" @click="lotOpen = true"><Icon name="layers" /> {{ t('Calculer un lot') }}</button>
+        <button v-if="!lotOpen" class="btn" @click="openLot"><Icon name="layers" /> {{ t('Calculer un lot') }}</button>
         <template v-else>
           <h2><Icon name="layers" /> {{ t('Un lot pour un seul prix') }}</h2>
           <p class="small muted">
-            {{ t('Les objets vérifiés pas encore achetés sont dans le lot : décoche ceux qui n’en font pas partie.') }}
+            {{ t('Cochés d’office : les objets vérifiés depuis ton dernier achat. Coche ou décoche « Dans le lot » sur chaque objet.') }}
           </p>
           <div class="row">
             <label class="field grow">
@@ -396,7 +422,7 @@ function clearAll() {
           </p>
           <p v-if="lotError" class="small notice notice-danger">{{ lotError }}</p>
           <div class="row">
-            <button class="btn" type="button" @click="lotOpen = false">{{ t('Fermer') }}</button>
+            <button class="btn" type="button" @click="closeLot">{{ t('Fermer') }}</button>
             <button
               class="btn btn-primary grow"
               :disabled="lotBusy || !lot.count || lotItems.some((i) => i.state === 'recherche')"
@@ -427,7 +453,7 @@ function clearAll() {
         </div>
 
         <label v-if="lotOpen && !item.bought" class="row small in-lot">
-          <input type="checkbox" :checked="!lotOut.has(item.id)" @change="toggleLot(item.id)" /> {{ t('Dans le lot') }}
+          <input type="checkbox" :checked="lotIn.has(item.id)" @change="toggleLot(item.id)" /> {{ t('Dans le lot') }}
         </label>
         <p v-if="item.state === 'recherche' && !item.exact.length" class="verdict small">{{ t('Recherche…') }}</p>
         <template v-else>

@@ -1526,4 +1526,7 @@ export const EN: Record<string, string> = {
   'La courbe se dessine au fil des mois : un relevé de la valeur est noté chaque mois. Premier relevé : {month}.':
     'The curve builds up over the months: the value is recorded every month. First record: {month}.',
   'Valeur dans le temps': 'Value over time',
+  'Console trouvée par la recherche : à vérifier': 'Console found by the search: to check',
+  'Cochés d’office : les objets vérifiés depuis ton dernier achat. Coche ou décoche « Dans le lot » sur chaque objet.':
+    'Ticked by default: items checked since your last purchase. Tick or untick “In the bundle” on each item.',
 }

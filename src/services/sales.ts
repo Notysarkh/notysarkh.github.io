@@ -10,8 +10,8 @@ import { saveSetting, settings } from './settings'
 export async function sellItem(id: string, sale: { price?: number; to?: string; at?: number }): Promise<SoldItem | undefined> {
   const cd = await db.cds.get(id)
   if (!cd) return undefined
-  // Ni ta photo (trop lourde pour l'historique), ni sa place dans les meubles, ni son prêt.
-  const { coverPhoto: _photo, location: _location, shelvedAt: _shelved, loan: _loan, forTrade: _trade, ...rest } = cd
+  // Ni sa place dans les meubles, ni son prêt. Ta photo est gardée : elle revient si la vente est annulée.
+  const { location: _location, shelvedAt: _shelved, loan: _loan, forTrade: _trade, ...rest } = cd
   const record: SoldItem = {
     item: JSON.parse(JSON.stringify(rest)) as Cd,
     ...(sale.price != null ? { price: sale.price } : {}),

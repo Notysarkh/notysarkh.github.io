@@ -1,1 +1,829 @@
-{"created":"2026-10-23T12:01:29.393Z","count":17,"offset":0,"releases":[{"id":"d5d19748-72fc-3f20-aae7-7ca22da283a0","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","disambiguation":"CD made in Holland","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"1987-04-30","country":"XE","release-events":[{"date":"1987-04-30","area":{"id":"89a675c2-3e37-3518-b83c-418bad59a85a","name":"Europe","sort-name":"Europe","iso-3166-1-codes":["XE"]}}],"barcode":"077774644020","asin":"B000002UAO","label-info":[{"catalog-number":"CDP 7 46440 2","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}}],"track-count":14,"media":[{"id":"887f02c6-dabb-3db2-8b70-74ecee78b4ea","format":"CD","disc-count":14,"track-count":14}],"tags":[{"count":1,"name":"rock"},{"count":1,"name":"pop rock"},{"count":1,"name":"beat"}]},{"id":"63dbe6ee-276a-3732-abc9-f523e2002ff2","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","disambiguation":"original mix","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"1989","country":"CA","release-events":[{"date":"1989","area":{"id":"71bbafaa-e825-3e15-8ca9-017dcad1748b","name":"Canada","sort-name":"Canada","iso-3166-1-codes":["CA"]}}],"barcode":"077774644020","asin":"B000002UAO","label-info":[{"catalog-number":"C2 46440","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}}],"track-count":14,"media":[{"id":"7a033ffb-47d1-37cb-995a-fe3c3ba5891c","format":"CD","disc-count":1,"track-count":14}]},{"id":"36d30f14-797e-44e7-bf83-3f56297b393e","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","disambiguation":"1987 remix","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"1992","country":"CA","release-events":[{"date":"1992","area":{"id":"71bbafaa-e825-3e15-8ca9-017dcad1748b","name":"Canada","sort-name":"Canada","iso-3166-1-codes":["CA"]}}],"barcode":"077774644020","label-info":[{"catalog-number":"C2 0777 7 46440 2 0","label":{"id":"cf7fc5cf-e011-4ef4-b511-cd0188537910","name":"Apple Records"}},{"catalog-number":"C2 0777 7 46440 2 0","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}}],"track-count":14,"media":[{"id":"e8f4e520-0459-33ca-b340-6e77558138de","format":"CD","disc-count":1,"track-count":14}]},{"id":"74d0e54b-62ad-4309-892b-26582a7ea769","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","disambiguation":"CD made in W‐Germany","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"1987","country":"XE","release-events":[{"date":"1987","area":{"id":"89a675c2-3e37-3518-b83c-418bad59a85a","name":"Europe","sort-name":"Europe","iso-3166-1-codes":["XE"]}}],"barcode":"077774644020","label-info":[{"catalog-number":"CDP 7 46440 2","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}}],"track-count":14,"media":[{"id":"4578aae1-80b8-471b-bb38-6a9ae60850b5","format":"CD","disc-count":1,"track-count":14}]},{"id":"0dfea196-376e-4ba9-af96-368d5a3faa48","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","disambiguation":"Pressed by Cinram, Richmond, IN","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"","country":"US","release-events":[{"date":"","area":{"id":"489ce91b-6658-3307-9877-795b68554c98","name":"United States","sort-name":"United States","iso-3166-1-codes":["US"]}}],"barcode":"077774644020","label-info":[{"catalog-number":"CDP 7 46440 2","label":{"id":"cf7fc5cf-e011-4ef4-b511-cd0188537910","name":"Apple Records"}},{"catalog-number":"CDP 7 46440 2","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}},{"catalog-number":"CDP 7 46440 2","label":{"id":"abea2d3e-eabf-4480-ab24-9382dd642c73","name":"Capitol Records"}}],"track-count":14,"media":[{"id":"8ea8f3df-662d-4e7c-897e-4e5dfd079471","format":"CD","disc-count":1,"track-count":14}]},{"id":"a5a18b6a-61e9-4d91-9321-1c1d4e284b1e","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","disambiguation":"EMI Swindon / PM:520 / Apple logo on back","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"","country":"XE","release-events":[{"date":"","area":{"id":"89a675c2-3e37-3518-b83c-418bad59a85a","name":"Europe","sort-name":"Europe","iso-3166-1-codes":["XE"]}}],"barcode":"077774644020","label-info":[{"catalog-number":"CDP 7 46440 2","label":{"id":"cf7fc5cf-e011-4ef4-b511-cd0188537910","name":"Apple Records"}},{"catalog-number":"CDP 7 46440 2","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}}],"track-count":14,"media":[{"id":"60b946bc-62e8-4645-825a-b603654d521d","format":"CD","disc-count":0,"track-count":14}]},{"id":"d34d7f58-2146-4955-84f6-f56f97894aef","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"1987","country":"NL","release-events":[{"date":"1987","area":{"id":"ef1b7cc0-cd26-36f4-8ea0-04d9623786c7","name":"Netherlands","sort-name":"Netherlands","iso-3166-1-codes":["NL"]}}],"barcode":"077774644020","asin":"B000002UAO","label-info":[{"catalog-number":"CDP 7 46440 2","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}}],"track-count":14,"media":[{"id":"cd02d5d8-1a82-3cd6-9900-a7bd31aed771","format":"CD","disc-count":1,"track-count":14}]},{"id":"c75ba2d8-1242-4347-bf15-d47e5f76c45c","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"","country":"AU","release-events":[{"date":"","area":{"id":"106e0bec-b638-3b37-b731-f53d507dc00e","name":"Australia","sort-name":"Australia","iso-3166-1-codes":["AU"]}}],"barcode":"077774644020","label-info":[{"label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}},{"label":{"id":"cf7fc5cf-e011-4ef4-b511-cd0188537910","name":"Apple Records"}},{"catalog-number":"7464402","label":{"id":"c029628b-6633-439e-bcee-ed02e8a338f7","name":"EMI"}}],"track-count":14,"media":[{"id":"69b98866-ee1a-3f11-8d28-9973962895ad","format":"CD","disc-count":1,"track-count":14}]},{"id":"c1d8695e-431f-4d85-9960-aa5257566957","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"1987-04-30","country":"GB","release-events":[{"date":"1987-04-30","area":{"id":"8a754a16-0027-3a29-b6d7-2b40ea0481ed","name":"United Kingdom","sort-name":"United Kingdom","iso-3166-1-codes":["GB"]}}],"barcode":"077774644020","label-info":[{"catalog-number":"CDP 7 46440 2","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}}],"track-count":14,"media":[{"id":"6cbd020d-d701-3a39-9e01-d1c52583c431","format":"CD","disc-count":0,"track-count":14}]},{"id":"f399ffd6-736c-4146-adf6-a42cf69cd3f2","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","packaging":"Jewel Case","artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"1993","country":"XE","release-events":[{"date":"1993","area":{"id":"89a675c2-3e37-3518-b83c-418bad59a85a","name":"Europe","sort-name":"Europe","iso-3166-1-codes":["XE"]}}],"barcode":"077774644020","label-info":[{"catalog-number":"0777 7 46440 2 0","label":{"id":"cf7fc5cf-e011-4ef4-b511-cd0188537910","name":"Apple Records"}},{"catalog-number":"0777 7 46440 2 0","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}}],"track-count":14,"media":[{"id":"2cd2a5d9-cebe-37e8-a1be-1f082b17fcfa","format":"CD","disc-count":0,"track-count":14}]},{"id":"34c72483-2a93-43db-871f-1bda36fc5060","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","disambiguation":"US, Apple logo, made in Italy","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"","country":"US","release-events":[{"date":"","area":{"id":"489ce91b-6658-3307-9877-795b68554c98","name":"United States","sort-name":"United States","iso-3166-1-codes":["US"]}}],"barcode":"077774644020","label-info":[{"label":{"id":"cf7fc5cf-e011-4ef4-b511-cd0188537910","name":"Apple Records"}},{"catalog-number":"CDP 7 46440 2","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}}],"track-count":14,"media":[{"id":"85ad1844-8630-3ef6-a134-62a374a9fffe","format":"CD","disc-count":1,"track-count":14}]},{"id":"bab157e1-772c-3173-86eb-e7538732fec9","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"1987-04-30","country":"US","release-events":[{"date":"1987-04-30","area":{"id":"489ce91b-6658-3307-9877-795b68554c98","name":"United States","sort-name":"United States","iso-3166-1-codes":["US"]}}],"barcode":"077774644020","asin":"B000002UAO","label-info":[{"catalog-number":"CDP 7 46440 2","label":{"id":"abea2d3e-eabf-4480-ab24-9382dd642c73","name":"Capitol Records"}}],"track-count":14,"media":[{"id":"c3be7513-cfb4-31ca-818b-3bdde6dcaaf1","format":"CD","disc-count":15,"track-count":14}],"tags":[{"count":1,"name":"rock"},{"count":1,"name":"british rock"},{"count":0,"name":"added/2005/07"},{"count":1,"name":"private/d0e5fd04-7935-4b01-ad57-7e0c005765d0"}]},{"id":"67533605-9e90-4255-ad7f-ef60ff286c54","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","disambiguation":"EU stereo; PM 518","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"","country":"XE","release-events":[{"date":"","area":{"id":"89a675c2-3e37-3518-b83c-418bad59a85a","name":"Europe","sort-name":"Europe","iso-3166-1-codes":["XE"]}}],"barcode":"077774644020","label-info":[{"catalog-number":"CDP 7 46440 2","label":{"id":"cf7fc5cf-e011-4ef4-b511-cd0188537910","name":"Apple Records"}}],"track-count":14,"media":[{"id":"c41525d2-0b1a-317b-81fe-f42cb4784346","format":"CD","disc-count":1,"track-count":14}]},{"id":"b7514bd8-daf6-4f73-912a-c0c028432f3e","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","disambiguation":"apple logo","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"1993","country":"XE","release-events":[{"date":"1993","area":{"id":"89a675c2-3e37-3518-b83c-418bad59a85a","name":"Europe","sort-name":"Europe","iso-3166-1-codes":["XE"]}}],"barcode":"077774644020","label-info":[{"catalog-number":"CDP 7 46440 2","label":{"id":"cf7fc5cf-e011-4ef4-b511-cd0188537910","name":"Apple Records"}},{"catalog-number":"CDP 7 46440 2","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}}],"track-count":14,"media":[{"id":"6fc5e944-1c42-355f-8721-1911546f51c2","format":"CD","disc-count":0,"track-count":14}]},{"id":"dc3eb7c9-c0e0-4e8e-882e-b1b54977578a","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","disambiguation":"CD made in W‐Germany","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"1987-04-30","country":"US","release-events":[{"date":"1987-04-30","area":{"id":"489ce91b-6658-3307-9877-795b68554c98","name":"United States","sort-name":"United States","iso-3166-1-codes":["US"]}}],"barcode":"077774644020","asin":"B000002UAO","label-info":[{"label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}},{"catalog-number":"CDP 7 46440 2","label":{"id":"abea2d3e-eabf-4480-ab24-9382dd642c73","name":"Capitol Records"}}],"track-count":14,"media":[{"id":"110a305d-1e03-33cd-a7de-69b9419416e6","format":"CD","disc-count":1,"track-count":14}]},{"id":"335a4a56-1c52-4cc4-ad8e-7362cda4bcee","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","packaging-id":"ec27701a-4a22-37f4-bfac-6616e0f9750a","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","disambiguation":"Made in UK / BIEM MCPS / Apple Logo","packaging":"Jewel Case","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"","country":"GB","release-events":[{"date":"","area":{"id":"8a754a16-0027-3a29-b6d7-2b40ea0481ed","name":"United Kingdom","sort-name":"United Kingdom","iso-3166-1-codes":["GB"]}}],"barcode":"077774644020","label-info":[{"catalog-number":"CDP 7 46440 2","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}}],"track-count":14,"media":[{"id":"06702165-1361-462e-a6da-872086c3c1db","format":"CD","disc-count":1,"track-count":14}]},{"id":"74b4c156-95fd-4581-906a-fe5ce9382896","score":100,"status-id":"4e304316-386d-3409-af2e-78857eec5cfe","artist-credit-id":"c81491ca-a4b0-3bd7-92c0-8467809c8500","count":1,"title":"Rubber Soul","status":"Official","disambiguation":"Original mix","text-representation":{"language":"eng","script":"Latn"},"artist-credit":[{"name":"The Beatles","artist":{"id":"b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d","name":"The Beatles","sort-name":"Beatles, The","disambiguation":"UK rock band, “The Fab Four”"}}],"release-group":{"id":"dca03435-8adb-30a5-ba82-5a162267ff38","type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","primary-type-id":"f529b476-6e62-324f-b0aa-1f3e33d313fc","title":"Rubber Soul","primary-type":"Album"},"date":"","country":"CA","release-events":[{"date":"","area":{"id":"71bbafaa-e825-3e15-8ca9-017dcad1748b","name":"Canada","sort-name":"Canada","iso-3166-1-codes":["CA"]}}],"barcode":"077774644020","label-info":[{"catalog-number":"C2 46440","label":{"id":"df7d1c7f-ef95-425f-8eef-445b3d7bcbd9","name":"Parlophone"}},{"catalog-number":"C2 0777 7 46440 2 0","label":{"id":"cf7fc5cf-e011-4ef4-b511-cd0188537910","name":"Apple Records"}}],"track-count":14,"media":[{"id":"7a334107-7e1c-40e0-b2bc-42bd4ef03434","format":"CD","disc-count":1,"track-count":14}]}]}
+{
+  "created": "2026-10-23T12:01:29.393Z",
+  "count": 17,
+  "offset": 0,
+  "releases": [
+    {
+      "id": "d5d19748-72fc-3f20-aae7-7ca22da283a0",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "disambiguation": "CD made in Holland",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "1987-04-30",
+      "country": "XE",
+      "release-events": [
+        {
+          "date": "1987-04-30",
+          "area": { "id": "89a675c2-3e37-3518-b83c-418bad59a85a", "name": "Europe", "sort-name": "Europe", "iso-3166-1-codes": ["XE"] }
+        }
+      ],
+      "barcode": "077774644020",
+      "asin": "B000002UAO",
+      "label-info": [
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "887f02c6-dabb-3db2-8b70-74ecee78b4ea", "format": "CD", "disc-count": 14, "track-count": 14 }],
+      "tags": [
+        { "count": 1, "name": "rock" },
+        { "count": 1, "name": "pop rock" },
+        { "count": 1, "name": "beat" }
+      ]
+    },
+    {
+      "id": "63dbe6ee-276a-3732-abc9-f523e2002ff2",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "disambiguation": "original mix",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "1989",
+      "country": "CA",
+      "release-events": [
+        {
+          "date": "1989",
+          "area": { "id": "71bbafaa-e825-3e15-8ca9-017dcad1748b", "name": "Canada", "sort-name": "Canada", "iso-3166-1-codes": ["CA"] }
+        }
+      ],
+      "barcode": "077774644020",
+      "asin": "B000002UAO",
+      "label-info": [{ "catalog-number": "C2 46440", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } }],
+      "track-count": 14,
+      "media": [{ "id": "7a033ffb-47d1-37cb-995a-fe3c3ba5891c", "format": "CD", "disc-count": 1, "track-count": 14 }]
+    },
+    {
+      "id": "36d30f14-797e-44e7-bf83-3f56297b393e",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "disambiguation": "1987 remix",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "1992",
+      "country": "CA",
+      "release-events": [
+        {
+          "date": "1992",
+          "area": { "id": "71bbafaa-e825-3e15-8ca9-017dcad1748b", "name": "Canada", "sort-name": "Canada", "iso-3166-1-codes": ["CA"] }
+        }
+      ],
+      "barcode": "077774644020",
+      "label-info": [
+        { "catalog-number": "C2 0777 7 46440 2 0", "label": { "id": "cf7fc5cf-e011-4ef4-b511-cd0188537910", "name": "Apple Records" } },
+        { "catalog-number": "C2 0777 7 46440 2 0", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "e8f4e520-0459-33ca-b340-6e77558138de", "format": "CD", "disc-count": 1, "track-count": 14 }]
+    },
+    {
+      "id": "74d0e54b-62ad-4309-892b-26582a7ea769",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "disambiguation": "CD made in W‐Germany",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "1987",
+      "country": "XE",
+      "release-events": [
+        {
+          "date": "1987",
+          "area": { "id": "89a675c2-3e37-3518-b83c-418bad59a85a", "name": "Europe", "sort-name": "Europe", "iso-3166-1-codes": ["XE"] }
+        }
+      ],
+      "barcode": "077774644020",
+      "label-info": [
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "4578aae1-80b8-471b-bb38-6a9ae60850b5", "format": "CD", "disc-count": 1, "track-count": 14 }]
+    },
+    {
+      "id": "0dfea196-376e-4ba9-af96-368d5a3faa48",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "disambiguation": "Pressed by Cinram, Richmond, IN",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "",
+      "country": "US",
+      "release-events": [
+        {
+          "date": "",
+          "area": {
+            "id": "489ce91b-6658-3307-9877-795b68554c98",
+            "name": "United States",
+            "sort-name": "United States",
+            "iso-3166-1-codes": ["US"]
+          }
+        }
+      ],
+      "barcode": "077774644020",
+      "label-info": [
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "cf7fc5cf-e011-4ef4-b511-cd0188537910", "name": "Apple Records" } },
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } },
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "abea2d3e-eabf-4480-ab24-9382dd642c73", "name": "Capitol Records" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "8ea8f3df-662d-4e7c-897e-4e5dfd079471", "format": "CD", "disc-count": 1, "track-count": 14 }]
+    },
+    {
+      "id": "a5a18b6a-61e9-4d91-9321-1c1d4e284b1e",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "disambiguation": "EMI Swindon / PM:520 / Apple logo on back",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "",
+      "country": "XE",
+      "release-events": [
+        {
+          "date": "",
+          "area": { "id": "89a675c2-3e37-3518-b83c-418bad59a85a", "name": "Europe", "sort-name": "Europe", "iso-3166-1-codes": ["XE"] }
+        }
+      ],
+      "barcode": "077774644020",
+      "label-info": [
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "cf7fc5cf-e011-4ef4-b511-cd0188537910", "name": "Apple Records" } },
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "60b946bc-62e8-4645-825a-b603654d521d", "format": "CD", "disc-count": 0, "track-count": 14 }]
+    },
+    {
+      "id": "d34d7f58-2146-4955-84f6-f56f97894aef",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "1987",
+      "country": "NL",
+      "release-events": [
+        {
+          "date": "1987",
+          "area": {
+            "id": "ef1b7cc0-cd26-36f4-8ea0-04d9623786c7",
+            "name": "Netherlands",
+            "sort-name": "Netherlands",
+            "iso-3166-1-codes": ["NL"]
+          }
+        }
+      ],
+      "barcode": "077774644020",
+      "asin": "B000002UAO",
+      "label-info": [
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "cd02d5d8-1a82-3cd6-9900-a7bd31aed771", "format": "CD", "disc-count": 1, "track-count": 14 }]
+    },
+    {
+      "id": "c75ba2d8-1242-4347-bf15-d47e5f76c45c",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "",
+      "country": "AU",
+      "release-events": [
+        {
+          "date": "",
+          "area": {
+            "id": "106e0bec-b638-3b37-b731-f53d507dc00e",
+            "name": "Australia",
+            "sort-name": "Australia",
+            "iso-3166-1-codes": ["AU"]
+          }
+        }
+      ],
+      "barcode": "077774644020",
+      "label-info": [
+        { "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } },
+        { "label": { "id": "cf7fc5cf-e011-4ef4-b511-cd0188537910", "name": "Apple Records" } },
+        { "catalog-number": "7464402", "label": { "id": "c029628b-6633-439e-bcee-ed02e8a338f7", "name": "EMI" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "69b98866-ee1a-3f11-8d28-9973962895ad", "format": "CD", "disc-count": 1, "track-count": 14 }]
+    },
+    {
+      "id": "c1d8695e-431f-4d85-9960-aa5257566957",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "1987-04-30",
+      "country": "GB",
+      "release-events": [
+        {
+          "date": "1987-04-30",
+          "area": {
+            "id": "8a754a16-0027-3a29-b6d7-2b40ea0481ed",
+            "name": "United Kingdom",
+            "sort-name": "United Kingdom",
+            "iso-3166-1-codes": ["GB"]
+          }
+        }
+      ],
+      "barcode": "077774644020",
+      "label-info": [
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "6cbd020d-d701-3a39-9e01-d1c52583c431", "format": "CD", "disc-count": 0, "track-count": 14 }]
+    },
+    {
+      "id": "f399ffd6-736c-4146-adf6-a42cf69cd3f2",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "packaging": "Jewel Case",
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "1993",
+      "country": "XE",
+      "release-events": [
+        {
+          "date": "1993",
+          "area": { "id": "89a675c2-3e37-3518-b83c-418bad59a85a", "name": "Europe", "sort-name": "Europe", "iso-3166-1-codes": ["XE"] }
+        }
+      ],
+      "barcode": "077774644020",
+      "label-info": [
+        { "catalog-number": "0777 7 46440 2 0", "label": { "id": "cf7fc5cf-e011-4ef4-b511-cd0188537910", "name": "Apple Records" } },
+        { "catalog-number": "0777 7 46440 2 0", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "2cd2a5d9-cebe-37e8-a1be-1f082b17fcfa", "format": "CD", "disc-count": 0, "track-count": 14 }]
+    },
+    {
+      "id": "34c72483-2a93-43db-871f-1bda36fc5060",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "disambiguation": "US, Apple logo, made in Italy",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "",
+      "country": "US",
+      "release-events": [
+        {
+          "date": "",
+          "area": {
+            "id": "489ce91b-6658-3307-9877-795b68554c98",
+            "name": "United States",
+            "sort-name": "United States",
+            "iso-3166-1-codes": ["US"]
+          }
+        }
+      ],
+      "barcode": "077774644020",
+      "label-info": [
+        { "label": { "id": "cf7fc5cf-e011-4ef4-b511-cd0188537910", "name": "Apple Records" } },
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "85ad1844-8630-3ef6-a134-62a374a9fffe", "format": "CD", "disc-count": 1, "track-count": 14 }]
+    },
+    {
+      "id": "bab157e1-772c-3173-86eb-e7538732fec9",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "1987-04-30",
+      "country": "US",
+      "release-events": [
+        {
+          "date": "1987-04-30",
+          "area": {
+            "id": "489ce91b-6658-3307-9877-795b68554c98",
+            "name": "United States",
+            "sort-name": "United States",
+            "iso-3166-1-codes": ["US"]
+          }
+        }
+      ],
+      "barcode": "077774644020",
+      "asin": "B000002UAO",
+      "label-info": [
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "abea2d3e-eabf-4480-ab24-9382dd642c73", "name": "Capitol Records" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "c3be7513-cfb4-31ca-818b-3bdde6dcaaf1", "format": "CD", "disc-count": 15, "track-count": 14 }],
+      "tags": [
+        { "count": 1, "name": "rock" },
+        { "count": 1, "name": "british rock" },
+        { "count": 0, "name": "added/2005/07" },
+        { "count": 1, "name": "private/d0e5fd04-7935-4b01-ad57-7e0c005765d0" }
+      ]
+    },
+    {
+      "id": "67533605-9e90-4255-ad7f-ef60ff286c54",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "disambiguation": "EU stereo; PM 518",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "",
+      "country": "XE",
+      "release-events": [
+        {
+          "date": "",
+          "area": { "id": "89a675c2-3e37-3518-b83c-418bad59a85a", "name": "Europe", "sort-name": "Europe", "iso-3166-1-codes": ["XE"] }
+        }
+      ],
+      "barcode": "077774644020",
+      "label-info": [
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "cf7fc5cf-e011-4ef4-b511-cd0188537910", "name": "Apple Records" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "c41525d2-0b1a-317b-81fe-f42cb4784346", "format": "CD", "disc-count": 1, "track-count": 14 }]
+    },
+    {
+      "id": "b7514bd8-daf6-4f73-912a-c0c028432f3e",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "disambiguation": "apple logo",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "1993",
+      "country": "XE",
+      "release-events": [
+        {
+          "date": "1993",
+          "area": { "id": "89a675c2-3e37-3518-b83c-418bad59a85a", "name": "Europe", "sort-name": "Europe", "iso-3166-1-codes": ["XE"] }
+        }
+      ],
+      "barcode": "077774644020",
+      "label-info": [
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "cf7fc5cf-e011-4ef4-b511-cd0188537910", "name": "Apple Records" } },
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "6fc5e944-1c42-355f-8721-1911546f51c2", "format": "CD", "disc-count": 0, "track-count": 14 }]
+    },
+    {
+      "id": "dc3eb7c9-c0e0-4e8e-882e-b1b54977578a",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "disambiguation": "CD made in W‐Germany",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "1987-04-30",
+      "country": "US",
+      "release-events": [
+        {
+          "date": "1987-04-30",
+          "area": {
+            "id": "489ce91b-6658-3307-9877-795b68554c98",
+            "name": "United States",
+            "sort-name": "United States",
+            "iso-3166-1-codes": ["US"]
+          }
+        }
+      ],
+      "barcode": "077774644020",
+      "asin": "B000002UAO",
+      "label-info": [
+        { "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } },
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "abea2d3e-eabf-4480-ab24-9382dd642c73", "name": "Capitol Records" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "110a305d-1e03-33cd-a7de-69b9419416e6", "format": "CD", "disc-count": 1, "track-count": 14 }]
+    },
+    {
+      "id": "335a4a56-1c52-4cc4-ad8e-7362cda4bcee",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "disambiguation": "Made in UK / BIEM MCPS / Apple Logo",
+      "packaging": "Jewel Case",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "",
+      "country": "GB",
+      "release-events": [
+        {
+          "date": "",
+          "area": {
+            "id": "8a754a16-0027-3a29-b6d7-2b40ea0481ed",
+            "name": "United Kingdom",
+            "sort-name": "United Kingdom",
+            "iso-3166-1-codes": ["GB"]
+          }
+        }
+      ],
+      "barcode": "077774644020",
+      "label-info": [
+        { "catalog-number": "CDP 7 46440 2", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "06702165-1361-462e-a6da-872086c3c1db", "format": "CD", "disc-count": 1, "track-count": 14 }]
+    },
+    {
+      "id": "74b4c156-95fd-4581-906a-fe5ce9382896",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "artist-credit-id": "c81491ca-a4b0-3bd7-92c0-8467809c8500",
+      "count": 1,
+      "title": "Rubber Soul",
+      "status": "Official",
+      "disambiguation": "Original mix",
+      "text-representation": { "language": "eng", "script": "Latn" },
+      "artist-credit": [
+        {
+          "name": "The Beatles",
+          "artist": {
+            "id": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+            "name": "The Beatles",
+            "sort-name": "Beatles, The",
+            "disambiguation": "UK rock band, “The Fab Four”"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "dca03435-8adb-30a5-ba82-5a162267ff38",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Rubber Soul",
+        "primary-type": "Album"
+      },
+      "date": "",
+      "country": "CA",
+      "release-events": [
+        {
+          "date": "",
+          "area": { "id": "71bbafaa-e825-3e15-8ca9-017dcad1748b", "name": "Canada", "sort-name": "Canada", "iso-3166-1-codes": ["CA"] }
+        }
+      ],
+      "barcode": "077774644020",
+      "label-info": [
+        { "catalog-number": "C2 46440", "label": { "id": "df7d1c7f-ef95-425f-8eef-445b3d7bcbd9", "name": "Parlophone" } },
+        { "catalog-number": "C2 0777 7 46440 2 0", "label": { "id": "cf7fc5cf-e011-4ef4-b511-cd0188537910", "name": "Apple Records" } }
+      ],
+      "track-count": 14,
+      "media": [{ "id": "7a334107-7e1c-40e0-b2bc-42bd4ef03434", "format": "CD", "disc-count": 1, "track-count": 14 }]
+    }
+  ]
+}

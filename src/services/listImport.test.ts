@@ -73,6 +73,10 @@ describe('import de liste : cellules', () => {
     expect(playCell('100 %')).toBe('cent')
     expect(playCell('en cours')).toBe('en_cours')
     expect(playCell('jamais')).toBe('jamais')
+    // Une négation ne devient pas « terminé ».
+    expect(playCell('pas fini')).toBeUndefined()
+    expect(playCell('non terminé')).toBeUndefined()
+    expect(playCell('unfinished')).toBeUndefined()
   })
 
   it('prix et dates', () => {
@@ -80,6 +84,10 @@ describe('import de liste : cellules', () => {
     expect(moneyCell('$1,234.50')).toBe(1234.5)
     expect(moneyCell('1.234,5')).toBe(1234.5)
     expect(moneyCell('')).toBeUndefined()
+    // Séparateur de milliers seul.
+    expect(moneyCell('$1,234')).toBe(1234)
+    expect(moneyCell('1.234 €')).toBe(1234)
+    expect(moneyCell('12,5')).toBe(12.5)
     expect(new Date(dateCell('05/12/2026')!).getMonth()).toBe(11)
     expect(new Date(dateCell('2026-12-05')!).getDate()).toBe(5)
     // Format américain reconnu quand le « mois » dépasse 12.
@@ -148,5 +156,12 @@ describe('import de liste : lignes → fiches', () => {
     expect(merged.coverUrls).toEqual(['x.jpg'])
     expect(merged.purchase?.price).toBe(20)
     expect(mergeFound(mine.draft, undefined)).toBe(mine.draft)
+
+    // Pas de console dans ma liste : celle trouvée par la recherche est reprise, mais la fiche reste à vérifier.
+    const [noConsole] = rowsToDrafts([['Zelda', '', '', '']], map, 'jeu')
+    const guessed = mergeFound(noConsole.draft, { ...found, platform: 'switch' })
+    expect(guessed.platform).toBe('switch')
+    expect(guessed.status).toBe('a_verifier')
+    expect(guessed.confidenceReasons).toContain('Console trouvée par la recherche : à vérifier')
   })
 })

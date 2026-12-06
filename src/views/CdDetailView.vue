@@ -41,7 +41,10 @@ const saved = ref(false)
 watch(
   () => props.id,
   async (id) => {
-    original.value = (await db.cds.get(id)) ?? null
+    const cd = await db.cds.get(id)
+    // Une autre fiche a été ouverte pendant la lecture : on ignore ce résultat périmé.
+    if (id !== props.id) return
+    original.value = cd ?? null
     edited.value = original.value ? clone(original.value) : null
     loaded.value = true
   },

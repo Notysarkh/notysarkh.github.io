@@ -89,14 +89,18 @@ const describe = (d: (typeof parsed.value)[number]['draft']) =>
 const running = ref(false)
 const stop = ref(false)
 const done = ref(0)
+/** Nombre de lignes à importer, fixé au départ (la liste « à importer » rétrécit pendant l'import). */
+const runTotal = ref(0)
 const report = ref<{ added: number; completed: number; toCheck: number } | null>(null)
 async function run() {
   running.value = true
   stop.value = false
   done.value = 0
+  const rows = [...toImport.value]
+  runTotal.value = rows.length
   const r = { added: 0, completed: 0, toCheck: 0 }
   try {
-    for (const row of toImport.value) {
+    for (const row of rows) {
       if (stop.value) break
       let draft = row.draft
       if (enrich.value && navigator.onLine) {
@@ -228,9 +232,9 @@ function again() {
           {{ t('Compléter en ligne chaque fiche (image, année, genres) : plus long, environ 1 à 2 s par ligne') }}
         </label>
         <div v-if="running" class="stack">
-          <progress :value="done" :max="toImport.length || 1"></progress>
+          <progress :value="done" :max="runTotal || 1"></progress>
           <div class="row">
-            <span class="grow small">{{ t('{done} / {all} lignes', { done, all: toImport.length }) }}</span>
+            <span class="grow small">{{ t('{done} / {all} lignes', { done, all: runTotal }) }}</span>
             <button class="btn btn-small btn-stop" @click="stop = true">{{ t('Arrêter') }}</button>
           </div>
         </div>

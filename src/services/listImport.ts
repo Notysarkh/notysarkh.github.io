@@ -211,6 +211,8 @@ export function playCell(v: string): PlayStatus | undefined {
   const x = norm(v)
   if (!x) return undefined
   if (/100|platine|platinum|completed 100/.test(x)) return 'cent'
+  // « pas fini », « non terminé », « not finished » : on ne devine pas (ni terminé, ni forcément commencé).
+  if (/\b(pas|non|not|un)\s?(fini|termine|finished|beaten|completed)\b/.test(x)) return undefined
   if (/\b(en cours|playing|in progress|commence)\b/.test(x)) return 'en_cours'
   if (/\b(jamais|pas joue|not played|unplayed|backlog|a faire)\b/.test(x)) return 'jamais'
   if (/\b(termine|fini|finished|beaten|completed|oui|yes|x)\b/.test(x)) return 'termine'
@@ -224,6 +226,8 @@ export function moneyCell(v: string): number | undefined {
   // Deux séparateurs : le dernier est celui des décimales.
   if (x.includes(',') && x.includes('.'))
     x = x.lastIndexOf(',') > x.lastIndexOf('.') ? x.replace(/\./g, '').replace(',', '.') : x.replace(/,/g, '')
+  // Un seul type de séparateur suivi de groupes de 3 chiffres : des milliers (« 1,234 » ou « 1.234 » → 1234).
+  else if (/^\d{1,3}([,.])\d{3}(\1\d{3})*$/.test(x)) x = x.replace(/[,.]/g, '')
   else x = x.replace(',', '.')
   const n = Number(x)
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : undefined
@@ -372,11 +376,15 @@ export function mergeFound(mine: CdDraft, found: CdDraft | undefined): CdDraft {
   if (mine.media !== 'jeu') {
     delete merged.platform
   }
-  const sure = !!merged.platform || mine.media !== 'jeu'
+  // Jeu : sûr seulement si la console vient de ta liste ; une console trouvée par la recherche reste à vérifier.
+  const sure = !!mine.platform || mine.media !== 'jeu'
   return {
     ...merged,
     status: sure ? 'identifie' : 'a_verifier',
     confidence: sure ? 80 : 50,
-    confidenceReasons: ['Importé depuis une liste (tableur), complété par son titre', ...(sure ? [] : ['Console à choisir'])],
+    confidenceReasons: [
+      'Importé depuis une liste (tableur), complété par son titre',
+      ...(sure ? [] : [merged.platform ? 'Console trouvée par la recherche : à vérifier' : 'Console à choisir']),
+    ],
   }
 }

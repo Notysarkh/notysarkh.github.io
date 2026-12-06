@@ -51,6 +51,10 @@ watch(
   () => props.points.length,
   (n) => (active.value = n - 1),
 )
+/** La souris quitte la courbe : retour au dernier mois. Au doigt, le mois touché reste affiché. */
+function onLeave(e: PointerEvent) {
+  if (e.pointerType === 'mouse') active.value = props.points.length - 1
+}
 const current = computed(() => props.points[active.value] ?? props.points[props.points.length - 1])
 const first = computed(() => props.points[0])
 const change = computed(() => (current.value && first.value ? current.value.value - first.value.value : 0))
@@ -63,12 +67,7 @@ const change = computed(() => (current.value && first.value ? current.value.valu
       <strong>{{ money(current.value, current.currency) }}</strong>
       <span class="small muted">{{ plural(current.counted, '{n} objet avec une valeur', '{n} objets avec une valeur') }}</span>
     </p>
-    <svg
-      :viewBox="`0 0 ${W} ${H}`"
-      role="img"
-      :aria-label="t('Valeur de la collection mois par mois')"
-      @pointerleave="active = points.length - 1"
-    >
+    <svg :viewBox="`0 0 ${W} ${H}`" role="img" :aria-label="t('Valeur de la collection mois par mois')" @pointerleave="onLeave">
       <line class="base" :x1="PAD.left" :x2="W - PAD.right" :y1="H - PAD.bottom" :y2="H - PAD.bottom" />
       <line v-if="current" class="cross" :x1="scale.x(active)" :x2="scale.x(active)" :y1="PAD.top - 6" :y2="H - PAD.bottom" />
       <path class="line" :d="path" />

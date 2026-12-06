@@ -63,7 +63,7 @@ async function undo(id: string) {
 
     <ul v-if="sales.length" class="plain sales">
       <li v-for="s in sales" :key="s.item.id" class="card row sale">
-        <CoverImage :urls="s.item.coverUrls" :label="s.item.title" :size="48" />
+        <CoverImage :urls="s.item.coverUrls" :photo="s.item.coverPhoto" :label="s.item.title" :size="48" />
         <div class="grow stack-tight">
           <strong>{{ itemLabel(s.item) }}</strong>
           <span class="small muted">

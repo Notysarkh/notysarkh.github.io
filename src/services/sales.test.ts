@@ -64,7 +64,14 @@ describe('ventes', () => {
   })
 
   it('vendre retire l’objet de la collection (sans sa place ni son prêt) ; annuler le remet', async () => {
-    await db.cds.add(cd({ location: { furnitureId: 'm', slotId: 's', position: 2 }, loan: { to: 'Paul', at: 1 }, forTrade: true }))
+    await db.cds.add(
+      cd({
+        location: { furnitureId: 'm', slotId: 's', position: 2 },
+        loan: { to: 'Paul', at: 1 },
+        forTrade: true,
+        coverPhoto: 'data:photo',
+      }),
+    )
     const rec = await sellItem('g1', { price: 25, to: '  Vinted ' })
     expect(await db.cds.get('g1')).toBeUndefined()
     expect(rec).toMatchObject({ price: 25, to: 'Vinted' })
@@ -75,6 +82,8 @@ describe('ventes', () => {
 
     await cancelSale('g1')
     expect((await db.cds.get('g1'))?.title).toBe('Zelda')
+    // Ta photo revient avec l'objet.
+    expect((await db.cds.get('g1'))?.coverPhoto).toBe('data:photo')
     expect(settings.soldItems).toEqual([])
   })
 

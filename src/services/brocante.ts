@@ -393,7 +393,8 @@ export function versusMine(
 ): { mine: GameCondition; verdict: 'mieux' | 'pareil' | 'moins' } | undefined {
   if (!item.condition) return undefined
   const platform = item.draft?.platform
-  const mine = [...item.exact, ...item.sameWork.filter((c) => !platform || c.platform === platform)]
+  // Console inconnue : seulement ton exemplaire exact (pas le même jeu sur une autre console).
+  const mine = [...item.exact, ...(platform ? item.sameWork.filter((c) => c.platform === platform) : [])]
     .map(conditionOf)
     .filter((c): c is GameCondition => !!c)
   if (!mine.length) return undefined

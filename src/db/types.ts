@@ -285,7 +285,7 @@ export type PlayStatus = 'jamais' | 'en_cours' | 'termine' | 'cent'
 
 /** Objet vendu : il quitte la collection (comptes, rangement, statistiques) et reste dans l'historique des ventes. */
 export interface SoldItem {
-  /** La fiche telle qu'elle était au moment de la vente (sans ta photo, pour rester léger). */
+  /** La fiche telle qu'elle était au moment de la vente (sans sa place dans les meubles ni son prêt). */
   item: Cd
   /** Prix de vente, dans la monnaie de la collection. */
   price?: number
