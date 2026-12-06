@@ -29,7 +29,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const errName = (e: unknown) => (e && typeof e === 'object' && 'name' in e ? String((e as { name: unknown }).name) : '')
 
 /** Caméra occupée (ou qui n'a pas démarré) : on peut réessayer. */
-export function isBusyError(e: unknown): boolean {
+function isBusyError(e: unknown): boolean {
   const name = errName(e)
   return (
     name === 'NotReadableError' || name === 'AbortError' || name === 'TrackStartError' || /could not start video source/i.test(String(e))
@@ -73,11 +73,6 @@ function save(id: string | undefined) {
   } catch {
     // stockage indisponible (navigation privée) : on la recherchera la prochaine fois
   }
-}
-
-/** Oublie la caméra retenue (elle sera recherchée à la prochaine ouverture). */
-export function forgetMainCamera(): void {
-  save(undefined)
 }
 
 function track(stream: MediaStream): MediaStream {

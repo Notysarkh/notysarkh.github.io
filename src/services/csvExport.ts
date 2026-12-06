@@ -64,7 +64,7 @@ const themeName = (cd: Cd) =>
   cd.themeId ? (rulesFor(mediaOf(cd)).themes.find((t) => t.id === cd.themeId)?.name ?? UNCLASSIFIED_THEME.name) : ''
 
 /** « Jeux vidéo », « jeu », « video », « Video games »… → univers (en français ou en anglais). */
-export function mediaFromText(v: string): MediaKind | undefined {
+function mediaFromText(v: string): MediaKind | undefined {
   const x = normalizeText(v)
   return MEDIA.find((m) => [m.id, m.label, m.one, m.many, ...m.allWords].some((w) => normalizeText(w) === x))?.id
 }

@@ -431,19 +431,7 @@ export const PLATFORMS: PlatformInfo[] = [
 export const PLATFORMS_VERSION = 2
 
 /** Les fabricants, dans l'ordre d'affichage des listes de consoles. */
-export const MAKERS = [
-  'Sony',
-  'Nintendo',
-  'Microsoft',
-  'Sega',
-  'NEC',
-  'SNK',
-  'Bandai',
-  'Atari',
-  'Commodore',
-  'Autres',
-  'Ordinateurs',
-] as const
+const MAKERS = ['Sony', 'Nintendo', 'Microsoft', 'Sega', 'NEC', 'SNK', 'Bandai', 'Atari', 'Commodore', 'Autres', 'Ordinateurs'] as const
 export type Maker = (typeof MAKERS)[number]
 
 /**

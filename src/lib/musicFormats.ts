@@ -24,7 +24,7 @@ export interface MusicFormatInfo {
 const perItem = (mm: number) => (n: number) => mm * Math.max(1, n)
 const discBox = (one: number, three: number, five: number) => (n: number) => (n >= 5 ? five : n >= 3 ? three : one)
 
-export const MUSIC_FORMATS: Record<MusicFormat, MusicFormatInfo> = {
+const MUSIC_FORMATS: Record<MusicFormat, MusicFormatInfo> = {
   cd: { label: 'CD', cdCase: true, thicknessMm: perItem(10.4), heightCm: 12.5, widthCm: 14.2 },
   vinyle: { label: 'Vinyle 33 tours', cdCase: false, thicknessMm: perItem(4), heightCm: 31.5, widthCm: 31.5 },
   vinyle45: { label: 'Vinyle 45 tours', cdCase: false, thicknessMm: perItem(3), heightCm: 18, widthCm: 18 },

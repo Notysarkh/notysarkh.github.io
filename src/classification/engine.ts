@@ -49,7 +49,7 @@ export interface PlanTheme {
   cds: Cd[]
 }
 
-export interface PlanMerge {
+interface PlanMerge {
   from: ThemeDef
   into: ThemeDef
   count: number
@@ -82,7 +82,7 @@ export const UNCLASSIFIED_THEME: ThemeDef = {
 }
 
 /** En dessous de cette part des voix, l'artiste est signalé « à arbitrer ». */
-export const DISPUTE_THRESHOLD = 0.6
+const DISPUTE_THRESHOLD = 0.6
 
 // Thèmes dans lesquels la règle « musique française » ne s'applique pas.
 const NO_FRENCH: ReadonlySet<string | undefined> = new Set(['classique', 'bo', 'enfants', 'compilations', 'divers'])
@@ -188,7 +188,7 @@ function buildMatcher(rules: ClassificationRules): Matcher {
 }
 
 /** Les thèmes correspondant à un genre/style (voir l'explication dans themes.ts). */
-export function themesForTag(tag: string, matcher: Matcher): string[] {
+function themesForTag(tag: string, matcher: Matcher): string[] {
   const t = normalizeText(tag)
   if (!t) return []
   const exact = matcher.exact.get(t)
@@ -221,7 +221,7 @@ function addTags(votes: Votes, tags: string[], weight: number, matcher: Matcher)
  * Les voix d'un CD. Les styles (plus précis) pèsent plus que les grands genres.
  * HYPOTHÈSE : poids genre = 1, style = 1,5, « Soundtrack » dans le type d'album = 3 pour les BO.
  */
-export function cdVotes(cd: Cd, rules: ClassificationRules, matcher: Matcher): Votes {
+function cdVotes(cd: Cd, rules: ClassificationRules, matcher: Matcher): Votes {
   const votes: Votes = new Map()
   // Jeux vidéo : seule la console compte (les genres sont gardés pour information).
   if (mediaOf(cd) === 'jeu') {

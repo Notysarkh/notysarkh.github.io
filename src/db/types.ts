@@ -19,7 +19,7 @@ export type CdFormat =
   | 'coffret' // box set
   | 'autre'
 
-export type CdSource = 'musicbrainz' | 'discogs' | 'manuel' | 'bnf' | 'openlibrary' | 'googlebooks' | 'rawg'
+type CdSource = 'musicbrainz' | 'discogs' | 'manuel' | 'bnf' | 'openlibrary' | 'googlebooks' | 'rawg'
 
 /** Support d'un film (v2) : DVD et Blu-ray sont rangés ensemble. */
 /** Mon achat : prix payé, date et lieu (brocante, magasin…). */
@@ -47,7 +47,7 @@ export interface MarketPrice {
 }
 
 /** Avis extérieurs, tels que donnés par chaque source. */
-export interface ExternalScores {
+interface ExternalScores {
   /** Metacritic, sur 100 (jeux : via RAWG ; films : via OMDb). */
   metacritic?: number
   /** IMDb, sur 10. */

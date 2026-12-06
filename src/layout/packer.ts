@@ -41,7 +41,7 @@ export interface SlotContent {
   last?: string
 }
 
-export interface ThemeRange {
+interface ThemeRange {
   theme: ThemeDef
   cdCount: number
   /** Indices (dans `slots`) de la première et de la dernière rangée du thème. */
@@ -49,7 +49,7 @@ export interface ThemeRange {
   to: number
 }
 
-export interface CutBlock {
+interface CutBlock {
   label: string
   theme: ThemeDef
   slotLabels: string[]

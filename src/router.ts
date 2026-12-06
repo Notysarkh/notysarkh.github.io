@@ -32,7 +32,8 @@ export const router = createRouter({
     { path: '/classement/themes', name: 'themes', component: () => import('./views/ThemesView.vue'), meta: cdAndBooks },
     { path: '/rangement', name: 'rangement', component: () => import('./views/LayoutView.vue'), meta: cdOnly },
     { path: '/rangement/meubles', name: 'meubles', component: () => import('./views/FurnitureView.vue'), meta: cdOnly },
-    { path: '/ou-est', name: 'ou-est', component: () => import('./views/FindView.vue'), meta: cdOnly },
+    // Ancien écran « Où est ce disque ? » (retiré le 05/12/2026 : la recherche de la Collection le remplace).
+    { path: '/ou-est', redirect: '/collection' },
     { path: '/sans-code', name: 'sans-code', component: () => import('./views/NoBarcodeView.vue'), meta: cdOnly },
     { path: '/imprimer/sans-code', name: 'imprimer-sans-code', component: () => import('./views/PrintNoBarcodeView.vue'), meta: cdOnly },
     { path: '/imprimer/plan', name: 'imprimer-plan', component: () => import('./views/PrintPlanView.vue'), meta: cdOnly },

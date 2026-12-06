@@ -112,9 +112,9 @@ export function isRateLimited(e: unknown, online = typeof navigator === 'undefin
 }
 
 /** Pause après un refus de Discogs (un peu plus d'une minute, le temps que sa fenêtre se vide). */
-export const RATE_PAUSE_MS = 62_000
+const RATE_PAUSE_MS = 62_000
 /** Rythme prudent ensuite : 25 demandes par minute au plus (2,5 s par demande). */
-export const SAFE_MS_PER_REQUEST = 2500
+const SAFE_MS_PER_REQUEST = 2500
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Met à jour le prix de tous les disques (musique). */

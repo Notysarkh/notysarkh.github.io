@@ -91,20 +91,5 @@ h3 {
 progress {
   width: 100%;
 }
-.actions {
-  gap: 2px;
-  align-items: flex-end;
-}
-.linkish {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--primary);
-  text-decoration: underline;
-  cursor: pointer;
-}
-.linkish:disabled {
-  color: var(--muted);
-  cursor: default;
-}
+
 </style>

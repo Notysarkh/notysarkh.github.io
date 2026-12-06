@@ -16,7 +16,7 @@ import { musicFormatInfo } from '../lib/musicFormats'
 
 /** Dimensions d'un boîtier CD standard posé debout, tranche visible (en mm). */
 export const CD_DEPTH_MM = 142
-export const CD_HEIGHT_MM = 125
+const CD_HEIGHT_MM = 125
 export const STANDARD_THICKNESS_MM = 10.4
 
 export interface Furniture {

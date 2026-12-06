@@ -11,7 +11,7 @@ import type { Platform } from '../db/types'
 // Ces listes sont un point de départ : tout est modifiable dans l'écran « Thèmes ».
 
 /** Thèmes au comportement particulier. */
-export type SpecialTheme = 'compilations' | 'bo' | 'classique' | 'enfants' | 'francaise' | 'divers'
+type SpecialTheme = 'compilations' | 'bo' | 'classique' | 'enfants' | 'francaise' | 'divers'
 
 /** Ordre de rangement des CD à l'intérieur d'un thème. */
 export type ThemeSort = 'artiste' | 'titre' | 'compositeur' | 'serie'
@@ -66,7 +66,7 @@ export const THEME_COLORS = [
   '#95a5a6',
 ]
 
-export const RULES_VERSION = 3
+const RULES_VERSION = 3
 const BO_NAME = 'BO films & jeux vidéo'
 /** Mots-clés des musiques de films, de jeux vidéo et d'anime (vus dans ta collection). */
 const GAME_KEYWORDS = [

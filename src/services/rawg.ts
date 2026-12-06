@@ -13,7 +13,7 @@ import { settings } from './settings'
 // - HYPOTHÈSE (non testée sans ta clé) : RAWG accepte les appels depuis une page web (CORS).
 
 const API = 'https://api.rawg.io/api'
-export const rawgThrottle = new Throttle(300)
+const rawgThrottle = new Throttle(300)
 
 export function hasRawgKey(): boolean {
   return !!settings.rawgKey.trim()

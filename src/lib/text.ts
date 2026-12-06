@@ -12,7 +12,7 @@ export function normalizeText(s: string): string {
 }
 
 /** Retire les mentions d'édition qui varient d'une base à l'autre : (Remastered), [Deluxe Edition]… */
-export function stripEditionNotes(title: string): string {
+function stripEditionNotes(title: string): string {
   return title.replace(/\s*[([][^)\]]*(remaster|edition|deluxe|version|bonus|anniversary|mono|stereo)[^)\]]*[)\]]/gi, '')
 }
 

@@ -79,7 +79,7 @@ const BOX_WORDS =
  * Les films d'un coffret d'après la note de contenu de la BnF (champ 327, ex. « Harry Potter et la coupe de feu /
  * Mike Newell, réal »). Moins de 2 titres : pas une vraie liste (souvent le titre du coffret lui-même).
  */
-export function boxContents(r: BnfRecord): string[] {
+function boxContents(r: BnfRecord): string[] {
   const items = all(r, '327', 'a')
     .map((s) =>
       s
@@ -210,7 +210,7 @@ export async function identifyFilm(ean: string, priority: Priority = 'normal'): 
 }
 
 /** Fiche à partir d'un résultat TMDB (recherche par titre). */
-export function filmDraftFromTmdb(t: TmdbResult): CdDraft {
+function filmDraftFromTmdb(t: TmdbResult): CdDraft {
   const tv = t.kind === 'tv'
   return {
     media: 'video',

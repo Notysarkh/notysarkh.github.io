@@ -90,7 +90,7 @@ export const all = (r: BnfRecord, tag: string, code: string) => r.fields.filter(
 export const first = (r: BnfRecord, tag: string, code: string) => all(r, tag, code)[0]
 
 /** La notice décrit-elle un livre (et non un DVD, un CD, une carte…) ? */
-export function isPrintedText(r: BnfRecord): boolean {
+function isPrintedText(r: BnfRecord): boolean {
   const kind = first(r, '200', 'b')
   return !kind || /texte imprim/i.test(kind)
 }
@@ -547,7 +547,7 @@ interface OlDoc {
 }
 
 /** Fiche à partir d'un résultat de recherche Open Library. */
-export function bookDraftFromOlDoc(d: OlDoc): CdDraft {
+function bookDraftFromOlDoc(d: OlDoc): CdDraft {
   const isbn = d.isbn?.find((x) => x.length === 13 && /^97[89]/.test(x))
   const subjects = (d.subject ?? []).slice(0, 30)
   const hints: BookHints = {

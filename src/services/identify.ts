@@ -33,7 +33,7 @@ export const CONFIDENCE_THRESHOLD = 80
  * de repérer une erreur de la base, et le CD ne pourra pas être classé sans toi de toute façon) ;
  * MusicBrainz et Discogs en désaccord = 60 à 70 → « à vérifier ».
  */
-export function computeConfidence(f: ConfidenceFactors): { confidence: number; reasons: string[] } {
+function computeConfidence(f: ConfidenceFactors): { confidence: number; reasons: string[] } {
   const reasons: string[] = []
   let score: number
   if (f.source === 'musicbrainz') {
@@ -176,7 +176,7 @@ export function draftFromMbRelease(r: mb.MbRelease, barcode?: string): CdDraft {
 }
 
 /** Fiche CD à partir d'un album MusicBrainz (recherche texte, sans édition précise). */
-export function draftFromMbReleaseGroup(rg: mb.MbReleaseGroup): CdDraft {
+function draftFromMbReleaseGroup(rg: mb.MbReleaseGroup): CdDraft {
   const credits = rg['artist-credit'] ?? []
   const first = credits[0]?.artist
   const artist = mb.creditText(credits) || 'Artiste inconnu'
@@ -234,7 +234,7 @@ export function draftFromDiscogs(d: discogs.DgSearchResult, barcode?: string): C
 }
 
 /** Le résultat Discogs qui correspond au même album (même titre et même artiste), s'il existe. */
-export function findDiscogsMatch(draft: CdDraft, results: discogs.DgSearchResult[]) {
+function findDiscogsMatch(draft: CdDraft, results: discogs.DgSearchResult[]) {
   return results.find((d) => {
     const { artist, title } = discogs.splitDiscogsTitle(d.title)
     const artistOk = draft.isCompilation ? /^various/i.test(artist) : similarity(cleanDiscogsArtist(artist), draft.artist) >= 0.5

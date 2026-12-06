@@ -318,9 +318,7 @@ async function apply() {
 .summary {
   margin: 0;
 }
-.legend-title {
-  margin-top: 0;
-}
+
 .legend {
   list-style: none;
   margin: 0;
@@ -361,9 +359,7 @@ async function apply() {
   margin: 0 6px 0 0;
   vertical-align: middle;
 }
-.insert-title {
-  margin-top: 0;
-}
+
 .inserts li {
   gap: 4px;
   padding: 8px 0;

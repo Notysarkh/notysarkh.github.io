@@ -1,12 +1,12 @@
 import { EN } from './en'
-import { lang, locale, type Lang } from './lang'
+import { lang, locale } from './lang'
 
 // Traduction (version internationale, étape 2).
 // Méthode « le texte français est la clé » : t('Mes disques') rend « Mes disques » en français et
 // « My records » en anglais. Une phrase pas encore traduite reste en français (jamais de trou à l'écran).
 // Les valeurs variables passent en paramètres : t('{n} disques', { n: 3 }) — jamais de ${…} dans la clé.
 
-export { lang, locale, type Lang }
+export { lang, locale }
 
 /** Clé normalisée : espaces regroupés (texte coupé sur plusieurs lignes) et apostrophes droites. */
 export function normKey(s: string): string {

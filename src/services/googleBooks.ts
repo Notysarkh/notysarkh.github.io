@@ -10,7 +10,7 @@ import { settings } from './settings'
 const API = 'https://www.googleapis.com/books/v1/volumes'
 const throttle = new Throttle(300)
 
-export function hasGoogleBooksKey(): boolean {
+function hasGoogleBooksKey(): boolean {
   return !!settings.googleBooksKey.trim()
 }
 

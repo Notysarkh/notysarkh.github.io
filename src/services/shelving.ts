@@ -35,10 +35,3 @@ export async function resetShelved(media: MediaKind = 'cd'): Promise<void> {
   const ids = await db.cds.filter((c) => mediaOf(c) === media && !!c.shelvedAt).primaryKeys()
   await db.cds.bulkUpdate(ids.map((key) => ({ key, changes: { shelvedAt: undefined } })))
 }
-
-/** Les CD de la même rangée, de gauche à droite. */
-export function rowOf(cd: Cd, all: Cd[]): Cd[] {
-  const slotId = cd.location?.slotId
-  if (!slotId) return []
-  return all.filter((c) => c.location?.slotId === slotId).sort((a, b) => a.location!.position - b.location!.position)
-}

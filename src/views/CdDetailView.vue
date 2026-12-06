@@ -328,16 +328,7 @@ h1 {
 .head p {
   margin: 4px 0 8px;
 }
-.where {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.where p {
-  margin: 0;
-  flex: 1 1 160px;
-}
+
 .links {
   display: flex;
   gap: 16px;

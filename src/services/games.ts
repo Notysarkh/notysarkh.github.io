@@ -40,7 +40,7 @@ const NOISE =
   /^(?:(?:jeu|jeu video|edition commerciale|jeunesse|adulte|adolescence|enfance|adaptation|non fiction|multimedia|telechargement|scenario original)$|oeuvre d origine)/
 
 /** Genres d'un jeu d'après la BnF (« jeu d'arcade ou d'action »…), sans les mentions générales. */
-export function gameGenres(forms: string[]): string[] {
+function gameGenres(forms: string[]): string[] {
   return forms.filter((f) => !NOISE.test(normalizeText(f)))
 }
 

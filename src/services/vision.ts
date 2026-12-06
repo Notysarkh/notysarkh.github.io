@@ -39,9 +39,6 @@ export interface SeenItem {
   confidence: 'haute' | 'moyenne' | 'basse'
 }
 
-/** Ancien nom, pour les jeux. */
-export type SeenGame = SeenItem
-
 const KNOWN = PLATFORMS.filter((p) => p.id !== 'autre')
 const CONSOLES = KNOWN.map((p) => `${p.id} = ${p.label}`).join(', ')
 const list = (labels: Record<string, string>) =>
@@ -110,7 +107,7 @@ export function platformOf(value: string): Platform | undefined {
 }
 
 /** Le support renvoyé par Claude (identifiant ou libellé), s'il est connu dans cet univers. */
-export function supportOf(value: string, media: MediaKind): VideoFormat | MusicFormat | undefined {
+function supportOf(value: string, media: MediaKind): VideoFormat | MusicFormat | undefined {
   const labels: Record<string, string> = media === 'video' ? VIDEO_FORMAT_LABELS : media === 'cd' ? MUSIC_FORMAT_LABELS : {}
   const v = value.trim().toLowerCase()
   if (!v || v === 'inconnue') return undefined

@@ -12,21 +12,21 @@ import type { Insertion } from './insertion'
 //
 // « Le plan », ici, ce sont les emplacements enregistrés (dernier rangement appliqué + CD insérés depuis).
 
-export interface PlanLine {
+interface PlanLine {
   cd: Cd
   isTarget: boolean
   /** Rangée de ce CD, si elle diffère de celle du CD cible (ex. « Billy · niveau 2 · devant »). */
   otherSlot?: string
 }
 
-export interface Gap {
+interface Gap {
   /** Nombre de CD prévus à cet endroit mais pas encore posés. */
   count: number
   /** Place à leur laisser, en mm. */
   mm: number
 }
 
-export interface RealNeighbours {
+interface RealNeighbours {
   /** CD déjà posé juste à gauche dans la rangée (absent = début de rangée). */
   before?: Cd
   /** CD déjà posé juste à droite dans la rangée (absent = fin de rangée). */
@@ -45,7 +45,7 @@ export interface RealNeighbours {
   hint: 'à gauche' | 'au centre' | 'à droite'
 }
 
-export interface Progress {
+interface Progress {
   done: number
   all: number
 }

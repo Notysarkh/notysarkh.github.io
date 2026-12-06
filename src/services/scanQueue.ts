@@ -55,7 +55,7 @@ export function isBookScan(item: Pick<ScanItem, 'barcode' | 'media'>): boolean {
   return item.media === 'livre' || isIsbn(item.barcode)
 }
 
-export function chosenCandidate(item: ScanItem): Candidate | undefined {
+function chosenCandidate(item: ScanItem): Candidate | undefined {
   return item.candidates.find((c) => c.key === item.chosenKey)
 }
 

@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { Candidate, Cd } from '../db/types'
 import { gameDraftFromRawg } from './games'
-import { alreadyOwned, bestGameCandidate, draftForPhotoGame } from './photoGames'
+import { alreadyOwnedItem, bestCandidate, draftForPhotoItem, type PhotoItem } from './photoItems'
+import type { Platform } from '../db/types'
 import { platformOf } from './vision'
 
-// Jeux lus sur une photo par Claude → recherche RAWG/BnF → fiches.
+// Jeux lus sur une photo par Claude → recherche RAWG/BnF → fiches (version commune à tous les univers, photoItems.ts).
+const bestGameCandidate = (cands: Candidate[], title: string) => bestCandidate(cands, { title })
+const alreadyOwned = (all: Cd[], title: string, platform: Platform | undefined) => alreadyOwnedItem(all, 'jeu', { title, platform })
+const draftForPhotoGame = (g: PhotoItem, platform: Platform | undefined) => draftForPhotoItem(g, 'jeu', { platform })
 
 const cand = (id: number, title: string, platforms: Cd['platform'][] = ['ps2']): Candidate => ({
   key: `rawg:${id}`,
