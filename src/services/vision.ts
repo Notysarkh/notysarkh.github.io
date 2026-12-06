@@ -121,12 +121,17 @@ function supportOf(value: string, media: MediaKind): VideoFormat | MusicFormat |
  * Lit les objets d'une photo (data URL JPEG). `hint` (jeux) : la console des jeux photographiés, si elle est choisie
  * (utile pour une rangée de tranches d'une seule console).
  */
+const PHOTO_NEEDS_INTERNET = 'La lecture de photos a besoin d’internet : vérifie ta connexion, puis réessaie.'
+
 export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint?: Platform): Promise<SeenItem[]> {
+  // Module téléchargé à la première lecture seulement (pas à l'installation) : hors connexion, message clair.
   const [{ default: Anthropic }, { z }, { zodOutputFormat }] = await Promise.all([
     import('@anthropic-ai/sdk'),
     import('zod'),
     import('@anthropic-ai/sdk/helpers/zod'),
-  ])
+  ]).catch(() => {
+    throw new Error(PHOTO_NEEDS_INTERNET)
+  })
   const client = new Anthropic({ apiKey: settings.anthropicKey.trim(), dangerouslyAllowBrowser: true })
   const Items = z.object({
     items: z.array(

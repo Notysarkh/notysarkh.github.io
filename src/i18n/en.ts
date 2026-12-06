@@ -1163,6 +1163,8 @@ export const EN: Record<string, string> = {
   'Le service a répondu {status} ({text})': 'The service answered {status} ({text})',
   erreur: 'error',
   'Claude a refusé de lire cette photo.': 'Claude refused to read this photo.',
+  'La lecture de photos a besoin d’internet : vérifie ta connexion, puis réessaie.':
+    'Reading photos needs the internet: check your connection, then try again.',
   "La réponse n'a pas pu être lue : réessaie.": 'The answer could not be read: try again.',
   'Anthropic refuse ta clé API : vérifie-la dans Réglages → Clés des services.':
     'Anthropic rejects your API key: check it in Settings → Service keys.',
