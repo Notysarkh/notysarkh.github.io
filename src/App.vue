@@ -131,11 +131,13 @@ onBeforeUnmount(() => {
   text-decoration: none;
   font-size: 0.95rem;
 }
+/* Univers en cours (icône et nom) : en doré. */
 .universe-name {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-weight: 700;
+  color: var(--accent-text);
 }
 .chevron {
   width: 1em;
