@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { settings } from './services/settings'
 import type { MediaKind } from './lib/media'
+import { recoverFromStaleChunk } from './services/updates'
 
 // Les écrans de l'appli. Le « # » dans l'adresse (ex. …/#/scan) permet à l'appli
 // de fonctionner sur un hébergement simple comme GitHub Pages.
@@ -63,4 +64,10 @@ router.beforeEach((to) => {
   if (settings.lastMedia === 'jeu' && !settings.platformsSetupDone && !free.includes(String(to.name))) {
     return { name: 'consoles', query: { suite: to.fullPath } }
   }
+})
+
+// Écran introuvable parce qu'une nouvelle version vient d'être mise en ligne : on recharge sur cet écran
+// (sinon l'appli paraît figée jusqu'à ce qu'on la ferme).
+router.onError((err, to) => {
+  recoverFromStaleChunk(err, to.fullPath)
 })
