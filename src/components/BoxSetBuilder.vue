@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import type { VideoFormat } from '../db/types'
 import { seasonContent } from '../lib/seasons'
@@ -86,7 +87,7 @@ async function findSaga() {
     const s = await searchTmdbSaga(baseName(), 'high')
     if (!s || !s.parts.length) {
       message.value = t(
-        'Aucune saga de films trouvée sous ce nom. Si c’est une série, choisis « 📺 Série TV » ; sinon ajoute les films avec la recherche ci-dessous.',
+        'Aucune saga de films trouvée sous ce nom. Si c’est une série, choisis « Série TV » ; sinon ajoute les films avec la recherche ci-dessous.',
       )
       return
     }
@@ -233,7 +234,7 @@ function done() {
 
 <template>
   <section class="card stack builder">
-    <h2>📦 {{ t('Coffret') }}</h2>
+    <h2><Icon name="box" /> {{ t('Coffret') }}</h2>
     <div class="row kinds" role="tablist" :aria-label="t('Type de coffret')">
       <button
         type="button"
@@ -243,7 +244,7 @@ function done() {
         :aria-selected="kind === 'films'"
         @click="kind = 'films'"
       >
-        {{ t('🎬 Films (saga)') }}
+        <Icon name="film" /> {{ t('Films (saga)') }}
       </button>
       <button
         type="button"
@@ -253,7 +254,7 @@ function done() {
         :aria-selected="kind === 'serie'"
         @click="kind = 'serie'"
       >
-        {{ t('📺 Série TV (saisons)') }}
+        <Icon name="tv" /> {{ t('Série TV (saisons)') }}
       </button>
     </div>
     <label class="field">
@@ -274,10 +275,10 @@ function done() {
       </label>
       <template v-if="hasTmdbKey()">
         <button v-if="kind === 'films'" class="btn" type="button" :disabled="busy || !name.trim()" @click="findSaga">
-          🎬 {{ t('Films de la saga') }}
+          <Icon name="film" /> {{ t('Films de la saga') }}
         </button>
         <button v-else class="btn" type="button" :disabled="busy || !name.trim()" @click="findShows">
-          📺 {{ t('Chercher la série') }}
+          <Icon name="tv" /> {{ t('Chercher la série') }}
         </button>
       </template>
     </div>
@@ -309,7 +310,9 @@ function done() {
           :aria-label="t('Titre d’un film à ajouter')"
           enterkeyhint="search"
         />
-        <button class="btn btn-small" type="submit" :disabled="busy || !query.trim()">🔎</button>
+        <button class="btn btn-small" type="submit" :disabled="busy || !query.trim()" :aria-label="t('Rechercher')">
+          <Icon name="search" />
+        </button>
       </form>
       <ul v-if="results" class="plain results">
         <li v-if="!results.length" class="small muted">{{ t('Aucun résultat.') }}</li>
@@ -327,7 +330,7 @@ function done() {
       <ul v-if="shows?.length" class="plain results">
         <li v-for="r in shows" :key="r.id">
           <button type="button" class="btn btn-small result" @click="chooseShow(r)">
-            📺 {{ r.title }}<span v-if="r.year" class="muted"> ({{ r.year }})</span>
+            <Icon name="tv" /> {{ r.title }}<span v-if="r.year" class="muted"> ({{ r.year }})</span>
           </button>
         </li>
       </ul>

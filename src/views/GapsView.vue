@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
@@ -30,7 +31,7 @@ function setTotal(s: SeriesGaps, v: string) {
 
 <template>
   <main class="page stack">
-    <h1>🧩 {{ t('À compléter') }}</h1>
+    <h1><Icon name="puzzle" /> {{ t('À compléter') }}</h1>
     <p class="small muted">
       {{
         t(
@@ -50,7 +51,7 @@ function setTotal(s: SeriesGaps, v: string) {
     </p>
 
     <section v-for="g in groups(withGaps)" :key="g.media.id" class="stack">
-      <h2>{{ g.media.icon }} {{ g.media.label }}</h2>
+      <h2><Icon :name="g.media.icon" /> {{ g.media.label }}</h2>
       <article v-for="s in g.series" :key="s.key" class="card stack-tight serie">
         <strong>{{ s.name }}</strong>
         <span v-if="s.creator" class="small muted">{{ s.creator }}</span>
@@ -86,7 +87,7 @@ function setTotal(s: SeriesGaps, v: string) {
         </p>
         <article v-for="s in complete" :key="s.key" class="card row serie-ok">
           <span class="grow">
-            {{ mediaInfo(s.media).icon }} <strong>{{ s.name }}</strong>
+            <Icon :name="mediaInfo(s.media).icon" /> <strong>{{ s.name }}</strong>
             <span class="small muted"> · {{ unitsOf(s).many }} {{ seasonsText(s.owned) }}</span>
           </span>
           <label class="row small total">

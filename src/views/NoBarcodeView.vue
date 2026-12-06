@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import { buildPlan, UNCLASSIFIED_THEME } from '../classification/engine'
 import CoverImage from '../components/CoverImage.vue'
@@ -147,7 +148,7 @@ function next(done: Cd) {
           :placeholder="t('Retrouver un {one} (titre, {creator}…)', { one: w.one, creator: w.creator })"
           :aria-label="t('Rechercher')"
         />
-        <RouterLink class="btn" to="/imprimer/sans-code">🖨️ {{ t('Liste à cocher') }}</RouterLink>
+        <RouterLink class="btn" to="/imprimer/sans-code"><Icon name="printer" /> {{ t('Liste à cocher') }}</RouterLink>
       </div>
       <ol class="pile">
         <li v-for="e in shown" :key="e.cd.id" :style="{ '--theme': themeOf(e.cd).color }">
@@ -167,7 +168,7 @@ function next(done: Cd) {
         </li>
       </ol>
       <p v-if="!shown.length" class="notice notice-ok">
-        {{ search ? t('Aucun {one} ne correspond.', { one: w.one }) : t('Aucun {one} sans code-barres à ranger. 🎉', { one: w.one }) }}
+        {{ search ? t('Aucun {one} ne correspond.', { one: w.one }) : t('Aucun {one} sans code-barres à ranger.', { one: w.one }) }}
       </p>
       <button v-if="shown.length && !search" class="btn btn-primary btn-big" @click="step = 'ranger'">
         {{ t('Pile triée : commencer le rangement →') }}
@@ -178,7 +179,9 @@ function next(done: Cd) {
     <template v-else>
       <template v-if="current">
         <div class="row nav">
-          <button class="btn btn-small" :disabled="currentIndex <= 0" @click="go(-1)">◀</button>
+          <button class="btn btn-small" :disabled="currentIndex <= 0" :aria-label="t('Précédent')" @click="go(-1)">
+            <Icon name="chevron-left" />
+          </button>
           <span class="grow center">{{
             t('{One} {n} / {total} de la pile', {
               One: w.one.charAt(0).toUpperCase() + w.one.slice(1),
@@ -186,10 +189,12 @@ function next(done: Cd) {
               total: pile.length,
             })
           }}</span>
-          <button class="btn btn-small" :disabled="currentIndex >= pile.length - 1" @click="go(1)">▶</button>
+          <button class="btn btn-small" :disabled="currentIndex >= pile.length - 1" :aria-label="t('Suivant')" @click="go(1)">
+            <Icon name="chevron-right" />
+          </button>
         </div>
         <button v-if="lastDone" class="btn btn-small undo" @click="undoLast">
-          {{ t('↩ Annuler le dernier : « {name} »', { name: name(lastDone) }) }}
+          <Icon name="undo" /> {{ t('Annuler le dernier : « {name} »', { name: name(lastDone) }) }}
         </button>
         <WhereToShelve
           :key="current.cd.id"
@@ -200,9 +205,9 @@ function next(done: Cd) {
         />
       </template>
       <template v-else>
-        <p class="notice notice-ok">{{ t('Tous les {many} sans code-barres de cette sélection sont rangés. 🎉', { many: w.many }) }}</p>
+        <p class="notice notice-ok">{{ t('Tous les {many} sans code-barres de cette sélection sont rangés.', { many: w.many }) }}</p>
         <button v-if="lastDone" class="btn btn-small" @click="undoLast">
-          {{ t('↩ Annuler le dernier : « {name} »', { name: name(lastDone) }) }}
+          <Icon name="undo" /> {{ t('Annuler le dernier : « {name} »', { name: name(lastDone) }) }}
         </button>
       </template>
     </template>

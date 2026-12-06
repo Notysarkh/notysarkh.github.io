@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db, requestPersistentStorage } from '../db/database'
@@ -160,7 +161,7 @@ async function wipeAll() {
 
     <details class="card group">
       <summary>
-        🌍 {{ t('Langue, pays et monnaie') }}
+        <Icon name="globe" /> {{ t('Langue, pays et monnaie') }}
         <span class="muted small">({{ countryLabel }} · {{ currencySymbol(settings.currency) }})</span>
       </summary>
       <div class="stack body">
@@ -193,7 +194,7 @@ async function wipeAll() {
 
     <details class="card group">
       <summary>
-        🔑 {{ t('Clés des services') }} <span class="muted small">({{ keyCount }}/6)</span>
+        <Icon name="key" /> {{ t('Clés des services') }} <span class="muted small">({{ keyCount }}/6)</span>
       </summary>
       <div class="stack body">
         <p class="small">
@@ -253,7 +254,7 @@ async function wipeAll() {
     </details>
 
     <details class="card group">
-      <summary>⭐ {{ t('Avis et prix') }}</summary>
+      <summary><Icon name="star" /> {{ t('Avis et prix') }}</summary>
       <div class="stack body">
         <ScoresPanel />
         <PricesPanel />
@@ -262,7 +263,8 @@ async function wipeAll() {
 
     <details class="card group">
       <summary>
-        💾 {{ t('Sauvegarde et export') }} <span class="muted small">({{ plural(cdCount, '{n} objet', '{n} objets') }})</span>
+        <Icon name="save" /> {{ t('Sauvegarde et export') }}
+        <span class="muted small">({{ plural(cdCount, '{n} objet', '{n} objets') }})</span>
       </summary>
       <div class="stack body">
         <p class="small muted">
@@ -271,9 +273,9 @@ async function wipeAll() {
           }}
         </p>
         <div class="row">
-          <button class="btn btn-primary" @click="exportData">⬆️ {{ t('Exporter') }}</button>
+          <button class="btn btn-primary" @click="exportData"><Icon name="download" /> {{ t('Exporter') }}</button>
           <label class="btn">
-            ⬇️ {{ t('Importer') }}
+            <Icon name="upload" /> {{ t('Importer') }}
             <input type="file" accept="application/json,.json" hidden @change="importData" />
           </label>
         </div>
@@ -282,9 +284,9 @@ async function wipeAll() {
           {{ t('Tous les univers. À l’import, une ligne avec un « id » connu met l’objet à jour ; sans id, elle l’ajoute.') }}
         </p>
         <div class="row">
-          <button class="btn" @click="exportCsv">📊 {{ t('Exporter') }}</button>
+          <button class="btn" @click="exportCsv"><Icon name="file-down" /> {{ t('Exporter') }}</button>
           <label class="btn">
-            📥 {{ t('Importer') }}
+            <Icon name="file-up" /> {{ t('Importer') }}
             <input type="file" accept=".csv,text/csv" hidden @change="importCsvFile" />
           </label>
         </div>
@@ -302,7 +304,7 @@ async function wipeAll() {
     </details>
 
     <details class="card group">
-      <summary>⚙️ {{ t('Scan et rangement') }}</summary>
+      <summary><Icon name="settings" /> {{ t('Scan et rangement') }}</summary>
       <div class="stack body">
         <label class="row small">
           <input
@@ -338,12 +340,12 @@ async function wipeAll() {
     </details>
 
     <details class="card group">
-      <summary>🛠️ {{ t('Diagnostic') }}</summary>
+      <summary><Icon name="wrench" /> {{ t('Diagnostic') }}</summary>
       <div class="stack body"><DiagnosticPanel /></div>
     </details>
 
     <details class="card group">
-      <summary>🗑️ {{ t('Effacer') }}</summary>
+      <summary><Icon name="trash" /> {{ t('Effacer') }}</summary>
       <div class="row body">
         <button class="btn" @click="clearQueue">{{ t('Vider la file de scan') }}</button>
         <button class="btn btn-danger" @click="wipeAll">{{ t('Effacer toute la collection') }}</button>
@@ -354,7 +356,7 @@ async function wipeAll() {
       {{ t('Mediamwa · version') }} <strong>{{ APP_VERSION }}</strong>
     </p>
     <p class="small center">
-      <RouterLink to="/a-propos">🔒 {{ t('Confidentialité et sources des données') }}</RouterLink>
+      <RouterLink to="/a-propos"><Icon name="lock" /> {{ t('Confidentialité et sources des données') }}</RouterLink>
     </p>
     <p class="small muted center">{{ t('Sans compte ni serveur : ta collection reste sur cet appareil.') }}</p>
   </main>

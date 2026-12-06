@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
@@ -145,10 +146,10 @@ const missingKey = computed(() =>
     <h1 class="head">{{ t('Scanner') }}</h1>
     <div class="modes" role="tablist" :aria-label="t('Mode du scanner')">
       <button role="tab" class="chip" :class="{ active: mode === 'ajouter' }" :aria-selected="mode === 'ajouter'" @click="mode = 'ajouter'">
-        ➕ {{ t('Ajouter') }}
+        <Icon name="plus" /> {{ t('Ajouter') }}
       </button>
       <button role="tab" class="chip" :class="{ active: mode === 'ranger' }" :aria-selected="mode === 'ranger'" @click="mode = 'ranger'">
-        📦 {{ t('Ranger') }}
+        <Icon name="box" /> {{ t('Ranger') }}
       </button>
       <button
         role="tab"
@@ -157,7 +158,7 @@ const missingKey = computed(() =>
         :aria-selected="mode === 'verifier'"
         @click="mode = 'verifier'"
       >
-        🔎 {{ t('À vérifier') }}<span v-if="toReview" class="pill">{{ toReview }}</span>
+        <Icon name="search" /> {{ t('À vérifier') }}<span v-if="toReview" class="pill">{{ toReview }}</span>
       </button>
     </div>
 
@@ -166,9 +167,9 @@ const missingKey = computed(() =>
       <!-- Sans code-barres, code inconnu, coffret, rangée de tranches -->
       <div v-if="mode === 'ajouter'" class="row by-title">
         <RouterLink to="/ajouter" class="btn btn-primary grow"
-          >🔎 {{ media.id === 'video' ? t('Par titre / coffret') : t('Par titre') }}</RouterLink
+          ><Icon name="search" /> {{ media.id === 'video' ? t('Par titre / coffret') : t('Par titre') }}</RouterLink
         >
-        <RouterLink to="/photo" class="btn grow">📸 {{ t('Par photo') }}</RouterLink>
+        <RouterLink to="/photo" class="btn grow"><Icon name="camera" /> {{ t('Par photo') }}</RouterLink>
       </div>
 
       <label v-if="media.id === 'jeu' && mode === 'ajouter'" class="row small console-pick">

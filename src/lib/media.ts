@@ -1,4 +1,5 @@
 import { t, tEn } from '../i18n'
+import type { IconName } from './icons'
 
 // Les « univers » de Mediamwa : chaque type de média a sa propre collection, ses écrans et ses règles.
 // Une fiche sans univers (créée avant la v2) est de la musique (identifiant « cd », gardé pour la compatibilité).
@@ -7,7 +8,7 @@ export type MediaKind = 'cd' | 'video' | 'livre' | 'jeu'
 
 export interface MediaInfo {
   id: MediaKind
-  icon: string
+  icon: IconName
   /** Nom de l'univers (« Livres / BD »). */
   label: string
   /** Un objet de cet univers, au singulier et au pluriel (« CD », « livre »…). */
@@ -25,7 +26,7 @@ export interface MediaInfo {
 /** Les mots d'un univers, traduits à chaque lecture (ils suivent la langue choisie). */
 function words(
   id: MediaKind,
-  icon: string,
+  icon: IconName,
   fr: { label: string; one: string; many: string; creator: string; creators: string },
 ): MediaInfo {
   return {
@@ -51,10 +52,10 @@ function words(
 }
 
 export const MEDIA: MediaInfo[] = [
-  words('cd', '🎵', { label: 'Musique', one: 'disque', many: 'disques', creator: 'artiste', creators: 'artistes' }),
-  words('livre', '📚', { label: 'Livres / BD', one: 'livre', many: 'livres', creator: 'auteur ou série', creators: 'auteurs et séries' }),
-  words('video', '🎬', { label: 'Films', one: 'film', many: 'films', creator: 'film ou série', creators: 'films et séries' }),
-  words('jeu', '🎮', { label: 'Jeux vidéo', one: 'jeu', many: 'jeux', creator: 'jeu', creators: 'jeux' }),
+  words('cd', 'music', { label: 'Musique', one: 'disque', many: 'disques', creator: 'artiste', creators: 'artistes' }),
+  words('livre', 'book', { label: 'Livres / BD', one: 'livre', many: 'livres', creator: 'auteur ou série', creators: 'auteurs et séries' }),
+  words('video', 'film', { label: 'Films', one: 'film', many: 'films', creator: 'film ou série', creators: 'films et séries' }),
+  words('jeu', 'game', { label: 'Jeux vidéo', one: 'jeu', many: 'jeux', creator: 'jeu', creators: 'jeux' }),
 ]
 
 export function mediaInfo(id: MediaKind): MediaInfo {

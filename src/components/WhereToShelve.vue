@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
 import { computed } from 'vue'
 import { buildPlan, UNCLASSIFIED_THEME } from '../classification/engine'
 import { useLiveQuery } from '../composables/useLiveQuery'
@@ -126,7 +127,8 @@ async function unshelve() {
     </div>
 
     <p v-if="cd.noBox" class="notice">
-      {{ t('📦 Sans boîte : ce {one} est rangé à part, hors des meubles, avec tes autres {many} en vrac.', { one: w.one, many: w.many }) }}
+      <Icon name="box" />
+      {{ t('Sans boîte : ce {one} est rangé à part, hors des meubles, avec tes autres {many} en vrac.', { one: w.one, many: w.many }) }}
     </p>
 
     <p v-else-if="!info" class="notice notice-warn">
@@ -136,7 +138,7 @@ async function unshelve() {
     <template v-else>
       <!-- Bloc 1 : emplacement cible -->
       <div class="block target">
-        <h3>📍 {{ t('Emplacement') }}</h3>
+        <h3><Icon name="pin" /> {{ t('Emplacement') }}</h3>
         <div class="big">{{ parts?.furniture }} · {{ t('niveau {n}', { n: parts?.level }) }}</div>
         <div class="big">
           <template v-if="parts?.column">{{ t('case {n}', { n: parts.column }) }} · </template>
@@ -171,7 +173,7 @@ async function unshelve() {
         <p v-if="info.real.sameAsPlan && !info.real.emptyRow" class="same">{{ t('Identique au plan ✓') }}</p>
         <template v-else-if="!info.real.emptyRow">
           <div class="line">
-            <span class="arrow">⬅</span>
+            <span class="arrow"><Icon name="arrow-left" /></span>
             <template v-if="info.real.before">
               <CoverImage
                 :urls="info.real.before.coverUrls"
@@ -191,7 +193,7 @@ async function unshelve() {
             </span>
           </div>
           <div class="line">
-            <span class="arrow">➡</span>
+            <span class="arrow"><Icon name="arrow-right" /></span>
             <template v-if="info.real.after">
               <CoverImage :urls="info.real.after.coverUrls" :photo="info.real.after.coverPhoto" :label="info.real.after.title" :size="32" />
               <span class="grow text">{{ name(info.real.after) }}</span>
@@ -208,7 +210,7 @@ async function unshelve() {
         </template>
         <p class="instruction">{{ instruction }}</p>
         <p v-if="info.real.gapBefore.count" class="small gap">
-          ⬅
+          <Icon name="arrow-left" />
           {{
             t('{n} {word} encore à venir à sa gauche : laisse environ {cm} cm.', {
               n: info.real.gapBefore.count,
@@ -218,7 +220,7 @@ async function unshelve() {
           }}
         </p>
         <p v-if="info.real.gapAfter.count" class="small gap">
-          ➡
+          <Icon name="arrow-right" />
           {{
             t('{n} {word} encore à venir à sa droite : laisse environ {cm} cm.', {
               n: info.real.gapAfter.count,

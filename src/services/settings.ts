@@ -22,6 +22,9 @@ import { addV2Furniture, DEFAULT_LAYOUT_OPTIONS, defaultFurniture, type Furnitur
 // Le jeton Discogs est saisi dans l'écran Réglages : il n'est JAMAIS écrit dans le code,
 // et il n'est pas inclus dans les sauvegardes (exports).
 
+export type Appearance = 'auto' | 'clair' | 'sombre'
+export type CollectionView = 'liste' | 'pochettes'
+
 export interface Settings {
   /** Dernier univers ouvert (rouvert au démarrage) ; vide = jamais choisi, on montre l'accueil. */
   lastMedia: MediaKind | ''
@@ -38,6 +41,10 @@ export interface Settings {
   googleBooksKey: string
   /** Langue de l'appli (français par défaut ; l'anglais se choisit dans les Réglages). */
   language: Lang
+  /** Apparence : suit le téléphone (auto), ou toujours claire / sombre. Propre à l'appareil (pas dans les sauvegardes). */
+  appearance: Appearance
+  /** Collection : liste compacte ou grandes pochettes. */
+  collectionView: CollectionView
   /** Pays de la collection : ordre des sources et sites de vente (toutes les sources restent interrogées). */
   country: Country
   /** Monnaie des montants saisis et des prix Discogs. */
@@ -102,6 +109,8 @@ const DEFAULTS: Settings = {
   googleBooksKey: '',
   // Langue du téléphone au premier lancement : français si le téléphone est en français, sinon anglais.
   language: defaultLanguage(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])),
+  appearance: 'auto',
+  collectionView: 'liste',
   ...defaultRegion(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])),
   thickness: { ...DEFAULT_THICKNESS },
   burstMode: true,

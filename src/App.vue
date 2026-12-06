@@ -7,6 +7,7 @@ import { useLiveQuery } from './composables/useLiveQuery'
 import { mediaInfo, mediaOf } from './lib/media'
 import { currentMedia, settings } from './services/settings'
 import { activeWishes } from './services/wishlist'
+import Icon from './components/Icon.vue'
 import { t } from './i18n'
 
 // Cadre général : le bandeau de l'univers en haut, l'écran courant, la barre de navigation en bas.
@@ -44,14 +45,12 @@ onBeforeUnmount(() => {
   </div>
 
   <RouterLink v-if="!onHome" to="/" class="universe" :aria-label="t('Univers {name} : changer d’univers', { name: media.label })">
-    <span class="universe-name"
-      ><span aria-hidden="true">{{ media.icon }}</span> {{ media.label }} ▾</span
-    >
+    <span class="universe-name"><Icon :name="media.icon" /> {{ media.label }} <Icon name="chevron-down" class="chevron" /></span>
     <span class="universe-brand">Mediamwa</span>
   </RouterLink>
 
   <main v-if="notYet" class="page stack">
-    <h1>{{ media.icon }} {{ media.label }}</h1>
+    <h1><Icon :name="media.icon" /> {{ media.label }}</h1>
     <div class="card stack">
       <p>
         {{
@@ -68,11 +67,11 @@ onBeforeUnmount(() => {
 
   <nav v-if="!onHome" class="tabbar" :aria-label="t('Navigation principale')">
     <RouterLink to="/collection" class="tab" exact-active-class="active">
-      <span class="icon" aria-hidden="true">{{ media.icon }}</span>
+      <span class="icon"><Icon name="collection" /></span>
       <span>{{ t('Collection') }}</span>
     </RouterLink>
     <RouterLink to="/scan" class="tab tab-scan" active-class="active">
-      <span class="icon" aria-hidden="true">📷</span>
+      <span class="icon"><Icon name="scan" /></span>
       <span>{{ t('Scanner') }}</span>
       <span
         v-if="inQueue + toReview"
@@ -82,15 +81,15 @@ onBeforeUnmount(() => {
       >
     </RouterLink>
     <RouterLink to="/classement" class="tab" active-class="active">
-      <span class="icon" aria-hidden="true">🗂️</span>
+      <span class="icon"><Icon name="themes" /></span>
       <span>{{ t('Classement') }}</span>
     </RouterLink>
     <RouterLink to="/rangement" class="tab" active-class="active">
-      <span class="icon" aria-hidden="true">📦</span>
+      <span class="icon"><Icon name="box" /></span>
       <span>{{ t('Rangement') }}</span>
     </RouterLink>
     <RouterLink to="/reglages" class="tab" active-class="active">
-      <span class="icon" aria-hidden="true">⚙️</span>
+      <span class="icon"><Icon name="settings" /></span>
       <span>{{ t('Réglages') }}</span>
     </RouterLink>
   </nav>
@@ -98,20 +97,20 @@ onBeforeUnmount(() => {
   <!-- Brocante, Envies, À compléter : même barre du bas, avec le retour à l'accueil. -->
   <nav v-if="onHub" class="tabbar" :aria-label="t('Navigation Brocante')">
     <RouterLink to="/" class="tab">
-      <span class="icon" aria-hidden="true">🏠</span>
+      <span class="icon"><Icon name="home" /></span>
       <span>{{ t('Accueil') }}</span>
     </RouterLink>
     <RouterLink to="/brocante" class="tab" active-class="active">
-      <span class="icon" aria-hidden="true">🛍️</span>
+      <span class="icon"><Icon name="bag" /></span>
       <span>{{ t('Brocante') }}</span>
     </RouterLink>
     <RouterLink to="/envies" class="tab" active-class="active">
-      <span class="icon" aria-hidden="true">⭐</span>
+      <span class="icon"><Icon name="star" /></span>
       <span>{{ t('Envies') }}</span>
       <span v-if="wishCount" class="count">{{ wishCount }}</span>
     </RouterLink>
     <RouterLink to="/a-completer" class="tab" active-class="active">
-      <span class="icon" aria-hidden="true">🧩</span>
+      <span class="icon"><Icon name="puzzle" /></span>
       <span>{{ t('À compléter') }}</span>
     </RouterLink>
   </nav>
@@ -126,19 +125,27 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 16px;
-  background: var(--primary);
-  color: var(--primary-text);
+  padding: 10px 16px;
+  background: var(--bg);
+  color: var(--text);
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 .universe-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-weight: 700;
 }
+.chevron {
+  width: 1em;
+  height: 1em;
+  color: var(--muted);
+}
 .universe-brand {
-  opacity: 0.7;
-  font-size: 0.8rem;
-  letter-spacing: 0.04em;
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 0.85rem;
 }
 @media print {
   .universe {
@@ -162,7 +169,7 @@ onBeforeUnmount(() => {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   background: var(--surface);
-  border-top: 1px solid var(--border);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
   padding-bottom: env(safe-area-inset-bottom);
   z-index: 10;
 }
@@ -172,39 +179,50 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
   height: var(--nav-height);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
+  font-weight: 600;
   color: var(--muted);
   text-decoration: none;
 }
+/* L'icône est posée sur une pastille, dorée quand l'onglet est actif. */
 .tab .icon {
-  font-size: 1.4rem;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 30px;
+  border-radius: 999px;
+  font-size: 1.15rem;
+  transition: background-color 0.2s;
 }
 .tab.active {
   color: var(--text);
   font-weight: 700;
 }
-.tab.active::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 25%;
-  right: 25%;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
+.tab.active .icon {
+  background: var(--accent-soft);
+}
+:root[data-theme='dark'] .tab.active .icon {
   background: var(--accent);
+  color: var(--on-accent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .tab.active .icon {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
 }
 .count {
   position: absolute;
-  top: 6px;
-  left: calc(50% + 10px);
+  top: 4px;
+  left: calc(50% + 12px);
   min-width: 20px;
   padding: 0 5px;
   border-radius: 10px;
-  background: var(--accent);
-  color: #1b1f2a;
+  background: var(--danger);
+  color: #fff;
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 20px;

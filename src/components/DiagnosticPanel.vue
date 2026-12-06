@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { db } from '../db/database'
 import { dgThrottle } from '../services/discogs'
@@ -87,7 +88,7 @@ async function copy() {
     <button class="btn btn-small" @click="testDb">{{ t('Tester la base locale') }}</button>
     <!-- Le rapport reste en français : il est destiné au développeur. -->
     <pre class="report">{{ report }}</pre>
-    <button class="btn btn-primary" @click="copy">{{ copied ? t('✓ Copié') : t('📋 Copier le diagnostic') }}</button>
+    <button class="btn btn-primary" @click="copy"><Icon name="copy" /> {{ copied ? t('✓ Copié') : t('Copier le diagnostic') }}</button>
   </div>
 </template>
 

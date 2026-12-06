@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import { buildPlan, seriesLabel, type PlanArtist, type PlanTheme } from '../classification/engine'
 import { UNCLASSIFIED } from '../classification/themes'
@@ -118,7 +119,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
   <main class="page stack">
     <div class="row">
       <h1 class="grow">{{ t('Classement') }}</h1>
-      <RouterLink class="btn btn-small" to="/classement/themes">⚙️ {{ t('Thèmes et règles') }}</RouterLink>
+      <RouterLink class="btn btn-small" to="/classement/themes"><Icon name="settings" /> {{ t('Thèmes et règles') }}</RouterLink>
     </div>
 
     <p v-if="!cds.length" class="notice">
@@ -222,7 +223,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
             >
             <br />{{ t('Durée : environ {n} min. Tu peux continuer à utiliser l’appli pendant ce temps.', { n: etaMinutes }) }}
           </p>
-          <button class="btn" @click="completeCollection">🔎 {{ t('Compléter ma collection') }}</button>
+          <button class="btn" @click="completeCollection"><Icon name="search" /> {{ t('Compléter ma collection') }}</button>
         </template>
         <p v-if="completion.errors" class="small muted">{{ t('{n} élément(s) non récupéré(s).', { n: completion.errors }) }}</p>
         <details v-if="completion.sortChanges.length" class="small">

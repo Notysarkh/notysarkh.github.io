@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { itemsOf } from '../db/database'
@@ -55,7 +56,7 @@ const minutes = computed(() => Math.max(1, Math.round((priceable.value * (hasDis
       >
     </p>
     <button class="btn btn-primary" :disabled="running || !priceable" @click="run">
-      💶 {{ t('Mettre à jour les prix (environ {n} min)', { n: minutes }) }}
+      <Icon name="euro" /> {{ t('Mettre à jour les prix (environ {n} min)', { n: minutes }) }}
     </button>
     <template v-if="running && progress">
       <progress :value="progress.done" :max="progress.total || 1"></progress>
@@ -64,7 +65,7 @@ const minutes = computed(() => Math.max(1, Math.round((priceable.value * (hasDis
       </p>
       <p v-if="progress.pausedUntil" class="notice small">
         {{
-          t('⏸️ Pause d’une minute : Discogs limite le nombre de demandes. Reprise automatique vers {time}, puis à un rythme plus lent.', {
+          t('Pause d’une minute : Discogs limite le nombre de demandes. Reprise automatique vers {time}, puis à un rythme plus lent.', {
             time: fmtTime(progress.pausedUntil, { hour: '2-digit', minute: '2-digit' }),
           })
         }}

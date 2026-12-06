@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { t } from '../i18n'
 import { APP_VERSION } from '../version'
 import googleLogo from '../assets/logos/powered-by-google.png'
@@ -35,7 +36,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
 <template>
   <main class="page stack">
     <RouterLink to="/reglages" class="small">{{ t('← Réglages') }}</RouterLink>
-    <h1>🔒 {{ t('Confidentialité et sources') }}</h1>
+    <h1><Icon name="lock" /> {{ t('Confidentialité et sources') }}</h1>
 
     <section class="card stack">
       <h2>{{ t('Tes données') }}</h2>

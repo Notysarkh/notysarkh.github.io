@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { buildPlan } from '../classification/engine'
 import {
@@ -230,11 +231,11 @@ const SORTS: Record<ThemeSort, string> =
   <main class="page stack">
     <RouterLink to="/classement" class="small">{{ t('← Retour au classement') }}</RouterLink>
     <h1>
-      {{ t('Thèmes et règles') }} <span class="muted small">· {{ info.icon }} {{ info.label }}</span>
+      {{ t('Thèmes et règles') }} <span class="muted small">· <Icon :name="info.icon" /> {{ info.label }}</span>
     </h1>
     <p v-if="media === 'jeu'" class="notice small row">
       <span class="grow">{{ t('Un thème par console : choisis tes consoles et leur ordre dans « Mes consoles ».') }}</span>
-      <RouterLink class="btn btn-small" to="/consoles">🎮 {{ t('Mes consoles') }}</RouterLink>
+      <RouterLink class="btn btn-small" to="/consoles"><Icon name="game" /> {{ t('Mes consoles') }}</RouterLink>
     </p>
 
     <section class="card stack">

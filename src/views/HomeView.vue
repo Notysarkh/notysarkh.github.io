@@ -7,6 +7,7 @@ import type { Cd } from '../db/types'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { saveSetting, settings } from '../services/settings'
 import { activeWishes } from '../services/wishlist'
+import Icon from '../components/Icon.vue'
 import { isOne, plural, t } from '../i18n'
 
 // Accueil de Mediamwa : on choisit l'univers (CD, livres, films, jeux).
@@ -39,7 +40,10 @@ async function open(media: MediaKind) {
 
 <template>
   <main class="page stack home">
-    <h1 class="brand">Mediamwa</h1>
+    <header>
+      <h1 class="brand"><Icon name="disc" class="logo" />Mediamwa</h1>
+      <p class="tagline">{{ t('Ta collection, rangée comme il faut.') }}</p>
+    </header>
 
     <div class="tiles">
       <button
@@ -49,7 +53,7 @@ async function open(media: MediaKind) {
         :class="{ current: settings.lastMedia === m.id, soon: m.comingInStep }"
         @click="open(m.id)"
       >
-        <span class="tile-icon" aria-hidden="true">{{ m.icon }}</span>
+        <span class="tile-icon"><Icon :name="m.icon" /></span>
         <span class="tile-label">{{ m.label }}</span>
         <span v-if="stats.get(m.id)!.total" class="tile-count">
           {{ stats.get(m.id)!.total }} {{ isOne(stats.get(m.id)!.total) ? m.one : m.many }}
@@ -62,13 +66,19 @@ async function open(media: MediaKind) {
       </button>
     </div>
 
-    <RouterLink to="/brocante" class="btn btn-primary btn-big brocante"><span aria-hidden="true">🛍️</span> {{ t('Brocante') }}</RouterLink>
+    <RouterLink to="/brocante" class="brocante">
+      <Icon name="bag" class="brocante-icon" />
+      <span>
+        <strong>{{ t('Brocante') }}</strong>
+        <small>{{ t('Vérifie en un scan si tu l’as déjà') }}</small>
+      </span>
+    </RouterLink>
     <nav class="shortcuts" :aria-label="t('Raccourcis')">
       <RouterLink to="/envies" class="btn shortcut"
-        ><span aria-hidden="true">⭐</span>{{ t('Envies') }}<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink
+        ><Icon name="star" />{{ t('Envies') }}<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink
       >
-      <RouterLink to="/a-completer" class="btn shortcut"><span aria-hidden="true">🧩</span>{{ t('À compléter') }}</RouterLink>
-      <RouterLink to="/reglages" class="btn shortcut"><span aria-hidden="true">⚙️</span>{{ t('Réglages') }}</RouterLink>
+      <RouterLink to="/a-completer" class="btn shortcut"><Icon name="puzzle" />{{ t('À compléter') }}</RouterLink>
+      <RouterLink to="/reglages" class="btn shortcut"><Icon name="settings" />{{ t('Réglages') }}</RouterLink>
     </nav>
   </main>
 </template>
@@ -80,46 +90,73 @@ async function open(media: MediaKind) {
   gap: 14px;
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
   font-size: 1.8rem;
-  letter-spacing: 0.02em;
+}
+.logo {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--accent);
+}
+.tagline {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 .tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 .tile {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  min-height: 124px;
-  padding: 14px;
+  min-height: 132px;
+  padding: 16px;
   text-align: left;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: var(--shadow);
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
+.tile:active {
+  transform: scale(0.98);
+}
 .tile.current {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px var(--primary) inset;
+  background: var(--accent-soft);
 }
 .tile-icon {
-  font-size: 2.1rem;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--primary);
+  font-size: 1.3rem;
+}
+.tile.current .tile-icon {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .tile-label {
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
 }
 .tile-count,
 .tile-progress,
 .tile-soon {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 .tile.soon .tile-icon {
@@ -132,35 +169,65 @@ async function open(media: MediaKind) {
   display: block;
   height: 6px;
   border-radius: 3px;
-  background: var(--border);
+  background: var(--surface-2);
   overflow: hidden;
   margin-bottom: 4px;
+}
+.tile.current .bar {
+  background: var(--surface);
 }
 .bar > span {
   display: block;
   height: 100%;
-  background: var(--ok, #2e7d32);
+  background: var(--ok);
 }
-/* Brocante sur toute la largeur, puis 3 raccourcis sur une ligne (icône au-dessus du mot). */
+/* Brocante : grande carte dorée sur toute la largeur, puis 3 raccourcis sur une ligne. */
 .brocante {
-  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: var(--accent);
+  color: var(--on-accent);
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(232, 176, 75, 0.35);
+}
+.brocante:active {
+  transform: scale(0.98);
+}
+.brocante-icon {
+  font-size: 1.4rem;
+}
+.brocante span {
+  display: flex;
+  flex-direction: column;
+}
+.brocante strong {
   font-size: 1.1rem;
+}
+.brocante small {
+  font-size: 0.85rem;
+  opacity: 0.85;
 }
 .shortcuts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
 .shortcut {
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+  min-height: 72px;
   padding: 10px 4px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
   font-size: 0.85rem;
   text-align: center;
   white-space: nowrap;
 }
-.shortcut span {
-  font-size: 1.4rem;
-  line-height: 1.2;
+.shortcut .lucide {
+  font-size: 1.2rem;
 }
 </style>

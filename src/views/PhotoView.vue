@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, reactive, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
@@ -126,7 +127,7 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
 <template>
   <main class="page stack">
     <RouterLink to="/scan" class="small">{{ t('← Retour au scanner') }}</RouterLink>
-    <h1>📸 {{ t('{label} par photo', { label: w.label }) }}</h1>
+    <h1><Icon name="camera" /> {{ t('{label} par photo', { label: w.label }) }}</h1>
     <p v-if="!hasAnthropicKey()" class="notice notice-warn">
       <T k="Clé Anthropic à saisir dans {link}."
         ><template #link

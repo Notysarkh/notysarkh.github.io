@@ -277,11 +277,10 @@ export function saleLinks(item: Pick<BrocanteItem, 'draft' | 'media' | 'code' | 
   return links
 }
 
-/** Libellé court de l'univers (« 🎵 Musique »). */
+/** Libellé court de l'univers (« Musique »). */
 export function universeLabel(media: MediaKind | undefined): string {
-  if (!media) return t('❓ Univers inconnu')
-  const m = mediaInfo(media)
-  return `${m.icon} ${m.label}`
+  if (!media) return t('Univers inconnu')
+  return mediaInfo(media).label
 }
 
 // ---------------------------------------------------------------------------

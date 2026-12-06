@@ -6,7 +6,16 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#1d2740" />
+    <meta name="theme-color" content="#f5f2ea" />
+    <script>
+      // Apparence choisie dans les Réglages, appliquée avant le premier affichage (pas d'éclair blanc).
+      try {
+        var a = localStorage.getItem('mediamwa-appearance')
+        var dark = a === 'sombre' || (a !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (a === 'sombre' || a === 'clair') document.documentElement.dataset.theme = a === 'sombre' ? 'dark' : 'light'
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#12151d' : '#f5f2ea')
+      } catch (e) {}
+    </script>
     <meta name="description" content="Scan, identify and shelve your music, books, movies and games. Scanne, identifie et range tes disques, livres, films et jeux." />
     <title>Mediamwa</title>
   </head>

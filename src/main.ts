@@ -6,12 +6,14 @@ import { setLanguage } from './services/languageDefaults'
 import { recoverQueue } from './services/scanQueue'
 import { requestPersistentStorage } from './db/database'
 import { startPerfMonitoring } from './services/perf'
+import { startAppearance } from './services/appearance'
 import './styles.css'
 
 // Point de départ de l'appli : on charge les réglages, puis on affiche l'interface.
 async function start() {
   startPerfMonitoring()
   await loadSettings()
+  startAppearance()
   // Appli en anglais : les thèmes et meubles encore à leur nom par défaut prennent leur nom anglais (sans effet s'ils l'ont déjà).
   if (settings.language === 'en') await setLanguage('en')
   createApp(App).use(router).mount('#app')

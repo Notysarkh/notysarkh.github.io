@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
 import { ref } from 'vue'
 import { saveSetting, settings } from '../services/settings'
 import { t } from '../i18n'
@@ -65,7 +66,7 @@ async function save() {
         :aria-label="t('Clé {name}', { name: title })"
       />
       <button class="btn btn-small" type="button" :aria-label="show ? t('Masquer') : t('Afficher')" @click="show = !show">
-        {{ show ? '🙈' : '👁️' }}
+        <Icon :name="show ? 'eye-off' : 'eye'" />
       </button>
       <button class="btn btn-small btn-primary" type="button" @click="save">{{ t('Tester') }}</button>
     </div>

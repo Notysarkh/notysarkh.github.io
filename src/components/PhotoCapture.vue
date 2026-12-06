@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { photoToThumbnail, videoToThumbnail } from '../lib/image'
 import { cameraErrorMessage, closeCamera, openCamera } from '../lib/camera'
@@ -80,16 +81,16 @@ onBeforeUnmount(stop)
     <div v-if="open" class="camera">
       <video ref="video" muted playsinline></video>
       <div class="row actions">
-        <button class="btn btn-primary grow" @click="shoot">📸 {{ t('Déclencher') }}</button>
+        <button class="btn btn-primary grow" @click="shoot"><Icon name="camera" /> {{ t('Déclencher') }}</button>
         <button class="btn" @click="cancel">{{ t('Annuler') }}</button>
       </div>
     </div>
     <div v-else class="row">
       <button class="btn" @click="start">
-        📷 {{ props.label ?? (props.hasPhoto ? t('Reprendre la photo') : t('Prendre une photo')) }}
+        <Icon name="camera" /> {{ props.label ?? (props.hasPhoto ? t('Reprendre la photo') : t('Prendre une photo')) }}
       </button>
       <label class="btn btn-small">
-        🖼️ {{ t('Choisir une image') }}
+        <Icon name="image" /> {{ t('Choisir une image') }}
         <input type="file" accept="image/*" hidden @change="onFile" />
       </label>
     </div>

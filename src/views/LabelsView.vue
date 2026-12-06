@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { useMedia } from '../composables/useMedia'
 import { furnitureFor } from '../layout/furniture'
 import { rulesFor } from '../services/settings'
@@ -66,7 +67,7 @@ const MODES: Record<LabelMode, string> = {
       <label class="row small"><input v-model="showWhere" type="checkbox" /> {{ t('Indiquer l’emplacement sur l’étiquette') }}</label>
       <div class="row">
         <button class="btn btn-primary" :disabled="!labels.length" @click="print">
-          🖨️ {{ t('Imprimer {n} étiquette(s) / PDF', { n: labels.length }) }}
+          <Icon name="printer" /> {{ t('Imprimer {n} étiquette(s) / PDF', { n: labels.length }) }}
         </button>
       </div>
       <p v-if="!labels.length" class="notice notice-warn">

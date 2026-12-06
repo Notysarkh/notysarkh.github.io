@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { useMedia } from '../composables/useMedia'
 import { rulesFor } from '../services/settings'
 import { computed, ref } from 'vue'
@@ -43,7 +44,7 @@ const today = fmtDate(Date.now(), { dateStyle: 'long' })
     <div class="no-print stack controls">
       <RouterLink to="/sans-code" class="small">{{ t('← Retour aux {many} sans code-barres', { many: w.many }) }}</RouterLink>
       <div class="row">
-        <button class="btn btn-primary" @click="print">🖨️ {{ t('Imprimer / enregistrer en PDF') }}</button>
+        <button class="btn btn-primary" @click="print"><Icon name="printer" /> {{ t('Imprimer / enregistrer en PDF') }}</button>
         <label class="row small"
           ><input v-model="includeShelved" type="checkbox" /> {{ t('Inclure les {many} déjà rangés', { many: w.many }) }}</label
         >

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CdForm from '../components/CdForm.vue'
@@ -220,7 +221,7 @@ async function save() {
 
     <template v-if="!draft && !boxBuilder">
       <section v-if="isVideo && !cdId" class="card stack">
-        <h2>📦 {{ t('Un coffret ?') }}</h2>
+        <h2><Icon name="box" /> {{ t('Un coffret ?') }}</h2>
         <p class="muted small">
           {{
             t(
@@ -228,7 +229,7 @@ async function save() {
             )
           }}
         </p>
-        <button class="btn" @click="boxBuilder = true">📦 {{ t('Créer un coffret') }}</button>
+        <button class="btn" @click="boxBuilder = true"><Icon name="box" /> {{ t('Créer un coffret') }}</button>
       </section>
       <section class="card stack">
         <h2>
@@ -304,7 +305,7 @@ async function save() {
             <label class="field">{{ t('Titre de l’album') }} <input v-model="title" autocomplete="off" /></label>
           </template>
           <button class="btn btn-primary" type="submit" :disabled="searching">
-            {{ searching ? t('Recherche…') : t('🔎 Rechercher') }}
+            <Icon name="search" /> {{ searching ? t('Recherche…') : t('Rechercher') }}
           </button>
         </form>
         <p v-if="!isBook && !isVideo && !isGame && !hasDiscogsToken()" class="muted small">
@@ -342,7 +343,7 @@ async function save() {
 
       <section class="card stack">
         <h2>{{ t('3. Pas trouvé ?') }}</h2>
-        <button class="btn" @click="manual">✏️ {{ t('Saisir à la main') }}</button>
+        <button class="btn" @click="manual"><Icon name="pencil" /> {{ t('Saisir à la main') }}</button>
       </section>
     </template>
 

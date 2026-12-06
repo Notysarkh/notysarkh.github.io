@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CdForm from '../components/CdForm.vue'
@@ -149,7 +150,7 @@ async function remove() {
         <div class="stack cover-col">
           <CoverImage :urls="edited.coverUrls" :photo="edited.coverPhoto" :label="edited.title" :size="120" />
           <button v-if="!photoOpen" class="btn btn-small" @click="photoOpen = true">
-            📷 {{ edited.coverPhoto ? t('Changer ma photo') : t('Ma photo') }}
+            <Icon name="camera" /> {{ edited.coverPhoto ? t('Changer ma photo') : t('Ma photo') }}
           </button>
           <button v-if="edited.coverPhoto && !photoOpen && edited.coverUrls.length" class="linkish small" @click="setPhoto(undefined)">
             {{ t('Remettre l’image trouvée') }}
@@ -161,13 +162,13 @@ async function remove() {
             {{ shown(edited.artist) }}<template v-if="edited.year"> · {{ edited.year }}</template>
           </p>
           <StatusBadge :status="edited.status" :confidence="edited.confidence" />
-          <p v-if="live?.purchase" class="small">🛒 {{ purchaseText(live.purchase) }}</p>
+          <p v-if="live?.purchase" class="small"><Icon name="cart" /> {{ purchaseText(live.purchase) }}</p>
           <p v-if="edited.rating !== undefined" class="my-rating">
             {{ t('Ma note :') }} <strong>{{ edited.rating }}</strong>/100
           </p>
           <ScoreChips :cd="edited" links />
           <p v-if="live && (live.myValue != null || live.market)" class="value small">
-            💶
+            <Icon name="euro" />
             <template v-if="estimate">
               <strong>{{ money(estimate.value, estimate.currency) }}</strong>
               <span class="muted">
@@ -207,7 +208,7 @@ async function remove() {
 
       <details v-if="live && (live.location || live.noBox || layoutAppliedAtFor(mediaOf(live)))" class="card" :open="!live.shelvedAt">
         <summary>
-          <strong>📦 {{ t('Où le ranger') }}</strong>
+          <strong><Icon name="box" /> {{ t('Où le ranger') }}</strong>
           <span v-if="live.shelvedAt" class="badge badge-ok">{{ t('✓ rangé le {date}', { date: shelvedDate(live) }) }}</span>
           <span v-else-if="live.noBox" class="small muted"> · {{ t('à part (sans boîte)') }}</span>
           <span v-else-if="live.location" class="small muted"> · {{ locationLabel(live) }}</span>
@@ -220,7 +221,7 @@ async function remove() {
         <div class="row">
           <button class="btn btn-small" @click="save('identifie')">{{ t('✓ C’est bon') }}</button>
           <RouterLink class="btn btn-small" :to="{ name: 'ajouter', query: { cd: id, code: edited.barcode } }">
-            🔎
+            <Icon name="search" />
             {{
               mediaOf(edited) === 'livre'
                 ? t('Rechercher le bon livre')

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { newId } from '../db/database'
 import ShelfIcon from '../components/ShelfIcon.vue'
@@ -14,7 +15,7 @@ import {
   type Orientation,
 } from '../layout/furniture'
 import { currentMedia, saveSetting, settings } from '../services/settings'
-import { MEDIA, type MediaKind } from '../lib/media'
+import { MEDIA, mediaInfo, type MediaKind } from '../lib/media'
 import { locale, t } from '../i18n'
 
 // Configurateur de meubles : dimensions, nombre de niveaux, double rangée, univers de chaque case
@@ -76,7 +77,7 @@ function add() {
 }
 
 type CaseUse = MediaKind | 'reserve'
-const RESERVED_LABEL = '🚫 Autre chose'
+const RESERVED_LABEL = 'Autre chose'
 
 function caseUse(f: Furniture, level: number, column: number): CaseUse {
   return f.reserved.includes(`${level}-${column}`) ? 'reserve' : caseMediaOf(f, level, column)
@@ -111,7 +112,7 @@ function setOrientation(f: Furniture, o: Orientation) {
 }
 
 /** Icône de l'univers du meuble (résumé du menu déroulant). */
-const mediaIcon = (f: Furniture) => MEDIA.find((m) => m.id === (f.media ?? 'cd'))?.icon ?? ''
+const mediaIcon = (f: Furniture) => mediaInfo(f.media ?? 'cd').icon
 
 const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.note)
 </script>
@@ -130,9 +131,10 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         <span class="badge badge-info">{{ i + 1 }}</span>
         {{ f.name }}
         <span class="muted small sum"
-          >{{ mediaIcon(f) }} · {{ f.levels }} niv.<template v-if="f.columns > 1"> × {{ f.columns }}</template> · {{ meters(f) }} m</span
+          ><Icon :name="mediaIcon(f)" /> · {{ f.levels }} niv.<template v-if="f.columns > 1"> × {{ f.columns }}</template> ·
+          {{ meters(f) }} m</span
         >
-        <span v-if="furnitureWarnings(f).length" :aria-label="t('À vérifier')">⚠️</span>
+        <span v-if="furnitureWarnings(f).length" class="warn-icon" role="img" :aria-label="t('À vérifier')"><Icon name="warning" /></span>
       </summary>
       <div class="stack group-body">
         <div class="row">
@@ -150,7 +152,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         <label class="field">
           {{ t('Univers') }}
           <select :value="f.media ?? 'cd'" @change="setMedia(f, ($event.target as HTMLSelectElement).value as MediaKind)">
-            <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.icon }} {{ m.label }}</option>
+            <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.label }}</option>
           </select>
         </label>
 
@@ -201,7 +203,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         </div>
 
         <ul v-if="furnitureWarnings(f).length" class="warnings small">
-          <li v-for="w in furnitureWarnings(f)" :key="w">⚠️ {{ w }}</li>
+          <li v-for="w in furnitureWarnings(f)" :key="w">{{ w }}</li>
         </ul>
 
         <div>
@@ -226,7 +228,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
                   "
                   @change="setCase(f, level, column, ($event.target as HTMLSelectElement).value as CaseUse)"
                 >
-                  <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.icon }} {{ m.label }}</option>
+                  <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.label }}</option>
                   <option value="reserve">{{ t(RESERVED_LABEL) }}</option>
                 </select>
               </label>

@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.9.0",
+    "@lucide/vue": "^1.88.0",
     "barcode-detector": "^3.2.3",
     "dexie": "^4.4.7",
     "vue": "^3.5.44",

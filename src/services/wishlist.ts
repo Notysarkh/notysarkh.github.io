@@ -114,7 +114,7 @@ export function mergeWishlists(local: Wish[], incoming: Wish[]): Wish[] {
   return [...byId.values()]
 }
 
-/** Une envie à partir d'un objet trouvé (fiche), pour le bouton « ⭐ Ajouter à mes envies ». */
+/** Une envie à partir d'un objet trouvé (fiche), pour le bouton « Ajouter à mes envies ». */
 export function wishFromDraft(
   draft: CdDraft,
   media: MediaKind,

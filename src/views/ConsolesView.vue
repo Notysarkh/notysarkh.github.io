@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Platform } from '../db/types'
@@ -47,7 +48,7 @@ async function save() {
 <template>
   <main class="page stack">
     <RouterLink v-if="!firstTime" to="/classement/themes" class="small">{{ t('← Retour aux thèmes') }}</RouterLink>
-    <h1>🎮 {{ t('Mes consoles') }}</h1>
+    <h1><Icon name="game" /> {{ t('Mes consoles') }}</h1>
     <p v-if="firstTime" class="notice">
       {{
         t(

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../Icon.vue'
 import { computed, ref } from 'vue'
 import type { CdDraft, VideoFormat } from '../../db/types'
 import { toList, toNumber } from '../../lib/formInput'
@@ -116,7 +117,7 @@ function setContents(text: string) {
   </label>
   <div v-if="model.boxSet" class="full">
     <button v-if="!boxBuilder" type="button" class="btn btn-small" @click="boxBuilder = true">
-      🔎 {{ isSeriesBox ? t('Retrouver la série et ses saisons (TMDB)') : t('Choisir les films depuis la recherche') }}
+      <Icon name="search" /> {{ isSeriesBox ? t('Retrouver la série et ses saisons (TMDB)') : t('Choisir les films depuis la recherche') }}
     </button>
     <BoxSetBuilder
       v-else

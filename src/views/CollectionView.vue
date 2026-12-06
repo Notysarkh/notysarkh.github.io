@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import StatusBadge from '../components/StatusBadge.vue'
@@ -220,11 +221,13 @@ const total = computed(() => totalValue(filtered.value))
               <span class="dot" :style="{ background: themeColor(cd.themeId) }"></span>{{ themeLabel(cd.themeId) }}
             </div>
             <div v-if="shortLocation(cd)" class="small where">
-              📍 {{ shortLocation(cd) }}
+              <Icon name="pin" /> {{ shortLocation(cd) }}
               <span v-if="cd.shelvedAt" class="badge badge-ok">{{ t('✓ rangé le {date}', { date: shelvedDate(cd) }) }}</span>
               <span v-else class="badge badge-warn">{{ t('à ranger') }}</span>
             </div>
-            <div v-else-if="layoutAppliedAtFor(currentMedia())" class="small muted">{{ t('📍 à ranger (voir la fiche)') }}</div>
+            <div v-else-if="layoutAppliedAtFor(currentMedia())" class="small muted">
+              <Icon name="box" /> {{ t('à ranger (voir la fiche)') }}
+            </div>
             <span v-if="withoutBarcode(cd)" class="badge badge-info nocode">{{ t('sans code-barres') }}</span>
           </div>
           <div class="side">
@@ -248,7 +251,7 @@ const total = computed(() => totalValue(filtered.value))
 
     <div v-if="!cds.length && media.comingInStep" class="card stack">
       <p>
-        {{ media.icon }}
+        <Icon :name="media.icon" />
         {{
           t('L’univers {label} arrive à l’étape {step} de la version 2 : scan, identification, classement et rangement.', {
             label: media.label,
@@ -260,7 +263,9 @@ const total = computed(() => totalValue(filtered.value))
     </div>
     <div v-else-if="!cds.length" class="card stack">
       <p>{{ t('Ta collection est vide pour l’instant.') }}</p>
-      <RouterLink to="/scan" class="btn btn-primary btn-big">📷 {{ t('Scanner mes premiers {many}', { many: media.many }) }}</RouterLink>
+      <RouterLink to="/scan" class="btn btn-primary btn-big"
+        ><Icon name="scan" /> {{ t('Scanner mes premiers {many}', { many: media.many }) }}</RouterLink
+      >
     </div>
   </main>
 </template>

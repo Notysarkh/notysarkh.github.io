@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { unlockAudio } from '../lib/feedback'
@@ -223,14 +224,14 @@ defineExpose({ start, stop })
     </div>
 
     <button v-if="status === 'idle' || status === 'error'" class="btn btn-primary btn-big" @click="start">
-      📷 {{ status === 'error' ? t('Réessayer') : t('Démarrer la caméra') }}
+      <Icon name="camera" /> {{ status === 'error' ? t('Réessayer') : t('Démarrer la caméra') }}
     </button>
     <p v-if="status === 'error'" class="notice notice-danger">{{ errorMessage }}</p>
 
     <div v-if="status === 'running'" class="row controls">
       <span class="muted small grow">{{ t('Place le code-barres dans le cadre.') }}</span>
       <button v-if="torchAvailable" class="btn btn-small" @click="toggleTorch">
-        {{ torchOn ? t('🔦 Éteindre') : t('🔦 Lampe') }}
+        <Icon name="torch" /> {{ torchOn ? t('Éteindre') : t('Lampe') }}
       </button>
       <button class="btn btn-small" @click="stop">{{ t('Arrêter') }}</button>
     </div>

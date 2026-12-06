@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { IconName } from '../lib/icons'
+import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
@@ -10,11 +12,11 @@ import { fmtDate, t } from '../i18n'
 // Réglages : récupération des avis extérieurs (Metacritic, IMDb, Rotten Tomatoes, MusicBrainz) de la collection.
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
-// Libellés en français, traduits à l'affichage (traductions : « 🎮 Jeux », « clé RAWG requise »… dans en.ts).
-const UNIVERSES: { id: MediaKind; label: string; source: string; need: string }[] = [
-  { id: 'jeu', label: '🎮 Jeux', source: 'Metacritic (via RAWG)', need: 'clé RAWG requise' },
-  { id: 'video', label: '🎬 Films', source: 'Metacritic, IMDb, Rotten Tomatoes (via OMDb)', need: 'clé OMDb requise' },
-  { id: 'cd', label: '🎵 Musique', source: 'note MusicBrainz', need: '' },
+// Libellés en français, traduits à l'affichage (traductions : « Jeux », « clé RAWG requise »… dans en.ts).
+const UNIVERSES: { id: MediaKind; icon: IconName; label: string; source: string; need: string }[] = [
+  { id: 'jeu', icon: 'game', label: 'Jeux', source: 'Metacritic (via RAWG)', need: 'clé RAWG requise' },
+  { id: 'video', icon: 'film', label: 'Films', source: 'Metacritic, IMDb, Rotten Tomatoes (via OMDb)', need: 'clé OMDb requise' },
+  { id: 'cd', icon: 'music', label: 'Musique', source: 'note MusicBrainz', need: '' },
 ]
 /** Par univers : objets qui peuvent avoir une note, et date de la dernière mise à jour. */
 const stats = computed(() => {
@@ -56,7 +58,7 @@ async function run(media: MediaKind, everything = true) {
     </p>
     <div v-for="u in UNIVERSES" :key="u.id" class="row universe">
       <span class="grow small">
-        <strong>{{ t(u.label) }}</strong> · {{ t(u.source) }}<br />
+        <strong><Icon :name="u.icon" /> {{ t(u.label) }}</strong> · {{ t(u.source) }}<br />
         <span class="muted">
           {{ t('{n} à noter', { n: stats.get(u.id)?.count ?? 0 })
           }}<template v-if="stats.get(u.id)?.last">

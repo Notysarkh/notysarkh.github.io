@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { useMedia } from '../composables/useMedia'
 import { furnitureFor } from '../layout/furniture'
 import { itemLabel } from '../lib/media'
@@ -55,7 +56,7 @@ const print = () => window.print()
     <div class="no-print stack controls">
       <RouterLink to="/rangement" class="small">{{ t('← Retour au rangement') }}</RouterLink>
       <div class="row">
-        <button class="btn btn-primary" @click="print">🖨️ {{ t('Imprimer / enregistrer en PDF') }}</button>
+        <button class="btn btn-primary" @click="print"><Icon name="printer" /> {{ t('Imprimer / enregistrer en PDF') }}</button>
         <label class="row small"><input v-model="showYears" type="checkbox" /> {{ t('Années') }}</label>
         <label class="row small"><input v-model="pagePerFurniture" type="checkbox" /> {{ t('Une page par meuble') }}</label>
       </div>

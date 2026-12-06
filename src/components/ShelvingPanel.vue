@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { itemsOf } from '../db/database'
@@ -81,7 +82,7 @@ async function reset() {
           {{ t('Scanne un {one} de ta pile : sa fiche « Où le ranger » s’ouvre. Pose-le, puis appuie sur « Rangé ✓ ».', { one: w.one }) }}
         </p>
         <RouterLink class="btn btn-small" to="/sans-code"
-          >{{ w.icon }}
+          ><Icon :name="w.icon" />
           {{
             t('{Many} sans code-barres : méthode de la pile triée', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) })
           }}</RouterLink

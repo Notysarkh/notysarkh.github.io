@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import FurnitureDiagram from '../components/FurnitureDiagram.vue'
 import ShelfIcon from '../components/ShelfIcon.vue'
@@ -112,7 +113,7 @@ async function apply() {
       <!-- 1. Rangement : état, application, nouveaux à glisser, alertes -->
       <details class="card group" open>
         <summary>
-          {{ t('📐 Rangement') }}
+          <Icon name="ruler" /> {{ t('Rangement') }}
           <span class="muted small">
             <template v-if="!appliedAt">· {{ t('pas encore appliqué') }}</template>
             <template v-else-if="moves.total">· {{ plural(moves.total, '{n} changement', '{n} changements') }}</template>
@@ -141,9 +142,11 @@ async function apply() {
             <button class="btn btn-primary grow" :disabled="applying || (!!appliedAt && !moves.total)" @click="apply">
               {{ t('✓ Appliquer') }}
             </button>
-            <RouterLink class="btn" to="/imprimer/plan" :aria-label="t('Plan imprimable')">🖨️ {{ t('Plan') }}</RouterLink>
+            <RouterLink class="btn" to="/imprimer/plan" :aria-label="t('Plan imprimable')"
+              ><Icon name="printer" /> {{ t('Plan') }}</RouterLink
+            >
             <RouterLink class="btn" to="/imprimer/etiquettes" :aria-label="t('Étiquettes intercalaires')"
-              >🏷️ {{ t('Étiquettes') }}</RouterLink
+              ><Icon name="tag" /> {{ t('Étiquettes') }}</RouterLink
             >
           </div>
           <p v-if="message" class="notice notice-ok small" role="status">{{ message }}</p>
@@ -190,7 +193,7 @@ async function apply() {
                 >
                 <template v-if="x.ins">
                   <span class="small">
-                    📍 {{ t('{slot}, place n° {n}', { slot: x.ins.slot.label, n: x.ins.position }) }}
+                    <Icon name="pin" /> {{ t('{slot}, place n° {n}', { slot: x.ins.slot.label, n: x.ins.position }) }}
                     <template v-if="x.ins.after"><br />{{ t('après « {name} »', { name: neighbour(x.ins.after) }) }}</template>
                     <template v-if="x.ins.before"><br />{{ t('avant « {name} »', { name: neighbour(x.ins.before) }) }}</template>
                   </span>
@@ -220,7 +223,7 @@ async function apply() {
             </ul>
           </details>
           <details v-if="layout.apart.length" class="sub">
-            <summary>{{ t('📦 Sans boîte, rangés à part ({n})', { n: layout.apart.length }) }}</summary>
+            <summary><Icon name="box" /> {{ t('Sans boîte, rangés à part ({n})', { n: layout.apart.length }) }}</summary>
             <p class="small muted">{{ t('Hors meubles. Décoche « Sans boîte » sur la fiche pour les y remettre.') }}</p>
             <ul class="small plain">
               <li v-for="cd in layout.apart" :key="cd.id">
@@ -267,7 +270,7 @@ async function apply() {
           <p v-else class="small muted">{{ t('Touche une case pour voir son contenu.') }}</p>
           <section v-for="f in myFurniture" :key="f.id" class="stack">
             <h3>{{ f.name }}</h3>
-            <p v-for="fw in furnitureWarnings(f)" :key="fw" class="small muted warn">⚠️ {{ fw }}</p>
+            <p v-for="fw in furnitureWarnings(f)" :key="fw" class="small muted warn"><Icon name="warning" /> {{ fw }}</p>
             <FurnitureDiagram :furniture="f" :slots="layout.slots" :selected="selected" @select="select" />
             <div v-if="selectedContent && selectedContent.slot.furnitureId === f.id" class="card detail">
               <div class="row">
@@ -294,7 +297,7 @@ async function apply() {
       <!-- 3. Thèmes : où commence et où finit chaque thème -->
       <details class="card group">
         <summary>
-          🎨 {{ t('Thèmes') }} <span class="muted small">({{ layout.themeRanges.length }})</span>
+          <Icon name="palette" /> {{ t('Thèmes') }} <span class="muted small">({{ layout.themeRanges.length }})</span>
         </summary>
         <div class="group-body">
           <ul class="legend">

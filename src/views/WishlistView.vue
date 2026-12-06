@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from '../components/Icon.vue'
 import { currencySymbol } from '../lib/region'
 import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
@@ -64,7 +65,7 @@ async function add() {
       ? wishFromDraft({ ...r.chosen.draft, ...(media.value === 'jeu' ? { platform: platform.value } : {}) }, media.value, extra)
       : { media: media.value, title: seen.title, creator: seen.creator, platform: seen.platform, ...extra }
     const saved = await addWish(w)
-    message.value = t('⭐ « {title} » ajouté à tes envies.', { title: saved.title })
+    message.value = t('« {title} » ajouté à tes envies.', { title: saved.title })
     title.value = ''
     who.value = ''
     maxPrice.value = ''
@@ -87,7 +88,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
 
 <template>
   <main class="page stack">
-    <h1>⭐ {{ t('Mes envies') }}</h1>
+    <h1><Icon name="star" /> {{ t('Mes envies') }}</h1>
     <p class="small muted">
       {{
         t(
@@ -100,7 +101,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
       <h2>{{ t('Ajouter une envie') }}</h2>
       <div class="row chips" role="radiogroup" :aria-label="t('Univers')">
         <button v-for="m in MEDIA" :key="m.id" type="button" class="chip" :class="{ active: media === m.id }" @click="media = m.id">
-          {{ m.icon }} {{ m.label }}
+          <Icon :name="m.icon" /> {{ m.label }}
         </button>
       </div>
       <input
@@ -127,14 +128,14 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
         </label>
       </div>
       <button class="btn btn-primary" type="submit" :disabled="busy || !title.trim()">
-        {{ busy ? t('Recherche…') : t('⭐ Ajouter') }}
+        <Icon name="star" /> {{ busy ? t('Recherche…') : t('Ajouter') }}
       </button>
       <p v-if="message" class="small notice">{{ message }}</p>
     </form>
 
     <p v-if="!wishes.length" class="muted">{{ t('Aucune envie pour l’instant.') }}</p>
     <section v-for="g in groups" :key="g.media.id" class="stack">
-      <h2>{{ g.media.icon }} {{ g.media.label }} ({{ g.wishes.length }})</h2>
+      <h2><Icon :name="g.media.icon" /> {{ g.media.label }} ({{ g.wishes.length }})</h2>
       <article v-for="w in g.wishes" :key="w.id" class="card row wish">
         <CoverImage :urls="w.coverUrl ? [w.coverUrl] : []" :label="w.title" :size="48" />
         <div class="grow stack-tight info">
@@ -161,9 +162,9 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
     </section>
 
     <section v-if="found.length" class="stack">
-      <h2>✅ {{ t('Trouvées récemment') }}</h2>
+      <h2><Icon name="check" /> {{ t('Trouvées récemment') }}</h2>
       <p v-for="w in found" :key="w.id" class="small">
-        {{ mediaInfo(w.media).icon }} {{ w.title }} · {{ t('le {date}', { date: fmtDate(w.foundAt!) })
+        <Icon :name="mediaInfo(w.media).icon" /> {{ w.title }} · {{ t('le {date}', { date: fmtDate(w.foundAt!) })
         }}<template v-if="w.maxPrice != null"> ({{ t('max {price}', { price: money(w.maxPrice) }) }})</template>
       </p>
     </section>

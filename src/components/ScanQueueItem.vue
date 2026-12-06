@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon from './Icon.vue'
 import { computed, ref, watch } from 'vue'
 import type { Candidate, MusicFormat, Platform, ScanItem, VideoFormat } from '../db/types'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
@@ -83,10 +84,10 @@ const currentSupport = computed(() => (media.value === 'video' ? (draft.value?.v
 /** « la jaquette », « la couverture », « la pochette ». */
 const photoLabel = computed(() =>
   media.value === 'livre'
-    ? t('📷 Lire la couverture (photo)')
+    ? t('Lire la couverture (photo)')
     : media.value === 'cd'
-      ? t('📷 Lire la pochette (photo)')
-      : t('📷 Lire la jaquette (photo)'),
+      ? t('Lire la pochette (photo)')
+      : t('Lire la jaquette (photo)'),
 )
 const results = ref<Candidate[] | null>(null)
 const searching = ref(false)
@@ -234,11 +235,11 @@ const otherEdition = computed(
           <option v-for="(label, key) in supportLabels" :key="key" :value="key">{{ label }}</option>
         </select>
         <button class="btn btn-small btn-primary" type="submit" :disabled="searching || (!query.trim() && !who.trim())">
-          {{ searching ? t('Recherche…') : t('🔎 Chercher') }}
+          <Icon name="search" /> {{ searching ? t('Recherche…') : t('Chercher') }}
         </button>
       </div>
       <label v-if="hasAnthropicKey()" class="btn btn-small photo-btn">
-        {{ readingPhoto ? t('Lecture de la photo…') : photoLabel }}
+        <Icon name="camera" /> {{ readingPhoto ? t('Lecture de la photo…') : photoLabel }}
         <input type="file" accept="image/*" capture="environment" hidden :disabled="readingPhoto" @change="readCover" />
       </label>
       <p v-if="searchError" class="notice notice-danger small">{{ searchError }}</p>
