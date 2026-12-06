@@ -12,7 +12,7 @@
   "navigationDividerColorDark": "#1B2030",
   "backgroundColor": "#1D2740",
   "enableNotifications": false,
-  "startUrl": "/",
+  "startUrl": "/?source=play",
   "iconUrl": "https://notysarkh.github.io/pwa-512x512.png",
   "maskableIconUrl": "https://notysarkh.github.io/maskable-icon-512x512.png",
   "splashScreenFadeOutDuration": 300,

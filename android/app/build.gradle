@@ -23,7 +23,7 @@ plugins {
 def twaManifest = [
     applicationId: 'io.github.notysarkh.mediamwa',
     hostName: 'notysarkh.github.io', // The domain being opened in the TWA.
-    launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
+    launchUrl: '/?source=play', // The start path for the TWA. Must be relative to the domain.
     name: 'Mediamwa', // The application name.
     launcherName: 'Mediamwa', // The name shown on the Android Launcher.
     themeColor: '#1D2740', // The color used for the status bar.
