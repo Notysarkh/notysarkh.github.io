@@ -3,7 +3,7 @@
 // de paiement que celui de Google : le bouton est donc masqué dans l'appli Play.
 
 /** Page de dons (Ko-fi, Buy Me a Coffee, PayPal…). Vide : le bouton n'apparaît nulle part. */
-export const SUPPORT_URL = ''
+export const SUPPORT_URL = 'https://www.paypal.me/flobonnet'
 
 /** L'appli Play s'ouvre sur « /?source=play » (android/twa-manifest.json : startUrl). */
 const KEY = 'mediamwa-play'
