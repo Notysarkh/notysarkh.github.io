@@ -48,7 +48,7 @@ async function run(media: MediaKind, everything = true) {
 
 <template>
   <div class="stack">
-    <h3>{{ t('Avis extérieurs') }}</h3>
+    <h2 class="sub">{{ t('Avis extérieurs') }}</h2>
     <p class="small muted">
       {{
         t(
@@ -83,7 +83,7 @@ async function run(media: MediaKind, everything = true) {
 </template>
 
 <style scoped>
-h3 {
+h2.sub {
   margin: 8px 0 0;
   font-size: 0.95rem;
 }

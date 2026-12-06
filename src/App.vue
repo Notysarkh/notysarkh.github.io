@@ -44,10 +44,13 @@ onBeforeUnmount(() => {
     {{ t('Hors connexion : consultation possible, les identifications reprendront au retour du réseau.') }}
   </div>
 
-  <RouterLink v-if="!onHome" to="/" class="universe" :aria-label="t('Univers {name} : changer d’univers', { name: media.label })">
-    <span class="universe-name"><Icon :name="media.icon" /> {{ media.label }} <Icon name="chevron-down" class="chevron" /></span>
-    <span class="universe-brand">Mediamwa</span>
-  </RouterLink>
+  <header v-if="!onHome" class="universe-bar">
+    <RouterLink to="/" class="universe">
+      <span class="universe-name"><Icon :name="media.icon" /> {{ media.label }} <Icon name="chevron-down" class="chevron" /></span>
+      <span class="universe-brand">Mediamwa</span>
+      <span class="sr-only">{{ t('changer d’univers') }}</span>
+    </RouterLink>
+  </header>
 
   <main v-if="notYet" class="page stack">
     <h1><Icon :name="media.icon" /> {{ media.label }}</h1>
@@ -117,16 +120,18 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.universe {
+.universe-bar {
   position: sticky;
   top: 0;
   z-index: 9;
+  background: var(--bg);
+}
+.universe {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 10px 16px;
-  background: var(--bg);
   color: var(--text);
   text-decoration: none;
   font-size: 0.95rem;
@@ -150,7 +155,7 @@ onBeforeUnmount(() => {
   font-size: 0.85rem;
 }
 @media print {
-  .universe {
+  .universe-bar {
     display: none;
   }
 }

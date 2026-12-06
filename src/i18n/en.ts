@@ -25,7 +25,7 @@ export const EN: Record<string, string> = {
   '{n} disques': '{n} records',
   'Hors connexion : consultation possible, les identifications reprendront au retour du réseau.':
     'Offline: you can browse, identification will resume when you are back online.',
-  "Univers {name} : changer d'univers": '{name} collection: switch collection',
+  "changer d'univers": 'switch collection',
   "Cet écran arrive pour les {many} à l'étape {step} de la version 2. En attendant, il ne sert que pour les CD.":
     'This screen is coming for {many} in step {step} of version 2. For now, it only works for CDs.',
   '← Choisir un autre univers': '← Choose another collection',
@@ -1261,8 +1261,8 @@ export const EN: Record<string, string> = {
   "Une sauvegarde ne quitte l'appareil que si tu l'exportes toi-même ; tes clés n'y sont jamais incluses.":
     'A backup only leaves the device if you export it yourself; your keys are never included.',
   'Ce qui est envoyé, et à qui': 'What is sent, and to whom',
-  "Pour reconnaître un objet, l'appli envoie seulement son code-barres, ou le titre que tu tapes, aux bases ci-dessous. Jamais ta collection ni ton nom.":
-    'To recognise an item, the app only sends its barcode, or the title you type, to the databases below. Never your collection or your name.',
+  "Pour reconnaître un objet, l'appli envoie seulement son code-barres, ou le titre que tu tapes, aux bases ci-dessous. Pour mettre à jour les prix et les avis, ou compléter tes séries, elle cherche chaque objet de la même façon, un par un. Jamais ta liste en un seul envoi, jamais ton nom.":
+    'To recognise an item, the app only sends its barcode, or the title you type, to the databases below. To update prices and reviews, or complete your series, it looks up each item the same way, one at a time. Never your whole list in one go, never your name.',
   'Musique : MusicBrainz et Cover Art Archive ; Discogs avec ton jeton.':
     'Music: MusicBrainz and Cover Art Archive; Discogs with your token.',
   'Livres : BnF, Open Library, Google Books.': 'Books: BnF, Open Library, Google Books.',

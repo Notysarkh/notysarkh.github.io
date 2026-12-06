@@ -184,7 +184,7 @@ async function apply() {
           </details>
 
           <section v-if="toInsert.length" class="stack">
-            <h3>{{ t('Nouveaux à ranger ({n})', { n: unplacedCount }) }}</h3>
+            <h2 class="sub">{{ t('Nouveaux à ranger ({n})', { n: unplacedCount }) }}</h2>
             <p class="small muted">{{ t('Glisse chaque {one} à sa place, puis « C’est rangé ».', { one: w.one }) }}</p>
             <ul class="plain inserts">
               <li v-for="x in toInsert" :key="x.cd.id" class="stack">
@@ -269,7 +269,7 @@ async function apply() {
           </p>
           <p v-else class="small muted">{{ t('Touche une case pour voir son contenu.') }}</p>
           <section v-for="f in myFurniture" :key="f.id" class="stack">
-            <h3>{{ f.name }}</h3>
+            <h2 class="sub">{{ f.name }}</h2>
             <p v-for="fw in furnitureWarnings(f)" :key="fw" class="small muted warn"><Icon name="warning" /> {{ fw }}</p>
             <FurnitureDiagram :furniture="f" :slots="layout.slots" :selected="selected" @select="select" />
             <div v-if="selectedContent && selectedContent.slot.furnitureId === f.id" class="card detail">
@@ -385,7 +385,7 @@ h2 {
 .head h1 {
   margin: 0;
 }
-h3 {
+h2.sub {
   margin: 0;
   font-size: 1rem;
 }

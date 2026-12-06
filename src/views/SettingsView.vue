@@ -308,7 +308,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
             <input type="file" accept="application/json,.json" hidden @change="importData" />
           </label>
         </div>
-        <h3>{{ t('Tableur (CSV)') }}</h3>
+        <h2 class="sub">{{ t('Tableur (CSV)') }}</h2>
         <p class="small muted">
           {{ t('Tous les univers. À l’import, une ligne avec un « id » connu met l’objet à jour ; sans id, elle l’ajoute.') }}
         </p>
@@ -349,7 +349,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
             <option v-for="n in [1, 2, 3, 4, 5]" :key="n" :value="n">{{ t('{n} avant / {n} après', { n }) }}</option>
           </select>
         </label>
-        <h3>{{ t('Épaisseur des CD par boîtier (mm)') }}</h3>
+        <h2 class="sub">{{ t('Épaisseur des CD par boîtier (mm)') }}</h2>
         <p class="small muted">{{ t('Pour les CD ajoutés ensuite. Standard et slim sont fiables ; mesure les autres.') }}</p>
         <div class="form-grid">
           <label v-for="(label, key) in FORMAT_LABELS" :key="key" class="field">
@@ -413,10 +413,10 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
   padding: 12px 16px 16px;
 }
 .body p,
-.body h3 {
+.body h2.sub {
   margin: 0;
 }
-h3 {
+h2.sub {
   font-size: 0.95rem;
 }
 .center {

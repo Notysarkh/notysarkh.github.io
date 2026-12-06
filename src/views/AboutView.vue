@@ -57,7 +57,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
       <p>
         {{
           t(
-            'Pour reconnaître un objet, l’appli envoie seulement son code-barres, ou le titre que tu tapes, aux bases ci-dessous. Jamais ta collection ni ton nom.',
+            'Pour reconnaître un objet, l’appli envoie seulement son code-barres, ou le titre que tu tapes, aux bases ci-dessous. Pour mettre à jour les prix et les avis, ou compléter tes séries, elle cherche chaque objet de la même façon, un par un. Jamais ta liste en un seul envoi, jamais ton nom.',
           )
         }}
       </p>

@@ -329,7 +329,6 @@ const total = computed(() => totalValue(filtered.value))
 .score small {
   font-weight: 400;
   font-size: 0.65rem;
-  opacity: 0.7;
 }
 .score.high {
   background: var(--ok-bg);

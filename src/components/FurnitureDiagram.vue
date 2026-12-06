@@ -46,7 +46,6 @@ const pct = (s: SlotContent) => Math.round((s.usedMm / s.slot.capacityMm) * 100)
             :key="s.slot.id"
             class="row-band"
             :class="{ selected: selected === s.slot.id, empty: !s.cds.length }"
-            :aria-label="`${s.slot.label} : ${s.cds.length} ${isOne(s.cds.length) ? w.one : w.many}`"
             @click="emit('select', s.slot.id)"
           >
             <span class="fill">
@@ -58,6 +57,7 @@ const pct = (s: SlotContent) => Math.round((s.usedMm / s.slot.capacityMm) * 100)
               ></span>
             </span>
             <span class="text">
+              <span class="sr-only">{{ s.slot.label }} :</span>
               <span class="who">
                 <template v-if="s.cds.length"
                   >{{ s.first }}<template v-if="s.last !== s.first"> → {{ s.last }}</template></template
@@ -155,8 +155,5 @@ const pct = (s: SlotContent) => Math.round((s.usedMm / s.slot.capacityMm) * 100)
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.meta {
-  opacity: 0.95;
 }
 </style>

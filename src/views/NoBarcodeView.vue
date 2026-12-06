@@ -278,8 +278,16 @@ function next(done: Cd) {
   color: var(--muted);
 }
 .theme {
-  color: var(--theme);
   font-weight: 700;
+}
+.theme::before {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--theme);
 }
 .undo {
   align-self: flex-start;
