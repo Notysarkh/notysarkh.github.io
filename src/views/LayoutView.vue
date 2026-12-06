@@ -389,11 +389,13 @@ h3 {
   margin: 0;
   font-size: 1rem;
 }
+/* Sur un petit écran, les boutons passent à la ligne au lieu d'être coupés. */
 .actions {
   gap: 6px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 .actions .btn {
+  flex: 1 0 auto;
   padding-left: 10px;
   padding-right: 10px;
   white-space: nowrap;
