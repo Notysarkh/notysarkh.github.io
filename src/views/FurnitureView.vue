@@ -254,6 +254,10 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
 </template>
 
 <style scoped>
+.warn-icon {
+  margin-left: 4px;
+  color: var(--warn);
+}
 .name {
   font-weight: 600;
   min-width: 0;

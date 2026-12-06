@@ -476,6 +476,13 @@ function clearAll() {
   background: var(--warn-bg);
   color: var(--warn);
 }
+/* Sur le fond gris du formulaire, champs et boutons restent blancs pour bien se voir. */
+.buy input,
+.buy select,
+.buy .btn:not(.btn-primary),
+.buy .chip:not(.active) {
+  background: var(--surface);
+}
 .gap-alert {
   margin: 0;
   padding: 8px 10px;
