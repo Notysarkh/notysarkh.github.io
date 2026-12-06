@@ -9,6 +9,7 @@ Les images sont dans ce dossier ; le paquet à envoyer est `android/app-release-
 
 | Champ | Réponse |
 |---|---|
+| Type de compte | **Personnel** (25 $ une fois, pièce d'identité et vérification d'un appareil Android demandées par Google) |
 | Nom de l'application | **Mediamwa** |
 | Langue par défaut | **Français – fr-FR** |
 | Application ou jeu | **Application** |
@@ -134,7 +135,7 @@ Ne remplis pas « Tablette » ni « Chromebook » : ce n'est pas obligatoire.
 |---|---|
 | Catégorie | **Productivité** |
 | Tags | choisis jusqu'à 5 tags proches de « collection », « organisation », « musique », « livres » parmi ceux proposés |
-| Adresse e-mail | **ton adresse de contact** (obligatoire, elle sera publique : une adresse d'Andvari plutôt que personnelle) |
+| Adresse e-mail | **ton adresse de contact** (obligatoire et publique : de préférence une adresse dédiée à l'appli plutôt que ta boîte principale) |
 | Site Web | `https://notysarkh.github.io/` |
 | Téléphone | facultatif, à laisser vide |
 
@@ -226,11 +227,21 @@ Tout le reste reste **non coché** :
 
 ---
 
-## 6. Envoyer l'appli
+## 6. Envoyer l'appli (compte personnel : test fermé obligatoire d'abord)
 
-1. **Tester et publier → Production** (le compte Organisation n'a pas besoin du test fermé de 14 jours). Tu peux aussi commencer par **Test interne** pour l'installer d'abord sur ton Pixel.
-2. **Créer une release** → accepte la **Signature d'application Play** (Google garde la clé de distribution, ta clé sert seulement à envoyer).
-3. Envoie `android/app-release-bundle.aab`.
+Avec un compte **personnel**, Google impose un **test fermé** avant la publication pour tout le monde :
+- **12 testeurs au minimum**, inscrits au test pendant **14 jours d'affilée** ;
+- vise **15 à 20 personnes** : si quelqu'un se désinscrit en route, le compteur repart à zéro.
+
+### 6a. Préparer le test fermé
+
+1. **Tester et publier → Tests → Test fermé** : crée un canal (par exemple « Testeurs »).
+2. Onglet **Testeurs** :
+   - crée une **liste d'adresses e-mail** et ajoute les adresses Gmail de tes testeurs (la tienne aussi) ;
+   - mets une **adresse ou un lien de commentaires**, par exemple ton e-mail de contact.
+3. **Créer une release** :
+   - accepte la **Signature d'application Play** : Google garde la clé de distribution, ta clé sert seulement à envoyer ;
+   - envoie `android/app-release-bundle.aab`.
 4. Nom de la release : `1 (1.0)`. Notes de version :
 
 ```
@@ -242,4 +253,33 @@ First release of Mediamwa on Google Play.
 </en-US>
 ```
 
-5. **Important, après l'envoi** : va dans **Tester et publier → Configuration → Intégrité de l'appli → Signature d'application**. Copie l'**empreinte du certificat SHA-256** de la « clé de signature d'application » et envoie-la-moi. Ce n'est pas un secret : elle est publique. Je l'ajoute au site, sinon l'appli installée depuis Play afficherait une barre d'adresse en haut.
+5. **Envoyer pour examen** : Google vérifie l'appli, en général en quelques jours.
+6. **Important, juste après l'envoi** :
+   - va dans **Tester et publier → Configuration → Intégrité de l'appli → Signature d'application** ;
+   - copie l'**empreinte du certificat SHA-256** de la « clé de signature d'application » et envoie-la-moi.
+
+   Ce n'est pas un secret : elle est publique. Je l'ajoute au site. Sans elle, l'appli installée depuis Play, y compris chez les testeurs, afficherait une barre d'adresse en haut.
+
+### 6b. Inviter les testeurs
+
+Une fois le test approuvé, copie le **lien d'inscription** (onglet Testeurs, « Rejoindre sur Android ») et envoie-le avec un message comme celui-ci :
+
+```
+Salut ! J'ai créé Mediamwa, une appli gratuite pour scanner et ranger ses CD, livres, films et jeux.
+Avant de la publier, Google me demande 12 testeurs pendant 14 jours. Tu veux bien m'aider ?
+
+1. Ouvre ce lien sur ton téléphone Android (avec le compte Google que tu m'as donné) : [LIEN]
+2. Touche « Devenir testeur », puis « Télécharger sur Google Play » et installe Mediamwa.
+3. Garde l'appli installée au moins 14 jours (pas besoin de t'en servir tous les jours, l'ouvrir de temps en temps suffit).
+
+Pas de compte à créer, pas de pub, tes données restent sur ton téléphone. Merci !
+```
+
+Si tu n'as pas assez de proches avec Android, il existe des groupes d'entraide entre développeurs où chacun teste l'appli des autres (cherche « Google Play closed testing 12 testers »).
+
+### 6c. Après 14 jours : publication pour tout le monde
+
+1. **Tableau de bord** → **Demander l'accès à la production**.
+2. Réponds au questionnaire sur le test : combien de testeurs, ce qu'ils ont remonté, ce que tu as corrigé.
+3. Une fois l'accès accordé, va dans **Production → Créer une release** et reprends la même version (**Ajouter depuis la bibliothèque**).
+4. Envoie pour examen.
