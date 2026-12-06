@@ -52,7 +52,7 @@ const report = computed(() =>
     `Appareil : ${device.value.ua}`,
     `Cœurs : ${device.value.cores} · mémoire : ${device.value.memory} · appli installée : ${device.value.installed}`,
     `Lecteur de codes-barres : ${perf.scanner.engine || 'pas encore utilisé'} · ${perf.scanner.frames} images · ` +
-      `moyenne ${Math.round(perf.scanner.avgMs)} ms · max ${Math.round(perf.scanner.maxMs)} ms · intervalle ${Math.round(perf.scanner.lastIntervalMs)} ms`,
+      `moyenne ${Math.round(perf.scanner.avgMs)} ms (dont image ${Math.round(perf.scanner.grabAvgMs)} ms) · max ${Math.round(perf.scanner.maxMs)} ms · intervalle ${Math.round(perf.scanner.lastIntervalMs)} ms`,
     `Blocages (> 50 ms) depuis ${minutes.value} min : ${perf.longTasks.count} · total ${Math.round(perf.longTasks.totalMs)} ms · max ${Math.round(perf.longTasks.maxMs)} ms`,
     `MusicBrainz : ${network.value.mb.pending} en attente · réponse moyenne ${network.value.mb.avg} ms`,
     `Discogs : ${network.value.dg.pending} en attente · réponse moyenne ${network.value.dg.avg} ms`,

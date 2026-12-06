@@ -18,7 +18,7 @@ import { t } from '../i18n'
 const props = defineProps<{ paused?: boolean; compact?: boolean }>()
 const emit = defineEmits<{ detected: [code: string]; resume: [] }>()
 
-type Detector = { detect(source: HTMLCanvasElement): Promise<{ rawValue: string }[]> }
+type Detector = { detect(source: HTMLCanvasElement | ImageBitmap): Promise<{ rawValue: string }[]> }
 /** Le lecteur de codes-barres intégré au navigateur (Chrome Android), quand il existe. */
 type NativeDetector = { new (options: { formats: string[] }): Detector; getSupportedFormats(): Promise<string[]> }
 
@@ -123,12 +123,14 @@ function stop() {
   if (status.value !== 'error') status.value = 'idle'
 }
 
-// Pour ménager le téléphone :
-// - on n'analyse que la bande centrale de l'image (là où est le cadre), réduite à 960 pixels de large ;
-// - lecteur intégré au navigateur (rapide, travaille à côté de l'appli) : une analyse toutes les 100 ms au plus,
-//   en attendant au moins 1,5 fois le temps de la précédente ;
-// - moteur ZXing (travaille dans l'appli elle-même) : au moins 2 fois le temps de la précédente (minimum 200 ms) :
-//   un téléphone lent analyse moins souvent au lieu d'être saturé ;
+// Vitesse et ménagement du téléphone :
+// - on n'analyse que la bande centrale de l'image (là où est le cadre), réduite :
+//   720 pixels de large pour le lecteur intégré au navigateur (préparée par le navigateur lui-même),
+//   960 pour le moteur ZXing ;
+// - lecteur intégré (travaille à côté de l'appli, sans la bloquer) : l'analyse suivante démarre peu après
+//   (la moitié du temps de la précédente, au moins 50 ms) ;
+// - moteur ZXing (travaille dans l'appli elle-même) : on attend au moins 2 fois le temps de la précédente
+//   (minimum 200 ms) : un téléphone lent analyse moins souvent au lieu d'être saturé ;
 // - on fait une courte pause (0,6 s) dès que tu touches l'écran ailleurs que sur la vidéo,
 //   pour que tes boutons répondent tout de suite.
 const crop = document.createElement('canvas')
@@ -137,16 +139,25 @@ function onPointerDown(e: PointerEvent) {
   if (!(e.target instanceof Element) || !e.target.closest('.viewport')) pausedUntil = Date.now() + 600
 }
 
-/** Copie la bande centrale de l'image vidéo dans un petit canevas. */
-function grabBand(v: HTMLVideoElement): HTMLCanvasElement {
+/** La bande centrale de l'image vidéo, réduite. */
+async function grabBand(v: HTMLVideoElement, native: boolean): Promise<HTMLCanvasElement | ImageBitmap> {
   const vw = v.videoWidth
   const vh = v.videoHeight
   const cw = vw * 0.9
   const ch = vh * 0.5
-  const scale = Math.min(1, 960 / cw)
-  crop.width = Math.round(cw * scale)
-  crop.height = Math.round(ch * scale)
-  crop.getContext('2d', { willReadFrequently: true })!.drawImage(v, vw * 0.05, vh * 0.25, cw, ch, 0, 0, crop.width, crop.height)
+  const scale = Math.min(1, (native ? 720 : 960) / cw)
+  const w = Math.round(cw * scale)
+  const h = Math.round(ch * scale)
+  if (native && typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(v, vw * 0.05, vh * 0.25, cw, ch, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' })
+    } catch {
+      // navigateur qui ne sait pas découper ainsi : on passe par le canevas
+    }
+  }
+  crop.width = w
+  crop.height = h
+  crop.getContext('2d', { willReadFrequently: true })!.drawImage(v, vw * 0.05, vh * 0.25, cw, ch, 0, 0, w, h)
   return crop
 }
 
@@ -154,18 +165,25 @@ async function tick() {
   if (status.value !== 'running') return
   const v = video.value
   const native = perf.scanner.engine === 'natif'
-  let delay = native ? 100 : 200
+  let delay = native ? 50 : 200
   if (!props.paused && v && v.readyState >= 2 && v.videoWidth && Date.now() >= pausedUntil && !document.hidden) {
     const start = performance.now()
+    let grabMs = 0
     try {
       const detector = await getDetector()
-      handle((await detector.detect(grabBand(v))).map((r) => r.rawValue))
+      const image = await grabBand(v, native)
+      grabMs = performance.now() - start
+      try {
+        handle((await detector.detect(image)).map((r) => r.rawValue))
+      } finally {
+        if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) image.close()
+      }
     } catch {
       // image illisible : on passe à la suivante
     }
     const took = performance.now() - start
-    delay = native ? Math.max(100, took * 1.5) : Math.max(200, took * 2)
-    recordScanFrame(took, delay)
+    delay = native ? Math.max(50, took * 0.5) : Math.max(200, took * 2)
+    recordScanFrame(took, delay, grabMs)
   }
   timer = setTimeout(tick, delay)
 }

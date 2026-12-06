@@ -11,7 +11,8 @@ export interface SlowInteraction {
 
 function fresh() {
   return {
-    scanner: { engine: '' as '' | 'natif' | 'ZXing', frames: 0, avgMs: 0, maxMs: 0, lastIntervalMs: 0 },
+    /** avgMs : temps total par image ; grabAvgMs : dont la préparation de l'image (copie de la bande centrale). */
+    scanner: { engine: '' as '' | 'natif' | 'ZXing', frames: 0, avgMs: 0, grabAvgMs: 0, maxMs: 0, lastIntervalMs: 0 },
     /** Moments où l'appli a été bloquée plus de 50 ms d'affilée. */
     longTasks: { count: 0, totalMs: 0, maxMs: 0 },
     /** Touches / clics dont l'affichage a mis plus de 200 ms à réagir. */
@@ -25,7 +26,10 @@ const SAVED_KEY = 'mediamwa-diagnostic'
 function restore(): ReturnType<typeof fresh> {
   try {
     const saved = JSON.parse(sessionStorage.getItem(SAVED_KEY) ?? 'null') as ReturnType<typeof fresh> | null
-    if (saved?.scanner && saved.longTasks && Array.isArray(saved.slowInteractions)) return { ...fresh(), ...saved }
+    if (saved?.scanner && saved.longTasks && Array.isArray(saved.slowInteractions)) {
+      const base = fresh()
+      return { ...base, ...saved, scanner: { ...base.scanner, ...saved.scanner } }
+    }
   } catch {
     // stockage indisponible ou illisible : on repart de zéro
   }
@@ -49,10 +53,12 @@ function save() {
 if (typeof window !== 'undefined') window.addEventListener('pagehide', save)
 
 /** Enregistre le temps d'analyse d'une image par le lecteur de codes-barres. */
-export function recordScanFrame(ms: number, intervalMs: number): void {
+export function recordScanFrame(ms: number, intervalMs: number, grabMs = 0): void {
   const s = perf.scanner
   s.frames++
-  s.avgMs = s.avgMs + (ms - s.avgMs) / Math.min(s.frames, 50)
+  const k = Math.min(s.frames, 50)
+  s.avgMs = s.avgMs + (ms - s.avgMs) / k
+  s.grabAvgMs = s.grabAvgMs + (grabMs - s.grabAvgMs) / k
   s.maxMs = Math.max(s.maxMs, ms)
   s.lastIntervalMs = intervalMs
 }
