@@ -30,7 +30,7 @@ function appVersion(date = new Date()): string {
 // Configuration de Vite (l'outil qui lance l'appli en développement et la "construit" pour la mise en ligne).
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  // Sur GitHub Pages, l'appli vit dans un sous-dossier (ex. /trieur-cd/) : on le reçoit via BASE_PATH.
+  // L'appli est servie à la racine de notysarkh.github.io (BASE_PATH reste possible pour un sous-dossier).
   base: process.env.BASE_PATH ?? '/',
 
   // Numéro de version affiché dans les Réglages.
@@ -69,6 +69,9 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         // Tout le code de l'appli (y compris le moteur de scan .wasm) est gardé pour le mode hors ligne.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,webmanifest}'],
+        // Ancienne adresse (/trieur-cd/) et politique de confidentialité : servies à part, hors de l'appli.
+        globIgnores: ['trieur-cd/**', 'confidentialite.html'],
+        navigateFallbackDenylist: [/^\/trieur-cd\//, /^\/confidentialite\.html/, /^\/\.well-known\//],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         runtimeCaching: [
           {

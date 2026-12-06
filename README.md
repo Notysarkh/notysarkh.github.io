@@ -4,7 +4,7 @@ Application web installable (PWA) pour scanner ses CD (et bientôt ses livres, B
 
 Tout fonctionne **dans le navigateur** : pas de serveur, pas de compte, données stockées sur l'appareil.
 
-**Adresse de l'appli : https://notysarkh.github.io/trieur-cd/**
+**Adresse de l'appli : https://notysarkh.github.io/**
 
 ## Installer l'appli sur le téléphone
 
@@ -20,7 +20,7 @@ L'appli s'ouvre alors en plein écran comme une vraie application et fonctionne 
 
 ## Mettre à jour l'appli en ligne
 
-Chaque modification envoyée sur GitHub (branche `main`) est testée puis publiée automatiquement en 2 minutes environ (onglet *Actions* du dépôt https://github.com/Notysarkh/trieur-cd). L'appli installée se met à jour toute seule à la prochaine ouverture.
+Chaque modification envoyée sur GitHub (branche `main`) est testée puis publiée automatiquement en 2 minutes environ (onglet *Actions* du dépôt https://github.com/Notysarkh/notysarkh.github.io). L'appli installée se met à jour toute seule à la prochaine ouverture.
 
 ## Où en est le projet
 

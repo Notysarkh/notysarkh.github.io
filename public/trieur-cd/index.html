@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Mediamwa a déménagé</title>
+    <link rel="canonical" href="/" />
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font-family: system-ui, sans-serif;
+        background: #f5f2ea;
+        color: #1d2740;
+        text-align: center;
+      }
+      main {
+        max-width: 26rem;
+        padding: 24px;
+      }
+      a {
+        display: inline-block;
+        margin-top: 12px;
+        padding: 12px 22px;
+        border-radius: 999px;
+        background: #e8b04b;
+        color: #1d2740;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #12151d;
+          color: #eef0f5;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Mediamwa a déménagé</h1>
+      <p>Nouvelle adresse : <strong>notysarkh.github.io</strong>. Ta collection et tes réglages sont conservés.</p>
+      <p>Si l'appli est installée sur ton téléphone : ouvre la nouvelle adresse, installe l'appli, puis supprime l'ancienne icône.</p>
+      <p lang="en"><small>Mediamwa has moved to notysarkh.github.io. Your collection and settings are kept.</small></p>
+      <a href="/">Ouvrir Mediamwa</a>
+    </main>
+    <script>
+      // Ancien service worker : on le fait remplacer par celui de ce dossier (qui se désinscrit aussitôt).
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
+      // Lien ou favori ouvert dans le navigateur : on part directement à la nouvelle adresse,
+      // en gardant l'écran demandé (#/collection…). Dans l'ancienne appli installée, on laisse le message.
+      if (!matchMedia('(display-mode: standalone)').matches) setTimeout(() => location.replace('/' + location.hash), 1500)
+    </script>
+  </body>
+</html>

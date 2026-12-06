@@ -28,10 +28,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      # L'appli est servie à la racine : https://notysarkh.github.io/ (dépôt notysarkh.github.io).
       - run: npm run build
-        env:
-          # L'appli sera servie depuis https://<compte>.github.io/<nom-du-projet>/
-          BASE_PATH: /${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
