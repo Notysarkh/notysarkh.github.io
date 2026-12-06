@@ -91,6 +91,9 @@ async function importData(event: Event) {
           updated: r.updated,
           unchanged: r.unchanged,
         }) +
+        (r.sold
+          ? ' ' + plural(r.sold, '{n} objet vendu sur l’autre appareil retiré.', '{n} objets vendus sur l’autre appareil retirés.')
+          : '') +
         (r.layoutAdopted
           ? ' ' + t('Rangement, meubles et thèmes de l’autre appareil repris.')
           : r.rulesReplaced
@@ -331,6 +334,9 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
             <input type="file" accept=".csv,text/csv" hidden @change="importCsvFile" />
           </label>
         </div>
+        <RouterLink to="/importer" class="btn btn-small"
+          ><Icon name="file-up" /> {{ t('Importer une liste d’un autre tableur ou de PriceCharting') }}</RouterLink
+        >
         <label class="row small">
           <input v-model="replaceRules" type="checkbox" />
           {{ t('À l’import : remplacer aussi thèmes, règles et meubles') }}

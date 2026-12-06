@@ -23,6 +23,8 @@ import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { platformLabel } from '../lib/platforms'
 import { mediaInfo, mediaOf } from '../lib/media'
 import SourceCredits from '../components/SourceCredits.vue'
+import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
+import type { PlayStatus } from '../db/types'
 import { shown, isOne, plural, t } from '../i18n'
 
 // Liste de la collection, avec recherche, filtre, tri et thème.
@@ -35,7 +37,7 @@ const media = computed(() => mediaInfo(currentMedia()))
 
 const search = ref('')
 /** Un seul filtre : statut de la fiche (identifié, à vérifier, manuel), sans code-barres, ou état du rangement. */
-const filter = ref<CdStatus | 'tous' | 'sansCode' | 'aRanger' | 'ranges'>('tous')
+const filter = ref<CdStatus | 'tous' | 'sansCode' | 'aRanger' | 'ranges' | 'pretes' | 'echange' | `jeu:${PlayStatus}`>('tous')
 const sort = ref<'artiste' | 'recent' | 'rangement' | 'note' | 'prix' | 'avis'>('artiste')
 /** Tri décroissant ; les objets sans valeur à la fin, par titre. */
 const byDesc = (x: number | undefined, y: number | undefined) => (y ?? -Infinity) - (x ?? -Infinity)
@@ -53,15 +55,20 @@ const themeLabel = (id: string | undefined) => (id ? (themes.value.get(id)?.name
 const themeColor = (id: string | undefined) => (id ? (themes.value.get(id)?.color ?? '#9aa0a6') : 'transparent')
 
 const counts = computed(() => {
-  const c = { tous: cds.value.length, identifie: 0, a_verifier: 0, manuel: 0, sansCode: 0, aRanger: 0, ranges: 0 }
+  const c = { tous: cds.value.length, identifie: 0, a_verifier: 0, manuel: 0, sansCode: 0, aRanger: 0, ranges: 0, pretes: 0, echange: 0 }
+  const play: Partial<Record<PlayStatus, number>> = {}
   for (const cd of cds.value) {
     c[cd.status]++
+    if (cd.loan) c.pretes++
+    if (cd.forTrade) c.echange++
+    if (cd.playStatus) play[cd.playStatus] = (play[cd.playStatus] ?? 0) + 1
     if (withoutBarcode(cd)) c.sansCode++
     if (cd.shelvedAt) c.ranges++
     else c.aRanger++
   }
-  return c
+  return { ...c, play }
 })
+const playKeys = Object.keys(PLAY_LABELS) as PlayStatus[]
 
 // Texte de recherche de chaque CD, préparé une seule fois (et non à chaque lettre tapée).
 const haystacks = computed(
@@ -89,7 +96,13 @@ const filtered = computed(() => {
           ? cds.value.filter((cd) => !cd.shelvedAt)
           : f === 'ranges'
             ? cds.value.filter((cd) => !!cd.shelvedAt)
-            : cds.value.filter((cd) => cd.status === f)
+            : f === 'pretes'
+              ? cds.value.filter((cd) => !!cd.loan)
+              : f === 'echange'
+                ? cds.value.filter((cd) => !!cd.forTrade)
+                : f.startsWith('jeu:')
+                  ? cds.value.filter((cd) => `jeu:${cd.playStatus}` === f)
+                  : cds.value.filter((cd) => cd.status === f)
   if (themeFilter.value !== 'tous') list = list.filter((cd) => (cd.themeId ?? 'aucun') === themeFilter.value)
   if (q) {
     // Un code-barres tapé (au moins 5 chiffres) : recherche directe sur le code.
@@ -162,6 +175,13 @@ const total = computed(() => totalValue(filtered.value))
           <optgroup :label="t('Rangement')">
             <option value="aRanger">{{ t('À ranger ({n})', { n: counts.aRanger }) }}</option>
             <option value="ranges">{{ t('Rangés ({n})', { n: counts.ranges }) }}</option>
+          </optgroup>
+          <optgroup :label="t('Suivi')">
+            <option value="pretes">{{ t('Prêtés ({n})', { n: counts.pretes }) }}</option>
+            <option value="echange">{{ t('À échanger / à vendre ({n})', { n: counts.echange }) }}</option>
+          </optgroup>
+          <optgroup v-if="isGame" :label="t('Où j’en suis')">
+            <option v-for="k in playKeys" :key="k" :value="`jeu:${k}`">{{ PLAY_LABELS[k] }} ({{ counts.play[k] ?? 0 }})</option>
           </optgroup>
         </select>
       </label>
@@ -246,7 +266,9 @@ const total = computed(() => totalValue(filtered.value))
           <div class="grow">
             <div class="title">{{ cd.title }}</div>
             <div class="artist">
-              <template v-if="cd.media === 'jeu'">{{ platformLabel(cd.platform) }} · </template>
+              <template v-if="cd.media === 'jeu'"
+                >{{ platformLabel(cd.platform) }}<template v-if="gameCopyText(cd)"> ({{ gameCopyText(cd) }})</template> ·
+              </template>
               <template v-if="cd.videoFormat">{{ VIDEO_FORMAT_LABELS[cd.videoFormat] }} · </template>
               <template v-if="cd.musicFormat">{{ MUSIC_FORMAT_LABELS[cd.musicFormat] }} · </template>
               <template v-if="cd.boxSet && cd.seasons?.length"
@@ -274,6 +296,9 @@ const total = computed(() => totalValue(filtered.value))
               <Icon name="box" /> {{ t('à ranger (voir la fiche)') }}
             </div>
             <span v-if="withoutBarcode(cd)" class="badge badge-info nocode">{{ t('sans code-barres') }}</span>
+            <span v-if="cd.loan" class="badge badge-warn nocode">{{ t('prêté à {name}', { name: cd.loan.to }) }}</span>
+            <span v-if="cd.forTrade" class="badge badge-info nocode">{{ t('à échanger') }}</span>
+            <span v-if="cd.playStatus" class="badge nocode">{{ PLAY_LABELS[cd.playStatus] }}</span>
           </div>
           <div class="side">
             <span class="score" :class="scoreClass(cd.rating)" :title="cd.rating === undefined ? t('Pas encore noté') : t('Ma note')">
@@ -311,6 +336,7 @@ const total = computed(() => totalValue(filtered.value))
       <RouterLink to="/scan" class="btn btn-primary btn-big"
         ><Icon name="scan" /> {{ t('Scanner mes premiers {many}', { many: media.many }) }}</RouterLink
       >
+      <RouterLink to="/importer" class="btn"><Icon name="file-up" /> {{ t('Importer une liste (Excel, PriceCharting…)') }}</RouterLink>
     </div>
   </main>
 </template>

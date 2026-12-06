@@ -81,13 +81,22 @@ function setPersonal(on: boolean) {
         />
         {{ isBook ? t('Sans ISBN / code-barres') : t('Sans code-barres') }}
       </label>
-      <label v-if="!isBook" class="row small">
+      <!-- Jeux : « Sans boîte » se choisit avec l'état (« En vrac »), plus bas. -->
+      <label v-if="!isBook && !isGame" class="row small">
         <input type="checkbox" :checked="!!model.noBox" @change="model.noBox = ($event.target as HTMLInputElement).checked || undefined" />
         {{ t('Sans boîte (en vrac) : rangé à part') }}
       </label>
       <label v-if="!isBook && !isVideo && !isGame" class="row small">
         <input type="checkbox" :checked="!!model.personalCompilation" @change="setPersonal(($event.target as HTMLInputElement).checked)" />
         {{ t('Compilation perso (CD gravé, mix…)') }}
+      </label>
+      <label class="row small">
+        <input
+          type="checkbox"
+          :checked="!!model.forTrade"
+          @change="model.forTrade = ($event.target as HTMLInputElement).checked || undefined"
+        />
+        {{ t('À échanger / à vendre') }}
       </label>
     </div>
     <div class="field full">

@@ -16,6 +16,10 @@ import { money, totalValue } from '../services/prices'
 import { rulesFor } from '../services/settings'
 import { collectionStats } from '../services/stats'
 import { fmtDate, plural, t } from '../i18n'
+import type { StatBar } from '../services/stats'
+import { CONDITION_LABELS, PLAY_LABELS, conditionOf } from '../lib/gameInfo'
+import { salesSummary } from '../services/sales'
+import { settings } from '../services/settings'
 
 // Statistiques de l'univers en cours : chiffres-clés, répartitions, achats des 12 derniers mois.
 
@@ -68,6 +72,21 @@ const stats = computed(() =>
   }),
 )
 const value = computed(() => totalValue(all.value))
+
+// Jeux : état des exemplaires et où j'en suis (seulement les jeux renseignés).
+function bars<K extends string>(names: Record<K, string>, pick: (cd: Cd) => K | undefined): StatBar[] {
+  const n = new Map<K, number>()
+  for (const cd of all.value) {
+    const k = pick(cd)
+    if (k) n.set(k, (n.get(k) ?? 0) + 1)
+  }
+  return (Object.keys(names) as K[]).filter((k) => n.has(k)).map((k) => ({ key: k, label: names[k], n: n.get(k)! }))
+}
+const byCondition = computed(() => (media.value === 'jeu' ? bars(CONDITION_LABELS, conditionOf) : []))
+const byPlay = computed(() => (media.value === 'jeu' ? bars(PLAY_LABELS, (cd) => cd.playStatus) : []))
+const loaned = computed(() => all.value.filter((cd) => cd.loan).length)
+// Ventes de cet univers.
+const sales = computed(() => salesSummary(settings.soldItems.filter((s) => mediaOf(s.item) === media.value)))
 const maxSpent = computed(() => Math.max(1, ...stats.value.months.map((m) => m.spent)))
 const yearSpent = computed(() => stats.value.months.reduce((s, m) => s + m.spent, 0))
 const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0))
@@ -115,6 +134,16 @@ const perUniverse = computed(() => MEDIA.map((m) => ({ m, n: everything.value.fi
         <StatBars :bars="stats.byFormat" :total="stats.count" />
       </section>
 
+      <section v-if="byCondition.length" class="card stack">
+        <h2>{{ t('État des jeux') }}</h2>
+        <StatBars :bars="byCondition" :total="stats.count" />
+      </section>
+
+      <section v-if="byPlay.length" class="card stack">
+        <h2>{{ t('Où j’en suis') }}</h2>
+        <StatBars :bars="byPlay" :total="stats.count" />
+      </section>
+
       <section class="card stack">
         <h2>{{ t('Par décennie') }}</h2>
         <StatBars :bars="stats.byDecade" :total="stats.count" />
@@ -148,6 +177,19 @@ const perUniverse = computed(() => MEDIA.map((m) => ({ m, n: everything.value.fi
         <p v-else class="small muted">
           {{ t('Note le prix payé sur une fiche (« Prix payé », « Acheté le ») pour suivre tes achats ici.') }}
         </p>
+      </section>
+
+      <section class="card stack">
+        <h2>{{ t('Ventes et prêts') }}</h2>
+        <p v-if="sales.count" class="small">
+          {{ plural(sales.count, '{n} vente', '{n} ventes') }} · {{ t('encaissé {amount}', { amount: money(sales.revenue) }) }}
+          <template v-if="sales.withBoth">
+            · {{ t('bénéfice {amount}', { amount: (sales.profit >= 0 ? '+' : '−') + money(Math.abs(sales.profit)) }) }}</template
+          >
+        </p>
+        <p v-else class="small muted">{{ t('Aucune vente notée.') }}</p>
+        <p class="small">{{ plural(loaned, '{n} prêté en ce moment', '{n} prêtés en ce moment') }}</p>
+        <RouterLink to="/ventes" class="btn btn-small"><Icon name="euro" /> {{ t('Mes ventes') }}</RouterLink>
       </section>
 
       <section class="card stack">

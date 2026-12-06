@@ -19,6 +19,11 @@ import { layoutAppliedAtFor } from '../services/settings'
 import { artistKey, groupKeyOf } from '../classification/engine'
 import { mediaOf } from '../lib/media'
 import { shown, fmtDate, plural, t } from '../i18n'
+import { currencySymbol } from '../lib/region'
+import { toNumber } from '../lib/formInput'
+import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
+import { lendItem, returnItem, sellItem } from '../services/sales'
+import { settings } from '../services/settings'
 
 // Fiche d'un CD : consultation et modification.
 
@@ -44,7 +49,11 @@ watch(
 )
 
 // --- Emplacement dans les meubles (lu en direct : se met à jour après « C'est rangé ») ---
-const live = useLiveQuery(() => db.cds.get(props.id), undefined as Cd | undefined)
+const live = useLiveQuery(
+  () => db.cds.get(props.id),
+  undefined as Cd | undefined,
+  () => props.id,
+)
 
 // --- Image de la fiche : ta propre photo remplace l'image trouvée automatiquement ---
 const photoOpen = ref(false)
@@ -77,13 +86,13 @@ async function save(status?: CdStatus) {
   if (!edited.value || !original.value) return
   if (status) edited.value.status = status
   const before = original.value
-  // L'emplacement, le statut « rangé » et le thème appliqué sont gérés par le rangement :
+  // L'emplacement, le statut « rangé » et le thème appliqué sont gérés par le rangement, le prêt par ses boutons :
   // on ne les réécrit pas depuis le formulaire (ils ont pu changer pendant que la fiche était ouverte).
-  const { location: _location, shelvedAt: _shelvedAt, themeId: _themeId, shelfOrder: _shelfOrder, ...fields } = edited.value
+  const { location: _location, shelvedAt: _shelvedAt, themeId: _themeId, shelfOrder: _shelfOrder, loan: _loan, ...fields } = edited.value
   await updateCd(props.id, fields)
   // Champs vidés ou cases décochées (« Sans code-barres », « Sans boîte »…) : on les efface vraiment
   // (une valeur vide n'est pas transmise par updateCd).
-  const MANAGED = ['location', 'shelvedAt', 'themeId', 'shelfOrder']
+  const MANAGED = ['location', 'shelvedAt', 'themeId', 'shelfOrder', 'loan']
   const cleared = Object.keys(before).filter(
     (k) => !MANAGED.includes(k) && before[k as keyof Cd] !== undefined && fields[k as keyof typeof fields] === undefined,
   )
@@ -133,6 +142,40 @@ async function save(status?: CdStatus) {
   setTimeout(() => (saved.value = false), 2500)
 }
 
+// --- Prêt et vente ---
+const lendTo = ref('')
+async function lend() {
+  if (!lendTo.value.trim()) return
+  await lendItem(props.id, lendTo.value)
+  lendTo.value = ''
+}
+const selling = ref(false)
+const sellPrice = ref('')
+const sellTo = ref('')
+const sellError = ref('')
+async function sell() {
+  const price = sellPrice.value.trim() ? toNumber(sellPrice.value) : undefined
+  if (sellPrice.value.trim() && (price == null || price < 0)) {
+    sellError.value = t('Prix incompréhensible : tape un nombre (ex. 2 ou 2,50).')
+    return
+  }
+  // Modifications pas encore enregistrées : on les garde avant que l'objet quitte la collection.
+  if (dirty.value) await save()
+  await sellItem(props.id, { price, to: sellTo.value })
+  await router.push({ name: 'ventes', query: { vendu: props.id } })
+}
+// Autre fiche ouverte : on repart d'un formulaire de prêt et de vente vide.
+watch(
+  () => props.id,
+  () => {
+    lendTo.value = ''
+    selling.value = false
+    sellPrice.value = ''
+    sellTo.value = ''
+    sellError.value = ''
+  },
+)
+
 async function remove() {
   if (!edited.value) return
   if (!window.confirm(t('Supprimer « {title} » de ta collection ?', { title: edited.value.title }))) return
@@ -163,6 +206,15 @@ async function remove() {
           </p>
           <StatusBadge :status="edited.status" :confidence="edited.confidence" />
           <p v-if="live?.purchase" class="small"><Icon name="cart" /> {{ purchaseText(live.purchase) }}</p>
+          <p v-if="live && mediaOf(live) === 'jeu' && (gameCopyText(live) || live.playStatus)" class="small">
+            <Icon name="game" /> {{ [gameCopyText(live), live.playStatus && PLAY_LABELS[live.playStatus]].filter(Boolean).join(' · ') }}
+          </p>
+          <p v-if="live?.loan" class="small loan">
+            {{ t('Prêté à {name} depuis le {date}', { name: live.loan.to, date: fmtDate(live.loan.at) }) }}
+          </p>
+          <p v-if="live?.forTrade" class="small">
+            <span class="badge badge-info">{{ t('à échanger / à vendre') }}</span>
+          </p>
           <p v-if="edited.rating !== undefined" class="my-rating">
             {{ t('Ma note :') }} <strong>{{ edited.rating }}</strong>/100
           </p>
@@ -296,6 +348,44 @@ async function remove() {
         }}
       </p>
 
+      <!-- Prêt et vente -->
+      <details v-if="live" class="card" :open="!!live.loan">
+        <summary>
+          <strong>{{ t('Prêter ou vendre') }}</strong>
+          <span v-if="live.loan" class="small muted"> · {{ t('prêté à {name}', { name: live.loan.to }) }}</span>
+        </summary>
+        <div class="stack loan-body">
+          <div v-if="live.loan" class="row">
+            <span class="grow small">{{ t('Prêté à {name} depuis le {date}', { name: live.loan.to, date: fmtDate(live.loan.at) }) }}</span>
+            <button class="btn btn-small btn-primary" @click="returnItem(id)">{{ t('✓ Rendu') }}</button>
+          </div>
+          <form v-else class="row" @submit.prevent="lend">
+            <input v-model="lendTo" class="grow" :placeholder="t('À qui ?')" :aria-label="t('Prêté à')" autocomplete="off" />
+            <button class="btn btn-small" type="submit" :disabled="!lendTo.trim()">{{ t('Prêter') }}</button>
+          </form>
+
+          <button v-if="!selling" class="btn btn-small" @click="selling = true"><Icon name="euro" /> {{ t('Je l’ai vendu') }}</button>
+          <form v-else class="stack sell" @submit.prevent="sell">
+            <div class="row">
+              <label class="field grow">
+                {{ t('Vendu ({symbol})', { symbol: currencySymbol(settings.currency) }) }}
+                <input v-model="sellPrice" inputmode="decimal" :placeholder="t('ex. 15')" autocomplete="off" />
+              </label>
+              <label class="field grow">
+                {{ t('À qui, où (facultatif)') }}
+                <input v-model="sellTo" autocomplete="off" />
+              </label>
+            </div>
+            <p class="small muted">{{ t('Il quitte ta collection et rejoint tes ventes (tu pourras annuler).') }}</p>
+            <p v-if="sellError" class="small notice notice-danger">{{ sellError }}</p>
+            <div class="row">
+              <button class="btn" type="button" @click="selling = false">{{ t('Annuler') }}</button>
+              <button class="btn btn-primary grow" type="submit">{{ t('✓ Vendu') }}</button>
+            </div>
+          </form>
+        </div>
+      </details>
+
       <div class="row">
         <button class="btn btn-danger" @click="remove">{{ t('Supprimer') }}</button>
         <span class="grow"></span>
@@ -330,6 +420,19 @@ h1 {
   margin: 4px 0 8px;
 }
 
+.loan {
+  color: var(--warn);
+  font-weight: 700;
+}
+.loan-body {
+  margin-top: 8px;
+}
+.sell {
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
 .links {
   display: flex;
   gap: 16px;

@@ -20,6 +20,8 @@ vi.mock('./discogs', async (orig) => ({ ...(await orig<object>()), hasDiscogsTok
 
 import {
   checkBarcode,
+  lotSummary,
+  splitLotPrice,
   findSameWork,
   ownedAs,
   purchaseDraft,
@@ -215,5 +217,39 @@ describe('mode Brocante : « Je l’achète »', () => {
       item({}),
     ])
     expect(s).toEqual({ count: 2, spent: 7, valued: 1, value: 12, paidForValued: 2 })
+  })
+})
+
+describe('lot (plusieurs objets pour un seul prix)', () => {
+  const item = (id: number, extra: Partial<BrocanteItem> = {}): BrocanteItem => ({
+    id,
+    at: 0,
+    exact: [],
+    sameWork: [],
+    state: 'pret',
+    ...extra,
+  })
+
+  it('répartit le prix selon la valeur de chaque objet quand on la connaît pour tous', () => {
+    const split = splitLotPrice([item(1, { price: { suggested: 30 } }), item(2, { price: { lowest: 10 } })], 20)
+    expect(split.get(1)).toBe(15)
+    expect(split.get(2)).toBe(5)
+  })
+
+  it('sinon à parts égales, au centime près, le total tombe juste', () => {
+    const split = splitLotPrice([item(1), item(2, { price: { suggested: 5 } }), item(3)], 10)
+    expect([...split.values()]).toEqual([3.33, 3.33, 3.34])
+    // Prix minuscule : aucune part négative.
+    const tiny = splitLotPrice(
+      [1, 2, 3, 4, 5].map((i) => item(i)),
+      0.03,
+    )
+    expect([...tiny.values()].every((v) => v >= 0)).toBe(true)
+    expect(Math.round([...tiny.values()].reduce((a, v) => a + v, 0) * 100)).toBe(3)
+  })
+
+  it('récapitulatif : déjà possédés, valeur connue, prix moyen', () => {
+    const s = lotSummary([item(1, { price: { suggested: 12 } }), item(2, { exact: [cd({ myValue: 4 })] }), item(3)], 9)
+    expect(s).toEqual({ count: 3, owned: 1, valued: 2, value: 16, perItem: 3 })
   })
 })

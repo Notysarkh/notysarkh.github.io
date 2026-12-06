@@ -1,0 +1,382 @@
+import type { CdDraft, GameCondition, GameRegion, Platform, PlayStatus } from '../db/types'
+import { digitsOnly } from '../lib/barcode'
+import { parseCsv } from '../lib/csv'
+import { platformFromText, PLATFORMS } from '../lib/platforms'
+import type { MediaKind } from '../lib/media'
+import { normalizeText } from '../lib/text'
+import { musicSize } from '../lib/musicFormats'
+import { guessSortName } from '../lib/sortName'
+import { videoSize } from './films'
+import { gameSize } from './games'
+import { key as titleKey } from './photoItems'
+import { settings } from './settings'
+
+// Importer une liste tenue ailleurs : tableur Excel / LibreOffice / Google Sheets (enregistré en CSV, ou cellules
+// copiées-collées), export CSV de PriceCharting ou d'une autre appli.
+// Les colonnes peuvent porter n'importe quel nom : l'appli devine laquelle est le titre, la console, l'état, le prix…
+// et tu corriges si besoin. Chaque ligne devient une fiche ; elle peut ensuite être complétée en ligne
+// (image, année, genres) en cherchant son titre, comme une recherche par titre.
+
+export type ListField =
+  | 'title'
+  | 'creator'
+  | 'platform'
+  | 'year'
+  | 'barcode'
+  | 'condition'
+  | 'region'
+  | 'paid'
+  | 'value'
+  | 'date'
+  | 'place'
+  | 'playStatus'
+  | 'quantity'
+  | 'notes'
+
+/** Les champs proposés, dans l'ordre de l'écran, avec les noms de colonnes qu'on reconnaît (sans accents). */
+export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; names: string[] }[] = [
+  {
+    field: 'title',
+    label: 'Titre',
+    names: ['titre', 'title', 'nom', 'name', 'jeu', 'game', 'product name', 'product-name', 'produit', 'album', 'film', 'livre', 'oeuvre'],
+  },
+  {
+    field: 'creator',
+    label: 'Artiste, auteur, éditeur',
+    names: ['artiste', 'artist', 'auteur', 'author', 'editeur', 'publisher', 'realisateur', 'director', 'studio', 'groupe', 'band'],
+  },
+  {
+    field: 'platform',
+    label: 'Console',
+    games: true,
+    names: ['console', 'console name', 'console-name', 'plateforme', 'platform', 'systeme', 'system', 'support', 'machine'],
+  },
+  { field: 'year', label: 'Année', names: ['annee', 'year', 'sortie', 'release year', 'date de sortie', 'release date'] },
+  { field: 'barcode', label: 'Code-barres', names: ['code barres', 'code-barres', 'codebarre', 'barcode', 'ean', 'upc', 'isbn', 'gtin'] },
+  {
+    field: 'condition',
+    label: 'État',
+    games: true,
+    names: ['etat', 'condition', 'condition-string', 'condition string', 'complet', 'completude', 'cib', 'state'],
+  },
+  { field: 'region', label: 'Région', games: true, names: ['region', 'zone', 'pal ntsc', 'version'] },
+  {
+    field: 'paid',
+    label: 'Prix payé',
+    names: ['prix paye', 'prix d achat', 'paye', 'achat', 'paid', 'price paid', 'purchase price', 'cost', 'cout', 'prix achat'],
+  },
+  {
+    field: 'value',
+    label: 'Ma valeur',
+    names: ['valeur', 'value', 'cote', 'estimation', 'market value', 'current value', 'price', 'prix', 'loose price', 'cib price'],
+  },
+  { field: 'date', label: "Date d'achat", names: ['date d achat', 'achete le', 'date', 'purchase date', 'date added', 'acquired'] },
+  { field: 'place', label: "Lieu d'achat", names: ['lieu', 'lieu d achat', 'ou', 'magasin', 'shop', 'store', 'where', 'source'] },
+  {
+    field: 'playStatus',
+    label: 'Où j’en suis',
+    games: true,
+    names: ['statut', 'status', 'termine', 'fini', 'progression', 'progress', 'joue'],
+  },
+  { field: 'quantity', label: 'Quantité', names: ['quantite', 'quantity', 'qty', 'qte', 'nombre', 'exemplaires', 'count'] },
+  { field: 'notes', label: 'Notes', names: ['notes', 'note', 'remarque', 'remarques', 'commentaire', 'comments', 'comment'] },
+]
+
+export type Mapping = Partial<Record<ListField, number>>
+
+const norm = (s: string) =>
+  normalizeText(s)
+    .replace(/[_.()[\]$€£:]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/** Lit le fichier ou le texte collé : lignes et cellules (séparateur « ; », « , » ou tabulation, deviné). */
+export function readTable(text: string): { headers: string[]; rows: string[][] } {
+  const all = parseCsv(text)
+  if (!all.length) return { headers: [], rows: [] }
+  return { headers: all[0].map((h) => h.trim()), rows: all.slice(1) }
+}
+
+/** Devine quelle colonne correspond à chaque champ, d'après le nom des colonnes. */
+export function guessMapping(headers: string[], media: MediaKind): Mapping {
+  const map: Mapping = {}
+  const used = new Set<number>()
+  const hs = headers.map(norm)
+  for (const f of LIST_FIELDS) {
+    if (f.games && media !== 'jeu') continue
+    const names = f.names.map(norm)
+    // D'abord un nom exact, puis une colonne qui commence par un des noms (« Prix payé (€) »).
+    let i = hs.findIndex((h, k) => !used.has(k) && names.includes(h))
+    if (i < 0) i = hs.findIndex((h, k) => !used.has(k) && names.some((n) => n.length > 3 && h.startsWith(n)))
+    if (i >= 0) {
+      map[f.field] = i
+      used.add(i)
+    }
+  }
+  // Pas de colonne « titre » reconnue : la première colonne.
+  if (map.title === undefined && headers.length) map.title = [...Array(headers.length).keys()].find((k) => !used.has(k)) ?? 0
+  return map
+}
+
+// --- Lecture des cellules ---
+
+/** Abréviations courantes des consoles (« SNES », « N64 », « PS2 »…). */
+const SHORT: Record<string, Platform> = {
+  nes: 'nes',
+  snes: 'snes',
+  sfc: 'snes',
+  n64: 'n64',
+  gc: 'gc',
+  ngc: 'gc',
+  gb: 'gb',
+  gbc: 'gbc',
+  gba: 'gba',
+  ds: 'nds',
+  nds: 'nds',
+  '3ds': '3ds',
+  wii: 'wii',
+  'wii u': 'wiiu',
+  wiiu: 'wiiu',
+  switch: 'switch',
+  ns: 'switch',
+  'switch 2': 'switch2',
+  ps: 'ps1',
+  ps1: 'ps1',
+  psx: 'ps1',
+  'ps one': 'ps1',
+  ps2: 'ps2',
+  ps3: 'ps3',
+  ps4: 'ps4',
+  ps5: 'ps5',
+  psp: 'psp',
+  vita: 'vita',
+  psv: 'vita',
+  xbox: 'xbox',
+  x360: 'x360',
+  'xbox 360': 'x360',
+  xb1: 'xone',
+  xone: 'xone',
+  'xbox one': 'xone',
+  xsx: 'xsx',
+  'xbox series x': 'xsx',
+  md: 'md',
+  genesis: 'md',
+  sms: 'sms',
+  ms: 'sms',
+  gg: 'gg',
+  dc: 'dc',
+  saturn: 'saturn',
+  'mega cd': 'megacd',
+  pce: 'pce',
+  'neo geo': 'neogeo',
+}
+
+/** « PAL Super Nintendo », « JP Nintendo 64 », « SNES », « PlayStation 2 » → console et région éventuelle. */
+export function platformCell(v: string): { platform?: Platform; region?: GameRegion } {
+  const raw = v.trim()
+  if (!raw) return {}
+  let rest = norm(raw)
+  let region: GameRegion | undefined
+  const m = rest.match(/^(pal|eur|jp|jap|japan|japon|ntsc j|ntsc u|ntsc|us|usa)\s+(.*)$/)
+  if (m) {
+    region = /^(jp|jap|japan|japon|ntsc j)$/.test(m[1]) ? 'ntscj' : /^(pal|eur)$/.test(m[1]) ? 'pal' : 'ntscu'
+    rest = m[2]
+  }
+  const byShort = SHORT[rest]
+  const byLabel = PLATFORMS.find((p) => norm(p.label) === rest || p.id === rest)?.id
+  return { platform: byShort ?? byLabel ?? platformFromText(rest) ?? platformFromText(raw), region }
+}
+
+/** « Complet », « CIB », « loose », « neuf », « boîte sans notice »… → état. */
+export function conditionCell(v: string): GameCondition | undefined {
+  const x = norm(v)
+  if (!x) return undefined
+  if (/\b(neuf|new|sealed|blister|scelle)\b/.test(x)) return 'neuf'
+  if (/\b(sans notice|no manual|box only|boite seule|boite sans)\b/.test(x)) return 'boite'
+  if (/\b(loose|vrac|cartouche seule|disque seul|disc only|cart only|sans boite|nu|game only)\b/.test(x)) return 'loose'
+  if (/\b(cib|complet|complete|boite notice|boite et notice|box manual)\b/.test(x)) return 'cib'
+  return undefined
+}
+
+export function regionCell(v: string): GameRegion | undefined {
+  const x = norm(v)
+  if (!x) return undefined
+  if (/\b(ntsc j|jp|jap|japon|japan|japonais)\b/.test(x)) return 'ntscj'
+  if (/\b(pal|eur|europe|fr|fra|uk)\b/.test(x)) return 'pal'
+  if (/\b(ntsc u|ntsc|us|usa|amerique)\b/.test(x)) return 'ntscu'
+  return undefined
+}
+
+export function playCell(v: string): PlayStatus | undefined {
+  const x = norm(v)
+  if (!x) return undefined
+  if (/100|platine|platinum|completed 100/.test(x)) return 'cent'
+  if (/\b(en cours|playing|in progress|commence)\b/.test(x)) return 'en_cours'
+  if (/\b(jamais|pas joue|not played|unplayed|backlog|a faire)\b/.test(x)) return 'jamais'
+  if (/\b(termine|fini|finished|beaten|completed|oui|yes|x)\b/.test(x)) return 'termine'
+  return undefined
+}
+
+/** « 12,50 € », « $12.50 », « 1 234,5 » → 12.5 / 1234.5. */
+export function moneyCell(v: string): number | undefined {
+  let x = v.replace(/[^\d,.-]/g, '')
+  if (!x) return undefined
+  // Deux séparateurs : le dernier est celui des décimales.
+  if (x.includes(',') && x.includes('.'))
+    x = x.lastIndexOf(',') > x.lastIndexOf('.') ? x.replace(/\./g, '').replace(',', '.') : x.replace(/,/g, '')
+  else x = x.replace(',', '.')
+  const n = Number(x)
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : undefined
+}
+
+/** « 05/12/2026 », « 2026-12-05 », « 12/05/2026 » (format américain si le jour dépasse 12) → horodatage. */
+export function dateCell(v: string): number | undefined {
+  const x = v.trim()
+  let m = x.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12).getTime()
+  m = x.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/)
+  if (!m) return undefined
+  let [d, mo] = [Number(m[1]), Number(m[2])]
+  if (mo > 12 && d <= 12) [d, mo] = [mo, d]
+  return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? new Date(Number(m[3]), mo - 1, d, 12).getTime() : undefined
+}
+
+// --- Lignes → fiches ---
+
+export interface ListRow {
+  /** Numéro de la ligne dans le fichier (1 = première ligne après les en-têtes). */
+  line: number
+  draft: CdDraft
+  quantity: number
+}
+
+/** Fiche de base d'un univers (dimensions par défaut du boîtier). */
+function baseDraft(media: MediaKind, title: string, creator: string | undefined, platform?: Platform): CdDraft {
+  const artist =
+    creator ||
+    (media === 'jeu'
+      ? 'Éditeur inconnu'
+      : media === 'livre'
+        ? 'Auteur inconnu'
+        : media === 'video'
+          ? 'Réalisateur inconnu'
+          : 'Artiste inconnu')
+  const size =
+    media === 'jeu'
+      ? gameSize(platform, 1)
+      : media === 'video'
+        ? videoSize('dvd', 1)
+        : media === 'livre'
+          ? { thicknessMm: 25, heightCm: 20 }
+          : (musicSize(undefined, 1) ?? { thicknessMm: settings.thickness.standard })
+  return {
+    media: media === 'cd' ? undefined : media,
+    ...(media === 'livre' ? { bookKind: 'livre' as const } : {}),
+    ...(media === 'video' ? { videoFormat: 'dvd' as const } : {}),
+    title,
+    artist,
+    artistSort: creator ? guessSortName(creator) : 'Inconnu',
+    platform,
+    genres: [],
+    styles: [],
+    format: media === 'cd' ? 'standard' : 'autre',
+    discCount: 1,
+    ...size,
+    coverUrls: [],
+    isCompilation: false,
+    noBarcode: true,
+    status: 'a_verifier',
+    confidence: 50,
+    confidenceReasons: ['Importé depuis une liste (tableur)'],
+    source: 'manuel',
+  }
+}
+
+/** Transforme les lignes du tableau en fiches (sans rien enregistrer). Les lignes sans titre sont ignorées. */
+export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKind): ListRow[] {
+  const cell = (row: string[], f: ListField) => (mapping[f] !== undefined ? (row[mapping[f]!] ?? '').replace(/^="(.*)"$/, '$1').trim() : '')
+  const out: ListRow[] = []
+  rows.forEach((row, i) => {
+    const title = cell(row, 'title')
+    if (!title) return
+    const plat = media === 'jeu' ? platformCell(cell(row, 'platform')) : {}
+    const draft = baseDraft(media, title, cell(row, 'creator') || undefined, plat.platform)
+    const year = Number(cell(row, 'year').match(/\b(19|20)\d{2}\b/)?.[0])
+    if (year) draft.year = year
+    const code = digitsOnly(cell(row, 'barcode'))
+    if (code.length >= 8) {
+      draft.barcode = code
+      draft.noBarcode = undefined
+    }
+    if (media === 'jeu') {
+      const condition = conditionCell(cell(row, 'condition'))
+      if (condition) {
+        draft.condition = condition
+        if (condition === 'loose') draft.noBox = true
+      }
+      const region = regionCell(cell(row, 'region')) ?? plat.region
+      if (region) draft.region = region
+      const play = playCell(cell(row, 'playStatus'))
+      if (play) draft.playStatus = play
+      if (!plat.platform) draft.confidenceReasons = [...draft.confidenceReasons, 'Console à choisir']
+    }
+    const paid = moneyCell(cell(row, 'paid'))
+    const date = dateCell(cell(row, 'date'))
+    const place = cell(row, 'place')
+    if (paid != null || date || place)
+      draft.purchase = { ...(paid != null ? { price: paid } : {}), ...(date ? { date } : {}), ...(place ? { place } : {}) }
+    const value = moneyCell(cell(row, 'value'))
+    if (value != null) draft.myValue = value
+    const notes = cell(row, 'notes')
+    if (notes) draft.notes = notes
+    const q = Math.round(Number(cell(row, 'quantity').replace(',', '.')))
+    out.push({ line: i + 1, draft, quantity: q >= 1 && q <= 50 ? q : 1 })
+  })
+  return out
+}
+
+/** Clé « même objet » pour repérer ce qui est déjà dans la collection : titre (sans mentions d'édition) + console. */
+export function sameKey(d: Pick<CdDraft, 'title' | 'platform' | 'media'>): string {
+  return `${d.media ?? 'cd'}|${titleKey(d.title)}|${d.platform ?? ''}`
+}
+
+/**
+ * Complète une fiche importée avec ce que la recherche par titre a trouvé (image, année, genres, éditeur…),
+ * en gardant tout ce qui vient de ta liste (titre, console, état, prix, notes).
+ */
+export function mergeFound(mine: CdDraft, found: CdDraft | undefined): CdDraft {
+  if (!found) return mine
+  const keep: Partial<CdDraft> = {
+    title: mine.title,
+    platform: mine.platform ?? found.platform,
+    condition: mine.condition,
+    region: mine.region,
+    playStatus: mine.playStatus,
+    purchase: mine.purchase,
+    myValue: mine.myValue,
+    notes: mine.notes,
+    noBox: mine.noBox,
+    ...(mine.year ? { year: mine.year } : {}),
+    ...(mine.barcode
+      ? { barcode: mine.barcode, noBarcode: undefined }
+      : { barcode: found.barcode, noBarcode: found.barcode ? undefined : true }),
+  }
+  const creatorKnown = !/inconnu/i.test(mine.artist)
+  const merged: CdDraft = {
+    ...found,
+    ...Object.fromEntries(Object.entries(keep).filter(([, v]) => v !== undefined)),
+    ...(creatorKnown ? { artist: mine.artist, artistSort: mine.artistSort } : {}),
+    ...(mine.platform ? gameSize(mine.platform, found.discCount ?? 1) : {}),
+    media: mine.media,
+  } as CdDraft
+  if (mine.media !== 'jeu') {
+    delete merged.platform
+  }
+  const sure = !!merged.platform || mine.media !== 'jeu'
+  return {
+    ...merged,
+    status: sure ? 'identifie' : 'a_verifier',
+    confidence: sure ? 80 : 50,
+    confidenceReasons: ['Importé depuis une liste (tableur), complété par son titre', ...(sure ? [] : ['Console à choisir'])],
+  }
+}

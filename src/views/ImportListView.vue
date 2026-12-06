@@ -1,0 +1,271 @@
+<script setup lang="ts">
+import Icon from '../components/Icon.vue'
+import { computed, ref } from 'vue'
+import { useLiveQuery } from '../composables/useLiveQuery'
+import { db } from '../db/database'
+import type { Cd } from '../db/types'
+import { CONDITION_SHORT, REGION_SHORT } from '../lib/gameInfo'
+import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
+import { platformLabel } from '../lib/platforms'
+import { addCd } from '../services/collection'
+import {
+  LIST_FIELDS,
+  guessMapping,
+  mergeFound,
+  readTable,
+  rowsToDrafts,
+  sameKey,
+  type ListField,
+  type Mapping,
+} from '../services/listImport'
+import { resolveSeenItem } from '../services/photoItems'
+import { money } from '../services/prices'
+import { currentMedia } from '../services/settings'
+import { plural, t } from '../i18n'
+
+// Importer une liste tenue dans Excel (ou un autre tableur), ou exportée de PriceCharting / d'une autre appli.
+// 1. le fichier (CSV) ou les cellules copiées-collées ; 2. quelle colonne est quoi (deviné, modifiable) ;
+// 3. import, avec recherche en ligne de chaque titre pour l'image, l'année et les genres (facultatif).
+
+const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const media = ref<MediaKind>(currentMedia())
+const pasted = ref('')
+const table = ref<{ headers: string[]; rows: string[][] } | null>(null)
+const mapping = ref<Mapping>({})
+const error = ref('')
+
+function load(text: string) {
+  error.value = ''
+  const tbl = readTable(text)
+  if (!tbl.headers.length || !tbl.rows.length) {
+    error.value = t('Aucune ligne trouvée : la première ligne doit contenir le nom des colonnes, les suivantes les objets.')
+    table.value = null
+    return
+  }
+  table.value = tbl
+  mapping.value = guessMapping(tbl.headers, media.value)
+}
+async function onFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file) load(await file.text())
+}
+function setMedia(m: MediaKind) {
+  media.value = m
+  if (table.value) mapping.value = guessMapping(table.value.headers, m)
+}
+const fields = computed(() => LIST_FIELDS.filter((f) => !f.games || media.value === 'jeu'))
+function setField(f: ListField, v: string) {
+  const next = { ...mapping.value }
+  if (v === '') delete next[f]
+  else next[f] = Number(v)
+  mapping.value = next
+}
+
+// --- Aperçu ---
+const skipOwned = ref(true)
+const enrich = ref(typeof navigator === 'undefined' || navigator.onLine)
+const parsed = computed(() => (table.value ? rowsToDrafts(table.value.rows, mapping.value, media.value) : []))
+const ownedKeys = computed(() => new Set(all.value.filter((c) => mediaOf(c) === media.value).map(sameKey)))
+const isOwned = (d: Parameters<typeof sameKey>[0]) => ownedKeys.value.has(sameKey(d))
+const toImport = computed(() => parsed.value.filter((r) => !skipOwned.value || !isOwned(r.draft)))
+const total = computed(() => toImport.value.reduce((n, r) => n + r.quantity, 0))
+const ownedCount = computed(() => parsed.value.filter((r) => isOwned(r.draft)).length)
+const noPlatform = computed(() => (media.value === 'jeu' ? parsed.value.filter((r) => !r.draft.platform).length : 0))
+const preview = computed(() => parsed.value.slice(0, 5))
+const describe = (d: (typeof parsed.value)[number]['draft']) =>
+  [
+    d.platform ? platformLabel(d.platform) : media.value === 'jeu' ? t('console ?') : d.artist,
+    d.condition && CONDITION_SHORT[d.condition],
+    d.region && REGION_SHORT[d.region],
+    d.purchase?.price != null && t('payé {price}', { price: money(d.purchase.price) }),
+    d.myValue != null && t('valeur {price}', { price: money(d.myValue) }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+// --- Import ---
+const running = ref(false)
+const stop = ref(false)
+const done = ref(0)
+const report = ref<{ added: number; completed: number; toCheck: number } | null>(null)
+async function run() {
+  running.value = true
+  stop.value = false
+  done.value = 0
+  const r = { added: 0, completed: 0, toCheck: 0 }
+  try {
+    for (const row of toImport.value) {
+      if (stop.value) break
+      let draft = row.draft
+      if (enrich.value && navigator.onLine) {
+        const found = await resolveSeenItem(
+          {
+            title: draft.title,
+            platform: draft.platform,
+            creator: /inconnu/i.test(draft.artist) ? undefined : draft.artist,
+            confidence: 'haute',
+          },
+          media.value,
+        )
+        if (found.chosen) {
+          draft = mergeFound(draft, found.chosen.draft)
+          r.completed++
+        }
+      }
+      for (let k = 0; k < row.quantity; k++) await addCd(draft)
+      r.added += row.quantity
+      if (draft.status === 'a_verifier') r.toCheck += row.quantity
+      done.value++
+    }
+  } finally {
+    running.value = false
+    report.value = r
+  }
+}
+function again() {
+  report.value = null
+  table.value = null
+  pasted.value = ''
+}
+</script>
+
+<template>
+  <main class="page stack">
+    <h1><Icon name="file-up" /> {{ t('Importer une liste') }}</h1>
+    <p class="small muted">
+      {{
+        t(
+          'Une liste tenue dans Excel (ou un autre tableur), ou exportée de PriceCharting ou d’une autre appli : chaque ligne devient une fiche. Rien n’est modifié dans ta collection actuelle.',
+        )
+      }}
+    </p>
+
+    <!-- Résultat -->
+    <section v-if="report" class="card stack">
+      <p class="notice notice-ok" role="status">
+        {{ plural(report.added, '{n} fiche ajoutée.', '{n} fiches ajoutées.') }}
+        <template v-if="enrich"> {{ plural(report.completed, '{n} complétée en ligne.', '{n} complétées en ligne.') }}</template>
+      </p>
+      <p v-if="report.toCheck" class="small">
+        {{ plural(report.toCheck, '{n} fiche à vérifier (Scanner → À vérifier).', '{n} fiches à vérifier (Scanner → À vérifier).') }}
+      </p>
+      <div class="row">
+        <RouterLink to="/collection" class="btn btn-primary grow">{{ t('Voir ma collection') }}</RouterLink>
+        <button class="btn" @click="again">{{ t('Importer une autre liste') }}</button>
+      </div>
+    </section>
+
+    <template v-else>
+      <!-- 1. Univers et fichier -->
+      <section class="card stack">
+        <h2>{{ t('1. La liste') }}</h2>
+        <div class="row chips" role="radiogroup" :aria-label="t('Univers')">
+          <button
+            v-for="m in MEDIA"
+            :key="m.id"
+            type="button"
+            class="chip"
+            role="radio"
+            :aria-checked="media === m.id"
+            :class="{ active: media === m.id }"
+            @click="setMedia(m.id)"
+          >
+            <Icon :name="m.icon" /> {{ m.label }}
+          </button>
+        </div>
+        <label class="btn">
+          <Icon name="file-up" /> {{ t('Choisir un fichier CSV') }}
+          <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="sr-only" @change="onFile" />
+        </label>
+        <p class="small muted">
+          {{ t('Fichier Excel : « Fichier → Enregistrer sous → CSV ». Ou copie les cellules dans Excel et colle-les ici :') }}
+        </p>
+        <textarea v-model="pasted" rows="4" :placeholder="t('Titre	Console	État	Prix payé…')" :aria-label="t('Cellules collées')"></textarea>
+        <button class="btn" :disabled="!pasted.trim()" @click="load(pasted)">{{ t('Lire le texte collé') }}</button>
+        <p v-if="error" class="notice notice-danger small">{{ error }}</p>
+      </section>
+
+      <!-- 2. Les colonnes -->
+      <section v-if="table" class="card stack">
+        <h2>{{ t('2. Quelle colonne est quoi ?') }}</h2>
+        <p class="small muted">{{ t('Deviné d’après le nom des colonnes : corrige si besoin.') }}</p>
+        <div class="map">
+          <label v-for="f in fields" :key="f.field" class="field">
+            {{ t(f.label) }}
+            <select :value="mapping[f.field] ?? ''" @change="setField(f.field, ($event.target as HTMLSelectElement).value)">
+              <option value="">{{ t('— aucune —') }}</option>
+              <option v-for="(h, i) in table.headers" :key="i" :value="i">{{ h || t('colonne {n}', { n: i + 1 }) }}</option>
+            </select>
+          </label>
+        </div>
+
+        <h3>{{ t('Aperçu') }}</h3>
+        <ul class="small preview">
+          <li v-for="r in preview" :key="r.line">
+            <strong>{{ r.draft.title }}</strong> · {{ describe(r.draft) }}<template v-if="r.quantity > 1"> · ×{{ r.quantity }}</template>
+            <span v-if="isOwned(r.draft)" class="badge badge-info">{{ t('déjà dans ta collection') }}</span>
+          </li>
+        </ul>
+        <p class="small">
+          {{ plural(parsed.length, '{n} ligne lue', '{n} lignes lues') }}
+          <template v-if="ownedCount"> · {{ plural(ownedCount, '{n} déjà dans ta collection', '{n} déjà dans ta collection') }}</template>
+          <template v-if="noPlatform">
+            · {{ plural(noPlatform, '{n} sans console reconnue (à vérifier)', '{n} sans console reconnue (à vérifier)') }}</template
+          >
+        </p>
+      </section>
+
+      <!-- 3. Import -->
+      <section v-if="table && parsed.length" class="card stack">
+        <h2>{{ t('3. Import') }}</h2>
+        <label v-if="ownedCount" class="row small"
+          ><input v-model="skipOwned" type="checkbox" /> {{ t('Ne pas ajouter ceux que j’ai déjà') }}</label
+        >
+        <label class="row small">
+          <input v-model="enrich" type="checkbox" />
+          {{ t('Compléter en ligne chaque fiche (image, année, genres) : plus long, environ 1 à 2 s par ligne') }}
+        </label>
+        <div v-if="running" class="stack">
+          <progress :value="done" :max="toImport.length || 1"></progress>
+          <div class="row">
+            <span class="grow small">{{ t('{done} / {all} lignes', { done, all: toImport.length }) }}</span>
+            <button class="btn btn-small btn-stop" @click="stop = true">{{ t('Arrêter') }}</button>
+          </div>
+        </div>
+        <button v-else class="btn btn-primary btn-big" :disabled="!total" @click="run">
+          {{ plural(total, 'Ajouter {n} fiche', 'Ajouter {n} fiches') }}
+        </button>
+      </section>
+    </template>
+  </main>
+</template>
+
+<style scoped>
+.chips {
+  gap: 6px;
+}
+.map {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+h2,
+h3 {
+  margin: 0;
+}
+h3 {
+  font-size: 0.95rem;
+}
+.preview {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+textarea {
+  font-family: inherit;
+}
+</style>

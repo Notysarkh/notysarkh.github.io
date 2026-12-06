@@ -19,6 +19,7 @@ import { gapForItem, type ItemGap } from './gaps'
 import { settings } from './settings'
 import { t } from '../i18n'
 import type { Country } from '../lib/region'
+import { gameCopyText, homeRegion } from '../lib/gameInfo'
 
 // Mode Brocante (étape 1, décidée le 05/12/2026) : depuis l'accueil, on scanne (ou photographie, ou cherche par titre)
 // des objets des 4 univers, pour savoir tout de suite :
@@ -67,7 +68,12 @@ export function verdictOf(item: Pick<BrocanteItem, 'exact' | 'sameWork' | 'draft
 /** « en CD », « en Blu-ray », « sur PS2 », « (livre) » : sous quelle forme tu l'as déjà. */
 export function ownedAs(cd: Cd): string {
   const m = mediaOf(cd)
-  if (m === 'jeu') return cd.platform ? t('sur {platform}', { platform: platformLabel(cd.platform) }) : t('en jeu')
+  if (m === 'jeu') {
+    // « sur PS2 (en vrac · PAL) » : pour voir tout de suite si l'exemplaire trouvé est mieux que le tien.
+    const copy = gameCopyText(cd)
+    const base = cd.platform ? t('sur {platform}', { platform: platformLabel(cd.platform) }) : t('en jeu')
+    return copy ? `${base} (${copy})` : base
+  }
   if (m === 'video') return t('en {format}', { format: VIDEO_FORMAT_LABELS[cd.videoFormat ?? 'dvd'] })
   if (m === 'cd') return t('en {format}', { format: MUSIC_FORMAT_LABELS[cd.musicFormat ?? 'cd'] })
   return cd.year ? t('(édition {year})', { year: cd.year }) : t('(autre édition)')
@@ -264,9 +270,13 @@ export function saleLinks(item: Pick<BrocanteItem, 'draft' | 'media' | 'code' | 
       url: `https://${ebay}/sch/i.html?_nkw=${e(item.code)}&LH_Sold=1&LH_Complete=1`,
     })
   }
-  // Jeux : la cote PriceCharting (prix moyens constatés, consoles du monde entier).
-  if (item.media === 'jeu')
-    links.push({ label: 'PriceCharting (cote)', url: `https://www.pricecharting.com/search-products?q=${e(q)}&type=prices` })
+  // Jeux : la cote PriceCharting (prix moyens constatés, consoles du monde entier). Ses consoles européennes et
+  // japonaises s'appellent « PAL … » et « JP … » : on ajoute la région (celle de la fiche, sinon celle du pays).
+  if (item.media === 'jeu') {
+    const region = item.draft?.region ?? homeRegion(country)
+    const pc = region === 'pal' ? `${q} PAL` : region === 'ntscj' ? `${q} JP` : q
+    links.push({ label: 'PriceCharting (cote)', url: `https://www.pricecharting.com/search-products?q=${e(pc)}&type=prices` })
+  }
   if (item.media === 'cd') {
     links.unshift(
       item.price?.releaseId
@@ -294,6 +304,8 @@ export interface BuyChoice {
   place?: string
   /** Univers, si l'objet n'a pas été identifié. */
   media?: MediaKind
+  /** Acheté dans un lot alors que je l'ai déjà : à échanger ou à revendre. */
+  forTrade?: boolean
 }
 
 /** Champs propres à ton exemplaire, qu'on ne recopie pas pour un 2e exemplaire. */
@@ -346,6 +358,7 @@ export async function purchaseDraft(item: BrocanteItem, choice: BuyChoice, now =
   }
   const place = choice.place?.trim() || 'Brocante'
   draft.purchase = { ...(choice.price != null ? { price: choice.price } : {}), date: now, place }
+  if (choice.forTrade) draft.forTrade = true
   draft.confidenceReasons = [...(draft.confidenceReasons ?? []), t('Acheté : {place} (mode Brocante)', { place })]
   return draft
 }
@@ -386,4 +399,66 @@ export function purchaseSummary(items: BrocanteItem[]): {
     }
   }
   return { count: bought.length, spent, valued, value, paidForValued }
+}
+
+// ---------------------------------------------------------------------------
+// Lot : plusieurs objets vendus ensemble pour un seul prix
+// ---------------------------------------------------------------------------
+
+/** Valeur connue d'un objet du lot : prix Discogs (musique), sinon ta valeur pour cet objet ou la même œuvre. */
+export function lotItemValue(item: Pick<BrocanteItem, 'price' | 'exact' | 'sameWork'>): number | undefined {
+  const market = marketValue(item)
+  if (market != null) return market
+  for (const c of [...item.exact, ...item.sameWork]) {
+    if (c.myValue != null) return c.myValue
+  }
+  return undefined
+}
+
+export interface LotSummary {
+  count: number
+  /** Déjà dans ma collection (exactement le même). */
+  owned: number
+  /** Objets dont on connaît une valeur, et leur total. */
+  valued: number
+  value: number
+  /** Prix moyen par objet. */
+  perItem?: number
+}
+
+export function lotSummary(items: BrocanteItem[], price: number | undefined): LotSummary {
+  let value = 0
+  let valued = 0
+  for (const i of items) {
+    const v = lotItemValue(i)
+    if (v != null) {
+      value += v
+      valued++
+    }
+  }
+  return {
+    count: items.length,
+    owned: items.filter((i) => i.exact.length).length,
+    valued,
+    value: Math.round(value * 100) / 100,
+    perItem: price != null && items.length ? Math.round((price / items.length) * 100) / 100 : undefined,
+  }
+}
+
+/**
+ * Répartit le prix du lot entre ses objets (prix payé de chaque fiche) : selon leur valeur si on la connaît pour
+ * tous, sinon à parts égales. Arrondi au centime ; le dernier objet reçoit le reste, pour que le total tombe juste.
+ */
+export function splitLotPrice(items: Pick<BrocanteItem, 'id' | 'price' | 'exact' | 'sameWork'>[], price: number): Map<number, number> {
+  const out = new Map<number, number>()
+  if (!items.length) return out
+  const values = items.map(lotItemValue)
+  const total = values.every((v) => v != null && v > 0) ? values.reduce<number>((a, v) => a + v!, 0) : 0
+  let left = Math.round(price * 100)
+  items.forEach((item, i) => {
+    const share = i === items.length - 1 ? left : Math.min(left, Math.round((total ? values[i]! / total : 1 / items.length) * price * 100))
+    left -= share
+    out.set(item.id, share / 100)
+  })
+  return out
 }

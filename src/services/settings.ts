@@ -12,7 +12,7 @@ import {
 } from '../classification/themes'
 import { DEFAULT_THICKNESS, type ThicknessTable } from '../lib/formats'
 import type { MediaKind } from '../lib/media'
-import type { Platform } from '../db/types'
+import type { Platform, SoldItem } from '../db/types'
 import type { Wish } from './wishlist'
 import { defaultLanguage, defaultRegion, type Country, type Currency } from '../lib/region'
 import { MY_PLATFORMS, PLATFORMS, PLATFORMS_VERSION } from '../lib/platforms'
@@ -81,6 +81,8 @@ export interface Settings {
   backupSnoozedUntil: number
   /** Liste d'envies (mode Brocante). */
   wishlist: Wish[]
+  /** Objets vendus (sortis de la collection), du plus récent au plus ancien. */
+  soldItems: SoldItem[]
   /** Manques : nombre total de tomes / saisons / films indiqué pour une série (clé : « livre:asterix »). */
   seriesTotals: Record<string, number>
   /** « Mes consoles » réglé : 0 = à demander à la première ouverture de l'univers Jeux vidéo. */
@@ -136,6 +138,7 @@ const DEFAULTS: Settings = {
   backupWatchSince: 0,
   backupSnoozedUntil: 0,
   wishlist: [],
+  soldItems: [],
   seriesTotals: {},
   platformsSetupDone: 0,
   furniture: defaultFurniture(),

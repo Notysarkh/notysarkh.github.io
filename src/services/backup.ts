@@ -2,7 +2,8 @@ import { db } from '../db/database'
 import type { ClassificationRules } from '../classification/themes'
 import type { Furniture, LayoutOptions } from '../layout/furniture'
 import type { Platform } from '../db/types'
-import type { Cd } from '../db/types'
+import type { Cd, SoldItem } from '../db/types'
+import { mergeSales } from './sales'
 import { saveSetting, settings } from './settings'
 import type { Country, Currency } from '../lib/region'
 import { addV2Furniture } from '../layout/furniture'
@@ -46,6 +47,8 @@ interface BackupFile {
   myPlatforms?: Platform[]
   /** Liste d'envies (mode Brocante), avec les envies retirées (pour qu'elles ne reviennent pas). */
   wishlist?: Wish[]
+  /** Objets vendus (sortis de la collection), avec leur prix de vente. */
+  soldItems?: SoldItem[]
   /** Manques : nombre total de tomes / saisons par série. */
   seriesTotals?: Record<string, number>
   /** Pays et monnaie de la collection (les montants saisis sont dans cette monnaie). */
@@ -79,6 +82,7 @@ export async function buildBackup(): Promise<File> {
     gameClassificationAppliedAt: settings.gameClassificationAppliedAt,
     myPlatforms: [...settings.myPlatforms],
     wishlist: JSON.parse(JSON.stringify(settings.wishlist)),
+    soldItems: JSON.parse(JSON.stringify(settings.soldItems)),
     seriesTotals: { ...settings.seriesTotals },
     country: settings.country,
     currency: settings.currency,
@@ -125,6 +129,8 @@ export interface ImportReport {
   rulesReplaced: boolean
   /** Le rangement appliqué sur l'autre appareil (meubles + emplacements) a été repris ici. */
   layoutAdopted: boolean
+  /** Objets vendus sur l'autre appareil : retirés de la collection ici aussi. */
+  sold: number
 }
 
 /**
@@ -150,13 +156,18 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
   if (data.version > VERSION) {
     throw new Error("Cette sauvegarde vient d'une version plus récente de l'appli : mets l'appli à jour.")
   }
-  const report: ImportReport = { added: 0, updated: 0, unchanged: 0, rulesReplaced: false, layoutAdopted: false }
+  const report: ImportReport = { added: 0, updated: 0, unchanged: 0, rulesReplaced: false, layoutAdopted: false, sold: 0 }
+  // Ventes : les deux historiques sont fusionnés ; un objet vendu (ici ou là-bas) ne revient pas dans la collection.
+  const sales = mergeSales(settings.soldItems, Array.isArray(data.soldItems) ? data.soldItems : [])
+  const soldAt = new Map(sales.map((s) => [s.item.id, s.soldAt]))
+  /** Vendu après sa dernière modification (sinon : vente annulée depuis, sur un des appareils). */
+  const isSold = (cd: Cd) => (soldAt.get(cd.id) ?? 0) >= (cd.updatedAt ?? 0)
   const adoptLayout = !!data.layoutAppliedAt && (replaceRules || !settings.layoutAppliedAt)
   // Rangements des livres, films et jeux : repris s'ils n'ont pas encore été faits sur cet appareil.
   const adoptOthers = OTHER_LAYOUTS.filter((k) => !!data[k] && (replaceRules || !settings[k]))
   await db.transaction('rw', db.cds, async () => {
     for (const cd of data.cds) {
-      if (!cd?.id) continue
+      if (!cd?.id || isSold(cd)) continue
       const existing = await db.cds.get(cd.id)
       if (!existing) {
         await db.cds.add(cd)
@@ -169,6 +180,20 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
       }
     }
   })
+  if (sales.length) {
+    const kept: SoldItem[] = []
+    for (const sale of sales) {
+      const here = await db.cds.get(sale.item.id)
+      // Revenu dans la collection après la vente (vente annulée) : la vente est oubliée.
+      if (here && !isSold(here)) continue
+      if (here) {
+        await db.cds.delete(here.id)
+        report.sold++
+      }
+      kept.push(sale)
+    }
+    await saveSetting('soldItems', kept)
+  }
   // Liste d'envies : toujours fusionnée (chaque envie garde sa version la plus récente).
   if (Array.isArray(data.wishlist) && data.wishlist.length) {
     await saveSetting('wishlist', mergeWishlists(settings.wishlist, data.wishlist))

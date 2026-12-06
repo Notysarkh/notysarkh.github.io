@@ -15,10 +15,12 @@ import {
   buyItem,
   checkBarcode,
   checkFound,
+  lotSummary,
   marketValue,
   ownedAs,
   purchaseSummary,
   saleLinks,
+  splitLotPrice,
   universeLabel,
   verdictOf,
   type BrocanteItem,
@@ -184,6 +186,52 @@ async function confirmBuy(item: BrocanteItem) {
 }
 const summary = computed(() => purchaseSummary(brocante.items))
 
+// --- Lot : plusieurs objets pour un seul prix ---
+const lotOpen = ref(false)
+const lotPrice = ref('')
+/** Objets retirés du lot (par défaut, tous les objets vérifiés pas encore achetés en font partie). */
+const lotOut = ref(new Set<number>())
+const keepOwned = ref(true)
+const lotError = ref('')
+const lotBusy = ref(false)
+const lotItems = computed(() => items.value.filter((i) => !i.bought && !lotOut.value.has(i.id)))
+const lotPriceValue = computed(() => {
+  const n = Number(lotPrice.value.replace(',', '.'))
+  return lotPrice.value.trim() && n >= 0 ? n : undefined
+})
+const lot = computed(() => lotSummary(lotItems.value, lotPriceValue.value))
+function toggleLot(id: number) {
+  const next = new Set(lotOut.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  lotOut.value = next
+}
+async function buyLot() {
+  if (lotPrice.value.trim() && lotPriceValue.value == null) {
+    lotError.value = t('Prix incompréhensible : tape un nombre (ex. 2 ou 2,50).')
+    return
+  }
+  lotError.value = ''
+  lotBusy.value = true
+  try {
+    const chosen = lotItems.value.filter((i) => keepOwned.value || !i.exact.length)
+    const split = lotPriceValue.value != null ? splitLotPrice(chosen, lotPriceValue.value) : new Map<number, number>()
+    for (const item of chosen) {
+      const price = split.get(item.id)
+      const m = item.media ?? currentMedia()
+      const id = await buyItem(item, { price, place: brocante.place, media: m, forTrade: item.exact.length > 0 })
+      putItem({ ...item, media: m, bought: { id, price } })
+    }
+    lotOpen.value = false
+    lotPrice.value = ''
+    lotOut.value = new Set()
+  } catch (e) {
+    lotError.value = e instanceof Error ? t(e.message) : t('Ajout impossible.')
+  } finally {
+    lotBusy.value = false
+  }
+}
+
 // --- Liste d'envies ---
 async function wishIt(item: BrocanteItem) {
   if (!item.draft || !item.media) return
@@ -286,6 +334,61 @@ function clearAll() {
           <strong>({{ summary.value >= summary.paidForValued ? '+' : '' }}{{ money(summary.value - summary.paidForValued) }})</strong>
         </template>
       </p>
+      <!-- Lot -->
+      <section class="card stack lot">
+        <button v-if="!lotOpen" class="btn" @click="lotOpen = true"><Icon name="layers" /> {{ t('Calculer un lot') }}</button>
+        <template v-else>
+          <h2><Icon name="layers" /> {{ t('Un lot pour un seul prix') }}</h2>
+          <p class="small muted">
+            {{ t('Les objets vérifiés pas encore achetés sont dans le lot : décoche ceux qui n’en font pas partie.') }}
+          </p>
+          <div class="row">
+            <label class="field grow">
+              {{ t('Prix du lot ({symbol})', { symbol: currencySymbol(settings.currency) }) }}
+              <input v-model="lotPrice" inputmode="decimal" :placeholder="t('ex. 20')" autocomplete="off" />
+            </label>
+            <label class="field grow">
+              {{ t('Où') }}
+              <input v-model="brocante.place" autocomplete="off" />
+            </label>
+          </div>
+          <p class="small">
+            <strong>{{ plural(lot.count, '{n} objet', '{n} objets') }}</strong>
+            <template v-if="lot.owned"> · {{ plural(lot.owned, '{n} déjà dans ta collection', '{n} déjà dans ta collection') }}</template>
+            <template v-if="lot.perItem != null"> · {{ t('{price} par objet', { price: money(lot.perItem) }) }}</template>
+          </p>
+          <p v-if="lot.valued" class="small">
+            {{
+              lot.valued < lot.count
+                ? t('Valeur connue pour {n} objets sur {total} : {value}', { n: lot.valued, total: lot.count, value: money(lot.value) })
+                : t('Valeur connue du lot : {value}', { value: money(lot.value) })
+            }}
+            <strong v-if="lot.valued === lot.count && lotPriceValue != null">
+              · {{ lot.value >= lotPriceValue ? t('bonne affaire') : t('plus cher que sa valeur') }}</strong
+            >
+          </p>
+          <p v-else class="small muted">{{ t('Valeur inconnue : regarde la cote de chaque objet (liens plus bas).') }}</p>
+          <label v-if="lot.owned" class="row small">
+            <input v-model="keepOwned" type="checkbox" />
+            {{ t('Ajouter aussi ceux que j’ai déjà (marqués « à échanger / à vendre »)') }}
+          </label>
+          <p class="small muted">
+            {{ t('Le prix est réparti entre les objets selon leur valeur si elle est connue pour tous, sinon à parts égales.') }}
+          </p>
+          <p v-if="lotError" class="small notice notice-danger">{{ lotError }}</p>
+          <div class="row">
+            <button class="btn" type="button" @click="lotOpen = false">{{ t('Fermer') }}</button>
+            <button
+              class="btn btn-primary grow"
+              :disabled="lotBusy || !lot.count || lotItems.some((i) => i.state === 'recherche')"
+              @click="buyLot"
+            >
+              <Icon name="cart" /> {{ lotBusy ? t('Ajout…') : t('J’achète le lot') }}
+            </button>
+          </div>
+        </template>
+      </section>
+
       <div class="row">
         <h2 class="grow">{{ t('Vérifiés ({n})', { n: items.length }) }}</h2>
         <button class="btn btn-small" @click="clearAll">{{ t('Effacer la liste') }}</button>
@@ -304,6 +407,9 @@ function clearAll() {
           </div>
         </div>
 
+        <label v-if="lotOpen && !item.bought" class="row small in-lot">
+          <input type="checkbox" :checked="!lotOut.has(item.id)" @change="toggleLot(item.id)" /> {{ t('Dans le lot') }}
+        </label>
         <p v-if="item.state === 'recherche' && !item.exact.length" class="verdict small">{{ t('Recherche…') }}</p>
         <template v-else>
           <p class="verdict"><Icon :name="VERDICT[verdictOf(item)].icon" /> {{ t(VERDICT[verdictOf(item)].text) }}</p>
@@ -496,6 +602,12 @@ function clearAll() {
 }
 .summary {
   margin: 0;
+}
+.lot p {
+  margin: 0;
+}
+.in-lot {
+  font-weight: 700;
 }
 .links {
   display: flex;

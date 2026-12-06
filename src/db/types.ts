@@ -258,10 +258,40 @@ export interface Cd {
   platform?: Platform
   /** Jeu sur RAWG (identifiant numérique). */
   rawgId?: number
+  /** État de l'exemplaire (jeux) : complet, boîte sans notice, en vrac (= « Sans boîte »), neuf sous blister. */
+  condition?: GameCondition
+  /** Région de l'édition (jeux) : PAL (Europe), NTSC-U (Amérique), NTSC-J (Japon). */
+  region?: GameRegion
+  /** Où j'en suis (jeux) : jamais joué, en cours, terminé, fini à 100 %. */
+  playStatus?: PlayStatus
+
+  // --- Tous les univers ---
+  /** Prêté : à qui, et depuis quand. */
+  loan?: { to: string; at: number }
+  /** Double ou objet dont je veux me séparer : apparaît dans la liste « À échanger / à vendre » à partager. */
+  forTrade?: boolean
   /** Livre trouvé sur Google Books : son identifiant (lien vers sa page, exigé par Google). */
   googleBooksId?: string
   createdAt: number
   updatedAt: number
+}
+
+/** État d'un jeu : complet (boîte + notice), boîte sans notice, en vrac (cartouche ou disque seul), neuf sous blister. */
+export type GameCondition = 'cib' | 'boite' | 'loose' | 'neuf'
+/** Région d'un jeu. */
+export type GameRegion = 'pal' | 'ntscu' | 'ntscj'
+/** Où j'en suis d'un jeu. */
+export type PlayStatus = 'jamais' | 'en_cours' | 'termine' | 'cent'
+
+/** Objet vendu : il quitte la collection (comptes, rangement, statistiques) et reste dans l'historique des ventes. */
+export interface SoldItem {
+  /** La fiche telle qu'elle était au moment de la vente (sans ta photo, pour rester léger). */
+  item: Cd
+  /** Prix de vente, dans la monnaie de la collection. */
+  price?: number
+  soldAt: number
+  /** À qui, où (facultatif). */
+  to?: string
 }
 
 /** Les informations d'un CD avant qu'il soit enregistré dans la collection. */

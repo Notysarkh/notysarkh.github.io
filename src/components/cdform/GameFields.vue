@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { CdDraft, Platform } from '../../db/types'
+import type { CdDraft, GameCondition, GameRegion, Platform, PlayStatus } from '../../db/types'
+import { CONDITION_LABELS, PLAY_LABELS, REGION_LABELS, conditionOf } from '../../lib/gameInfo'
 import { toList, toNumber } from '../../lib/formInput'
 import { gameSize } from '../../services/games'
 import PlatformSelect from '../PlatformSelect.vue'
@@ -14,6 +15,14 @@ function setPlatform(platform: Platform | undefined) {
   model.value.platform = platform
   if (platform) Object.assign(model.value, gameSize(platform, model.value.discCount))
 }
+
+// État : « En vrac » = sans boîte (rangé à part, hors des meubles).
+function setCondition(v: string) {
+  const c = (v || undefined) as GameCondition | undefined
+  model.value.condition = c
+  model.value.noBox = c === 'loose' || undefined
+}
+const keys = <K extends string>(m: Record<K, string>) => Object.keys(m) as K[]
 </script>
 
 <template>
@@ -28,6 +37,33 @@ function setPlatform(platform: Platform | undefined) {
       inputmode="numeric"
       @change="model.discCount = toNumber(($event.target as HTMLInputElement).value) ?? 1"
     />
+  </label>
+  <label class="field">
+    {{ t('État') }}
+    <select :value="conditionOf(model) ?? ''" @change="setCondition(($event.target as HTMLSelectElement).value)">
+      <option value="">{{ t('— non précisé —') }}</option>
+      <option v-for="k in keys(CONDITION_LABELS)" :key="k" :value="k">{{ CONDITION_LABELS[k] }}</option>
+    </select>
+  </label>
+  <label class="field">
+    {{ t('Région') }}
+    <select
+      :value="model.region ?? ''"
+      @change="model.region = (($event.target as HTMLSelectElement).value || undefined) as GameRegion | undefined"
+    >
+      <option value="">{{ t('— non précisée —') }}</option>
+      <option v-for="k in keys(REGION_LABELS)" :key="k" :value="k">{{ REGION_LABELS[k] }}</option>
+    </select>
+  </label>
+  <label class="field full">
+    {{ t('Où j’en suis') }}
+    <select
+      :value="model.playStatus ?? ''"
+      @change="model.playStatus = (($event.target as HTMLSelectElement).value || undefined) as PlayStatus | undefined"
+    >
+      <option value="">{{ t('— non précisé —') }}</option>
+      <option v-for="k in keys(PLAY_LABELS)" :key="k" :value="k">{{ PLAY_LABELS[k] }}</option>
+    </select>
   </label>
   <label class="field full">
     {{ t('Titre') }}

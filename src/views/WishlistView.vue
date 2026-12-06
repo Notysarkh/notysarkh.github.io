@@ -13,7 +13,8 @@ import { resolveSeenItem } from '../services/photoItems'
 import { money } from '../services/prices'
 import { currentMedia, settings } from '../services/settings'
 import { activeWishes, addWish, ownedForWish, removeWish, updateWish, wishFromDraft, type Wish } from '../services/wishlist'
-import { fmtDate, t } from '../i18n'
+import { fmtDate, plural, t } from '../i18n'
+import { shareLists, shareText } from '../services/shareLists'
 
 // « Mes envies » : ce que tu cherches, avec le prix maximum que tu es prêt à payer.
 // En mode Brocante, l'appli te prévient quand tu tombes dessus.
@@ -83,6 +84,29 @@ function setMax(w: Wish, v: string) {
 function remove(w: Wish) {
   if (window.confirm(t('Retirer « {title} » de tes envies ?', { title: w.title }))) void removeWish(w.id)
 }
+// --- Partager mes listes (envies + objets à échanger / à vendre) ---
+const lists = computed(() => shareLists(all.value, settings.wishlist))
+const tradeCount = computed(() => lists.value.trade.reduce((n, g) => n + g.lines.length, 0))
+const shareMessage = ref('')
+async function share() {
+  const text = shareText(lists.value)
+  shareMessage.value = ''
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t('Mes listes Mediamwa'), text })
+      return
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text)
+    shareMessage.value = t('Listes copiées : colle-les dans un message.')
+  } catch {
+    window.prompt(t('Copie ce texte :'), text)
+  }
+}
+
 const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform)].filter(Boolean).join(' · ')
 </script>
 
@@ -132,6 +156,23 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
       </button>
       <p v-if="message" class="small notice">{{ message }}</p>
     </form>
+
+    <section class="card stack">
+      <h2><Icon name="upload" /> {{ t('Partager mes listes') }}</h2>
+      <p class="small muted">
+        {{ t('Pour tes amis : ce que tu cherches (tes envies) et ce dont tu veux te séparer (fiches cochées « À échanger / à vendre »).') }}
+      </p>
+      <p class="small">
+        {{ plural(wishes.length, '{n} envie', '{n} envies') }} · {{ plural(tradeCount, '{n} objet à échanger', '{n} objets à échanger') }}
+      </p>
+      <div class="row">
+        <button class="btn grow" :disabled="!wishes.length && !tradeCount" @click="share">
+          <Icon name="upload" /> {{ t('Envoyer en texte') }}
+        </button>
+        <RouterLink class="btn grow" to="/imprimer/listes"><Icon name="printer" /> {{ t('Imprimer / PDF') }}</RouterLink>
+      </div>
+      <p v-if="shareMessage" class="small notice notice-ok" role="status">{{ shareMessage }}</p>
+    </section>
 
     <p v-if="!wishes.length" class="muted">{{ t('Aucune envie pour l’instant.') }}</p>
     <section v-for="g in groups" :key="g.media.id" class="stack">
