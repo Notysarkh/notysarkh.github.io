@@ -1298,4 +1298,12 @@ export const EN: Record<string, string> = {
   'Vérifie en un scan si tu l’as déjà': 'Scan to check whether you already own it',
   Précédent: 'Previous',
   Suivant: 'Next',
+  Apparence: 'Appearance',
+  Clair: 'Light',
+  Sombre: 'Dark',
+  'Suit le mode clair ou sombre du téléphone.': "Follows the phone's light or dark mode.",
+  Affichage: 'View',
+  Liste: 'List',
+  Pochettes: 'Covers',
+  'Icônes de l’appli (licence ISC).': 'App icons (ISC licence).',
 }

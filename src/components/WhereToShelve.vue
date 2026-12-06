@@ -293,7 +293,7 @@ h3 {
 .target {
   background: var(--surface-2);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   padding: 10px 12px;
 }
 .big {

@@ -271,7 +271,7 @@ video {
   top: 32%;
   bottom: 32%;
   border: 3px solid rgba(255, 255, 255, 0.85);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35);
   transition: border-color 0.15s;
 }

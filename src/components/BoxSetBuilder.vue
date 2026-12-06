@@ -384,7 +384,7 @@ function done() {
 .film {
   flex-wrap: nowrap;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface-2);
 }
 .film.off {
@@ -410,7 +410,7 @@ function done() {
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface-2);
   opacity: 0.6;
 }

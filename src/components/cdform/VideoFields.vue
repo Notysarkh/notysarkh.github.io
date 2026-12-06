@@ -190,7 +190,7 @@ function setContents(text: string) {
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface-2);
   opacity: 0.6;
   font-weight: 400;

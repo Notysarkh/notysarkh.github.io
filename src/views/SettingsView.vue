@@ -15,7 +15,8 @@ import { testAnthropicKey } from '../services/vision'
 import { testGoogleBooksKey } from '../services/googleBooks'
 import { COUNTRIES, CURRENCIES, currencySymbol, type Country, type Currency } from '../lib/region'
 import ApiKeyField from '../components/ApiKeyField.vue'
-import { saveSetting, settings } from '../services/settings'
+import { saveSetting, settings, type Appearance } from '../services/settings'
+import type { IconName } from '../lib/icons'
 import { startProcessing } from '../services/scanQueue'
 import DiagnosticPanel from '../components/DiagnosticPanel.vue'
 import ScoresPanel from '../components/ScoresPanel.vue'
@@ -153,11 +154,38 @@ async function wipeAll() {
     await db.scans.clear()
   }
 }
+
+/** Apparence : suit le téléphone, ou toujours claire / sombre. */
+const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
+  { id: 'auto', label: 'Auto', icon: 'sun-moon' },
+  { id: 'clair', label: 'Clair', icon: 'sun' },
+  { id: 'sombre', label: 'Sombre', icon: 'moon' },
+]
 </script>
 
 <template>
   <main class="page stack">
     <h1>{{ t('Réglages') }}</h1>
+
+    <section class="card stack appearance">
+      <div class="row">
+        <strong class="grow">{{ t('Apparence') }}</strong>
+        <div class="segmented" role="radiogroup" :aria-label="t('Apparence')">
+          <button
+            v-for="a in APPEARANCES"
+            :key="a.id"
+            type="button"
+            role="radio"
+            :aria-checked="settings.appearance === a.id"
+            :class="{ on: settings.appearance === a.id }"
+            @click="saveSetting('appearance', a.id)"
+          >
+            <Icon :name="a.icon" /> {{ t(a.label) }}
+          </button>
+        </div>
+      </div>
+      <p v-if="settings.appearance === 'auto'" class="small muted">{{ t('Suit le mode clair ou sombre du téléphone.') }}</p>
+    </section>
 
     <details class="card group">
       <summary>
@@ -363,6 +391,9 @@ async function wipeAll() {
 </template>
 
 <style scoped>
+.appearance p {
+  margin: 0;
+}
 .group {
   padding: 0;
 }

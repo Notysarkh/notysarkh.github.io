@@ -15,7 +15,7 @@ import { fuzzyFilter } from '../lib/fuzzy'
 import { normalizeText } from '../lib/text'
 import { shelvedDate, withoutBarcode } from '../services/collection'
 import { shortLocation } from '../services/layout'
-import { currentMedia, layoutAppliedAtFor, rulesFor } from '../services/settings'
+import { currentMedia, layoutAppliedAtFor, rulesFor, saveSetting, settings } from '../services/settings'
 import { seriesLabel } from '../classification/engine'
 import { VIDEO_FORMAT_LABELS } from '../services/films'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
@@ -118,6 +118,8 @@ const filtered = computed(() => {
 // Affichage progressif : 100 CD d'abord, puis « afficher plus » (fluide même avec 750 CD).
 const limit = ref(100)
 const visible = computed(() => filtered.value.slice(0, limit.value))
+/** Grandes pochettes : livres et films en format portrait, disques et jeux presque carrés. */
+const coverRatio = computed(() => (media.value.id === 'cd' ? '1' : media.value.id === 'jeu' ? '5 / 6' : '2 / 3'))
 /** Valeur de chaque objet (la mienne, sinon l'estimation Discogs) et total de la liste affichée. */
 const valueOf = (cd: Cd) => estimatedValue(cd)
 const total = computed(() => totalValue(filtered.value))
@@ -183,18 +185,58 @@ const total = computed(() => totalValue(filtered.value))
       </label>
     </div>
 
-    <p v-if="!media.comingInStep" class="muted small">
-      {{ filtered.length }} {{ isOne(filtered.length) ? media.one : media.many }}
-      <template v-if="total.counted">
-        · {{ t('valeur estimée') }} <strong>{{ money(total.sum) }}</strong> ({{
-          total.counted < filtered.length
-            ? t('{n} avec un prix, les autres comptés à 0', { n: total.counted })
-            : t('{n} avec un prix', { n: total.counted })
-        }})
-      </template>
-    </p>
+    <div v-if="!media.comingInStep" class="count-row">
+      <p class="muted small grow">
+        {{ filtered.length }} {{ isOne(filtered.length) ? media.one : media.many }}
+        <template v-if="total.counted">
+          · {{ t('valeur estimée') }} <strong>{{ money(total.sum) }}</strong> ({{
+            total.counted < filtered.length
+              ? t('{n} avec un prix, les autres comptés à 0', { n: total.counted })
+              : t('{n} avec un prix', { n: total.counted })
+          }})
+        </template>
+      </p>
+      <div v-if="cds.length" class="segmented" role="radiogroup" :aria-label="t('Affichage')">
+        <button
+          type="button"
+          role="radio"
+          :aria-checked="settings.collectionView === 'liste'"
+          :aria-label="t('Liste')"
+          :class="{ on: settings.collectionView === 'liste' }"
+          @click="saveSetting('collectionView', 'liste')"
+        >
+          <Icon name="list" />
+        </button>
+        <button
+          type="button"
+          role="radio"
+          :aria-checked="settings.collectionView === 'pochettes'"
+          :aria-label="t('Pochettes')"
+          :class="{ on: settings.collectionView === 'pochettes' }"
+          @click="saveSetting('collectionView', 'pochettes')"
+        >
+          <Icon name="grid" />
+        </button>
+      </div>
+    </div>
 
-    <ul class="cd-list">
+    <ul v-if="settings.collectionView === 'pochettes'" class="cover-grid">
+      <li v-for="cd in visible" :key="cd.id">
+        <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cover-card">
+          <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" fill :ratio="coverRatio" />
+          <StatusBadge v-if="cd.status === 'a_verifier'" :status="cd.status" class="on-cover" />
+          <strong class="title">{{ cd.title }}</strong>
+          <span class="artist">
+            <template v-if="cd.media === 'jeu'">{{ platformLabel(cd.platform) }}</template>
+            <template v-else>{{ shown(cd.artist) }}</template>
+          </span>
+          <span v-if="shortLocation(cd)" class="small where" :class="{ todo: !cd.shelvedAt }">
+            <Icon :name="cd.shelvedAt ? 'pin' : 'box'" /> {{ cd.shelvedAt ? shortLocation(cd) : t('à ranger') }}
+          </span>
+        </RouterLink>
+      </li>
+    </ul>
+    <ul v-else class="cd-list">
       <li v-for="cd in visible" :key="cd.id">
         <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cd-row">
           <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" />
@@ -333,8 +375,8 @@ const total = computed(() => totalValue(filtered.value))
   text-overflow: ellipsis;
 }
 .controls .on select {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary) inset;
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 .controls .on span {
   color: var(--primary);
@@ -360,5 +402,63 @@ const total = computed(() => totalValue(filtered.value))
 }
 .where .badge {
   margin-left: 4px;
+}
+.count-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.count-row p {
+  margin: 0;
+}
+.count-row .segmented button {
+  min-height: 32px;
+  padding: 0 10px;
+}
+/* Grandes pochettes : 2 par ligne sur téléphone, plus sur grand écran. */
+.cover-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px 12px;
+}
+.cover-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.cover-card .cover {
+  margin-bottom: 6px;
+  box-shadow: var(--shadow);
+}
+.cover-card .title,
+.cover-card .artist,
+.cover-card .where {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cover-card .artist {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.cover-card .where {
+  color: var(--muted);
+  font-weight: 400;
+}
+.cover-card .where.todo {
+  color: var(--warn);
+  font-weight: 600;
+}
+.on-cover {
+  position: absolute;
+  top: 8px;
+  left: 8px;
 }
 </style>

@@ -30,6 +30,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
   { name: 'Google Books', url: 'https://books.google.com', note: 'Livres (« Powered by Google »).', logo: googleLogo, light: true },
   { name: 'Wikidata', url: 'https://www.wikidata.org', note: 'Films, séries et jeux (données CC0).' },
   { name: 'Open Products Facts', url: 'https://world.openproductsfacts.org', note: 'Noms de produits (base sous licence ODbL).' },
+  { name: 'Lucide', url: 'https://lucide.dev', note: 'Icônes de l’appli (licence ISC).' },
 ]
 </script>
 

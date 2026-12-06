@@ -5,11 +5,15 @@ import { t } from '../i18n'
 // Affiche une pochette. On essaie chaque adresse dans l'ordre jusqu'à en trouver une qui marche ;
 // à défaut, on affiche les initiales de l'album.
 
-const props = withDefaults(defineProps<{ urls?: string[]; photo?: string; label?: string; size?: number }>(), {
-  urls: () => [],
-  size: 56,
-  label: '',
-})
+// fill : prend toute la largeur disponible (grille de pochettes), avec le rapport largeur / hauteur ratio.
+const props = withDefaults(
+  defineProps<{ urls?: string[]; photo?: string; label?: string; size?: number; fill?: boolean; ratio?: string }>(),
+  {
+    urls: () => [],
+    size: 56,
+    label: '',
+  },
+)
 
 const sources = computed(() => [...(props.photo ? [props.photo] : []), ...props.urls])
 const index = ref(0)
@@ -28,7 +32,7 @@ const initials = computed(
 </script>
 
 <template>
-  <div class="cover" :style="{ width: `${size}px`, height: `${size}px` }">
+  <div class="cover" :class="{ fill }" :style="fill ? { aspectRatio: ratio ?? '1' } : { width: `${size}px`, height: `${size}px` }">
     <img
       v-if="current"
       :key="current"
@@ -44,7 +48,7 @@ const initials = computed(
 <style scoped>
 .cover {
   flex: none;
-  border-radius: 6px;
+  border-radius: 12px;
   overflow: hidden;
   background: var(--surface-2);
   display: flex;
@@ -52,6 +56,11 @@ const initials = computed(
   justify-content: center;
   color: var(--muted);
   font-weight: 700;
+}
+.cover.fill {
+  width: 100%;
+  border-radius: 16px;
+  font-size: 1.8rem;
 }
 img {
   width: 100%;

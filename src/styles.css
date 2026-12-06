@@ -26,7 +26,12 @@
   --shadow-strong: 0 6px 18px rgba(29, 39, 64, 0.18);
   --nav-height: 68px;
   color-scheme: light;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   font-size: 16px;
   line-height: 1.45;
   color: var(--text);
@@ -248,6 +253,11 @@ textarea:focus {
   border-color: var(--accent);
   background: var(--surface);
 }
+input[type='range'] {
+  accent-color: var(--accent);
+  background: none;
+  padding: 0;
+}
 input[type='checkbox'] {
   width: 22px;
   height: 22px;
@@ -369,6 +379,34 @@ input[type='checkbox'] {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--primary-text);
+}
+
+/* Choix en pastilles côte à côte (Auto / Clair / Sombre, Liste / Pochettes). */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.segmented button.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
 }
 
 /* Menus déroulants en carte : titre cliquable, contenu en dessous. */

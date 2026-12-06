@@ -242,7 +242,8 @@ function next(done: Cd) {
   gap: 10px;
   width: 100%;
   padding: 8px;
-  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  border: 0;
   border-left: 8px solid var(--theme);
   border-radius: var(--radius);
   background: var(--surface);

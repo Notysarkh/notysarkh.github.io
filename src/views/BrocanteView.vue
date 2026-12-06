@@ -465,13 +465,13 @@ function clearAll() {
 .buy {
   gap: 6px;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface-2);
 }
 .wish-alert {
   margin: 0;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   font-weight: 700;
   background: var(--warn-bg);
   color: var(--warn);
@@ -479,7 +479,7 @@ function clearAll() {
 .gap-alert {
   margin: 0;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--surface-2);
 }
 .gap-alert.completes {

@@ -261,7 +261,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
 .warnings {
   margin: 0;
   padding: 10px 12px 10px 28px;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: var(--warn-bg);
   color: var(--warn);
 }
@@ -276,9 +276,8 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
   font-size: 0.8rem;
   background: var(--surface-2);
   cursor: pointer;

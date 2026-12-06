@@ -383,7 +383,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
   margin: 4px 0;
 }
 .theme {
-  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
   border-left: 6px solid var(--theme);
   border-radius: var(--radius);
   background: var(--surface);

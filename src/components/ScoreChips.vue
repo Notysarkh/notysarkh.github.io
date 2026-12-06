@@ -30,9 +30,9 @@ const chips = computed(() => scoreChips(props.cd))
 }
 .chip-score {
   font-size: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 1px 6px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: 1px 8px;
   white-space: nowrap;
   color: inherit;
   text-decoration: none;
