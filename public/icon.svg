@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Icône de l'appli : un CD stylisé sur fond bleu nuit -->
+  <!-- Icône de l'appli : le disque de l'écran d'accueil (icône « disc-3 » de Lucide, licence ISC), doré sur fond bleu nuit -->
   <rect width="512" height="512" rx="96" fill="#1d2740"/>
-  <circle cx="256" cy="256" r="170" fill="#e8b04b"/>
-  <circle cx="256" cy="256" r="150" fill="none" stroke="#1d2740" stroke-opacity=".18" stroke-width="10"/>
-  <circle cx="256" cy="256" r="110" fill="none" stroke="#1d2740" stroke-opacity=".18" stroke-width="10"/>
-  <circle cx="256" cy="256" r="52" fill="#f5f2ea"/>
-  <circle cx="256" cy="256" r="20" fill="#1d2740"/>
+  <g transform="translate(94 94) scale(13.5)" fill="none" stroke="#e8b04b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10"/>
+    <path d="M6 12c0-1.7.7-3.2 1.8-4.2"/>
+    <circle cx="12" cy="12" r="2"/>
+    <path d="M18 12c0 1.7-.7 3.2-1.8 4.2"/>
+  </g>
 </svg>

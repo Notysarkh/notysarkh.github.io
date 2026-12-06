@@ -7,6 +7,8 @@ export default defineConfig({
   preset: {
     ...minimal2023Preset,
     maskable: { ...minimal2023Preset.maskable, padding: 0, resizeOptions: { background: '#1d2740' } },
+    // Icône iPhone : même fond bleu nuit jusqu'aux bords (au lieu d'un cadre blanc).
+    apple: { ...minimal2023Preset.apple, padding: 0, resizeOptions: { background: '#1d2740' } },
   },
   images: ['public/icon.svg'],
 })
