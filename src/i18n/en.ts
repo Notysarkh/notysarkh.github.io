@@ -1311,4 +1311,42 @@ export const EN: Record<string, string> = {
   'Mediamwa est gratuit et sans publicité. S’il te rend service, tu peux offrir un café au développeur.':
     'Mediamwa is free and ad-free. If it helps you, you can buy the developer a coffee.',
   'Offrir un café': 'Buy a coffee',
+  // Rappel de sauvegarde
+  'Pense à sauvegarder ta collection': 'Remember to back up your collection',
+  'Dernière sauvegarde il y a {n} jour.': 'Last backup {n} day ago.',
+  'Dernière sauvegarde il y a {n} jours.': 'Last backup {n} days ago.',
+  'Aucune sauvegarde pour l’instant.': 'No backup yet.',
+  'Ta collection n’existe que sur ce téléphone : en cas de perte ou de panne, seule une sauvegarde permet de la retrouver. Garde le fichier ailleurs (Drive, e-mail, ordinateur).':
+    'Your collection only exists on this phone: if it is lost or breaks, only a backup can bring it back. Keep the file somewhere else (Drive, email, computer).',
+  'Sauvegarder maintenant': 'Back up now',
+  'Plus tard': 'Later',
+  'Sauvegarde faite. Garde le fichier hors du téléphone. Prochain rappel dans {n} jours.':
+    'Backup done. Keep the file off the phone. Next reminder in {n} days.',
+  OK: 'OK',
+  'Dernière sauvegarde depuis ce téléphone : le {date}.': 'Last backup from this phone: {date}.',
+  'Aucune sauvegarde exportée depuis ce téléphone.': 'No backup exported from this phone yet.',
+  // Statistiques
+  Stats: 'Stats',
+  Statistiques: 'Statistics',
+  'Retour à la collection': 'Back to the collection',
+  'Par support': 'By format',
+  'Par type': 'By type',
+  'Par console': 'By console',
+  'Par thème': 'By theme',
+  'Par décennie': 'By decade',
+  'Années {decade}': '{decade}s',
+  'Année inconnue': 'Unknown year',
+  'Pas encore de {many} : les statistiques apparaîtront ici.': 'No {many} yet: statistics will appear here.',
+  'Valeur estimée': 'Estimated value',
+  'Dépensé cette année': 'Spent this year',
+  '{amount} en tout': '{amount} in total',
+  'Ajoutés ce mois-ci': 'Added this month',
+  'Auteurs les plus présents': 'Most present authors',
+  'Artistes les plus présents': 'Most present artists',
+  'Achats des 12 derniers mois': 'Purchases over the last 12 months',
+  '{amount} pour {n} achat dont le prix est noté.': '{amount} for {n} purchase with a recorded price.',
+  '{amount} pour {n} achats dont le prix est noté.': '{amount} for {n} purchases with a recorded price.',
+  'Note le prix payé sur une fiche (« Prix payé », « Acheté le ») pour suivre tes achats ici.':
+    'Record the price paid on an item ("Price paid", "Bought on") to follow your purchases here.',
+  'Toutes tes collections': 'All your collections',
 }

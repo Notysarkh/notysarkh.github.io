@@ -6,7 +6,7 @@ import { useLiveQuery } from '../composables/useLiveQuery'
 import { db, requestPersistentStorage } from '../db/database'
 import type { CdFormat } from '../db/types'
 import { DEFAULT_THICKNESS, FORMAT_LABELS } from '../lib/formats'
-import { buildBackup, importBackup, shareOrDownload } from '../services/backup'
+import { exportBackupNow, importBackup, shareOrDownload } from '../services/backup'
 import { buildCsv, importCsv } from '../services/csvExport'
 import { testToken } from '../services/discogs'
 import { testTmdbKey } from '../services/tmdb'
@@ -23,7 +23,7 @@ import DiagnosticPanel from '../components/DiagnosticPanel.vue'
 import ScoresPanel from '../components/ScoresPanel.vue'
 import PricesPanel from '../components/PricesPanel.vue'
 import { APP_VERSION } from '../version'
-import { plural, t } from '../i18n'
+import { fmtDate, plural, t } from '../i18n'
 import type { Lang } from '../i18n/lang'
 import { setLanguage } from '../services/languageDefaults'
 
@@ -67,12 +67,14 @@ const backupMessage = ref<{ text: string; cls: string } | null>(null)
 const replaceRules = ref(false)
 
 async function exportData() {
-  const file = await buildBackup()
-  const how = await shareOrDownload(file)
-  backupMessage.value = {
-    text: how === 'partage' ? t('Sauvegarde prête à être partagée.') : t('Fichier « {name} » téléchargé.', { name: file.name }),
-    cls: 'notice-ok',
-  }
+  const { how, name } = await exportBackupNow()
+  backupMessage.value =
+    how === 'annule'
+      ? null
+      : {
+          text: how === 'partage' ? t('Sauvegarde prête à être partagée.') : t('Fichier « {name} » téléchargé.', { name }),
+          cls: 'notice-ok',
+        }
 }
 
 async function importData(event: Event) {
@@ -105,10 +107,13 @@ async function importData(event: Event) {
 async function exportCsv() {
   const file = await buildCsv()
   const how = await shareOrDownload(file)
-  backupMessage.value = {
-    text: how === 'partage' ? t('Fichier CSV prêt à être partagé.') : t('Fichier « {name} » téléchargé.', { name: file.name }),
-    cls: 'notice-ok',
-  }
+  backupMessage.value =
+    how === 'annule'
+      ? null
+      : {
+          text: how === 'partage' ? t('Fichier CSV prêt à être partagé.') : t('Fichier « {name} » téléchargé.', { name: file.name }),
+          cls: 'notice-ok',
+        }
 }
 async function importCsvFile(event: Event) {
   const input = event.target as HTMLInputElement
@@ -299,6 +304,13 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <p class="small muted">
           {{
             t('Données sur cet appareil uniquement. Exporte ici, importe sur l’autre appareil : l’import fusionne, sans rien supprimer.')
+          }}
+        </p>
+        <p class="small">
+          {{
+            settings.lastBackupAt
+              ? t('Dernière sauvegarde depuis ce téléphone : le {date}.', { date: fmtDate(settings.lastBackupAt) })
+              : t('Aucune sauvegarde exportée depuis ce téléphone.')
           }}
         </p>
         <div class="row">

@@ -1,7 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { settings } from './services/settings'
 import type { MediaKind } from './lib/media'
-import { recoverFromStaleChunk } from './services/updates'
+import { recoverFromStaleChunk, reloadIfUpdatePending } from './services/updates'
 
 // Les écrans de l'appli. Le « # » dans l'adresse (ex. …/#/scan) permet à l'appli
 // de fonctionner sur un hébergement simple comme GitHub Pages.
@@ -43,6 +43,7 @@ export const router = createRouter({
     { path: '/a-propos', name: 'a-propos', component: () => import('./views/AboutView.vue') },
     { path: '/brocante', name: 'brocante', component: () => import('./views/BrocanteView.vue') },
     { path: '/envies', name: 'envies', component: () => import('./views/WishlistView.vue') },
+    { path: '/statistiques', name: 'statistiques', component: () => import('./views/StatsView.vue') },
     { path: '/a-completer', name: 'manques', component: () => import('./views/GapsView.vue') },
     { path: '/manques', redirect: '/a-completer' },
     { path: '/photo', name: 'photo', component: () => import('./views/PhotoView.vue'), meta: cdAndBooks },
@@ -64,6 +65,12 @@ router.beforeEach((to) => {
   if (settings.lastMedia === 'jeu' && !settings.platformsSetupDone && !free.includes(String(to.name))) {
     return { name: 'consoles', query: { suite: to.fullPath } }
   }
+})
+
+// Nouvelle version arrivée pendant que l'écran était ouvert : chargée maintenant, en ouvrant l'écran demandé
+// (rien n'est en cours de saisie puisqu'on quitte l'écran).
+router.beforeEach((to) => {
+  if (reloadIfUpdatePending(to.fullPath)) return false
 })
 
 // Écran introuvable parce qu'une nouvelle version vient d'être mise en ligne : on recharge sur cet écran

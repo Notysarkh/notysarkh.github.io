@@ -73,6 +73,12 @@ export interface Settings {
   scanPlatform: Platform | ''
   /** Tes consoles, dans l'ordre de rangement (écran « Mes consoles »). */
   myPlatforms: Platform[]
+  /** Dernière sauvegarde exportée depuis cet appareil (0 = jamais). Propre à l'appareil. */
+  lastBackupAt: number
+  /** Rappel de sauvegarde : mis en place le… (0 = pas encore). */
+  backupWatchSince: number
+  /** Rappel de sauvegarde : « Plus tard » jusqu'au… */
+  backupSnoozedUntil: number
   /** Liste d'envies (mode Brocante). */
   wishlist: Wish[]
   /** Manques : nombre total de tomes / saisons / films indiqué pour une série (clé : « livre:asterix »). */
@@ -126,6 +132,9 @@ const DEFAULTS: Settings = {
   gameClassificationAppliedAt: 0,
   scanPlatform: '',
   myPlatforms: [],
+  lastBackupAt: 0,
+  backupWatchSince: 0,
+  backupSnoozedUntil: 0,
   wishlist: [],
   seriesTotals: {},
   platformsSetupDone: 0,

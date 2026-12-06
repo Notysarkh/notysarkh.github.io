@@ -228,7 +228,8 @@ onBeforeUnmount(() => {
   min-width: 20px;
   padding: 0 5px;
   border-radius: 10px;
-  background: var(--danger);
+  /* Même rouge foncé en clair et en sombre : le chiffre blanc reste lisible. */
+  background: #b3261e;
   color: #fff;
   font-size: 0.7rem;
   font-weight: 700;

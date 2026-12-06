@@ -3,6 +3,7 @@ import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import BackupReminder from '../components/BackupReminder.vue'
 import ScoreChips from '../components/ScoreChips.vue'
 import { externalScore } from '../lib/scores'
 import { seasonsLabel } from '../lib/seasons'
@@ -128,6 +129,7 @@ const total = computed(() => totalValue(filtered.value))
 <template>
   <main class="page stack">
     <h1>{{ t('Mes {many}', { many: media.many }) }}</h1>
+    <BackupReminder />
 
     <input
       v-if="!media.comingInStep"
@@ -196,6 +198,7 @@ const total = computed(() => totalValue(filtered.value))
           }})
         </template>
       </p>
+      <RouterLink v-if="cds.length" to="/statistiques" class="btn btn-small stats-link"><Icon name="chart" /> {{ t('Stats') }}</RouterLink>
       <div v-if="cds.length" class="segmented" role="radiogroup" :aria-label="t('Affichage')">
         <button
           type="button"

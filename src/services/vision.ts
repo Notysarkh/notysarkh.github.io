@@ -4,6 +4,7 @@ import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { PLATFORMS, platformFromText } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { settings } from './settings'
+import { recoverIfUpdated } from './updates'
 import { rawLabels, t } from '../i18n'
 
 // Reconnaissance par photo, par Claude (modèle Claude Haiku 5.5, choisi le 17/11/2026), dans les 4 univers :
@@ -130,6 +131,8 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
     import('zod'),
     import('@anthropic-ai/sdk/helpers/zod'),
   ]).catch(() => {
+    // Nouvelle version arrivée entre-temps : ses fichiers ont remplacé ceux-ci, on recharge l'écran.
+    recoverIfUpdated()
     throw new Error(PHOTO_NEEDS_INTERNET)
   })
   const client = new Anthropic({ apiKey: settings.anthropicKey.trim(), dangerouslyAllowBrowser: true })

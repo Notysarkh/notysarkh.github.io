@@ -91,14 +91,14 @@ export async function buildBackup(): Promise<File> {
  * Envoie le fichier : sur téléphone, ouvre le menu « Partager » (mail, OneDrive…) ;
  * sinon, le télécharge.
  */
-export async function shareOrDownload(file: File): Promise<'partage' | 'telecharge'> {
+export async function shareOrDownload(file: File): Promise<'partage' | 'telecharge' | 'annule'> {
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: 'Sauvegarde Mediamwa' })
       return 'partage'
     } catch (e) {
-      // Partage annulé par l'utilisateur : on ne fait rien de plus.
-      if (e instanceof DOMException && e.name === 'AbortError') return 'partage'
+      // Partage annulé par l'utilisateur : rien n'a été envoyé.
+      if (e instanceof DOMException && e.name === 'AbortError') return 'annule'
     }
   }
   const url = URL.createObjectURL(file)
@@ -108,6 +108,14 @@ export async function shareOrDownload(file: File): Promise<'partage' | 'telechar
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
   return 'telecharge'
+}
+
+/** Exporte la sauvegarde complète et retient la date (rappel de sauvegarde), sauf si le partage est annulé. */
+export async function exportBackupNow(): Promise<{ how: 'partage' | 'telecharge' | 'annule'; name: string }> {
+  const file = await buildBackup()
+  const how = await shareOrDownload(file)
+  if (how !== 'annule') await saveSetting('lastBackupAt', Date.now())
+  return { how, name: file.name }
 }
 
 export interface ImportReport {
