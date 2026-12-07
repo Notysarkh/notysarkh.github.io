@@ -199,7 +199,12 @@ C'est mon interprétation des règles de Google pour Mediamwa. Relis-la : c'est 
 - Votre application collecte-t-elle ou partage-t-elle des types de données utilisateur requis ? **Oui**
   (Pour Google, « collecter » veut dire « faire sortir du téléphone », même vers un service public. Le code-barres ou le titre recherché sort du téléphone, et la photo à lire aussi si tu as mis ta clé Anthropic. La mise à jour des prix et des avis, et « Compléter mes fiches », envoient de même le code ou le titre de chaque objet, un par un : c'est toujours de l'« historique des recherches ».)
 - Toutes les données collectées sont-elles chiffrées pendant leur transfert ? **Oui** (tout passe en HTTPS)
-- Comment les utilisateurs peuvent-ils demander la suppression de leurs données ? Coche **« Les utilisateurs peuvent demander la suppression de leurs données »** : tout est sur le téléphone. Réglages → « Effacer toute la collection », ou désinstaller l'appli.
+- Comment les utilisateurs peuvent-ils demander la suppression de leurs données ? Coche **« Les utilisateurs peuvent demander la suppression de leurs données »** : tout est sur le téléphone. Réglages → « Effacer toute la collection », ou effacer les données du site dans Chrome.
+- Lien pour demander la suppression des données :
+
+```
+https://notysarkh.github.io/confidentialite.html#suppression
+```
 - Création de compte : **L'appli ne permet pas de créer de compte.**
 
 **Types de données à cocher**
