@@ -144,7 +144,9 @@ const total = computed(() => totalValue(filtered.value))
     <!-- Titre, avec les statistiques et la bascule liste / pochettes sur la même ligne. -->
     <div class="title-row">
       <h1 class="grow">{{ t('Mes {many}', { many: media.many }) }}</h1>
-      <RouterLink v-if="cds.length" to="/statistiques" class="btn btn-small stats-link"><Icon name="chart" /> {{ t('Stats') }}</RouterLink>
+      <RouterLink v-if="cds.length" to="/statistiques" class="btn btn-small stats-link" :aria-label="t('Stats')"
+        ><Icon name="chart" /><span class="stats-text"> {{ t('Stats') }}</span></RouterLink
+      >
       <div v-if="cds.length" class="segmented" role="radiogroup" :aria-label="t('Affichage')">
         <button
           type="button"
@@ -466,6 +468,12 @@ const total = computed(() => totalValue(filtered.value))
 .title-row h1 {
   margin: 0;
   min-width: 0;
+}
+/* Téléphone étroit : « Stats » réduit à son icône, pour que le titre tienne sur une ligne. */
+@media (max-width: 400px) {
+  .stats-text {
+    display: none;
+  }
 }
 .title-row .segmented button {
   min-height: 32px;
