@@ -5,7 +5,7 @@ import { musicFormatFromText, musicSize } from '../lib/musicFormats'
 import { cleanDiscogsArtist, guessSortName } from '../lib/sortName'
 import { normalizeText, yearFrom } from '../lib/text'
 import { t } from '../i18n'
-import type { DgRelease } from './discogs'
+import type { DgCollectionRelease, DgRelease } from './discogs'
 import { dateCell, readTable } from './listImport'
 import { settings } from './settings'
 
@@ -14,6 +14,8 @@ import { settings } from './settings'
 // CollectionFolder, Date Added, Collection Media Condition, Collection Sleeve Condition, Collection Notes.
 // Chaque ligne est un exemplaire. Comme le numéro d'édition Discogs est connu, la fiche est sûre ;
 // avec le jeton Discogs, elle est complétée (genres, styles, code-barres, pochette) par la fiche de l'édition.
+// Synchroniser (jeton requis) : la collection est lue directement sur Discogs, sans fichier ; seuls les disques
+// absents de Mediamwa sont ajoutés (un disque retiré de Discogs reste dans Mediamwa).
 
 export interface DiscogsItem {
   releaseId: number
@@ -30,6 +32,46 @@ export interface DiscogsItem {
   mediaCondition?: string
   sleeveCondition?: string
   notes?: string
+  /** Lus par la synchronisation (la fiche courte de l'édition les donne). */
+  genres?: string[]
+  styles?: string[]
+  cover?: string
+  masterId?: number
+}
+
+/**
+ * Un disque de ta collection lu par l'API Discogs, sous la même forme qu'une ligne de l'export.
+ * `fields` : noms des champs de notes (« Media Condition », « Sleeve Condition », « Notes »).
+ */
+export function itemFromApi(r: DgCollectionRelease, fields: Map<number, string>): DiscogsItem {
+  const b = r.basic_information
+  const artist = (b.artists ?? [])
+    .map((a, i, all) => cleanDiscogsArtist(a.name) + (i < all.length - 1 ? (a.join && a.join !== ',' ? ` ${a.join} ` : ', ') : ''))
+    .join('')
+  const format = (b.formats ?? [])
+    .map((x) => [(Number(x.qty) > 1 ? `${x.qty}x` : '') + x.name, ...(x.descriptions ?? [])].join(', '))
+    .join(' + ')
+  const note = (name: string) => r.notes?.find((n) => fields.get(n.field_id) === name)?.value?.trim() || undefined
+  const cover = b.cover_image && !b.cover_image.includes('spacer.gif') ? b.cover_image : undefined
+  const catno = b.labels?.[0]?.catno
+  return {
+    releaseId: b.id || r.id,
+    artist,
+    title: b.title,
+    label: b.labels?.[0]?.name,
+    catno: catno && !/^none$/i.test(catno) ? catno : undefined,
+    format,
+    rating: r.rating && r.rating >= 1 && r.rating <= 5 ? r.rating : undefined,
+    year: yearFrom(b.year),
+    dateAdded: r.date_added ? dateCell(r.date_added) : undefined,
+    mediaCondition: note('Media Condition'),
+    sleeveCondition: note('Sleeve Condition'),
+    notes: note('Notes'),
+    genres: b.genres,
+    styles: b.styles,
+    cover,
+    masterId: b.master_id || undefined,
+  }
 }
 
 const head = (h: string) =>
@@ -95,13 +137,16 @@ export function draftFromDiscogsItem(item: DiscogsItem): CdDraft {
   const cleaned = cleanDiscogsArtist(item.artist)
   const isCompilation = /^various$/i.test(cleaned)
   const artist = isCompilation ? 'Various Artists' : cleaned || 'Artiste inconnu'
+  const media = item.mediaCondition ? grade(item.mediaCondition) : ''
+  const sleeve = item.sleeveCondition ? grade(item.sleeveCondition) : ''
   const condition =
-    item.mediaCondition || item.sleeveCondition
-      ? t('État Discogs : disque {media}, pochette {sleeve}', {
-          media: item.mediaCondition ? grade(item.mediaCondition) : '?',
-          sleeve: item.sleeveCondition ? grade(item.sleeveCondition) : '?',
-        })
-      : ''
+    media && sleeve
+      ? t('État Discogs : disque {media}, pochette {sleeve}', { media, sleeve })
+      : media
+        ? t('État Discogs : disque {media}', { media })
+        : sleeve
+          ? t('État Discogs : pochette {sleeve}', { sleeve })
+          : ''
   const notes = [item.notes, condition].filter(Boolean).join('\n')
   return {
     artist,
@@ -111,15 +156,16 @@ export function draftFromDiscogsItem(item: DiscogsItem): CdDraft {
     releaseYear: item.year,
     label: item.label ? cleanDiscogsArtist(item.label) : undefined,
     catalogNumber: item.catno,
-    genres: [],
-    styles: [],
+    genres: item.genres ?? [],
+    styles: item.styles ?? [],
     format,
     discCount: qty,
     thicknessMm: settings.thickness[format],
     ...(musicFormat ? { musicFormat } : {}),
     ...(musicSize(musicFormat, qty) ?? {}),
-    coverUrls: [],
+    coverUrls: item.cover ? [item.cover] : [],
     isCompilation,
+    ...(item.masterId ? { discogsMasterId: item.masterId } : {}),
     ...(item.rating ? { rating: item.rating * 20 } : {}),
     ...(item.dateAdded ? { purchase: { date: item.dateAdded } } : {}),
     ...(notes ? { notes } : {}),

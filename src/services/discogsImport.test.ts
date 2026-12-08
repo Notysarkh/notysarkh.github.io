@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
-import { draftFromDiscogsItem, itemsToAdd, mergeRelease, readDiscogsExport } from './discogsImport'
+import { draftFromDiscogsItem, itemFromApi, itemsToAdd, mergeRelease, readDiscogsExport } from './discogsImport'
 
 const EXPORT = `Catalog#,Artist,Title,Label,Format,Rating,Released,release_id,CollectionFolder,Date Added,Collection Media Condition,Collection Sleeve Condition,Collection Notes
 SQEX-10230,Yasunori Mitsuda,Myth The Xenogears Orchestral Album,Square Enix,"CD, Album",,2011,15463387,Uncategorized,2023-06-09 23:58:27,Mint (M),Mint (M),
@@ -80,5 +80,59 @@ describe('import de la collection Discogs', () => {
     ])
     expect(owned).toBe(2)
     expect(add.map((i) => i.releaseId)).toEqual([456, 15463387])
+  })
+
+  it('lit un disque de la collection en ligne (synchronisation)', () => {
+    const fields = new Map([
+      [1, 'Media Condition'],
+      [2, 'Sleeve Condition'],
+      [3, 'Notes'],
+    ])
+    const item = itemFromApi(
+      {
+        id: 99,
+        rating: 4,
+        date_added: '2024-01-02T10:00:00-08:00',
+        notes: [
+          { field_id: 1, value: 'Very Good Plus (VG+)' },
+          { field_id: 3, value: ' Signé ' },
+        ],
+        basic_information: {
+          id: 123,
+          master_id: 777,
+          title: 'Nevermind',
+          year: 1991,
+          cover_image: 'https://i.discogs.com/a.jpg',
+          formats: [{ name: 'Vinyl', qty: '2', descriptions: ['LP', 'Album'] }],
+          labels: [{ name: 'DGC', catno: 'none' }],
+          artists: [{ name: 'Nirvana (2)', join: '&' }, { name: 'Guest' }],
+          genres: ['Rock'],
+          styles: ['Grunge'],
+        },
+      },
+      fields,
+    )
+    expect(item).toMatchObject({
+      releaseId: 123,
+      artist: 'Nirvana & Guest',
+      title: 'Nevermind',
+      label: 'DGC',
+      catno: undefined,
+      format: '2xVinyl, LP, Album',
+      rating: 4,
+      year: 1991,
+      mediaCondition: 'Very Good Plus (VG+)',
+      sleeveCondition: undefined,
+      notes: 'Signé',
+      genres: ['Rock'],
+      cover: 'https://i.discogs.com/a.jpg',
+      masterId: 777,
+    })
+    expect(new Date(item.dateAdded!).getDate()).toBe(2)
+    const d = draftFromDiscogsItem(item)
+    expect(d.genres).toEqual(['Rock'])
+    expect(d.discogsReleaseId).toBe(123)
+    const spacer = itemFromApi({ id: 5, basic_information: { id: 5, title: 'X', cover_image: 'https://x/spacer.gif' } }, fields)
+    expect(spacer.cover).toBeUndefined()
   })
 })

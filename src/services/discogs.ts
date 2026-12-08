@@ -97,6 +97,47 @@ export function getRelease(id: number, priority: Priority = 'normal'): Promise<D
   return get<DgRelease>(`/releases/${id}`, {}, priority)
 }
 
+// --- Ta collection Discogs (jeton requis) ---
+
+/** Nom d'utilisateur Discogs du jeton. */
+export async function identity(): Promise<string> {
+  return (await get<{ username: string }>('/oauth/identity', {}, 'high')).username
+}
+
+/** Un disque de ta collection, tel que Discogs le donne (« basic_information » = fiche courte de l'édition). */
+export interface DgCollectionRelease {
+  id: number
+  rating?: number
+  date_added?: string
+  notes?: { field_id: number; value: string }[]
+  basic_information: {
+    id: number
+    master_id?: number
+    title: string
+    year?: number
+    cover_image?: string
+    formats?: { name: string; qty?: string; descriptions?: string[] }[]
+    labels?: { name: string; catno?: string }[]
+    artists?: { name: string; anv?: string; join?: string }[]
+    genres?: string[]
+    styles?: string[]
+  }
+}
+
+/** Une page (100 disques au plus) de tout ce que contient ta collection (dossier 0 = « All »). */
+export function collectionPage(
+  username: string,
+  page: number,
+): Promise<{ pagination: { page: number; pages: number; items: number }; releases: DgCollectionRelease[] }> {
+  return get(`/users/${encodeURIComponent(username)}/collection/folders/0/releases`, { page: String(page), per_page: '100' }, 'high')
+}
+
+/** Les champs de notes de ta collection (« Media Condition », « Sleeve Condition », « Notes »…), par numéro. */
+export async function collectionFields(username: string): Promise<Map<number, string>> {
+  const r = await get<{ fields?: { id: number; name: string }[] }>(`/users/${encodeURIComponent(username)}/collection/fields`, {}, 'high')
+  return new Map((r.fields ?? []).map((f) => [f.id, f.name]))
+}
+
 // --- Marché Discogs (valeur des disques) ---
 
 export interface DgMarketStats {

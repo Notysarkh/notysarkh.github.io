@@ -9,8 +9,8 @@ import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { addCd } from '../services/collection'
 import { importCsvText, isOwnExport, type CsvReport } from '../services/csvExport'
-import { getRelease, hasDiscogsToken } from '../services/discogs'
-import { draftFromDiscogsItem, itemsToAdd, mergeRelease, readDiscogsExport, type DiscogsItem } from '../services/discogsImport'
+import { collectionFields, collectionPage, getRelease, hasDiscogsToken, identity } from '../services/discogs'
+import { draftFromDiscogsItem, itemFromApi, itemsToAdd, mergeRelease, readDiscogsExport, type DiscogsItem } from '../services/discogsImport'
 import {
   LIST_FIELDS,
   guessMapping,
@@ -51,6 +51,7 @@ function load(text: string) {
   dgItems.value = null
   const discogsItems = readDiscogsExport(text)
   if (discogsItems) {
+    dgSource.value = 'fichier'
     dgItems.value = discogsItems
     table.value = null
     return
@@ -166,6 +167,40 @@ async function runOwn() {
 // --- Collection Discogs ---
 const dgPlan = computed(() => (dgItems.value ? itemsToAdd(dgItems.value, all.value) : { add: [], owned: 0 }))
 const withToken = hasDiscogsToken()
+/** D'où viennent les disques : l'export (fichier) ou la synchronisation (compte Discogs). */
+const dgSource = ref<'fichier' | 'compte'>('fichier')
+const syncing = ref(false)
+const syncError = ref('')
+const syncPage = ref<{ page: number; pages: number } | null>(null)
+
+/** Synchroniser : lit toute la collection sur Discogs (100 disques par demande), puis propose d'ajouter ce qui manque. */
+async function syncDiscogs() {
+  syncError.value = ''
+  syncing.value = true
+  syncPage.value = null
+  try {
+    const user = await identity()
+    const fields = await collectionFields(user).catch(() => new Map<number, string>())
+    const items: DiscogsItem[] = []
+    for (let page = 1, pages = 1; page <= pages; page++) {
+      const r = await collectionPage(user, page)
+      pages = r.pagination.pages
+      syncPage.value = { page, pages }
+      items.push(...r.releases.map((x) => itemFromApi(x, fields)))
+    }
+    dgSource.value = 'compte'
+    table.value = null
+    ownText.value = ''
+    dgItems.value = items
+  } catch {
+    syncError.value = navigator.onLine
+      ? t('Discogs ne répond pas, ou ton jeton est refusé : vérifie-le dans les Réglages.')
+      : t('Hors connexion : la synchronisation reprendra avec le réseau.')
+  } finally {
+    syncing.value = false
+    syncPage.value = null
+  }
+}
 /** Environ 1 s par disque avec le jeton (limite Discogs), 1,5 s par la recherche du titre. */
 const dgMinutes = computed(() => Math.max(1, Math.round((dgPlan.value.add.length * (withToken ? 1.1 : 1.5)) / 60)))
 async function runDiscogs() {
@@ -187,7 +222,13 @@ async function runDiscogs() {
             // celui d'une autre édition ferait croire en brocante qu'on a déjà la bonne).
             const found = await resolveSeenItem({ title: draft.title, creator: draft.artist, confidence: 'haute' }, 'cd')
             const f = found.chosen?.draft
-            if (f) draft = { ...draft, genres: f.genres, styles: f.styles, coverUrls: f.coverUrls.length ? f.coverUrls : draft.coverUrls }
+            if (f)
+              draft = {
+                ...draft,
+                genres: draft.genres.length ? draft.genres : f.genres,
+                styles: draft.styles.length ? draft.styles : f.styles,
+                coverUrls: draft.coverUrls.length ? draft.coverUrls : f.coverUrls,
+              }
           }
           if (draft.genres.length || draft.coverUrls.length) r.completed++
         } catch {
@@ -259,7 +300,11 @@ function again() {
     <section v-else-if="dgItems" class="card stack">
       <h2><Icon name="disc" /> {{ t('Ta collection Discogs') }}</h2>
       <p class="small">
-        {{ plural(dgItems.length, '{n} disque dans le fichier', '{n} disques dans le fichier') }}
+        {{
+          dgSource === 'compte'
+            ? plural(dgItems.length, '{n} disque sur ton compte Discogs', '{n} disques sur ton compte Discogs')
+            : plural(dgItems.length, '{n} disque dans le fichier', '{n} disques dans le fichier')
+        }}
         <template v-if="dgPlan.owned"> · {{ plural(dgPlan.owned, '{n} déjà dans ta collection', '{n} déjà dans ta collection') }}</template>
       </p>
       <template v-if="dgPlan.add.length">
@@ -310,6 +355,36 @@ function again() {
     </section>
 
     <template v-else>
+      <!-- Synchroniser avec le compte Discogs (musique) -->
+      <section class="card stack">
+        <h2><Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}</h2>
+        <p class="small muted">
+          {{ t('Ajoute les disques de ta collection Discogs qui ne sont pas encore ici. À refaire quand tu veux.') }}
+        </p>
+        <template v-if="withToken">
+          <button class="btn btn-primary" :disabled="syncing" @click="syncDiscogs">
+            <Icon name="download" />
+            {{
+              syncing
+                ? syncPage
+                  ? t('Lecture de ta collection… {page} / {pages}', syncPage)
+                  : t('Connexion à Discogs…')
+                : t('Synchroniser ma collection Discogs')
+            }}
+          </button>
+        </template>
+        <template v-else>
+          <p class="small">{{ t('Il faut ton jeton Discogs (gratuit), à ajouter dans les Réglages.') }}</p>
+          <RouterLink :to="{ path: '/reglages', query: { ouvrir: 'cles' } }" class="btn"
+            ><Icon name="key" /> {{ t('Ajouter mon jeton Discogs') }}</RouterLink
+          >
+          <p class="small muted">
+            {{ t('Sans jeton : exporte ta collection sur discogs.com (Collection → Exporter), puis choisis le fichier ci-dessous.') }}
+          </p>
+        </template>
+        <p v-if="syncError" class="notice notice-danger small" role="alert">{{ syncError }}</p>
+      </section>
+
       <!-- 1. Univers et fichier -->
       <section class="card stack">
         <h2>{{ t('1. La liste') }}</h2>

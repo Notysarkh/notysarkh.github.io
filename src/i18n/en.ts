@@ -1564,4 +1564,21 @@ export const EN: Record<string, string> = {
   'Une clé se crée en quelques minutes sur le site du service ; elle reste sur ton téléphone.':
     "A key takes a few minutes to create on the service's site; it stays on your phone.",
   'Ajouter mes clés': 'Add my keys',
+  'Discogs ne répond pas, ou ton jeton est refusé : vérifie-le dans les Réglages.':
+    "Discogs isn't responding, or your token was refused: check it in Settings.",
+  'Hors connexion : la synchronisation reprendra avec le réseau.': "Offline: sync will work again once you're connected.",
+  '{n} disque sur ton compte Discogs': '{n} record on your Discogs account',
+  '{n} disques sur ton compte Discogs': '{n} records on your Discogs account',
+  'Synchroniser avec Discogs': 'Sync with Discogs',
+  'Ajoute les disques de ta collection Discogs qui ne sont pas encore ici. À refaire quand tu veux.':
+    "Adds the records from your Discogs collection that aren't here yet. Run it again whenever you like.",
+  'Lecture de ta collection… {page} / {pages}': 'Reading your collection… {page} / {pages}',
+  'Connexion à Discogs…': 'Connecting to Discogs…',
+  'Synchroniser ma collection Discogs': 'Sync my Discogs collection',
+  'Il faut ton jeton Discogs (gratuit), à ajouter dans les Réglages.': 'You need your Discogs token (free), added in Settings.',
+  'Ajouter mon jeton Discogs': 'Add my Discogs token',
+  'Sans jeton : exporte ta collection sur discogs.com (Collection → Exporter), puis choisis le fichier ci-dessous.':
+    'Without a token: export your collection on discogs.com (Collection → Export), then choose the file below.',
+  'État Discogs : disque {media}': 'Discogs condition: media {media}',
+  'État Discogs : pochette {sleeve}': 'Discogs condition: sleeve {sleeve}',
 }
