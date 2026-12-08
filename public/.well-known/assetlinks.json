@@ -1,10 +1,13 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "io.github.notysarkh.mediamwa",
       "sha256_cert_fingerprints": [
+        "C4:7E:12:27:B6:9E:6A:60:F4:61:E6:63:67:87:71:65:FD:83:3C:75:E3:5D:49:E7:07:3F:24:65:6F:CF:8F:72",
         "DE:8A:3F:48:B8:A5:A2:29:74:90:47:A4:8F:78:BE:61:D9:19:8D:08:ED:91:67:9F:A9:ED:11:8E:3F:A9:FF:DC",
         "34:B4:27:A4:1C:77:54:B6:D0:C1:F9:EB:7E:D6:B1:BE:23:E6:14:10:56:5F:F7:B8:BD:79:F2:8B:65:01:0A:BA"
       ]
