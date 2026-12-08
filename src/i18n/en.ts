@@ -1527,13 +1527,9 @@ export const EN: Record<string, string> = {
   'Une liste Excel, ta collection Discogs (Exporter), PriceCharting ou une autre appli : chaque ligne devient une fiche. Un export Mediamwa met aussi à jour tes fiches.':
     'An Excel list, your Discogs collection (Export), PriceCharting or another app: each row becomes an item. A Mediamwa export also updates your items.',
   'Prix de la musique : jeton Discogs requis': 'Music prices: Discogs token required',
-  'Musique : genres précis, plus de disques reconnus, prix, import complet de ta collection Discogs.':
-    'Music: precise genres, more records recognised, prices, full import of your Discogs collection.',
   'Sans clé : MusicBrainz reconnaît la plupart des CD et vinyles, avec leur pochette.':
     'Without a key: MusicBrainz recognises most CDs and vinyl records, with their cover.',
   'Discogs (gratuit)': 'Discogs (free)',
-  'Genres plus précis pour le classement, plus de disques reconnus, prix des disques, import de ta collection Discogs.':
-    'More precise genres for sorting, more records recognised, record prices, import of your Discogs collection.',
   'Sans clé : la BnF, Open Library et Google Books reconnaissent la plupart des livres et BD par leur ISBN.':
     'Without a key: the BnF, Open Library and Google Books recognise most books and comics by their ISBN.',
   'Google Books (gratuit)': 'Google Books (free)',
@@ -1611,4 +1607,8 @@ export const EN: Record<string, string> = {
   'Récupérer depuis Discogs': 'Get from Discogs',
   '{n} disque introuvable automatiquement : à ajouter sur discogs.com': '{n} record not found automatically: add it on discogs.com',
   '{n} disques introuvables automatiquement : à ajouter sur discogs.com': '{n} records not found automatically: add them on discogs.com',
+  'Musique : genres précis, plus de disques reconnus, prix, synchronisation de ta collection Discogs (dans les deux sens).':
+    'Music: precise genres, more records recognised, prices, two-way sync of your Discogs collection.',
+  'Genres plus précis pour le classement, plus de disques reconnus, prix des disques, synchronisation de ta collection Discogs (bouton dans Collection).':
+    'More precise genres for sorting, more records recognised, record prices, sync of your Discogs collection (button in Collection).',
 }

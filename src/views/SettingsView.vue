@@ -222,12 +222,15 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <ApiKeyField
           name="discogsToken"
           title="Discogs"
-          :use="t('Musique : genres précis, plus de disques reconnus, prix, import complet de ta collection Discogs.')"
+          :use="
+            t('Musique : genres précis, plus de disques reconnus, prix, synchronisation de ta collection Discogs (dans les deux sens).')
+          "
           url="https://www.discogs.com/settings/developers"
           :test="testToken"
           :on-ok="startProcessing"
           :step="t('Réglages développeur : génère un jeton personnel (« token »).')"
         />
+        <RouterLink to="/importer" class="btn btn-small sync-link"><Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}</RouterLink>
         <ApiKeyField
           name="tmdbKey"
           title="TMDB"
@@ -383,6 +386,9 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
 </template>
 
 <style scoped>
+.sync-link {
+  align-self: flex-start;
+}
 .appearance p {
   margin: 0;
 }

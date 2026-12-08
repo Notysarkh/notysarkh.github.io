@@ -23,7 +23,8 @@ const GUIDE: Record<MediaKind, { free: string; keys: KeyInfo[] }> = {
       {
         key: 'discogsToken',
         name: 'Discogs (gratuit)',
-        gives: 'Genres plus précis pour le classement, plus de disques reconnus, prix des disques, import de ta collection Discogs.',
+        gives:
+          'Genres plus précis pour le classement, plus de disques reconnus, prix des disques, synchronisation de ta collection Discogs (bouton dans Collection).',
       },
     ],
   },
