@@ -219,6 +219,8 @@ export interface Cd {
   mbDetailsCheckedAt?: number
   /** Date de la dernière recherche Discogs par artiste + titre (pour ne pas la refaire). */
   discogsCheckedAt?: number
+  /** Envoi vers Discogs : ce code-barres n'y est pas connu (on ne le recherche plus tant qu'il ne change pas). */
+  discogsUnknownBarcode?: string
   /** Thème attribué lors du dernier classement appliqué. */
   themeId?: string
   /** Rang du CD dans l'ordre de rangement global (0 = premier CD du premier thème). */

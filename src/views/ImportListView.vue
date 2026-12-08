@@ -7,10 +7,21 @@ import type { Cd } from '../db/types'
 import { CONDITION_SHORT, REGION_SHORT } from '../lib/gameInfo'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
-import { addCd } from '../services/collection'
+import { addCd, updateCd } from '../services/collection'
 import { importCsvText, isOwnExport, type CsvReport } from '../services/csvExport'
-import { collectionFields, collectionPage, getRelease, hasDiscogsToken, identity } from '../services/discogs'
+import {
+  addToCollection,
+  collectionFields,
+  collectionPage,
+  getRelease,
+  hasDiscogsToken,
+  identity,
+  rateInstance,
+  searchByBarcode,
+  setInstanceField,
+} from '../services/discogs'
 import { draftFromDiscogsItem, itemFromApi, itemsToAdd, mergeRelease, readDiscogsExport, type DiscogsItem } from '../services/discogsImport'
+import { cdsToSend, discogsRating, discogsSearchUrl, notesForDiscogs, type SendPlan } from '../services/discogsSend'
 import {
   LIST_FIELDS,
   guessMapping,
@@ -169,14 +180,23 @@ const dgPlan = computed(() => (dgItems.value ? itemsToAdd(dgItems.value, all.val
 const withToken = hasDiscogsToken()
 /** D'où viennent les disques : l'export (fichier) ou la synchronisation (compte Discogs). */
 const dgSource = ref<'fichier' | 'compte'>('fichier')
-const syncing = ref(false)
+/** Lecture du compte Discogs en cours : pour récupérer (« lire ») ou pour envoyer. */
+const syncing = ref<'' | 'lire' | 'envoyer'>('')
 const syncError = ref('')
 const syncPage = ref<{ page: number; pages: number } | null>(null)
 
-/** Synchroniser : lit toute la collection sur Discogs (100 disques par demande), puis propose d'ajouter ce qui manque. */
-async function syncDiscogs() {
+const syncLabel = computed(() =>
+  syncPage.value ? t('Lecture de ta collection… {page} / {pages}', syncPage.value) : t('Connexion à Discogs…'),
+)
+const accountError = () =>
+  navigator.onLine
+    ? t('Discogs ne répond pas, ou ton jeton est refusé : vérifie-le dans les Réglages.')
+    : t('Hors connexion : la synchronisation reprendra avec le réseau.')
+
+/** Lit toute la collection du compte Discogs (100 disques par demande). */
+async function readAccount(mode: 'lire' | 'envoyer') {
   syncError.value = ''
-  syncing.value = true
+  syncing.value = mode
   syncPage.value = null
   try {
     const user = await identity()
@@ -188,17 +208,104 @@ async function syncDiscogs() {
       syncPage.value = { page, pages }
       items.push(...r.releases.map((x) => itemFromApi(x, fields)))
     }
-    dgSource.value = 'compte'
-    table.value = null
-    ownText.value = ''
-    dgItems.value = items
+    return { user, fields, items }
   } catch {
-    syncError.value = navigator.onLine
-      ? t('Discogs ne répond pas, ou ton jeton est refusé : vérifie-le dans les Réglages.')
-      : t('Hors connexion : la synchronisation reprendra avec le réseau.')
+    syncError.value = accountError()
+    return null
   } finally {
-    syncing.value = false
+    syncing.value = ''
     syncPage.value = null
+  }
+}
+
+/** Synchroniser (Discogs → Mediamwa) : propose d'ajouter ici ce qui manque. */
+async function syncDiscogs() {
+  const account = await readAccount('lire')
+  if (!account) return
+  dgSource.value = 'compte'
+  table.value = null
+  ownText.value = ''
+  dgItems.value = account.items
+}
+
+// --- Envoyer vers Discogs (Mediamwa → Discogs) ---
+const sendState = ref<{ user: string; notesField?: number; onDiscogs: Set<number>; count: number; plan: SendPlan } | null>(null)
+const sendReport = ref<{ user: string; sent: number; already: number; stopped: boolean; notFound: Cd[]; error: string } | null>(null)
+const sendList = computed(() => (sendState.value ? [...sendState.value.plan.send, ...sendState.value.plan.lookup] : []))
+/** Environ 1 s par demande : l'ajout, la recherche du code-barres, la note et les notes. */
+const sendMinutes = computed(() => {
+  const n = sendList.value.reduce(
+    (s, c) => s + 1 + (c.discogsReleaseId ? 0 : 1.5) + (discogsRating(c.rating) ? 1 : 0) + (notesForDiscogs(c.notes) ? 1 : 0),
+    0,
+  )
+  return Math.max(1, Math.round(n / 60))
+})
+
+async function prepareSend() {
+  const account = await readAccount('envoyer')
+  if (!account) return
+  const notesField = [...account.fields].find(([, name]) => name === 'Notes')?.[0]
+  sendState.value = {
+    user: account.user,
+    notesField,
+    onDiscogs: new Set(account.items.map((i) => i.releaseId)),
+    count: account.items.length,
+    plan: cdsToSend(all.value, account.items),
+  }
+}
+
+async function runSend() {
+  const state = sendState.value
+  if (!state) return
+  const list = sendList.value
+  running.value = true
+  stop.value = false
+  done.value = 0
+  runTotal.value = list.length
+  const r = { user: state.user, sent: 0, already: 0, stopped: false, notFound: [] as Cd[], error: '' }
+  let failures = 0
+  try {
+    for (const cd of list) {
+      if (stop.value) {
+        r.stopped = true
+        break
+      }
+      try {
+        let releaseId = cd.discogsReleaseId
+        if (!releaseId && cd.barcode) {
+          releaseId = (await searchByBarcode(cd.barcode)).find((x) => x.type === 'release')?.id
+          if (releaseId) await updateCd(cd.id, { discogsReleaseId: releaseId })
+        }
+        if (!releaseId) {
+          r.notFound.push(cd)
+          if (cd.barcode) await updateCd(cd.id, { discogsUnknownBarcode: cd.barcode })
+        } else if (state.onDiscogs.has(releaseId)) r.already++
+        else {
+          const instance = await addToCollection(state.user, releaseId)
+          state.onDiscogs.add(releaseId)
+          r.sent++
+          // La note et les notes sont un plus : un refus ne bloque pas l'envoi.
+          const stars = discogsRating(cd.rating)
+          const notes = notesForDiscogs(cd.notes)
+          if (instance && stars) await rateInstance(state.user, releaseId, instance, stars).catch(() => undefined)
+          if (instance && notes && state.notesField)
+            await setInstanceField(state.user, releaseId, instance, state.notesField, notes).catch(() => undefined)
+        }
+        failures = 0
+      } catch {
+        // Trois refus de suite : Discogs ne répond plus, ou le jeton est refusé → on s'arrête.
+        if (++failures >= 3) {
+          r.error = accountError()
+          r.stopped = true
+          break
+        }
+      }
+      done.value++
+    }
+  } finally {
+    running.value = false
+    sendReport.value = r
+    sendState.value = null
   }
 }
 /** Environ 1 s par disque avec le jeton (limite Discogs), 1,5 s par la recherche du titre. */
@@ -249,6 +356,8 @@ async function runDiscogs() {
 function again() {
   report.value = null
   dgItems.value = null
+  sendState.value = null
+  sendReport.value = null
   ownReport.value = null
   ownText.value = ''
   table.value = null
@@ -294,6 +403,113 @@ function again() {
         </button>
         <button class="btn" :disabled="running" @click="again">{{ t('Annuler') }}</button>
       </div>
+    </section>
+
+    <!-- Envoi vers Discogs : résultat -->
+    <section v-else-if="sendReport" class="card stack">
+      <p class="notice notice-ok" role="status">
+        {{ plural(sendReport.sent, '{n} disque envoyé vers Discogs.', '{n} disques envoyés vers Discogs.') }}
+        <template v-if="sendReport.already"> {{ plural(sendReport.already, '{n} y était déjà.', '{n} y étaient déjà.') }}</template>
+      </p>
+      <p v-if="sendReport.error" class="notice notice-danger small" role="alert">{{ sendReport.error }}</p>
+      <p v-else-if="sendReport.stopped" class="small">{{ t('Envoi arrêté : relance-le pour envoyer le reste.') }}</p>
+      <details v-if="sendReport.notFound.length">
+        <summary class="small">
+          {{
+            plural(
+              sendReport.notFound.length,
+              '{n} code-barres inconnu de Discogs : à ajouter sur discogs.com',
+              '{n} codes-barres inconnus de Discogs : à ajouter sur discogs.com',
+            )
+          }}
+        </summary>
+        <ul class="small send-list">
+          <li v-for="c in sendReport.notFound" :key="c.id">
+            <a :href="discogsSearchUrl(c)" target="_blank" rel="noopener">{{ c.artist }} — {{ c.title }}</a>
+          </li>
+        </ul>
+      </details>
+      <div class="row">
+        <a
+          :href="`https://www.discogs.com/user/${encodeURIComponent(sendReport.user)}/collection`"
+          target="_blank"
+          rel="noopener"
+          class="btn btn-primary grow"
+          >{{ t('Voir ma collection Discogs') }}</a
+        >
+        <button class="btn" @click="again">{{ t('Fermer') }}</button>
+      </div>
+    </section>
+
+    <!-- Envoi vers Discogs : ce qui manque -->
+    <section v-else-if="sendState" class="card stack">
+      <h2><Icon name="upload" /> {{ t('Envoyer vers Discogs') }}</h2>
+      <p class="small">
+        {{ plural(sendState.count, '{n} disque sur ton compte Discogs', '{n} disques sur ton compte Discogs') }}
+        <template v-if="sendState.plan.already">
+          · {{ plural(sendState.plan.already, '{n} fiche déjà sur Discogs', '{n} fiches déjà sur Discogs') }}</template
+        >
+      </p>
+      <template v-if="sendList.length">
+        <p>
+          <strong>{{ plural(sendList.length, '{n} disque à envoyer', '{n} disques à envoyer') }}</strong>
+          · {{ t('environ {n} min', { n: sendMinutes }) }}
+        </p>
+        <p v-if="sendState.plan.lookup.length" class="small muted">
+          {{
+            plural(
+              sendState.plan.lookup.length,
+              'Dont {n} retrouvé sur Discogs par son code-barres au moment de l’envoi.',
+              'Dont {n} retrouvés sur Discogs par leur code-barres au moment de l’envoi.',
+            )
+          }}
+        </p>
+        <p class="small muted">
+          {{ t('Ajoutés dans le dossier « Uncategorized », avec ta note et tes notes. Rien n’est retiré de Discogs.') }}
+        </p>
+        <div v-if="running" class="stack">
+          <progress :value="done" :max="runTotal || 1"></progress>
+          <div class="row">
+            <span class="grow small">{{ t('{done} / {all} disques', { done, all: runTotal }) }}</span>
+            <button class="btn btn-small btn-stop" @click="stop = true">{{ t('Arrêter') }}</button>
+          </div>
+        </div>
+        <div v-else class="row">
+          <button class="btn btn-primary grow" @click="runSend">
+            <Icon name="upload" /> {{ plural(sendList.length, 'Envoyer {n} disque', 'Envoyer {n} disques') }}
+          </button>
+          <button class="btn" @click="again">{{ t('Annuler') }}</button>
+        </div>
+      </template>
+      <template v-else>
+        <p class="notice notice-ok small">{{ t('✓ Tout est déjà sur Discogs.') }}</p>
+        <button class="btn" @click="again">{{ t('Fermer') }}</button>
+      </template>
+      <p v-if="sendState.plan.toCheck" class="small">
+        {{
+          plural(
+            sendState.plan.toCheck,
+            '{n} fiche à vérifier pas envoyée : confirme-la d’abord (Collection → À vérifier).',
+            '{n} fiches à vérifier pas envoyées : confirme-les d’abord (Collection → À vérifier).',
+          )
+        }}
+      </p>
+      <details v-if="sendState.plan.noEdition.length">
+        <summary class="small">
+          {{
+            plural(
+              sendState.plan.noEdition.length,
+              '{n} disque introuvable automatiquement : à ajouter sur discogs.com',
+              '{n} disques introuvables automatiquement : à ajouter sur discogs.com',
+            )
+          }}
+        </summary>
+        <ul class="small send-list">
+          <li v-for="c in sendState.plan.noEdition" :key="c.id">
+            <a :href="discogsSearchUrl(c)" target="_blank" rel="noopener">{{ c.artist }} — {{ c.title }}</a>
+          </li>
+        </ul>
+      </details>
     </section>
 
     <!-- Collection Discogs -->
@@ -359,18 +575,20 @@ function again() {
       <section class="card stack">
         <h2><Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}</h2>
         <p class="small muted">
-          {{ t('Ajoute les disques de ta collection Discogs qui ne sont pas encore ici. À refaire quand tu veux.') }}
+          {{
+            t(
+              'Récupère ici les disques de ta collection Discogs, ou envoie sur Discogs ceux qui n’y sont pas. Seul ce qui manque est ajouté, rien n’est supprimé.',
+            )
+          }}
         </p>
         <template v-if="withToken">
-          <button class="btn btn-primary" :disabled="syncing" @click="syncDiscogs">
+          <button class="btn btn-primary" :disabled="!!syncing" @click="syncDiscogs">
             <Icon name="download" />
-            {{
-              syncing
-                ? syncPage
-                  ? t('Lecture de ta collection… {page} / {pages}', syncPage)
-                  : t('Connexion à Discogs…')
-                : t('Synchroniser ma collection Discogs')
-            }}
+            {{ syncing === 'lire' ? syncLabel : t('Récupérer depuis Discogs') }}
+          </button>
+          <button class="btn" :disabled="!!syncing" @click="prepareSend">
+            <Icon name="upload" />
+            {{ syncing === 'envoyer' ? syncLabel : t('Envoyer vers Discogs') }}
           </button>
         </template>
         <template v-else>
@@ -470,6 +688,12 @@ function again() {
 </template>
 
 <style scoped>
+.send-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
 .chips {
   gap: 6px;
 }

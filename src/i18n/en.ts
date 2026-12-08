@@ -1570,15 +1570,45 @@ export const EN: Record<string, string> = {
   '{n} disque sur ton compte Discogs': '{n} record on your Discogs account',
   '{n} disques sur ton compte Discogs': '{n} records on your Discogs account',
   'Synchroniser avec Discogs': 'Sync with Discogs',
-  'Ajoute les disques de ta collection Discogs qui ne sont pas encore ici. À refaire quand tu veux.':
-    "Adds the records from your Discogs collection that aren't here yet. Run it again whenever you like.",
   'Lecture de ta collection… {page} / {pages}': 'Reading your collection… {page} / {pages}',
   'Connexion à Discogs…': 'Connecting to Discogs…',
-  'Synchroniser ma collection Discogs': 'Sync my Discogs collection',
   'Il faut ton jeton Discogs (gratuit), à ajouter dans les Réglages.': 'You need your Discogs token (free), added in Settings.',
   'Ajouter mon jeton Discogs': 'Add my Discogs token',
   'Sans jeton : exporte ta collection sur discogs.com (Collection → Exporter), puis choisis le fichier ci-dessous.':
     'Without a token: export your collection on discogs.com (Collection → Export), then choose the file below.',
   'État Discogs : disque {media}': 'Discogs condition: media {media}',
   'État Discogs : pochette {sleeve}': 'Discogs condition: sleeve {sleeve}',
+  '{n} disque envoyé vers Discogs.': '{n} record sent to Discogs.',
+  '{n} disques envoyés vers Discogs.': '{n} records sent to Discogs.',
+  '{n} y était déjà.': '{n} was already there.',
+  '{n} y étaient déjà.': '{n} were already there.',
+  'Envoi arrêté : relance-le pour envoyer le reste.': 'Sending stopped: run it again to send the rest.',
+  '{n} code-barres inconnu de Discogs : à ajouter sur discogs.com': '{n} barcode unknown to Discogs: add it on discogs.com',
+  '{n} codes-barres inconnus de Discogs : à ajouter sur discogs.com': '{n} barcodes unknown to Discogs: add them on discogs.com',
+  'Voir ma collection Discogs': 'See my Discogs collection',
+  'Envoyer vers Discogs': 'Send to Discogs',
+  '{n} fiche déjà sur Discogs': '{n} item already on Discogs',
+  '{n} fiches déjà sur Discogs': '{n} items already on Discogs',
+  '{n} disque à envoyer': '{n} record to send',
+  '{n} disques à envoyer': '{n} records to send',
+  'environ {n} min': 'about {n} min',
+  'Dont {n} retrouvé sur Discogs par son code-barres au moment de l’envoi.':
+    'Including {n} matched on Discogs by its barcode when sending.',
+  'Dont {n} retrouvés sur Discogs par leur code-barres au moment de l’envoi.':
+    'Including {n} matched on Discogs by their barcode when sending.',
+  'Ajoutés dans le dossier « Uncategorized », avec ta note et tes notes. Rien n’est retiré de Discogs.':
+    'Added to the “Uncategorized” folder, with your rating and notes. Nothing is removed from Discogs.',
+  '{done} / {all} disques': '{done} / {all} records',
+  'Envoyer {n} disque': 'Send {n} record',
+  'Envoyer {n} disques': 'Send {n} records',
+  '✓ Tout est déjà sur Discogs.': '✓ Everything is already on Discogs.',
+  '{n} fiche à vérifier pas envoyée : confirme-la d’abord (Collection → À vérifier).':
+    '{n} item to check not sent: confirm it first (Collection → To check).',
+  '{n} fiches à vérifier pas envoyées : confirme-les d’abord (Collection → À vérifier).':
+    '{n} items to check not sent: confirm them first (Collection → To check).',
+  'Récupère ici les disques de ta collection Discogs, ou envoie sur Discogs ceux qui n’y sont pas. Seul ce qui manque est ajouté, rien n’est supprimé.':
+    "Bring your Discogs collection here, or send to Discogs the records it's missing. Only what's missing is added; nothing is deleted.",
+  'Récupérer depuis Discogs': 'Get from Discogs',
+  '{n} disque introuvable automatiquement : à ajouter sur discogs.com': '{n} record not found automatically: add it on discogs.com',
+  '{n} disques introuvables automatiquement : à ajouter sur discogs.com': '{n} records not found automatically: add them on discogs.com',
 }

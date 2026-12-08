@@ -1,5 +1,5 @@
 import { barcodeVariants } from '../lib/barcode'
-import { Throttle, throttledJson, type Priority } from '../lib/throttle'
+import { Throttle, throttledJson, throttledText, type Priority } from '../lib/throttle'
 import { settings } from './settings'
 
 // Accès à Discogs (https://www.discogs.com), qui a des genres/styles plus fins que MusicBrainz
@@ -136,6 +136,44 @@ export function collectionPage(
 export async function collectionFields(username: string): Promise<Map<number, string>> {
   const r = await get<{ fields?: { id: number; name: string }[] }>(`/users/${encodeURIComponent(username)}/collection/fields`, {}, 'high')
   return new Map((r.fields ?? []).map((f) => [f.id, f.name]))
+}
+
+// --- Envoyer vers ta collection Discogs (jeton requis, seulement ton propre compte) ---
+
+/** Demande d'écriture (POST) : Discogs répond parfois sans contenu (204). Pas de nouvel essai, sauf si Discogs est saturé. */
+async function post<T>(path: string, body: Record<string, unknown>, params: Record<string, string> = {}): Promise<T | undefined> {
+  const query = new URLSearchParams(params)
+  const text = await throttledText(dgThrottle, `${API}${path}${query.size ? '?' + query : ''}`, {
+    method: 'POST',
+    headers: { Authorization: `Discogs token=${settings.discogsToken.trim()}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  return text.trim() ? (JSON.parse(text) as T) : undefined
+}
+
+const instancePath = (username: string, releaseId: number, instanceId: number) =>
+  `/users/${encodeURIComponent(username)}/collection/folders/1/releases/${releaseId}/instances/${instanceId}`
+
+/** Ajoute une édition dans le dossier « Uncategorized » (n° 1) ; rend le numéro de l'exemplaire créé. */
+export async function addToCollection(username: string, releaseId: number): Promise<number | undefined> {
+  const r = await post<{ instance_id?: number }>(`/users/${encodeURIComponent(username)}/collection/folders/1/releases/${releaseId}`, {})
+  return r?.instance_id
+}
+
+/** Ta note (1 à 5) sur cet exemplaire. */
+export async function rateInstance(username: string, releaseId: number, instanceId: number, rating: number): Promise<void> {
+  await post(instancePath(username, releaseId, instanceId), { rating })
+}
+
+/** Remplit un champ de notes (ex. « Notes ») de cet exemplaire. */
+export async function setInstanceField(
+  username: string,
+  releaseId: number,
+  instanceId: number,
+  fieldId: number,
+  value: string,
+): Promise<void> {
+  await post(`${instancePath(username, releaseId, instanceId)}/fields/${fieldId}`, { value }, { value })
 }
 
 // --- Marché Discogs (valeur des disques) ---
