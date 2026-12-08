@@ -1611,4 +1611,5 @@ export const EN: Record<string, string> = {
     'Music: precise genres, more records recognised, prices, two-way sync of your Discogs collection.',
   'Genres plus précis pour le classement, plus de disques reconnus, prix des disques, synchronisation de ta collection Discogs (bouton dans Collection).':
     'More precise genres for sorting, more records recognised, record prices, sync of your Discogs collection (button in Collection).',
+  Retour: 'Back',
 }

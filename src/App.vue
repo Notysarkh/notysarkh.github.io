@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter, type RouteLocationNormalized } from 'vue-router'
 import { db } from './db/database'
 import type { Cd } from './db/types'
 import { useLiveQuery } from './composables/useLiveQuery'
@@ -18,6 +18,21 @@ const media = computed(() => mediaInfo(currentMedia()))
 /** Écrans sans bandeau d'univers ni barre du bas : l'accueil et le mode Brocante (tous univers). */
 const onHub = computed(() => route.name === 'brocante' || route.name === 'envies' || route.name === 'manques')
 const onHome = computed(() => route.name === 'accueil' || onHub.value)
+
+// Bouton « Retour » de la Brocante : ramène à l'écran d'où on est entré dans la Brocante (Collection, Scanner…),
+// pas d'un onglet de la Brocante à l'autre. Un aller-retour vers une fiche ouverte depuis la Brocante ne compte pas.
+const HUB = ['brocante', 'envies', 'manques']
+const isHub = (r: RouteLocationNormalized) => HUB.includes(String(r.name))
+const hubBack = ref('/')
+let excursion = ''
+let leavingByBack = false
+const stopHubWatch = useRouter().afterEach((to, from) => {
+  if (isHub(from) && !isHub(to)) excursion = leavingByBack ? '' : to.fullPath
+  if (isHub(to) && !isHub(from) && from.matched.length && from.fullPath !== excursion) hubBack.value = from.fullPath
+  leavingByBack = false
+})
+onBeforeUnmount(stopHubWatch)
+const markBack = () => (leavingByBack = true)
 /** Envies en cours (pastille de l'onglet Envies). */
 const wishCount = computed(() => activeWishes(settings.wishlist).length)
 /** Écran pas encore disponible dans cet univers (il arrive à son étape de la v2). */
@@ -102,11 +117,11 @@ onBeforeUnmount(() => {
     </RouterLink>
   </nav>
 
-  <!-- Brocante, Envies, À compléter : même barre du bas, avec le retour à l'accueil. -->
+  <!-- Brocante, Envies, À compléter : même barre du bas, avec le retour à l'écran d'avant la Brocante. -->
   <nav v-if="onHub" class="tabbar" :aria-label="t('Navigation Brocante')">
-    <RouterLink to="/" class="tab">
-      <span class="icon"><Icon name="home" /></span>
-      <span>{{ t('Accueil') }}</span>
+    <RouterLink :to="hubBack" class="tab" @click="markBack">
+      <span class="icon"><Icon name="arrow-left" /></span>
+      <span>{{ t('Retour') }}</span>
     </RouterLink>
     <RouterLink to="/brocante" class="tab" active-class="active">
       <span class="icon"><Icon name="bag" /></span>
