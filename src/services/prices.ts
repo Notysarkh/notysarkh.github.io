@@ -7,7 +7,8 @@ import { settings } from './settings'
 import { locale } from '../i18n'
 
 // Valeur des disques (musique) sur le marché Discogs (étude du 17/11/2026, phase 1) :
-// - sans jeton : prix le plus bas en vente (dans la monnaie choisie dans les Réglages) et nombre d'exemplaires en vente ;
+// - avec ton jeton (Discogs refuse toute demande sans jeton depuis décembre 2026) : prix le plus bas en vente
+//   (dans la monnaie choisie dans les Réglages) et nombre d'exemplaires en vente ;
 // - avec ton jeton ET tes paramètres de vendeur remplis sur Discogs : prix conseillé pour un exemplaire
 //   en très bon état (VG+), plus proche d'une vraie valeur que l'offre la moins chère.
 // « Ma valeur », saisie à la main sur la fiche (tous univers), passe avant l'estimation.
@@ -51,9 +52,9 @@ export function totalValue(cds: Cd[]): { sum: number; counted: number; other: nu
   return { sum, counted, other }
 }
 
-/** Ce disque peut-il avoir un prix Discogs (édition connue, ou code-barres à chercher avec le jeton) ? */
+/** Ce disque peut-il avoir un prix Discogs (jeton, et édition connue ou code-barres à chercher) ? */
 export function canPrice(cd: Cd): boolean {
-  return mediaOf(cd) === 'cd' && (!!cd.discogsReleaseId || (!!cd.barcode && discogs.hasDiscogsToken()))
+  return mediaOf(cd) === 'cd' && discogs.hasDiscogsToken() && (!!cd.discogsReleaseId || !!cd.barcode)
 }
 
 /** État partagé pendant une mise à jour : les prix conseillés ne sont demandés que s'ils sont accessibles. */
@@ -68,7 +69,7 @@ export async function priceFor(cd: Cd, run: PriceRun): Promise<Partial<Cd>> {
     releaseId = (await discogs.searchByBarcode(cd.barcode)).find((r) => r.type === 'release')?.id
   }
   const at = Date.now()
-  if (!releaseId) return { market: { at } }
+  if (!releaseId || !discogs.hasDiscogsToken()) return { market: { at } }
   const stats = await discogs.marketStats(releaseId)
   const market: MarketPrice = {
     lowest: stats.lowest_price?.value,

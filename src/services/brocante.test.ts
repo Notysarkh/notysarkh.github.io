@@ -11,12 +11,19 @@ const m = vi.hoisted(() => ({
   identifyGame: vi.fn(),
   identifyBook: vi.fn(),
   marketStats: vi.fn(),
+  priceSuggestions: vi.fn(),
 }))
+const dgToken = vi.hoisted(() => ({ on: false }))
 vi.mock('./identify', async (orig) => ({ ...(await orig<object>()), identifyBarcode: m.identifyBarcode }))
 vi.mock('./films', async (orig) => ({ ...(await orig<object>()), identifyFilm: m.identifyFilm }))
 vi.mock('./games', async (orig) => ({ ...(await orig<object>()), identifyGame: m.identifyGame }))
 vi.mock('./books', async (orig) => ({ ...(await orig<object>()), identifyBook: m.identifyBook }))
-vi.mock('./discogs', async (orig) => ({ ...(await orig<object>()), hasDiscogsToken: () => false, marketStats: m.marketStats }))
+vi.mock('./discogs', async (orig) => ({
+  ...(await orig<object>()),
+  hasDiscogsToken: () => dgToken.on,
+  marketStats: m.marketStats,
+  priceSuggestions: m.priceSuggestions,
+}))
 
 import {
   checkBarcode,
@@ -147,8 +154,10 @@ describe('mode Brocante', () => {
     expect(item.sameWork.map((c) => c.id)).toEqual(['okami-ps2'])
   })
 
-  it('disque nouveau : prix Discogs de son édition', async () => {
+  it('disque nouveau : prix Discogs de son édition (avec le jeton)', async () => {
     vi.stubGlobal('navigator', { onLine: true })
+    dgToken.on = true
+    m.priceSuggestions.mockRejectedValue(new Error('paramètres de vendeur absents'))
     m.identifyBarcode.mockResolvedValue({
       state: 'trouve',
       candidates: [{ key: 'dg:9', enriched: true, draft: { ...cd({}), discogsReleaseId: 9 } }],
@@ -160,6 +169,12 @@ describe('mode Brocante', () => {
     expect(item.media).toBe('cd')
     expect(verdictOf(item)).toBe('nouveau')
     expect(item.price).toMatchObject({ lowest: 8.5, forSale: 12, releaseId: 9 })
+    // Sans jeton : pas de prix (Discogs refuse), et rien n'est demandé.
+    dgToken.on = false
+    m.marketStats.mockClear()
+    const again = await checkBarcode('0077774644020', 4, () => {})
+    expect(again.price).toBeUndefined()
+    expect(m.marketStats).not.toHaveBeenCalled()
   })
 })
 

@@ -178,6 +178,13 @@ a {
   align-items: center;
   flex-wrap: wrap;
 }
+/* Case à cocher suivie d'un long texte : le texte passe à la ligne à côté de la case, pas en dessous. */
+label.row:has(> input[type='checkbox']:first-child) {
+  flex-wrap: nowrap;
+}
+label.row > input[type='checkbox']:first-child {
+  flex-shrink: 0;
+}
 .grow {
   flex: 1;
   min-width: 0;

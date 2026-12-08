@@ -222,7 +222,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <ApiKeyField
           name="discogsToken"
           title="Discogs"
-          :use="t('Musique : genres précis, plus de disques reconnus, prix.')"
+          :use="t('Musique : genres précis, plus de disques reconnus, prix, import complet de ta collection Discogs.')"
           url="https://www.discogs.com/settings/developers"
           :test="testToken"
           :on-ok="startProcessing"

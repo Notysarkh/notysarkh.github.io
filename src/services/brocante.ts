@@ -120,10 +120,11 @@ async function identifyAnyUniverse(code: string): Promise<{ media?: MediaKind; c
   return { candidates: [] }
 }
 
-/** Prix Discogs d'un disque : son édition (fiche trouvée, objet possédé, ou recherche par code avec le jeton). */
+/** Prix Discogs d'un disque (jeton requis) : son édition (fiche trouvée, objet possédé, ou recherche par code). */
 async function musicPrice(code: string | undefined, releaseId: number | undefined): Promise<BrocanteItem['price']> {
+  if (!discogs.hasDiscogsToken()) return undefined
   let id = releaseId
-  if (!id && code && discogs.hasDiscogsToken()) id = (await discogs.searchByBarcode(code)).find((r) => r.type === 'release')?.id
+  if (!id && code) id = (await discogs.searchByBarcode(code)).find((r) => r.type === 'release')?.id
   if (!id) return undefined
   const stats = await discogs.marketStats(id, 'high')
   const price: NonNullable<BrocanteItem['price']> = {

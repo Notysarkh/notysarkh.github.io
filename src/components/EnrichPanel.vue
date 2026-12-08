@@ -49,6 +49,7 @@ const scoresToDo = computed(() =>
 )
 const scoresCount = computed(() => scoresToDo.value.filter((u) => u.available).reduce((n, u) => n + u.count, 0))
 const prices = computed(() => all.value.filter((c) => canPrice(c) && (everything.value || !c.market?.at)).length)
+const hasMusic = computed(() => all.value.some((c) => mediaOf(c) === 'cd'))
 const total = computed(() => genres.value + scoresCount.value + prices.value)
 /** Durée approximative : ≈ 1,1 s par élément MusicBrainz, 1,5 s par note, 2,5 à 5 s par prix (limite Discogs). */
 const minutes = computed(() =>
@@ -130,8 +131,8 @@ const shown = computed(() => (completion.running ? { done: completion.done, tota
       </li>
       <li v-if="prices">
         {{ plural(prices, '{n} disque à évaluer (Discogs)', '{n} disques à évaluer (Discogs)') }}
-        <template v-if="!hasDiscogsToken()"> {{ t('(sans jeton : seulement ceux déjà reliés à Discogs)') }}</template>
       </li>
+      <li v-else-if="!hasDiscogsToken() && hasMusic" class="muted">{{ t('Prix de la musique : jeton Discogs requis') }}</li>
       <li v-if="!total" class="muted">{{ t('✓ Rien à compléter pour l’instant.') }}</li>
     </ul>
     <label class="row small"

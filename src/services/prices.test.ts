@@ -17,7 +17,7 @@ vi.mock('./discogs', () => ({
   searchByBarcode: dg.searchByBarcode,
 }))
 
-import { estimatedValue, isRateLimited, money, priceFor, totalValue, type PriceRun } from './prices'
+import { canPrice, estimatedValue, isRateLimited, money, priceFor, totalValue, type PriceRun } from './prices'
 
 const disc = (extra: Partial<Cd>) => ({ id: 'x', media: undefined, title: 'T', ...extra }) as Cd
 
@@ -68,14 +68,17 @@ describe('valeur des disques', () => {
     expect(dg.priceSuggestions).toHaveBeenCalledTimes(1)
   })
 
-  it('sans jeton : seulement le marché, pas de prix conseillé', async () => {
+  it('sans jeton : rien n’est demandé (Discogs refuse toute demande sans jeton)', async () => {
     dg.token = false
     dg.priceSuggestions.mockReset()
-    dg.marketStats.mockResolvedValue({ num_for_sale: 5, lowest_price: { value: 1, currency: 'EUR' } })
+    dg.marketStats.mockReset()
+    expect(canPrice(disc({ discogsReleaseId: 3 }))).toBe(false)
     const c = await priceFor(disc({ discogsReleaseId: 3 }), { suggestions: 'inconnu' })
-    expect(c.market).toMatchObject({ lowest: 1, forSale: 5 })
+    expect(c.market?.lowest).toBeUndefined()
+    expect(dg.marketStats).not.toHaveBeenCalled()
     expect(dg.priceSuggestions).not.toHaveBeenCalled()
     dg.token = true
+    expect(canPrice(disc({ discogsReleaseId: 3 }))).toBe(true)
   })
 })
 

@@ -81,10 +81,23 @@ export function getMaster(id: number, priority: Priority = 'normal'): Promise<Dg
   return get<DgMaster>(`/masters/${id}`, {}, priority)
 }
 
-// --- Marché Discogs (valeur des disques) ---
+/** Fiche complète d'une édition (genres, styles, code-barres, pochette). Jeton requis. */
+export interface DgRelease {
+  id: number
+  title: string
+  year?: number
+  country?: string
+  master_id?: number
+  genres?: string[]
+  styles?: string[]
+  images?: { type?: string; uri?: string; uri150?: string }[]
+  identifiers?: { type?: string; value?: string }[]
+}
+export function getRelease(id: number, priority: Priority = 'normal'): Promise<DgRelease> {
+  return get<DgRelease>(`/releases/${id}`, {}, priority)
+}
 
-/** Sans jeton, Discogs n'accepte que 25 demandes par minute. */
-const dgPublicThrottle = new Throttle(2500)
+// --- Marché Discogs (valeur des disques) ---
 
 export interface DgMarketStats {
   num_for_sale?: number
@@ -92,15 +105,12 @@ export interface DgMarketStats {
   blocked_from_sale?: boolean
 }
 
-/** Prix le plus bas en vente (en euros) et nombre d'exemplaires en vente. Marche aussi sans jeton. */
+/**
+ * Prix le plus bas en vente (dans la monnaie choisie) et nombre d'exemplaires en vente. Jeton requis :
+ * Discogs refuse toute demande sans jeton (« You must authenticate », constaté le 08/12/2026).
+ */
 export function marketStats(releaseId: number, priority: Priority = 'normal'): Promise<DgMarketStats> {
-  if (hasDiscogsToken()) return get<DgMarketStats>(`/marketplace/stats/${releaseId}`, { curr_abbr: settings.currency }, priority)
-  return throttledJson<DgMarketStats>(
-    dgPublicThrottle,
-    `${API}/marketplace/stats/${releaseId}?curr_abbr=${settings.currency}`,
-    {},
-    priority,
-  )
+  return get<DgMarketStats>(`/marketplace/stats/${releaseId}`, { curr_abbr: settings.currency }, priority)
 }
 
 /** Prix conseillés selon l'état (« Very Good Plus (VG+) »…). Jeton + paramètres de vendeur remplis sur Discogs. */

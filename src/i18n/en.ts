@@ -59,7 +59,6 @@ export const EN: Record<string, string> = {
   'Livre sterling (£)': 'Pound sterling (£)',
   Monnaie: 'Currency',
   'Clés des services': 'Service keys',
-  'Musique : genres précis, plus de disques reconnus, prix.': 'Music: precise genres, more records recognised, prices.',
   'Films : affiche, sagas, recherche par titre.': 'Movies: poster, sagas, search by title.',
   'Jeux : image, recherche par titre, Metacritic.': 'Games: picture, search by title, Metacritic.',
   'Films : Metacritic, IMDb, Rotten Tomatoes (clé à activer par e-mail).':
@@ -197,7 +196,6 @@ export const EN: Record<string, string> = {
   'Valeur de ta musique (Discogs)': 'Value of your music (Discogs)',
   'Mes paramètres de vendeur Discogs ↗': 'My Discogs seller settings ↗',
   'à évaluer': 'to value',
-  '(sans jeton : seulement ceux déjà reliés à Discogs)': '(without a token: only those already linked to Discogs)',
   'Mettre à jour les prix (environ {n} min)': 'Update prices (about {n} min)',
   '{done} / {total} · {found} avec un prix': '{done} / {total} · {found} with a price',
   "Garde l'écran ouvert pendant la mise à jour.": 'Keep the screen on during the update.',
@@ -1409,8 +1407,6 @@ export const EN: Record<string, string> = {
   'Pas de trou jusqu’à ton dernier numéro : indique le total pour vérifier la fin.':
     'No gaps up to your last number: enter the total to check the end.',
   'Aucune ligne trouvée : la 1re ligne doit contenir le nom des colonnes.': 'No rows found: the first row must hold the column names.',
-  'Une liste Excel, PriceCharting ou d’une autre appli : chaque ligne devient une fiche. Ta collection actuelle ne change pas.':
-    "A list from Excel, PriceCharting or another app: each row becomes an item. Your current collection doesn't change.",
   'Excel : « Enregistrer sous → CSV », ou copie les cellules et colle-les ici :':
     'Excel: "Save as → CSV", or copy the cells and paste them here:',
   'Compléter en ligne (image, année, genres) : 1 à 2 s par ligne': 'Complete online (picture, year, genres): 1 to 2 s per row',
@@ -1480,8 +1476,6 @@ export const EN: Record<string, string> = {
   'Pour tes amis : tes envies et tes objets « À échanger / à vendre ».':
     'For your friends: your wishes and your items "To trade / for sale".',
   'Importer un tableur': 'Import a spreadsheet',
-  'Une liste Excel, PriceCharting ou d’une autre appli : chaque ligne devient une fiche. Un export Mediamwa met aussi à jour tes fiches.':
-    'A list from Excel, PriceCharting or another app: each row becomes an item. A Mediamwa export also updates your items.',
   '{n} ligne ignorée.': '{n} row skipped.',
   '{n} lignes ignorées.': '{n} rows skipped.',
   'Fichier exporté par Mediamwa': 'File exported by Mediamwa',
@@ -1520,4 +1514,22 @@ export const EN: Record<string, string> = {
   'Compléter mes fiches': 'Complete my items',
   '{n} changement de thème': '{n} theme change',
   '{n} changements de thème': '{n} theme changes',
+  'État Discogs : disque {media}, pochette {sleeve}': 'Discogs condition: media {media}, sleeve {sleeve}',
+  'Importé de ta collection Discogs': 'Imported from your Discogs collection',
+  'Ta collection Discogs': 'Your Discogs collection',
+  '{n} disque dans le fichier': '{n} record in the file',
+  '{n} disques dans le fichier': '{n} records in the file',
+  'Compléter avec Discogs (genres, code-barres, pochette) : environ {n} min':
+    'Complete with Discogs (genres, barcode, cover): about {n} min',
+  'Compléter par le titre (pochette, genres) : environ {n} min': 'Complete by title (cover, genres): about {n} min',
+  'Avec ton jeton Discogs (Réglages), les fiches sont plus complètes : code-barres et pochette de ton édition.':
+    'With your Discogs token (Settings), items are more complete: barcode and cover of your edition.',
+  'Ajouter {n} disque': 'Add {n} record',
+  'Ajouter {n} disques': 'Add {n} records',
+  '✓ Tout est déjà dans ta collection.': '✓ Everything is already in your collection.',
+  'Une liste Excel, ta collection Discogs (Exporter), PriceCharting ou une autre appli : chaque ligne devient une fiche. Un export Mediamwa met aussi à jour tes fiches.':
+    'An Excel list, your Discogs collection (Export), PriceCharting or another app: each row becomes an item. A Mediamwa export also updates your items.',
+  'Prix de la musique : jeton Discogs requis': 'Music prices: Discogs token required',
+  'Musique : genres précis, plus de disques reconnus, prix, import complet de ta collection Discogs.':
+    'Music: precise genres, more records recognised, prices, full import of your Discogs collection.',
 }

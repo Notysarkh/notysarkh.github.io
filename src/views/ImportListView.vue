@@ -9,6 +9,8 @@ import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { addCd } from '../services/collection'
 import { importCsvText, isOwnExport, type CsvReport } from '../services/csvExport'
+import { getRelease, hasDiscogsToken } from '../services/discogs'
+import { draftFromDiscogsItem, itemsToAdd, mergeRelease, readDiscogsExport, type DiscogsItem } from '../services/discogsImport'
 import {
   LIST_FIELDS,
   guessMapping,
@@ -29,6 +31,7 @@ import { plural, t } from '../i18n'
 // 3. import, avec recherche en ligne de chaque titre pour l'image, l'année et les genres (facultatif).
 // Un fichier exporté par Mediamwa (Réglages → Tableur) est reconnu : il est réimporté tel quel, tous univers,
 // et met à jour les fiches qui ont le même « id ».
+// L'export de collection Discogs est reconnu aussi : musique, sans réglage des colonnes, sans doublons.
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const media = ref<MediaKind>(currentMedia())
@@ -39,10 +42,19 @@ const error = ref('')
 /** Texte d'un export Mediamwa en attente d'import. */
 const ownText = ref('')
 const ownReport = ref<CsvReport | null>(null)
+/** Export de collection Discogs en attente d'import. */
+const dgItems = ref<DiscogsItem[] | null>(null)
 
 function load(text: string) {
   error.value = ''
   ownText.value = ''
+  dgItems.value = null
+  const discogsItems = readDiscogsExport(text)
+  if (discogsItems) {
+    dgItems.value = discogsItems
+    table.value = null
+    return
+  }
   if (isOwnExport(text)) {
     ownText.value = text
     table.value = null
@@ -151,8 +163,51 @@ async function runOwn() {
     running.value = false
   }
 }
+// --- Collection Discogs ---
+const dgPlan = computed(() => (dgItems.value ? itemsToAdd(dgItems.value, all.value) : { add: [], owned: 0 }))
+const withToken = hasDiscogsToken()
+/** Environ 1 s par disque avec le jeton (limite Discogs), 1,5 s par la recherche du titre. */
+const dgMinutes = computed(() => Math.max(1, Math.round((dgPlan.value.add.length * (withToken ? 1.1 : 1.5)) / 60)))
+async function runDiscogs() {
+  running.value = true
+  stop.value = false
+  done.value = 0
+  const items = [...dgPlan.value.add]
+  runTotal.value = items.length
+  const r = { added: 0, completed: 0, toCheck: 0 }
+  try {
+    for (const item of items) {
+      if (stop.value) break
+      let draft = draftFromDiscogsItem(item)
+      if (enrich.value && navigator.onLine) {
+        try {
+          if (withToken) draft = mergeRelease(draft, await getRelease(item.releaseId))
+          else {
+            // Sans jeton : la pochette et les genres de l'album, trouvés par son titre (pas son code-barres :
+            // celui d'une autre édition ferait croire en brocante qu'on a déjà la bonne).
+            const found = await resolveSeenItem({ title: draft.title, creator: draft.artist, confidence: 'haute' }, 'cd')
+            const f = found.chosen?.draft
+            if (f) draft = { ...draft, genres: f.genres, styles: f.styles, coverUrls: f.coverUrls.length ? f.coverUrls : draft.coverUrls }
+          }
+          if (draft.genres.length || draft.coverUrls.length) r.completed++
+        } catch {
+          // Hors ligne ou limite atteinte : la fiche garde ce que dit le fichier.
+        }
+      }
+      await addCd(draft)
+      r.added++
+      done.value++
+    }
+  } finally {
+    running.value = false
+    report.value = r
+    dgItems.value = null
+  }
+}
+
 function again() {
   report.value = null
+  dgItems.value = null
   ownReport.value = null
   ownText.value = ''
   table.value = null
@@ -166,7 +221,7 @@ function again() {
     <p class="small muted">
       {{
         t(
-          'Une liste Excel, PriceCharting ou d’une autre appli : chaque ligne devient une fiche. Un export Mediamwa met aussi à jour tes fiches.',
+          'Une liste Excel, ta collection Discogs (Exporter), PriceCharting ou une autre appli : chaque ligne devient une fiche. Un export Mediamwa met aussi à jour tes fiches.',
         )
       }}
     </p>
@@ -198,6 +253,45 @@ function again() {
         </button>
         <button class="btn" :disabled="running" @click="again">{{ t('Annuler') }}</button>
       </div>
+    </section>
+
+    <!-- Collection Discogs -->
+    <section v-else-if="dgItems" class="card stack">
+      <h2><Icon name="disc" /> {{ t('Ta collection Discogs') }}</h2>
+      <p class="small">
+        {{ plural(dgItems.length, '{n} disque dans le fichier', '{n} disques dans le fichier') }}
+        <template v-if="dgPlan.owned"> · {{ plural(dgPlan.owned, '{n} déjà dans ta collection', '{n} déjà dans ta collection') }}</template>
+      </p>
+      <template v-if="dgPlan.add.length">
+        <label class="row small">
+          <input v-model="enrich" type="checkbox" :disabled="running" />
+          {{
+            withToken
+              ? t('Compléter avec Discogs (genres, code-barres, pochette) : environ {n} min', { n: dgMinutes })
+              : t('Compléter par le titre (pochette, genres) : environ {n} min', { n: dgMinutes })
+          }}
+        </label>
+        <p v-if="!withToken" class="small muted">
+          {{ t('Avec ton jeton Discogs (Réglages), les fiches sont plus complètes : code-barres et pochette de ton édition.') }}
+        </p>
+        <div v-if="running" class="stack">
+          <progress :value="done" :max="runTotal || 1"></progress>
+          <div class="row">
+            <span class="grow small">{{ t('{done} / {all} lignes', { done, all: runTotal }) }}</span>
+            <button class="btn btn-small btn-stop" @click="stop = true">{{ t('Arrêter') }}</button>
+          </div>
+        </div>
+        <div v-else class="row">
+          <button class="btn btn-primary grow" @click="runDiscogs">
+            {{ plural(dgPlan.add.length, 'Ajouter {n} disque', 'Ajouter {n} disques') }}
+          </button>
+          <button class="btn" @click="again">{{ t('Annuler') }}</button>
+        </div>
+      </template>
+      <template v-else>
+        <p class="notice notice-ok small">{{ t('✓ Tout est déjà dans ta collection.') }}</p>
+        <button class="btn" @click="again">{{ t('Importer une autre liste') }}</button>
+      </template>
     </section>
 
     <!-- Résultat -->
