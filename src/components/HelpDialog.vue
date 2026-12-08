@@ -24,7 +24,7 @@ const GUIDE: Record<MediaKind, { free: string; keys: KeyInfo[] }> = {
         key: 'discogsToken',
         name: 'Discogs (gratuit)',
         gives:
-          'Genres plus précis pour le classement, plus de disques reconnus, prix des disques, synchronisation de ta collection Discogs (bouton dans Collection).',
+          'Genres plus précis pour le classement, plus de disques reconnus, prix des disques, synchronisation de ta collection Discogs.',
       },
     ],
   },
@@ -66,6 +66,11 @@ function close() {
 function goKeys() {
   close()
   router.push({ path: '/reglages', query: { ouvrir: 'cles' } })
+}
+/** Synchroniser avec Discogs (récupérer / envoyer) : sans jeton, l'écran explique comment en ajouter un. */
+function goSync() {
+  close()
+  router.push('/importer')
 }
 /** Un appui en dehors de la fenêtre (sur le fond grisé) la ferme. */
 function onBackdrop(e: MouseEvent) {
@@ -118,6 +123,9 @@ defineExpose({ open })
           <strong>{{ t(k.name) }}</strong>
           <span v-if="has(k.key)" class="badge badge-ok"><Icon name="check" /> {{ t('ajoutée') }}</span>
           <br />{{ t(k.gives) }}
+          <button v-if="k.key === 'discogsToken'" type="button" class="btn btn-small btn-primary sync" @click="goSync">
+            <Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}
+          </button>
         </li>
       </ul>
       <p class="small muted">
@@ -165,6 +173,9 @@ h3 {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.sync {
+  margin-top: 6px;
 }
 .close {
   min-width: 40px;

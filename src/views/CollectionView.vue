@@ -51,8 +51,6 @@ const themes = computed(() => new Map(themeList.value.map((t) => [t.id, t])))
 const isBook = computed(() => currentMedia() === 'livre')
 const isVideo = computed(() => currentMedia() === 'video')
 const isGame = computed(() => currentMedia() === 'jeu')
-/** Musique, avec le jeton Discogs : accès direct à la synchronisation (récupérer / envoyer). */
-const showDiscogs = computed(() => currentMedia() === 'cd' && settings.discogsToken.trim().length > 0)
 const themeLabel = (id: string | undefined) => (id ? (themes.value.get(id)?.name ?? t('À classer')) : '')
 const themeColor = (id: string | undefined) => (id ? (themes.value.get(id)?.color ?? '#9aa0a6') : 'transparent')
 
@@ -178,10 +176,6 @@ const total = computed(() => totalValue(filtered.value))
       <span class="grow">{{ plural(counts.a_verifier, '{n} fiche à vérifier', '{n} fiches à vérifier') }}</span>
       <span aria-hidden="true">→</span>
     </RouterLink>
-
-    <RouterLink v-if="showDiscogs" to="/importer" class="btn btn-small discogs-link"
-      ><Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}</RouterLink
-    >
 
     <input
       v-if="!media.comingInStep"
@@ -361,9 +355,6 @@ const total = computed(() => totalValue(filtered.value))
 </template>
 
 <style scoped>
-.discogs-link {
-  align-self: flex-start;
-}
 .review-link {
   display: flex;
   align-items: center;

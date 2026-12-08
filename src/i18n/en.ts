@@ -1609,7 +1609,7 @@ export const EN: Record<string, string> = {
   '{n} disques introuvables automatiquement : à ajouter sur discogs.com': '{n} records not found automatically: add them on discogs.com',
   'Musique : genres précis, plus de disques reconnus, prix, synchronisation de ta collection Discogs (dans les deux sens).':
     'Music: precise genres, more records recognised, prices, two-way sync of your Discogs collection.',
-  'Genres plus précis pour le classement, plus de disques reconnus, prix des disques, synchronisation de ta collection Discogs (bouton dans Collection).':
-    'More precise genres for sorting, more records recognised, record prices, sync of your Discogs collection (button in Collection).',
+  'Genres plus précis pour le classement, plus de disques reconnus, prix des disques, synchronisation de ta collection Discogs.':
+    'More precise genres for sorting, more records recognised, record prices, sync of your Discogs collection.',
   Retour: 'Back',
 }

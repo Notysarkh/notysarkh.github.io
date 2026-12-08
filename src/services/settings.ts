@@ -117,8 +117,8 @@ const DEFAULTS: Settings = {
   omdbKey: '',
   anthropicKey: '',
   googleBooksKey: '',
-  // Langue du téléphone au premier lancement : français si le téléphone est en français, sinon anglais.
-  language: defaultLanguage(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])),
+  // Anglais au premier lancement (choix de l'utilisateur, 2026-12-08) ; le français se choisit dans les Réglages.
+  language: 'en',
   appearance: 'auto',
   collectionView: 'liste',
   ...defaultRegion(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])),
@@ -179,6 +179,12 @@ export function loadSettings(): Promise<void> {
     const rows = await db.settings.toArray()
     for (const row of rows) {
       if (row.key in DEFAULTS) (settings as Record<string, unknown>)[row.key] = row.value
+    }
+    // Langue retenue dès le premier lancement : anglais pour une nouvelle installation. Une appli déjà utilisée
+    // avant que l'anglais devienne la langue par défaut garde celle qu'elle affichait (celle du téléphone).
+    if (!rows.some((r) => r.key === 'language')) {
+      const phone = typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])
+      await saveSetting('language', rows.length ? defaultLanguage(phone) : 'en')
     }
     // Si un nouveau format a été ajouté depuis, on complète avec la valeur par défaut.
     settings.thickness = { ...DEFAULT_THICKNESS, ...settings.thickness }
