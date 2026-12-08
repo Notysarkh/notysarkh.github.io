@@ -192,7 +192,6 @@ export const EN: Record<string, string> = {
   Arrêter: 'Stop',
   '{n} disque vérifié, {found} avec un prix.': '{n} record checked, {found} with a price.',
   '{n} disques vérifiés, {found} avec un prix.': '{n} records checked, {found} with a price.',
-  'Prix conseillés (état VG+) récupérés.': 'Suggested prices (VG+ condition) fetched.',
   'Valeur de ta musique (Discogs)': 'Value of your music (Discogs)',
   'Mes paramètres de vendeur Discogs ↗': 'My Discogs seller settings ↗',
   'à évaluer': 'to value',
@@ -308,7 +307,7 @@ export const EN: Record<string, string> = {
   "Remettre l'image trouvée": 'Restore the found picture',
   'Ma note :': 'My rating:',
   'ma valeur': 'my value',
-  'prix conseillé Discogs, état VG+': 'Discogs suggested price, VG+ condition',
+  'prix conseillé Discogs, état G': 'Discogs suggested price, G condition',
   'le moins cher sur Discogs': 'cheapest on Discogs',
   'Pas de prix sur Discogs': 'No price on Discogs',
   'le moins cher {price}': 'cheapest {price}',
@@ -483,7 +482,7 @@ export const EN: Record<string, string> = {
   'tu as {owned}, il te manque {missing}': 'you have {owned}, you are missing {missing}',
   'tu as {owned}': 'you have {owned}',
   'Plusieurs éditions possibles : la première est affichée.': 'Several editions possible: the first one is shown.',
-  'conseillé (état VG+)': 'suggested (VG+ condition)',
+  'conseillé (état G)': 'suggested (G condition)',
   'Ta valeur :': 'Your value:',
   'Acheté {price} : ajouté à ta collection': 'Bought {price}: added to your collection',
   'Acheté : ajouté à ta collection': 'Bought: added to your collection',
@@ -916,7 +915,7 @@ export const EN: Record<string, string> = {
   'Prix payé': 'Price paid',
   "Date d'achat": 'Purchase date',
   "Lieu d'achat": 'Purchase place',
-  'Prix conseillé Discogs (VG+)': 'Discogs suggested price (VG+)',
+  'Prix conseillé Discogs (G)': 'Discogs suggested price (G)',
   'Prix le plus bas Discogs': 'Discogs lowest price',
   'En vente sur Discogs': 'For sale on Discogs',
   'Note MusicBrainz': 'MusicBrainz rating',
@@ -1314,8 +1313,6 @@ export const EN: Record<string, string> = {
     'use the app for a few minutes (scanning, searching…) without closing it;',
   'Prix conseillés indisponibles : remplis tes paramètres de vendeur Discogs, puis relance.':
     'Suggested prices unavailable: fill in your Discogs seller settings, then run again.',
-  'Prix le plus bas en vente ; avec ton jeton, aussi le prix conseillé (état VG+).':
-    'Lowest price for sale; with your token, also the suggested price (VG+).',
   'Pause d’une minute (limite de Discogs) : reprise vers {time}, plus lentement.':
     'One-minute pause (Discogs limit): resuming around {time}, more slowly.',
   'Prix conseillé refusé : remplis tes paramètres de vendeur Discogs. Les prix les plus bas continuent.':
@@ -1409,7 +1406,7 @@ export const EN: Record<string, string> = {
   'Aucune ligne trouvée : la 1re ligne doit contenir le nom des colonnes.': 'No rows found: the first row must hold the column names.',
   'Excel : « Enregistrer sous → CSV », ou copie les cellules et colle-les ici :':
     'Excel: "Save as → CSV", or copy the cells and paste them here:',
-  'Compléter en ligne (image, année, genres) : 1 à 2 s par ligne': 'Complete online (picture, year, genres): 1 to 2 s per row',
+  'Compléter images, année, genre : 1 à 2 secondes par ligne': 'Complete pictures, year, genre: 1 to 2 seconds per row',
   'Aucun {one} n’a d’emplacement : applique d’abord le rangement.': 'No {one} has a spot yet: apply the shelving first.',
   'À l’impression : A4, échelle 100 %, marges par défaut.': 'When printing: A4, 100% scale, default margins.',
   'Scanne d’abord des {many}.': 'Scan some {many} first.',

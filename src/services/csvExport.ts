@@ -257,9 +257,11 @@ const COLUMNS: Column[] = [
     },
   },
   {
-    header: 'Prix conseillé Discogs (VG+)',
+    header: 'Prix conseillé Discogs (G)',
     get: (c) =>
-      c.market?.suggested != null ? `${String(c.market.suggested).replace('.', ',')} ${c.market.suggestedCurrency ?? 'EUR'}` : '',
+      c.market?.suggested != null && c.market.suggestedCondition === 'Good (G)'
+        ? `${String(c.market.suggested).replace('.', ',')} ${c.market.suggestedCurrency ?? 'EUR'}`
+        : '',
   },
   {
     header: 'Prix le plus bas Discogs',

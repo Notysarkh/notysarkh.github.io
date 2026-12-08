@@ -377,7 +377,7 @@ function again() {
         >
         <label class="row small">
           <input v-model="enrich" type="checkbox" />
-          {{ t('Compléter en ligne (image, année, genres) : 1 à 2 s par ligne') }}
+          {{ t('Compléter images, année, genre : 1 à 2 secondes par ligne') }}
         </label>
         <div v-if="running" class="stack">
           <progress :value="done" :max="runTotal || 1"></progress>

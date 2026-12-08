@@ -231,7 +231,7 @@ async function remove() {
                   estimate.source === 'moi'
                     ? t('ma valeur')
                     : estimate.source === 'conseille'
-                      ? t('prix conseillé Discogs, état VG+')
+                      ? t('prix conseillé Discogs, état G')
                       : t('le moins cher sur Discogs')
                 }})</span
               >

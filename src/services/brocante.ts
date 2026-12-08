@@ -363,6 +363,7 @@ export async function purchaseDraft(item: BrocanteItem, choice: BuyChoice, now =
       forSale: item.price.forSale,
       suggested: item.price.suggested,
       suggestedCurrency: item.price.currency,
+      ...(item.price.suggested != null ? { suggestedCondition: SUGGESTED_CONDITION } : {}),
       at: now,
     }
   }

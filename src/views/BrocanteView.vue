@@ -522,7 +522,7 @@ function clearAll() {
         <p v-if="item.price" class="small price">
           <Icon name="euro" /> {{ t('Discogs :') }}
           <template v-if="item.price.suggested != null">
-            <strong>{{ money(item.price.suggested, item.price.currency) }}</strong> {{ t('conseillé (état VG+)') }} ·
+            <strong>{{ money(item.price.suggested, item.price.currency) }}</strong> {{ t('conseillé (état G)') }} ·
           </template>
           <template v-if="item.price.lowest != null"
             >{{ t('le moins cher {price}', { price: money(item.price.lowest, item.price.lowestCurrency ?? 'EUR') }) }} ·

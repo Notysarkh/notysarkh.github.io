@@ -10,10 +10,10 @@ import { locale } from '../i18n'
 // - avec ton jeton (Discogs refuse toute demande sans jeton depuis décembre 2026) : prix le plus bas en vente
 //   (dans la monnaie choisie dans les Réglages) et nombre d'exemplaires en vente ;
 // - avec ton jeton ET tes paramètres de vendeur remplis sur Discogs : prix conseillé pour un exemplaire
-//   en très bon état (VG+), plus proche d'une vraie valeur que l'offre la moins chère.
+//   en état « Good (G) », plus proche d'une vraie valeur d'occasion que l'offre la moins chère (VG+ surestimait).
 // « Ma valeur », saisie à la main sur la fiche (tous univers), passe avant l'estimation.
 
-export const SUGGESTED_CONDITION = 'Very Good Plus (VG+)'
+export const SUGGESTED_CONDITION = 'Good (G)'
 
 export interface Estimate {
   value: number
@@ -26,7 +26,8 @@ export function estimatedValue(cd: Pick<Cd, 'myValue' | 'market'>): Estimate | u
   // Les montants saisis sont dans la monnaie de la collection (Réglages → Pays et monnaie).
   if (cd.myValue != null) return { value: cd.myValue, currency: settings.currency, source: 'moi' }
   const m = cd.market
-  if (m?.suggested != null) return { value: m.suggested, currency: m.suggestedCurrency ?? 'EUR', source: 'conseille' }
+  if (m?.suggested != null && m.suggestedCondition === SUGGESTED_CONDITION)
+    return { value: m.suggested, currency: m.suggestedCurrency ?? 'EUR', source: 'conseille' }
   if (m?.lowest != null) return { value: m.lowest, currency: m.lowestCurrency ?? 'EUR', source: 'plus-bas' }
   return undefined
 }
@@ -50,6 +51,11 @@ export function totalValue(cds: Cd[]): { sum: number; counted: number; other: nu
     } else other++
   }
   return { sum, counted, other }
+}
+
+/** Prix à chercher : jamais cherché, ou prix conseillé d'un ancien état (VG+ avant le 08/12/2026). */
+export function needsPrice(cd: Cd): boolean {
+  return !cd.market?.at || (cd.market.suggested != null && cd.market.suggestedCondition !== SUGGESTED_CONDITION)
 }
 
 /** Ce disque peut-il avoir un prix Discogs (jeton, et édition connue ou code-barres à chercher) ? */
@@ -84,6 +90,7 @@ export async function priceFor(cd: Cd, run: PriceRun): Promise<Partial<Cd>> {
       if (s) {
         market.suggested = Math.round(s.value * 100) / 100
         market.suggestedCurrency = s.currency
+        market.suggestedCondition = SUGGESTED_CONDITION
       }
     } catch (e) {
       // Paramètres de vendeur pas remplis (ou jeton refusé) : on n'insiste pas pour les disques suivants.
@@ -123,7 +130,7 @@ export async function refreshPrices(
   onProgress: (p: PricesProgress) => void,
   options: { shouldStop?: () => boolean; onlyMissing?: boolean } = {},
 ): Promise<PricesProgress> {
-  const items = (await itemsOf('cd')).filter((c) => canPrice(c) && (!options.onlyMissing || !c.market?.at))
+  const items = (await itemsOf('cd')).filter((c) => canPrice(c) && (!options.onlyMissing || needsPrice(c)))
   const run: PriceRun = { suggestions: 'inconnu' }
   const p: PricesProgress = { done: 0, total: items.length, found: 0, suggestions: run.suggestions }
   onProgress({ ...p })

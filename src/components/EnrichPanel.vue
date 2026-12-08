@@ -14,7 +14,7 @@ import {
   missingArtistIds,
 } from '../services/classification'
 import { hasDiscogsToken } from '../services/discogs'
-import { canPrice, refreshPrices, type PricesProgress } from '../services/prices'
+import { canPrice, needsPrice, refreshPrices, type PricesProgress } from '../services/prices'
 import { needsScores, refreshScores, scoresAvailable } from '../services/scores'
 import { fmtTime, plural, t } from '../i18n'
 
@@ -48,7 +48,7 @@ const scoresToDo = computed(() =>
   })).filter((u) => u.count),
 )
 const scoresCount = computed(() => scoresToDo.value.filter((u) => u.available).reduce((n, u) => n + u.count, 0))
-const prices = computed(() => all.value.filter((c) => canPrice(c) && (everything.value || !c.market?.at)).length)
+const prices = computed(() => all.value.filter((c) => canPrice(c) && (everything.value || needsPrice(c))).length)
 const hasMusic = computed(() => all.value.some((c) => mediaOf(c) === 'cd'))
 const total = computed(() => genres.value + scoresCount.value + prices.value)
 /** Durée approximative : ≈ 1,1 s par élément MusicBrainz, 1,5 s par note, 2,5 à 5 s par prix (limite Discogs). */
