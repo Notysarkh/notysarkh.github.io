@@ -77,7 +77,7 @@ describe('pays et monnaie', () => {
     expect(defaultLanguage(['en-GB'])).toBe('en')
     expect(defaultLanguage(['de-DE', 'en-US'])).toBe('en')
     expect(defaultLanguage(['de-DE'])).toBe('en')
-    expect(defaultLanguage([])).toBe('fr')
+    expect(defaultLanguage([])).toBe('en')
   })
 
   it('symboles, langue TMDB et nom des sources', () => {

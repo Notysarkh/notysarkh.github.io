@@ -40,9 +40,9 @@ export function defaultRegion(languages: readonly string[]): { country: Country;
   return { country: 'FR', currency: 'EUR' }
 }
 
-/** Langue de l'appli au premier lancement : français si la première langue connue du téléphone est le français, sinon anglais. */
+/** Langue de l'appli : celle du téléphone si l'appli la propose (la première de ses langues préférées qu'elle connaît), sinon anglais. */
 export function defaultLanguage(languages: readonly string[]): 'fr' | 'en' {
-  const first = languages.find((l) => /^(fr|en)([-_]|$)/i.test(l)) ?? languages[0] ?? 'fr'
+  const first = languages.find((l) => /^(fr|en)([-_]|$)/i.test(l)) ?? 'en'
   return /^fr([-_]|$)/i.test(first) ? 'fr' : 'en'
 }
 
