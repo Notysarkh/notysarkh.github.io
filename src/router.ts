@@ -56,7 +56,8 @@ export const router = createRouter({
     { path: '/jeux/photo', redirect: '/photo' },
     { path: '/consoles', name: 'consoles', component: () => import('./views/ConsolesView.vue'), meta: { onlyFor: ['jeu'] } },
   ],
-  scrollBehavior: () => ({ top: 0 }),
+  // Haut de l'écran, sauf arrivée sur une section précise des Réglages (?ouvrir=cles) : sous le bandeau collant.
+  scrollBehavior: (to) => (typeof to.query.ouvrir === 'string' ? { el: `[data-section="${to.query.ouvrir}"]`, top: 64 } : { top: 0 }),
 })
 
 // Au démarrage, on rouvre directement le dernier univers utilisé (l'accueil reste accessible

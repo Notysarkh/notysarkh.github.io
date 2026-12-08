@@ -210,7 +210,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
       </div>
     </details>
 
-    <details class="card group">
+    <details class="card group" data-section="cles" :open="route.query.ouvrir === 'cles'">
       <summary>
         <Icon name="key" /> {{ t('Clés des services') }} <span class="muted small">({{ keyCount }}/6)</span>
       </summary>
@@ -272,7 +272,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
     </details>
 
     <!-- Ouvert d'office quand on arrive depuis le Classement (?ouvrir=completer). -->
-    <details class="card group" :open="route.query.ouvrir === 'completer'">
+    <details class="card group" data-section="completer" :open="route.query.ouvrir === 'completer'">
       <summary><Icon name="search" /> {{ t('Compléter mes fiches') }}</summary>
       <div class="stack body"><EnrichPanel /></div>
     </details>

@@ -8,6 +8,7 @@ import { mediaInfo, mediaOf } from './lib/media'
 import { currentMedia, settings } from './services/settings'
 import { activeWishes } from './services/wishlist'
 import Icon from './components/Icon.vue'
+import HelpDialog from './components/HelpDialog.vue'
 import { t } from './i18n'
 
 // Cadre général : le bandeau de l'univers en haut, l'écran courant, la barre de navigation en bas.
@@ -27,6 +28,8 @@ const stepForScreen = computed(() => media.value.comingInStep ?? 'E')
 const reviewList = useLiveQuery(() => db.cds.where('status').equals('a_verifier').toArray(), [] as Cd[])
 const toReview = computed(() => reviewList.value.filter((c) => mediaOf(c) === currentMedia()).length)
 const inQueue = useLiveQuery(() => db.scans.count(), 0)
+/** Tuto de l'univers (bouton « ? » en haut à droite). */
+const help = ref<InstanceType<typeof HelpDialog>>()
 
 // Bandeau « hors connexion »
 const online = ref(navigator.onLine)
@@ -44,13 +47,18 @@ onBeforeUnmount(() => {
     {{ t('Hors connexion : les identifications reprendront avec le réseau.') }}
   </div>
 
+  <!-- Bandeau : l'univers (retour à l'accueil pour en changer), le nom de l'appli au centre, le tuto à droite. -->
   <header v-if="!onHome" class="universe-bar">
     <RouterLink to="/" class="universe">
       <span class="universe-name"><Icon :name="media.icon" /> {{ media.label }} <Icon name="chevron-down" class="chevron" /></span>
-      <span class="universe-brand">Mediamwa</span>
       <span class="sr-only">{{ t('changer d’univers') }}</span>
     </RouterLink>
+    <span class="universe-brand">Mediamwa</span>
+    <button type="button" class="help-btn" :aria-label="t('Comment marche Mediamwa')" @click="help?.open()">
+      <Icon name="help" />
+    </button>
   </header>
+  <HelpDialog v-if="!onHome" ref="help" />
 
   <main v-if="notYet" class="page stack">
     <h1><Icon :name="media.icon" /> {{ media.label }}</h1>
@@ -123,15 +131,42 @@ onBeforeUnmount(() => {
   z-index: 9;
   background: var(--bg);
 }
+/* Trois colonnes : l'univers à gauche, « Mediamwa » bien au centre, le bouton du tuto à droite. */
+.universe-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}
 .universe {
+  justify-self: start;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 16px;
+  min-height: 44px;
+  padding-left: 8px;
   color: var(--text);
   text-decoration: none;
   font-size: 0.95rem;
+}
+.help-btn {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+.help-btn:hover,
+.help-btn:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
 }
 /* Univers en cours (icône et nom) : en doré. */
 .universe-name {

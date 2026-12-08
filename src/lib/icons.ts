@@ -62,6 +62,7 @@ import {
   Undo2,
   Upload,
   Wrench,
+  X,
 } from '@lucide/vue'
 
 // Les icônes dessinées de l'appli (bibliothèque libre Lucide, licence ISC), par nom.
@@ -131,6 +132,7 @@ export const ICONS = {
   undo: Undo2,
   upload: Upload,
   wrench: Wrench,
+  close: X,
 } as const
 
 export type IconName = keyof typeof ICONS

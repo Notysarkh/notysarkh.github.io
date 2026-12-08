@@ -1529,4 +1529,39 @@ export const EN: Record<string, string> = {
   'Prix de la musique : jeton Discogs requis': 'Music prices: Discogs token required',
   'Musique : genres précis, plus de disques reconnus, prix, import complet de ta collection Discogs.':
     'Music: precise genres, more records recognised, prices, full import of your Discogs collection.',
+  'Sans clé : MusicBrainz reconnaît la plupart des CD et vinyles, avec leur pochette.':
+    'Without a key: MusicBrainz recognises most CDs and vinyl records, with their cover.',
+  'Discogs (gratuit)': 'Discogs (free)',
+  'Genres plus précis pour le classement, plus de disques reconnus, prix des disques, import de ta collection Discogs.':
+    'More precise genres for sorting, more records recognised, record prices, import of your Discogs collection.',
+  'Sans clé : la BnF, Open Library et Google Books reconnaissent la plupart des livres et BD par leur ISBN.':
+    'Without a key: the BnF, Open Library and Google Books recognise most books and comics by their ISBN.',
+  'Google Books (gratuit)': 'Google Books (free)',
+  'Moins de refus quand Google Books est saturé.': 'Fewer refusals when Google Books is overloaded.',
+  'Sans clé : la BnF et Wikidata reconnaissent une partie des DVD et Blu-ray.':
+    'Without a key: the BnF and Wikidata recognise some DVDs and Blu-rays.',
+  'TMDB (gratuit)': 'TMDB (free)',
+  'Affiches, sagas, recherche par titre bien plus précise.': 'Posters, sagas, much more precise title search.',
+  'OMDb (gratuit)': 'OMDb (free)',
+  'Notes IMDb, Metacritic et Rotten Tomatoes.': 'IMDb, Metacritic and Rotten Tomatoes ratings.',
+  'Sans clé : Wikidata et Open Products Facts reconnaissent une partie des jeux par leur code-barres.':
+    'Without a key: Wikidata and Open Products Facts recognise some games by their barcode.',
+  'RAWG (gratuit)': 'RAWG (free)',
+  'Jaquettes, recherche par titre plus précise, notes Metacritic.': 'Box art, more precise title search, Metacritic ratings.',
+  'Anthropic (payant, quelques centimes)': 'Anthropic (paid, a few cents)',
+  'Reconnaissance par photo : une pile, des tranches, un objet sans code-barres.':
+    'Photo recognition: a pile, spines, an item without a barcode.',
+  'Comment marche Mediamwa': 'How Mediamwa works',
+  'Mediamwa : {label}': 'Mediamwa: {label}',
+  'Vise le code-barres. Pas de code ? Cherche par titre, ou en photo.': 'Point at the barcode. No code? Search by title, or by photo.',
+  'Tes {many} en liste ou en pochettes, et les fiches incertaines à vérifier.':
+    'Your {many} as a list or covers, and uncertain items to check.',
+  'Décris tes meubles, applique : l’appli dit où va chaque {one}, case par case.':
+    'Describe your furniture, apply: the app tells you where each {one} goes, slot by slot.',
+  'Un scan suffit pour savoir si tu l’as déjà, et combien il vaut.': "One scan tells you whether you already own it, and what it's worth.",
+  'Les clés : facultatives, mais utiles': 'Keys: optional, but useful',
+  ajoutée: 'added',
+  'Une clé se crée en quelques minutes sur le site du service ; elle reste sur ton téléphone.':
+    "A key takes a few minutes to create on the service's site; it stays on your phone.",
+  'Ajouter mes clés': 'Add my keys',
 }
