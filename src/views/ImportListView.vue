@@ -627,7 +627,13 @@ function again() {
         <p class="small muted">
           {{ t('Excel : « Enregistrer sous → CSV », ou copie les cellules et colle-les ici :') }}
         </p>
-        <textarea v-model="pasted" rows="4" :placeholder="t('Titre	Console	État	Prix payé…')" :aria-label="t('Cellules collées')"></textarea>
+        <textarea
+          v-model="pasted"
+          class="paste"
+          rows="4"
+          :placeholder="t('Titre	Console	État	Prix payé…')"
+          :aria-label="t('Cellules collées')"
+        ></textarea>
         <button class="btn" :disabled="!pasted.trim()" @click="load(pasted)">{{ t('Lire le texte collé') }}</button>
         <p v-if="error" class="notice notice-danger small">{{ error }}</p>
       </section>
@@ -718,5 +724,14 @@ h3 {
 }
 textarea {
   font-family: inherit;
+}
+/* Zone de collage : toujours sur toute la largeur (un téléphone Android l'affichait large d'un caractère). */
+.paste {
+  display: block;
+  align-self: stretch;
+  width: 100%;
+  min-width: 12rem;
+  max-width: 100%;
+  resize: vertical;
 }
 </style>

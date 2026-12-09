@@ -309,7 +309,7 @@ function clearAll() {
     <section class="card stack">
       <div class="row">
         <button class="btn grow" :class="{ 'btn-primary': mode === 'titre' }" @click="mode = mode === 'titre' ? '' : 'titre'">
-          <Icon name="search" /> {{ t('Par titre') }}
+          <Icon name="search" /> {{ t('Chercher par titre') }}
         </button>
         <button
           v-if="hasAnthropicKey()"

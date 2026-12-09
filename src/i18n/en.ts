@@ -834,8 +834,6 @@ export const EN: Record<string, string> = {
   'Choix forcés : {creators} ({n})': 'Forced choices: {creators} ({n})',
   'Revenir aux réglages par défaut': 'Back to default settings',
   '← Retour aux thèmes': '← Back to themes',
-  'Monter {name}': 'Move {name} up',
-  'Descendre {name}': 'Move {name} down',
   'Ajouter une console': 'Add a console',
   'Choisis au moins une console': 'Choose at least one console',
   '✓ Valider ma console': '✓ Confirm my console',
@@ -1612,4 +1610,12 @@ export const EN: Record<string, string> = {
   'Genres plus précis pour le classement, plus de disques reconnus, prix des disques, synchronisation de ta collection Discogs.':
     'More precise genres for sorting, more records recognised, record prices, sync of your Discogs collection.',
   Retour: 'Back',
+  'Ajouter un CD à la main': 'Add a CD manually',
+  'Ajouter un livre à la main': 'Add a book manually',
+  'Chercher par titre': 'Search by title',
+  'Tiens la poignée et glisse une console pour la déplacer.': 'Hold the handle and drag a console to move it.',
+  '{name} retirée.': '{name} removed.',
+  'Annuler le retrait': 'Undo',
+  '{label} : {code}': '{label}: {code}',
+  'Déplacer {name} (flèches haut et bas)': 'Move {name} (up and down arrows)',
 }

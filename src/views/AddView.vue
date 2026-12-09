@@ -213,9 +213,11 @@ async function save() {
   <main class="page stack">
     <h1 v-if="isGame">{{ cdId ? t('Corriger un jeu') : t('Ajouter un jeu par son titre') }}</h1>
     <h1 v-else-if="isVideo">{{ cdId ? t('Corriger un film') : t('Ajouter un film par son titre') }}</h1>
-    <h1 v-else-if="isBook">{{ cdId ? t('Corriger un livre') : t('Ajouter un livre sans ISBN') }}</h1>
-    <h1 v-else>{{ cdId ? t('Corriger un CD') : t('Ajouter un CD sans code-barres') }}</h1>
-    <p v-if="barcode" class="muted small">{{ isBook ? 'ISBN' : t('Code-barres') }} : {{ barcode }}</p>
+    <h1 v-else-if="isBook">
+      {{ cdId ? t('Corriger un livre') : barcode ? t('Ajouter un livre à la main') : t('Ajouter un livre sans ISBN') }}
+    </h1>
+    <h1 v-else>{{ cdId ? t('Corriger un CD') : barcode ? t('Ajouter un CD à la main') : t('Ajouter un CD sans code-barres') }}</h1>
+    <p v-if="barcode" class="muted small">{{ t('{label} : {code}', { label: isBook ? 'ISBN' : t('Code-barres'), code: barcode }) }}</p>
 
     <BoxSetBuilder v-if="boxBuilder && !draft" @done="fromBoxSet" @cancel="boxBuilder = false" />
 

@@ -24,6 +24,7 @@ import {
   FolderTree,
   Gamepad2,
   Globe,
+  GripVertical,
   House,
   ImageUp,
   KeyRound,
@@ -133,6 +134,7 @@ export const ICONS = {
   upload: Upload,
   wrench: Wrench,
   close: X,
+  grip: GripVertical,
 } as const
 
 export type IconName = keyof typeof ICONS

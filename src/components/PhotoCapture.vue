@@ -86,10 +86,10 @@ onBeforeUnmount(stop)
       </div>
     </div>
     <div v-else class="row">
-      <button class="btn" @click="start">
+      <button class="btn photo-btn" @click="start">
         <Icon name="camera" /> {{ props.label ?? (props.hasPhoto ? t('Reprendre la photo') : t('Prendre une photo')) }}
       </button>
-      <label class="btn btn-small">
+      <label class="btn photo-btn">
         <Icon name="image" /> {{ t('Choisir une image') }}
         <input type="file" accept="image/*" hidden @change="onFile" />
       </label>
@@ -99,6 +99,10 @@ onBeforeUnmount(stop)
 </template>
 
 <style scoped>
+/* Les deux boutons ont la même taille ; sur un écran étroit, ils passent l'un sous l'autre plutôt que de couper leur texte. */
+.photo-btn {
+  flex: 1 1 10rem;
+}
 .camera {
   display: flex;
   flex-direction: column;
