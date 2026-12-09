@@ -16,7 +16,8 @@ import { deleteCd, shelvedDate, updateCd } from '../services/collection'
 import WhereToShelve from '../components/WhereToShelve.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { computePlan } from '../services/classification'
-import { locationLabel, releasePlacement } from '../services/layout'
+import { inFreeShelving, locationLabel, releasePlacement } from '../services/layout'
+import LocationMap from '../components/LocationMap.vue'
 import { layoutAppliedAtFor } from '../services/settings'
 import { artistKey, groupKeyOf } from '../classification/engine'
 import { mediaOf } from '../lib/media'
@@ -84,6 +85,8 @@ const estimate = computed(() => (live.value ? estimatedValue(live.value) : undef
 
 const dirty = computed(() => JSON.stringify(original.value) !== JSON.stringify(edited.value))
 
+/** Le meuble « sur place » où est posé l'objet. */
+const freeFurnitureOf = (cd: Cd) => settings.furniture.find((f) => f.id === cd.location?.furnitureId)
 const moved = ref(0)
 const sortSpread = ref(0)
 
@@ -276,7 +279,27 @@ async function remove() {
         <button class="btn btn-small" @click="photoOpen = false">{{ t('Annuler') }}</button>
       </section>
 
-      <details v-if="live && (live.location || live.noBox || layoutAppliedAtFor(mediaOf(live)))" class="card" :open="!live.shelvedAt">
+      <!-- Meuble rangé sur place : on montre où il est, sans calcul de place. -->
+      <section v-if="live && inFreeShelving(live)" class="card stack free-place">
+        <p>
+          <strong><Icon name="layers" /> {{ t('Où il est') }}</strong>
+          <span v-if="live.shelvedAt" class="badge badge-ok">{{ t('✓ noté le {date}', { date: shelvedDate(live) }) }}</span>
+        </p>
+        <div class="row free-where">
+          <LocationMap
+            v-if="freeFurnitureOf(live)"
+            :furniture="freeFurnitureOf(live)!"
+            :slot-id="live.location!.slotId"
+            :position="live.location!.position"
+            small
+          />
+          <span class="small grow">{{ locationLabel(live) }}</span>
+        </div>
+        <RouterLink :to="{ name: 'sur-place', query: { meuble: live.location!.furnitureId } }" class="small">{{
+          t('Rescanner ce niveau')
+        }}</RouterLink>
+      </section>
+      <details v-else-if="live && (live.location || live.noBox || layoutAppliedAtFor(mediaOf(live)))" class="card" :open="!live.shelvedAt">
         <summary>
           <strong><Icon name="box" /> {{ t('Où le ranger') }}</strong>
           <span v-if="live.shelvedAt" class="badge badge-ok">{{ t('✓ rangé le {date}', { date: shelvedDate(live) }) }}</span>
@@ -409,6 +432,17 @@ async function remove() {
   gap: 6px;
   align-items: center;
   flex: none;
+}
+.free-place p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.free-where {
+  align-items: center;
+  flex-wrap: nowrap;
 }
 .linkish {
   background: none;

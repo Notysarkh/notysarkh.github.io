@@ -376,6 +376,11 @@ export interface ScanItem {
   attempts: number
   /** Films et jeux au code inconnu de la BnF : nom du produit trouvé ailleurs (Open Products Facts), pour la recherche par titre. */
   hint?: string
+  /**
+   * Scanné pendant le rangement sur place : sa place sur l'étagère, gardée pour lui. Il y est posé dès qu'il est
+   * ajouté (tout seul s'il est identifié avec certitude ; sinon après ton choix dans le Scanner).
+   */
+  placeAt?: { furnitureId: string; slotId: string; position: number }
 }
 
 /** Informations sur un artiste récupérées sur MusicBrainz (mises en cache). */

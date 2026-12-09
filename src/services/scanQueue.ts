@@ -22,14 +22,25 @@ import { t } from '../i18n'
 
 export type AddScanResult = 'ajoute' | 'deja_dans_la_file' | 'invalide'
 
-/** Ajoute un code-barres scanné ou tapé à la file. */
-export async function addScan(raw: string, media: MediaKind = currentMedia()): Promise<AddScanResult> {
+/**
+ * Ajoute un code-barres scanné ou tapé à la file.
+ * `placeAt` : scanné pendant le rangement sur place, l'objet sera posé à cette place dès son ajout.
+ */
+export async function addScan(raw: string, media: MediaKind = currentMedia(), placeAt?: ScanItem['placeAt']): Promise<AddScanResult> {
   const code = canonicalBarcode(raw)
   if (!isValidGtin(code)) return 'invalide'
   // Un ISBN est forcément un livre, même scanné depuis l'univers CD.
   if (isIsbn(code)) media = 'livre'
   // Un même code lu deux fois de suite (fréquent en rafale) n'est ajouté qu'une fois.
-  if (await db.scans.where('barcode').equals(code).count()) return 'deja_dans_la_file'
+  const already = await db.scans.where('barcode').equals(code).first()
+  if (already) {
+    // Déjà dans la file : il reçoit quand même sa place sur l'étagère.
+    if (placeAt) {
+      await db.scans.update(already.id, { placeAt })
+      await autoPlace(already.id)
+    }
+    return 'deja_dans_la_file'
+  }
   const duplicates = await findByBarcode(code)
   const item: ScanItem = {
     id: newId(),
@@ -44,6 +55,7 @@ export async function addScan(raw: string, media: MediaKind = currentMedia()): P
     // Déjà dans la collection → pas ajouté par défaut (tu peux forcer pour un 2e exemplaire).
     include: duplicates.length === 0,
     attempts: 0,
+    ...(placeAt ? { placeAt } : {}),
   }
   await db.scans.add(item)
   startProcessing()
@@ -121,6 +133,7 @@ async function processItem(item: ScanItem): Promise<void> {
       // Retiré de la file pendant la recherche : on ne le recrée pas.
       if (!(await db.scans.get(item.id))) return
       await db.scans.put(item)
+      if (item.state === 'introuvable') await autoPlace(item.id)
     } catch (e) {
       await db.scans.update(item.id, {
         state: 'erreur',
@@ -131,6 +144,36 @@ async function processItem(item: ScanItem): Promise<void> {
     }
   }
   await enrichChosen(item)
+  await autoPlace(item.id)
+}
+
+/** Ajoute une fiche venue de la file ; scannée sur place, elle est posée à sa place sur l'étagère. */
+async function addFromScan(item: ScanItem, draft: CdDraft): Promise<void> {
+  await db.transaction('rw', db.cds, db.scans, async () => {
+    const id = await addCd(draft)
+    if (item.placeAt) await db.cds.update(id, { location: { ...item.placeAt }, shelvedAt: Date.now() })
+    await db.scans.delete(item.id)
+  })
+}
+
+/**
+ * Rangement sur place : l'objet est sur l'étagère, on l'ajoute sans attendre la validation groupée
+ * s'il est identifié avec certitude, ou s'il est introuvable (fiche « à vérifier », à compléter plus tard).
+ * S'il y a plusieurs propositions, il attend ton choix dans le Scanner.
+ */
+async function autoPlace(id: string): Promise<void> {
+  const item = await db.scans.get(id)
+  if (!item?.placeAt || !item.include) return
+  if (item.state === 'introuvable') return addFromScan(item, unknownDraft(item))
+  const draft = finalDraft(item)
+  if (draft && isReady(item)) await addFromScan(item, draft)
+}
+
+/** Recommencer un niveau : les objets en attente dans la file perdent la place qu'on leur gardait. */
+export async function forgetPlaces(slotIds: string[]): Promise<void> {
+  const ids = new Set(slotIds)
+  const items = await db.scans.filter((s) => !!s.placeAt && ids.has(s.placeAt.slotId)).toArray()
+  for (const s of items) await db.scans.update(s.id, { placeAt: undefined })
 }
 
 /** Nom du produit (Open Products Facts) → titre → recherche (TMDB / RAWG / BnF), avec le code-barres scanné. */
@@ -314,13 +357,46 @@ export async function validateReady(): Promise<number> {
   for (const item of items) {
     const draft = finalDraft(item)
     if (!item.include || !draft || !isReady(item)) continue
-    await db.transaction('rw', db.cds, db.scans, async () => {
-      await addCd(draft)
-      await db.scans.delete(item.id)
-    })
+    await addFromScan(item, draft)
     added++
   }
   return added
+}
+
+/** La fiche « à vérifier » d'un code introuvable. */
+function unknownDraft(item: ScanItem): CdDraft {
+  const reason = hasDiscogsToken()
+    ? 'Code-barres inconnu de MusicBrainz et de Discogs'
+    : 'Code-barres inconnu de MusicBrainz (Discogs non configuré)'
+  const book = isBookScan(item)
+  const film = !book && item.media === 'video'
+  const game = !book && item.media === 'jeu'
+  return {
+    ...(book ? { media: 'livre' as const, bookKind: 'livre' as const, heightCm: 20 } : {}),
+    ...(film ? { media: 'video' as const, videoFormat: 'dvd' as const, heightCm: videoSize('dvd', 1).heightCm } : {}),
+    ...(game ? { media: 'jeu' as const, platform: item.platform, heightCm: gameSize(item.platform).heightCm } : {}),
+    barcode: item.barcode,
+    artist: 'Inconnu',
+    artistSort: 'Inconnu',
+    title: book ? `ISBN ${item.barcode}` : `Code ${item.barcode}`,
+    genres: [],
+    styles: [],
+    format: book || film || game ? 'autre' : 'standard',
+    discCount: 1,
+    thicknessMm: book
+      ? 20
+      : film
+        ? videoSize('dvd', 1).thicknessMm
+        : game
+          ? gameSize(item.platform).thicknessMm
+          : settings.thickness.standard,
+    coverUrls: [],
+    isCompilation: false,
+    status: 'a_verifier',
+    confidence: 0,
+    confidenceReasons: [book ? "ISBN inconnu de la BnF et d'Open Library" : film || game ? 'Code-barres inconnu de la BnF' : reason],
+    source: 'manuel',
+  }
 }
 
 /**
@@ -329,43 +405,7 @@ export async function validateReady(): Promise<number> {
  */
 export async function sendUnknownToReview(): Promise<number> {
   const items = await db.scans.where('state').equals('introuvable').toArray()
-  const reason = hasDiscogsToken()
-    ? 'Code-barres inconnu de MusicBrainz et de Discogs'
-    : 'Code-barres inconnu de MusicBrainz (Discogs non configuré)'
-  for (const item of items) {
-    const book = isBookScan(item)
-    const film = !book && item.media === 'video'
-    const game = !book && item.media === 'jeu'
-    await db.transaction('rw', db.cds, db.scans, async () => {
-      await addCd({
-        ...(book ? { media: 'livre' as const, bookKind: 'livre' as const, heightCm: 20 } : {}),
-        ...(film ? { media: 'video' as const, videoFormat: 'dvd' as const, heightCm: videoSize('dvd', 1).heightCm } : {}),
-        ...(game ? { media: 'jeu' as const, platform: item.platform, heightCm: gameSize(item.platform).heightCm } : {}),
-        barcode: item.barcode,
-        artist: 'Inconnu',
-        artistSort: 'Inconnu',
-        title: book ? `ISBN ${item.barcode}` : `Code ${item.barcode}`,
-        genres: [],
-        styles: [],
-        format: book || film || game ? 'autre' : 'standard',
-        discCount: 1,
-        thicknessMm: book
-          ? 20
-          : film
-            ? videoSize('dvd', 1).thicknessMm
-            : game
-              ? gameSize(item.platform).thicknessMm
-              : settings.thickness.standard,
-        coverUrls: [],
-        isCompilation: false,
-        status: 'a_verifier',
-        confidence: 0,
-        confidenceReasons: [book ? "ISBN inconnu de la BnF et d'Open Library" : film || game ? 'Code-barres inconnu de la BnF' : reason],
-        source: 'manuel',
-      })
-      await db.scans.delete(item.id)
-    })
-  }
+  for (const item of items) await addFromScan(item, unknownDraft(item))
   return items.length
 }
 

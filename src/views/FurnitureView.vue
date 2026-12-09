@@ -76,11 +76,12 @@ function add() {
   void commit()
 }
 
-type CaseUse = MediaKind | 'reserve'
+type CaseUse = MediaKind | 'reserve' | 'libre'
 const RESERVED_LABEL = 'Autre chose'
 
 function caseUse(f: Furniture, level: number, column: number): CaseUse {
-  return f.reserved.includes(`${level}-${column}`) ? 'reserve' : caseMediaOf(f, level, column)
+  if (f.reserved.includes(`${level}-${column}`)) return 'reserve'
+  return f.freeShelving ? 'libre' : caseMediaOf(f, level, column)
 }
 
 /** Univers d'une case (ou réservée à autre chose : déco, objets…). */
@@ -90,7 +91,10 @@ function setCase(f: Furniture, level: number, column: number, use: CaseUse) {
   delete caseMedia[key]
   f.reserved = f.reserved.filter((k) => k !== key)
   if (use === 'reserve') f.reserved.push(key)
-  else if (use !== (f.media ?? 'cd')) caseMedia[key] = use
+  else if (use === 'libre') {
+    // Meuble rangé sur place : la case sert au rangement ; son univers d'avant reste noté.
+    if (f.caseMedia?.[key]) caseMedia[key] = f.caseMedia[key]
+  } else if (use !== (f.media ?? 'cd')) caseMedia[key] = use
   f.caseMedia = Object.keys(caseMedia).length ? caseMedia : undefined
   void commit()
 }
@@ -105,6 +109,15 @@ function setMedia(f: Furniture, media: MediaKind) {
   void commit()
 }
 
+/**
+ * Rangement par thème (l'appli calcule les places) ou sur place (tu scannes ce qui y est déjà).
+ * L'univers et les cases restent enregistrés : ils resservent si le meuble repasse en rangement par thème.
+ */
+function setFree(f: Furniture, free: boolean) {
+  f.freeShelving = free || undefined
+  void commit()
+}
+
 /** Debout (par défaut) ou couchés, tranche vers le haut (tiroirs, bacs). */
 function setOrientation(f: Furniture, o: Orientation) {
   f.orientation = o === 'couche' ? 'couche' : undefined
@@ -112,7 +125,7 @@ function setOrientation(f: Furniture, o: Orientation) {
 }
 
 /** Icône de l'univers du meuble (résumé du menu déroulant). */
-const mediaIcon = (f: Furniture) => mediaInfo(f.media ?? 'cd').icon
+const mediaIcon = (f: Furniture) => (f.freeShelving ? 'layers' : mediaInfo(f.media ?? 'cd').icon)
 
 const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.note)
 </script>
@@ -144,12 +157,24 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         </div>
         <p class="small muted">
           {{ t(f.model)
-          }}<template v-if="(f.media ?? 'cd') === 'cd'">
+          }}<template v-if="(f.media ?? 'cd') === 'cd' && !f.freeShelving">
             · {{ t('{n} CD par rangée', { n: furnitureCapacity(f).perRow }) }} · ≈ {{ furnitureCapacity(f).standardCds }} CD</template
           >
         </p>
 
         <label class="field">
+          {{ t('Rangement') }}
+          <select :value="f.freeShelving ? 'libre' : 'theme'" @change="setFree(f, ($event.target as HTMLSelectElement).value === 'libre')">
+            <option value="theme">{{ t('Par thème : l’appli calcule les places') }}</option>
+            <option value="libre">{{ t('Sur place : je scanne ce qui y est') }}</option>
+          </select>
+        </label>
+        <p v-if="f.freeShelving" class="small muted">
+          {{ t('Rien n’y sera déplacé. Tous les univers peuvent s’y mélanger. Scanne chaque niveau de gauche à droite.') }}
+          <RouterLink :to="{ name: 'sur-place', query: { meuble: f.id } }"><Icon name="scan" /> {{ t('Scanner un niveau') }}</RouterLink>
+        </p>
+
+        <label v-if="!f.freeShelving" class="field">
           {{ t('Univers') }}
           <select :value="f.media ?? 'cd'" @change="setMedia(f, ($event.target as HTMLSelectElement).value as MediaKind)">
             <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.label }}</option>
@@ -228,7 +253,10 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
                   "
                   @change="setCase(f, level, column, ($event.target as HTMLSelectElement).value as CaseUse)"
                 >
-                  <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.label }}</option>
+                  <option v-if="f.freeShelving" value="libre">{{ t('Rangement') }}</option>
+                  <template v-else>
+                    <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.label }}</option>
+                  </template>
                   <option value="reserve">{{ t(RESERVED_LABEL) }}</option>
                 </select>
               </label>

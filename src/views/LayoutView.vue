@@ -120,6 +120,9 @@ async function apply() {
     <div class="row links">
       <RouterLink class="btn grow" to="/classement"><Icon name="themes" /> {{ t('Classement') }}</RouterLink>
       <RouterLink class="btn grow" to="/rangement/meubles"><ShelfIcon /> {{ t('Mes meubles') }}</RouterLink>
+      <RouterLink v-if="settings.furniture.some((f) => f.freeShelving)" class="btn grow" to="/rangement/sur-place"
+        ><Icon name="layers" /> {{ t('Sur place') }}</RouterLink
+      >
     </div>
 
     <p v-if="!cds.length" class="notice">

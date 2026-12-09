@@ -34,6 +34,7 @@ export const router = createRouter({
     { path: '/rangement', name: 'rangement', component: () => import('./views/LayoutView.vue'), meta: cdOnly },
     { path: '/rangement/ranger', name: 'ranger', component: () => import('./views/ShelveView.vue'), meta: cdOnly },
     { path: '/rangement/meubles', name: 'meubles', component: () => import('./views/FurnitureView.vue'), meta: cdOnly },
+    { path: '/rangement/sur-place', name: 'sur-place', component: () => import('./views/ShelveFreeView.vue') },
     // Ancien écran « Où est ce disque ? » (retiré le 05/12/2026 : la recherche de la Collection le remplace).
     { path: '/ou-est', redirect: '/collection' },
     { path: '/sans-code', name: 'sans-code', component: () => import('./views/NoBarcodeView.vue'), meta: cdOnly },
@@ -73,7 +74,7 @@ router.beforeEach((to) => {
   firstNavigation = false
   if (first && to.name === 'accueil' && settings.lastMedia) return { name: 'collection' }
   // Premier passage dans l'univers Jeux vidéo : on choisit d'abord ses consoles.
-  const free = ['accueil', 'consoles', 'reglages', 'brocante', 'envies', 'manques', 'a-propos', 'ce-soir']
+  const free = ['accueil', 'consoles', 'reglages', 'brocante', 'envies', 'manques', 'a-propos', 'ce-soir', 'sur-place']
   if (settings.lastMedia === 'jeu' && !settings.platformsSetupDone && !free.includes(String(to.name))) {
     return { name: 'consoles', query: { suite: to.fullPath } }
   }

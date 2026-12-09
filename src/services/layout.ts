@@ -12,9 +12,29 @@ import { t } from '../i18n'
 
 // Lien entre l'algorithme de répartition et la base : calcul, application, emplacement d'un CD.
 
-/** Répartition d'un univers dans les cases qui lui sont attribuées. */
+/** Le meuble de cet objet est-il rangé sur place (l'appli n'y calcule rien) ? */
+export function inFreeShelving(cd: Pick<Cd, 'location'>, furniture = settings.furniture): boolean {
+  const id = cd.location?.furnitureId
+  return !!id && !!furniture.find((f) => f.id === id)?.freeShelving
+}
+
+/** Le classement sans les objets posés dans un meuble rangé sur place (ils restent où ils sont). */
+export function withoutFreeShelved(plan: Plan, furniture = settings.furniture): Plan {
+  const free = (cd: Cd) => inFreeShelving(cd, furniture)
+  if (!plan.themes.some((t) => t.cds.some(free))) return plan
+  return {
+    ...plan,
+    themes: plan.themes.map((t) => ({
+      ...t,
+      cds: t.cds.filter((cd) => !free(cd)),
+      artists: t.artists.map((a) => ({ ...a, cds: a.cds.filter((cd) => !free(cd)) })).filter((a) => a.cds.length),
+    })),
+  }
+}
+
+/** Répartition d'un univers dans les cases qui lui sont attribuées (meubles rangés sur place exclus). */
 export function computeLayout(plan: Plan, media: MediaKind = 'cd'): Layout {
-  return packLayout(plan, furnitureFor(settings.furniture, media), layoutOptionsFor(media), media)
+  return packLayout(withoutFreeShelved(plan), furnitureFor(settings.furniture, media), layoutOptionsFor(media), media)
 }
 
 export interface Moves {
@@ -34,8 +54,9 @@ export interface Moves {
 }
 
 /** Ce qui changerait si on appliquait cette répartition, par rapport à celle déjà appliquée. */
-export function countMoves(layout: Layout, cds: Cd[]): Moves {
+export function countMoves(layout: Layout, all: Cd[]): Moves {
   const m: Moves = { added: 0, otherRow: 0, shifted: 0, removed: 0, shelvedToMove: 0, shelvedKept: 0, total: 0 }
+  const cds = all.filter((cd) => !inFreeShelving(cd))
   const keep = shelvedToKeep(cds, layout.placement)
   for (const cd of cds) {
     if (cd.shelvedAt && cd.location) {
@@ -65,7 +86,8 @@ export function countMoves(layout: Layout, cds: Cd[]): Moves {
 export async function applyLayout(plan: Plan, layout: Layout, media: MediaKind = 'cd'): Promise<void> {
   await applyPlan(plan, media)
   const now = Date.now()
-  const cds = await itemsOf(media)
+  // Les objets d'un meuble rangé sur place gardent leur place : le calcul ne les concerne pas.
+  const cds = (await itemsOf(media)).filter((cd) => !inFreeShelving(cd))
   const keep = shelvedToKeep(cds, layout.placement)
   const updates = cds.flatMap((cd) => {
     const p = layout.placement.get(cd.id)
@@ -157,7 +179,7 @@ export function locationLabel(cd: Cd): string | null {
   if (f.columns > 1) parts.push(t('case {n}', { n: column }))
   if (f.layers > 1) parts.push(layer === 1 ? t('couche du haut') : t('couche du bas'))
   if (f.depthRows > 1) parts.push(depthRow === 1 ? t('devant') : t('derrière'))
-  const one = mediaInfo(mediaOf(cd)).one
+  const one = f.freeShelving ? t('objet') : mediaInfo(mediaOf(cd)).one
   parts.push(
     loc.position === 1
       ? t('1er {one} en partant de la gauche', { one })
@@ -207,9 +229,10 @@ export function inShelfOrder(cds: Cd[], all: Cd[], plan: Plan | null): ShelfEntr
  */
 export async function releasePlacement(cd: Cd, wholeArtist: boolean): Promise<number> {
   const key = groupKeyOf(cd)
+  // Un objet rangé sur place n'est pas concerné par les thèmes : il reste où il est.
   const targets = wholeArtist
-    ? await db.cds.filter((c) => mediaOf(c) === mediaOf(cd) && groupKeyOf(c) === key && !!c.location).toArray()
-    : cd.location
+    ? await db.cds.filter((c) => mediaOf(c) === mediaOf(cd) && groupKeyOf(c) === key && !!c.location && !inFreeShelving(c)).toArray()
+    : cd.location && !inFreeShelving(cd)
       ? [cd]
       : []
   const now = Date.now()

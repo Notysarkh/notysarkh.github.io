@@ -50,6 +50,12 @@ export interface Furniture {
    * de l'objet qui occupe la hauteur). Les objets restent côte à côte dans la rangée : la place est la même.
    */
   orientation?: Orientation
+  /**
+   * Rangement sur place : l'appli ne calcule rien pour ce meuble ; tu scannes chaque niveau de gauche à droite
+   * et elle note ce qui s'y trouve. Tous les univers peuvent s'y mélanger ; univers et cases réservées
+   * restent enregistrés (ils resservent si le meuble repasse en rangement par thème).
+   */
+  freeShelving?: boolean
 }
 
 export type Orientation = 'debout' | 'couche'
@@ -261,11 +267,14 @@ export function caseMediaOf(f: Furniture, level: number, column: number): MediaK
 
 /**
  * Les meubles vus par un univers : les cases des autres univers sont traitées comme réservées.
+ * Les meubles rangés sur place n'y figurent pas.
  * Les meubles sans aucune case pour cet univers disparaissent ; l'ordre de remplissage est conservé.
  * Sert seulement aux calculs : cette liste n'est jamais enregistrée.
  */
 export function furnitureFor(furniture: Furniture[], media: MediaKind): Furniture[] {
   return furniture.flatMap((f) => {
+    // Meuble rangé sur place : jamais utilisé par le calcul du rangement.
+    if (f.freeShelving) return []
     const reserved = [...f.reserved]
     let free = 0
     for (let level = 1; level <= f.levels; level++) {

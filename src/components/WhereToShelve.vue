@@ -7,7 +7,7 @@ import { db, itemsOf } from '../db/database'
 import type { ArtistInfo, Cd } from '../db/types'
 import { whereToShelve } from '../layout/assistant'
 import { shelvedDate } from '../services/collection'
-import { insertionFor, locationParts, placeCd } from '../services/layout'
+import { inFreeShelving, insertionFor, locationLabel, locationParts, placeCd } from '../services/layout'
 import { layoutAppliedAtFor, rulesFor, settings } from '../services/settings'
 import { furnitureFor } from '../layout/furniture'
 import { itemLabel } from '../lib/media'
@@ -129,6 +129,11 @@ async function unshelve() {
     <p v-if="cd.noBox" class="notice">
       <Icon name="box" />
       {{ t('Sans boîte : rangé à part, avec tes autres {many} en vrac.', { one: w.one, many: w.many }) }}
+    </p>
+
+    <p v-else-if="inFreeShelving(cd)" class="notice">
+      <Icon name="layers" />
+      {{ t('Rangé sur place : {where}.', { where: locationLabel(cd) ?? '' }) }}
     </p>
 
     <p v-else-if="!info" class="notice notice-warn">

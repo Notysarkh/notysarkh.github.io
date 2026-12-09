@@ -8,7 +8,7 @@ import { rulesFor } from '../services/settings'
 import { computed, ref } from 'vue'
 import { UNCLASSIFIED_THEME } from '../classification/engine'
 import { useLiveQuery } from '../composables/useLiveQuery'
-import { itemsOf } from '../db/database'
+import { db, itemsOf } from '../db/database'
 import type { Cd } from '../db/types'
 import { buildSlots } from '../layout/furniture'
 import { settings } from '../services/settings'
@@ -51,7 +51,23 @@ const furnitureBlocks = computed(() =>
     rows: slots.value.filter((s) => s.furnitureId === f.id).map((s) => ({ slot: s, cds: bySlot.value.get(s.id) ?? [] })),
   })),
 )
-const known = computed(() => new Set(slots.value.map((s) => s.id)))
+// Meubles rangés sur place : tous univers mélangés, dans l'ordre noté au scan (pas avec « sans code-barres »).
+const everything = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const freeFurniture = computed(() => settings.furniture.filter((f) => f.freeShelving))
+const freeSlots = computed(() => buildSlots(freeFurniture.value))
+const freeBlocks = computed(() => {
+  if (noBarcodeOnly.value) return []
+  const m = new Map<string, Cd[]>()
+  for (const cd of everything.value) if (cd.location) m.set(cd.location.slotId, [...(m.get(cd.location.slotId) ?? []), cd])
+  for (const list of m.values()) list.sort((a, b) => a.location!.position - b.location!.position)
+  return freeFurniture.value
+    .map((f) => ({
+      furniture: f,
+      rows: freeSlots.value.filter((s) => s.furnitureId === f.id).map((s) => ({ slot: s, cds: m.get(s.id) ?? [] })),
+    }))
+    .filter((b) => b.rows.some((r) => r.cds.length))
+})
+const known = computed(() => new Set([...slots.value, ...freeSlots.value].map((s) => s.id)))
 const isPlaced = (cd: Cd) => !!cd.location && known.value.has(cd.location.slotId)
 /** À ranger : sans place dans les meubles (les objets sans boîte, rangés à part, n'en ont jamais). */
 const unplaced = computed(() => cds.value.filter((cd) => !isPlaced(cd) && !cd.noBox))
@@ -137,6 +153,26 @@ const print = () => window.print()
                 <strong>{{ cd.title }}</strong> — {{ cd.platform ? platformLabel(cd.platform) : cd.artist }}
               </template>
               <span v-if="showYears && cd.year" class="muted"> ({{ cd.year }})</span>
+            </li>
+          </ol>
+          <p v-else class="small muted">({{ t('vide') }})</p>
+        </article>
+      </div>
+    </section>
+
+    <section v-for="b in freeBlocks" :key="b.furniture.id" class="furniture" :class="{ 'new-page': pagePerFurniture }">
+      <h2>
+        {{ b.furniture.name }} <span class="small muted">· {{ t('sur place, tous univers') }}</span>
+      </h2>
+      <div class="rows">
+        <article v-for="r in b.rows" :key="r.slot.id" class="row-block">
+          <h3>
+            {{ r.slot.label.replace(`${b.furniture.name} · `, '') }}
+            <span class="small muted">· {{ t('{n} objet(s)', { n: r.cds.length }) }}</span>
+          </h3>
+          <ol v-if="r.cds.length" class="list">
+            <li v-for="cd in r.cds" :key="cd.id">
+              {{ itemLabel(cd) }}<span v-if="showYears && cd.year" class="muted"> ({{ cd.year }})</span>
             </li>
           </ol>
           <p v-else class="small muted">({{ t('vide') }})</p>
