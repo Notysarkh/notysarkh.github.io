@@ -315,6 +315,11 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           <input v-model="replaceRules" type="checkbox" />
           {{ t('À l’import : remplacer aussi thèmes, règles et meubles') }}
         </label>
+        <h2 class="sub">{{ t('Pochettes') }}</h2>
+        <p class="small muted">{{ t('Cherche les pochettes qui manquent dans tes 4 univers.') }}</p>
+        <div class="row">
+          <RouterLink to="/pochettes" class="btn"><Icon name="image" /> {{ t('Compléter les pochettes manquantes') }}</RouterLink>
+        </div>
         <p v-if="backupMessage" class="notice small" :class="backupMessage.cls">{{ backupMessage.text }}</p>
         <p v-if="persisted === false" class="notice notice-warn small">
           {{ t('Le navigateur pourrait effacer les données si l’appareil manque de place.') }}

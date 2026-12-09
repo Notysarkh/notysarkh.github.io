@@ -6,11 +6,13 @@ import { settings } from './settings'
 // et connaît souvent des éditions françaises absentes de MusicBrainz.
 //
 // - Il faut un « jeton personnel » (gratuit) saisi dans les Réglages. Il reste sur ton appareil.
-// - Limite Discogs : 60 requêtes par minute → on espace les appels d'1 seconde.
+// - Limite Discogs : 60 requêtes par minute, en comptant la question préalable que le navigateur pose avant chaque
+//   envoi (une par adresse). Donc : lectures avec le jeton dans l'adresse (pas de question préalable), un appel toutes
+//   les 1,1 s, un envoi compte double, et « trop de demandes » arrête toute la file 30 s (fenêtre glissante d'une minute).
 
 const API = 'https://api.discogs.com'
 /** File d'attente Discogs (exportée pour le diagnostic). */
-export const dgThrottle = new Throttle(1000)
+export const dgThrottle = new Throttle(1100, { preflightCost: true, busyPauseMs: 30_000 })
 
 export interface DgSearchResult {
   id: number
@@ -41,14 +43,13 @@ export function hasDiscogsToken(): boolean {
   return settings.discogsToken.trim().length > 0
 }
 
+/**
+ * Lecture : le jeton passe dans l'adresse (méthode prévue par Discogs) plutôt que dans un en-tête, pour que le
+ * navigateur n'ait pas à poser sa question préalable, qui compte dans la limite de Discogs.
+ */
 function get<T>(path: string, params: Record<string, string> = {}, priority: Priority = 'normal'): Promise<T> {
-  const query = new URLSearchParams(params)
-  return throttledJson<T>(
-    dgThrottle,
-    `${API}${path}${query.size ? '?' + query : ''}`,
-    { headers: { Authorization: `Discogs token=${settings.discogsToken.trim()}` } },
-    priority,
-  )
+  const query = new URLSearchParams({ ...params, token: settings.discogsToken.trim() })
+  return throttledJson<T>(dgThrottle, `${API}${path}?${query}`, {}, priority)
 }
 
 /** Éditions Discogs pour ce code-barres. On essaie les deux écritures (avec/sans 0 initial). */

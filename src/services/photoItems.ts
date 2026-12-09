@@ -82,7 +82,7 @@ export interface PhotoItem {
 }
 
 /** Recherche dans les bases de l'univers, avec un 2e essai plus large si rien n'est trouvé. */
-async function search(seen: SeenItem, media: MediaKind): Promise<Candidate[]> {
+export async function searchItems(seen: SeenItem, media: MediaKind): Promise<Candidate[]> {
   if (media === 'jeu') {
     const found = await searchGames(seen.title, seen.platform)
     // Rien sur cette console : on réessaie sans (la console lue a pu être fausse).
@@ -102,7 +102,7 @@ async function search(seen: SeenItem, media: MediaKind): Promise<Candidate[]> {
 /** Cherche un objet lu sur la photo. */
 export async function resolveSeenItem(seen: SeenItem, media: MediaKind): Promise<PhotoItem> {
   try {
-    const candidates = (await search(seen, media)).slice(0, 8)
+    const candidates = (await searchItems(seen, media)).slice(0, 8)
     return { seen, candidates, chosen: bestCandidate(candidates, seen) }
   } catch (e) {
     return { seen, candidates: [], error: e instanceof Error ? e.message : 'Recherche impossible.' }

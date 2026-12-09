@@ -35,6 +35,7 @@ import {
 import { resolveSeenItem } from '../services/photoItems'
 import { money } from '../services/prices'
 import { currentMedia } from '../services/settings'
+import { HttpError } from '../lib/throttle'
 import { plural, t } from '../i18n'
 
 // Importer une liste tenue dans Excel (ou un autre tableur), ou exportée de PriceCharting / d'une autre appli.
@@ -233,12 +234,13 @@ const sendState = ref<{ user: string; notesField?: number; onDiscogs: Set<number
 const sendReport = ref<{ user: string; sent: number; already: number; stopped: boolean; notFound: Cd[]; error: string } | null>(null)
 const sendList = computed(() => (sendState.value ? [...sendState.value.plan.send, ...sendState.value.plan.lookup] : []))
 /** Environ 1 s par demande : l'ajout, la recherche du code-barres, la note et les notes. */
+/** Au rythme de Discogs : 1,1 s par lecture, le double par envoi (ajout, note, notes). */
 const sendMinutes = computed(() => {
   const n = sendList.value.reduce(
-    (s, c) => s + 1 + (c.discogsReleaseId ? 0 : 1.5) + (discogsRating(c.rating) ? 1 : 0) + (notesForDiscogs(c.notes) ? 1 : 0),
+    (s, c) => s + 2 + (c.discogsReleaseId ? 0 : 1.5) + (discogsRating(c.rating) ? 2 : 0) + (notesForDiscogs(c.notes) ? 2 : 0),
     0,
   )
-  return Math.max(1, Math.round(n / 60))
+  return Math.max(1, Math.round((n * 1.1) / 60))
 })
 
 async function prepareSend() {
@@ -292,7 +294,15 @@ async function runSend() {
             await setInstanceField(state.user, releaseId, instance, state.notesField, notes).catch(() => undefined)
         }
         failures = 0
-      } catch {
+      } catch (e) {
+        // Toujours saturé malgré les pauses (la file a déjà attendu 30 s plusieurs fois) : on s'arrête proprement.
+        if (e instanceof HttpError && (e.status === 429 || e.status === 503)) {
+          r.error = t(
+            'Discogs est saturé : envoi mis en pause. Relance-le dans quelques minutes, les disques déjà envoyés ne seront pas renvoyés.',
+          )
+          r.stopped = true
+          break
+        }
         // Trois refus de suite : Discogs ne répond plus, ou le jeton est refusé → on s'arrête.
         if (++failures >= 3) {
           r.error = accountError()

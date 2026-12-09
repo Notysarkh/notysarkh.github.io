@@ -14,18 +14,46 @@ interface Job {
   resolve: (v: unknown) => void
   reject: (e: unknown) => void
   high: boolean
+  cost: number
+}
+
+export interface ThrottleOptions {
+  /**
+   * Le service compte aussi la question préalable que pose le navigateur avant une demande « non simple »
+   * (envoi, ou en-tête d'autorisation) : une telle demande compte double dans le rythme. (Discogs, constaté le 09/12/2026.)
+   */
+  preflightCost?: boolean
+  /** Service saturé (429 / 503) : toute la file s'arrête ce temps-là avant de reprendre (fenêtre de la limite). */
+  busyPauseMs?: number
 }
 
 export class Throttle {
   private last = 0
+  private lastCost = 1
+  private resumeAt = 0
   private queue: Job[] = []
   private running = false
   private readonly minIntervalMs: number
   /** Durées des derniers appels (pour le diagnostic). */
   readonly durations: number[] = []
 
-  constructor(minIntervalMs: number) {
+  readonly options: ThrottleOptions
+
+  constructor(minIntervalMs: number, options: ThrottleOptions = {}) {
     this.minIntervalMs = minIntervalMs
+    this.options = options
+  }
+
+  /** Poids d'une demande dans le rythme (2 si le navigateur doit d'abord poser sa question préalable). */
+  costOf(init: RequestInit = {}): number {
+    if (!this.options.preflightCost) return 1
+    const method = (init.method ?? 'GET').toUpperCase()
+    return (method !== 'GET' && method !== 'HEAD') || init.headers ? 2 : 1
+  }
+
+  /** Arrête toute la file pendant `ms` (le service a dit « trop de demandes »). */
+  pauseFor(ms: number): void {
+    this.resumeAt = Math.max(this.resumeAt, Date.now() + ms)
   }
 
   /** Nombre d'appels en attente (y compris celui en cours). */
@@ -34,9 +62,9 @@ export class Throttle {
   }
 
   /** Exécute `task` dès que le délai minimum depuis l'appel précédent est écoulé. */
-  run<T>(task: () => Promise<T>, priority: Priority = 'normal'): Promise<T> {
+  run<T>(task: () => Promise<T>, priority: Priority = 'normal', cost = 1): Promise<T> {
     return new Promise<T>((resolve, reject) => {
-      const job: Job = { task, resolve: resolve as (v: unknown) => void, reject, high: priority === 'high' }
+      const job: Job = { task, resolve: resolve as (v: unknown) => void, reject, high: priority === 'high', cost }
       if (job.high) {
         // Après les autres demandes prioritaires, mais avant tout le travail de fond.
         const firstNormal = this.queue.findIndex((j) => !j.high)
@@ -54,9 +82,14 @@ export class Throttle {
     try {
       while (this.queue.length) {
         const job = this.queue.shift()!
-        const wait = this.last + this.minIntervalMs - Date.now()
-        if (wait > 0) await sleep(wait)
+        // Le délai dépend du poids de la demande précédente ; une pause demandée par le service passe avant.
+        for (;;) {
+          const wait = Math.max(this.last + this.minIntervalMs * this.lastCost, this.resumeAt) - Date.now()
+          if (wait <= 0) break
+          await sleep(wait)
+        }
         this.last = Date.now()
+        this.lastCost = job.cost
         try {
           job.resolve(await job.task())
         } catch (e) {
@@ -137,10 +170,14 @@ async function throttledResponse(
           )
         }),
       priority,
+      throttle.costOf(init),
     )
     if (res.ok) return res
-    if ((res.status === 503 || res.status === 429) && attempt < retries) {
-      await sleep((priority === 'high' ? 1500 : 2000) * (attempt + 1))
+    const busy = res.status === 503 || res.status === 429
+    // Service qui a sa fenêtre de limite : toute la file attend, pas seulement cette demande.
+    if (busy && throttle.options.busyPauseMs) throttle.pauseFor(throttle.options.busyPauseMs)
+    if (busy && attempt < retries) {
+      if (!throttle.options.busyPauseMs) await sleep((priority === 'high' ? 1500 : 2000) * (attempt + 1))
       continue
     }
     if (res.status === 503 || res.status === 429) {

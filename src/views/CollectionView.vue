@@ -253,6 +253,7 @@ const total = computed(() => totalValue(filtered.value))
             · <RouterLink to="/a-coter">{{ t('Coter les autres') }}</RouterLink></template
           >
         </template>
+        · <RouterLink to="/pochettes">{{ t('Pochettes manquantes') }}</RouterLink>
       </p>
     </div>
 
