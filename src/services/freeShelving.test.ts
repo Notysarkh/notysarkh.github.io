@@ -5,7 +5,7 @@ import { defaultRules } from '../classification/themes'
 import { db } from '../db/database'
 import type { Cd, ScanItem } from '../db/types'
 import type { Furniture } from '../layout/furniture'
-import { levelSlots, nextPosition, placeHere, removeFromShelf, scanOnShelf, startLevel } from './freeShelving'
+import { lastSnapshot, levelSlots, nextPosition, placeHere, removeFromShelf, scanOnShelf, startLevel, undoLevel } from './freeShelving'
 import { applyLayout, computeLayout, countMoves, inFreeShelving, releasePlacement } from './layout'
 import { sendUnknownToReview, validateReady } from './scanQueue'
 import { settings } from './settings'
@@ -138,6 +138,36 @@ describe('scan d’un niveau', () => {
     expect(scan.media).toBe('livre')
     expect(scan.placeAt).toEqual({ furnitureId: 'libre', slotId: slot.id, position: 1 })
     expect(await nextPosition(slot.id)).toBe(2)
+  })
+})
+
+describe('annuler un niveau recommencé', () => {
+  it('tout revient comme avant : contenu du niveau, objets déplacés et leurs voisins, file du Scanner', async () => {
+    const kept = item({ barcode: '0000000000017', location: at(FREE, 2, 1, 1), shelvedAt: 3 })
+    const other = item({ location: at(FREE, 1, 1, 1), shelvedAt: 4 })
+    const neighbour = item({ location: at(FREE, 1, 1, 2), shelvedAt: 4 })
+    const themed = item({ location: at(THEMED, 1, 1, 7) })
+    await db.cds.bulkAdd([kept, other, neighbour, themed])
+    const slots = levelSlots(FREE, 2)
+    await startLevel(slots, 2)
+    await placeHere(await get(other.id), slots[0], settings.furniture)
+    await placeHere(await get(themed.id), slots[0], settings.furniture)
+    await scanOnShelf('4006381333931', slots[0], slots, settings.furniture, 'cd')
+    // Un objet ajouté depuis (identifié par le Scanner) et posé dans le niveau
+    const added = item({ location: at(FREE, 2, 1, 4) })
+    await db.cds.add(added)
+    expect((await get(neighbour.id)).location?.position).toBe(1)
+    const snap = lastSnapshot()!
+    expect(snap.level).toBe(2)
+    expect(await undoLevel(snap)).toBe(1)
+    expect((await get(kept.id)).location).toEqual(kept.location)
+    expect((await get(kept.id)).shelvedAt).toBe(3)
+    expect((await get(other.id)).location).toEqual(other.location)
+    expect((await get(neighbour.id)).location).toEqual(neighbour.location)
+    expect((await get(themed.id)).location).toEqual(themed.location)
+    expect((await get(added.id)).location).toBeUndefined()
+    expect((await db.scans.toArray())[0].placeAt).toBeUndefined()
+    expect(lastSnapshot()).toBeNull()
   })
 })
 

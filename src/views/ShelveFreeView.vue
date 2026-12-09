@@ -18,10 +18,13 @@ import {
   scanOnShelf,
   slotFill,
   startLevel,
+  lastSnapshot,
+  undoLevel,
+  type LevelSnapshot,
   type ScanOutcome,
 } from '../services/freeShelving'
 import { currentMedia, settings } from '../services/settings'
-import { shown as shownName, t } from '../i18n'
+import { fmtTime, shown as shownName, t } from '../i18n'
 
 // Rangement sur place : choisir un niveau d'un meuble « sur place », puis scanner ce qui y est posé,
 // de gauche à droite. Voir services/freeShelving.ts.
@@ -68,11 +71,47 @@ const unknownMedia = ref<MediaKind>(currentMedia())
 
 async function start() {
   if (!furniture.value) return
-  removedAtStart.value = await startLevel(slots.value)
+  removedAtStart.value = await startLevel(slots.value, level.value)
+  snapshot.value = lastSnapshot()
+  undone.value = ''
   moved.value = []
   last.value = null
   slotIndex.value = 0
   phase.value = 'scan'
+}
+
+// Annuler le dernier niveau commencé : tout revient comme avant (voir undoLevel).
+const snapshot = ref<LevelSnapshot | null>(lastSnapshot())
+const snapshotName = computed(() => {
+  const s = snapshot.value
+  if (!s) return ''
+  const f = settings.furniture.find((x) => x.id === s.furnitureId)
+  return t('{furniture} · niveau {n}, commencé à {time}', {
+    furniture: f?.name ?? '?',
+    n: s.level,
+    time: fmtTime(s.at, { hour: '2-digit', minute: '2-digit' }),
+  })
+})
+const undone = ref('')
+async function undo() {
+  const s = snapshot.value
+  if (!s) return
+  if (
+    !confirm(
+      t('Annuler tout ce qui a été fait depuis : {what} ? Les objets reprennent la place qu’ils avaient avant.', {
+        what: snapshotName.value,
+      }),
+    )
+  )
+    return
+  const name = snapshotName.value
+  const n = await undoLevel(s)
+  snapshot.value = null
+  moved.value = []
+  removedAtStart.value = []
+  last.value = null
+  undone.value = t('Annulé ({what}) : {n} objet(s) remis à leur place d’avant.', { what: name, n })
+  phase.value = 'choix'
 }
 
 const busy = ref(false)
@@ -181,6 +220,11 @@ const lastText = computed(() => {
 
     <!-- 1. Choix du niveau -->
     <section v-else-if="phase === 'choix'" class="card stack">
+      <p v-if="undone" class="notice notice-ok small" role="status">{{ undone }}</p>
+      <div v-if="snapshot" class="notice small undo-box">
+        <span>{{ t('Dernier niveau commencé : {what}.', { what: snapshotName }) }}</span>
+        <button class="btn btn-small" @click="undo"><Icon name="undo" /> {{ t('Annuler ce niveau') }}</button>
+      </div>
       <label class="field">
         {{ t('Meuble') }}
         <select v-model="furnitureId">
@@ -296,6 +340,7 @@ const lastText = computed(() => {
       </section>
 
       <button class="btn btn-primary" @click="phase = 'fin'"><Icon name="check" /> {{ t('Terminer ce niveau') }}</button>
+      <button v-if="snapshot" class="btn" @click="undo"><Icon name="undo" /> {{ t('Annuler : remettre comme avant') }}</button>
     </template>
 
     <!-- 3. Bilan -->
@@ -330,11 +375,24 @@ const lastText = computed(() => {
         <button class="btn" @click="phase = 'scan'">{{ t('Reprendre ce niveau') }}</button>
         <button class="btn btn-primary" @click="phase = 'choix'">{{ t('Un autre niveau') }}</button>
       </div>
+      <button v-if="snapshot" class="btn btn-small undo-end" @click="undo">
+        <Icon name="undo" /> {{ t('Annuler : remettre comme avant') }}
+      </button>
     </section>
   </main>
 </template>
 
 <style scoped>
+.undo-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.undo-end {
+  align-self: flex-start;
+}
 .where {
   margin: 0;
 }

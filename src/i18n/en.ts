@@ -1769,4 +1769,11 @@ export const EN: Record<string, string> = {
   'Ouvrir le Scanner': 'Open the Scanner',
   'Reprendre ce niveau': 'Resume this shelf',
   'Un autre niveau': 'Another shelf',
+  '{furniture} · niveau {n}, commencé à {time}': '{furniture} · shelf {n}, started at {time}',
+  'Annuler tout ce qui a été fait depuis : {what} ? Les objets reprennent la place qu’ils avaient avant.':
+    'Undo everything done since: {what}? Items go back to the spot they had before.',
+  'Annulé ({what}) : {n} objet(s) remis à leur place d’avant.': 'Undone ({what}): {n} item(s) put back in their previous spot.',
+  'Dernier niveau commencé : {what}.': 'Last shelf started: {what}.',
+  'Annuler ce niveau': 'Undo this shelf',
+  'Annuler : remettre comme avant': 'Undo: put everything back',
 }

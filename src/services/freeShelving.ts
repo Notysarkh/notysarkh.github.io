@@ -31,13 +31,110 @@ export function levelItems(all: Cd[], slots: Slot[]): Cd[] {
     .sort((a, b) => order.get(a.location!.slotId)! - order.get(b.location!.slotId)! || a.location!.position - b.location!.position)
 }
 
+// --- Annuler un niveau recommencé par erreur ---
+// Avant de recommencer un niveau, on photographie les places de TOUTE la collection (et de la file du Scanner).
+// « Annuler » remet tout comme sur cette photo : le niveau retrouve son contenu, les objets déplacés ici
+// retournent d'où ils venaient, leurs anciens voisins reprennent leur numéro. Les objets ajoutés depuis restent
+// dans la collection, simplement sans place. Une seule photo (le dernier niveau recommencé), gardée jusqu'à la
+// fermeture de l'appli (sessionStorage), pour qu'un retour en arrière ou un rechargement ne la perde pas.
+
+export interface LevelSnapshot {
+  furnitureId: string
+  level: number
+  at: number
+  slotIds: string[]
+  /** Identifiants de tous les objets de la collection au moment de la photo. */
+  known: string[]
+  /** Place et date de rangement des objets qui en avaient une. */
+  cds: [string, { location?: Place; shelvedAt?: number }][]
+  /** Place gardée des objets de la file du Scanner. */
+  scans: [string, Place][]
+}
+
+const SNAPSHOT_KEY = 'mediamwa-niveau-recommence'
+let memorySnapshot: LevelSnapshot | null = null
+
+export function lastSnapshot(): LevelSnapshot | null {
+  if (memorySnapshot) return memorySnapshot
+  try {
+    const raw = sessionStorage.getItem(SNAPSHOT_KEY)
+    memorySnapshot = raw ? (JSON.parse(raw) as LevelSnapshot) : null
+  } catch {
+    memorySnapshot = null
+  }
+  return memorySnapshot
+}
+function keepSnapshot(s: LevelSnapshot | null) {
+  memorySnapshot = s
+  try {
+    if (s) sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify(s))
+    else sessionStorage.removeItem(SNAPSHOT_KEY)
+  } catch {
+    // Trop gros ou stockage indisponible : la photo reste en mémoire tant que l'appli est ouverte.
+  }
+}
+export const forgetSnapshot = () => keepSnapshot(null)
+
+async function takeSnapshot(slots: Slot[], level: number): Promise<LevelSnapshot> {
+  const cds = await db.cds.toArray()
+  const scans = await db.scans.toArray()
+  return {
+    furnitureId: slots[0]?.furnitureId ?? '',
+    level,
+    at: Date.now(),
+    slotIds: slots.map((s) => s.id),
+    known: cds.map((c) => c.id),
+    cds: cds.filter((c) => c.location || c.shelvedAt).map((c) => [c.id, { location: c.location, shelvedAt: c.shelvedAt }]),
+    scans: scans.filter((s) => s.placeAt).map((s) => [s.id, s.placeAt!]),
+  }
+}
+
+const samePlace = (a?: Place, b?: Place) =>
+  a === b || (!!a && !!b && a.furnitureId === b.furnitureId && a.slotId === b.slotId && a.position === b.position)
+
+/** Remet les places comme sur la photo. Renvoie le nombre d'objets remis en place. */
+export async function undoLevel(snapshot: LevelSnapshot): Promise<number> {
+  // Copie simple : la photo peut venir d'un objet surveillé par Vue, qu'IndexedDB ne sait pas enregistrer.
+  const s = JSON.parse(JSON.stringify(snapshot)) as LevelSnapshot
+  const before = new Map(s.cds)
+  const known = new Set(s.known)
+  const level = new Set(s.slotIds)
+  const scanPlaces = new Map(s.scans)
+  const now = Date.now()
+  let restored = 0
+  await db.transaction('rw', db.cds, db.scans, async () => {
+    const updates: { key: string; changes: Partial<Cd> }[] = []
+    for (const c of await db.cds.toArray()) {
+      if (known.has(c.id)) {
+        const old = before.get(c.id) ?? {}
+        if (samePlace(c.location, old.location) && c.shelvedAt === old.shelvedAt) continue
+        updates.push({ key: c.id, changes: { location: old.location, shelvedAt: old.shelvedAt, updatedAt: now } })
+        if (old.location && level.has(old.location.slotId)) restored++
+      } else if (c.location && level.has(c.location.slotId)) {
+        // Ajouté depuis (code inconnu identifié) : il reste dans la collection, sans place.
+        updates.push({ key: c.id, changes: { location: undefined, shelvedAt: undefined, updatedAt: now } })
+      }
+    }
+    await db.cds.bulkUpdate(updates)
+    for (const x of await db.scans.toArray()) {
+      const old = scanPlaces.get(x.id)
+      if (samePlace(x.placeAt, old)) continue
+      if (old || (x.placeAt && level.has(x.placeAt.slotId))) await db.scans.update(x.id, { placeAt: old })
+    }
+  })
+  keepSnapshot(null)
+  return restored
+}
+
 /**
  * Commence (ou recommence) le scan d'un niveau : ce qui y était noté passe « sans place »,
  * et les objets en attente dans la file perdent la place qu'on leur y gardait. Renvoie les objets retirés.
+ * Une photo des places est gardée pour pouvoir tout annuler (même un niveau vide scanné par erreur).
  */
-export async function startLevel(slots: Slot[]): Promise<Cd[]> {
+export async function startLevel(slots: Slot[], level = slots[0]?.level ?? 0): Promise<Cd[]> {
   const ids = new Set(slots.map((s) => s.id))
   const before = await db.cds.filter((c) => inSlots(c, ids)).toArray()
+  keepSnapshot(await takeSnapshot(slots, level))
   const now = Date.now()
   await db.cds.bulkUpdate(before.map((c) => ({ key: c.id, changes: { location: undefined, shelvedAt: undefined, updatedAt: now } })))
   await forgetPlaces([...ids])
