@@ -10,12 +10,15 @@ import { startAppearance } from './services/appearance'
 import { reloadOnNewVersion } from './services/updates'
 import { rememberPlayApp } from './services/support'
 import { startValueHistory } from './services/valueHistory'
+import { listenForInstall } from './services/install'
 import './styles.css'
 
 // Point de départ de l'appli : on charge les réglages, puis on affiche l'interface.
 async function start() {
   // Nouvelle version mise en ligne pendant l'ouverture : on la charge aussitôt.
   reloadOnNewVersion()
+  // Le navigateur annonce très tôt qu'il peut installer l'appli (bouton « Installer » sur l'accueil).
+  listenForInstall()
   // Appli Google Play ou site ? (le bouton « Offrir un café » n'existe que sur le site)
   rememberPlayApp()
   startPerfMonitoring()

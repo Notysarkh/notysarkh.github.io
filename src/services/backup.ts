@@ -99,7 +99,10 @@ export async function buildBackup(): Promise<File> {
  * sinon, le télécharge.
  */
 export async function shareOrDownload(file: File): Promise<'partage' | 'telecharge' | 'annule'> {
-  if (navigator.canShare?.({ files: [file] })) {
+  // Sur PC et Mac (souris), Windows et macOS proposent aussi « Partager » : on y préfère le téléchargement.
+  const touch =
+    (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod/.test(navigator.userAgent)
+  if (touch && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: 'Sauvegarde Mediamwa' })
       return 'partage'

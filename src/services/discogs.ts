@@ -144,7 +144,7 @@ export async function collectionFields(username: string): Promise<Map<number, st
 /** Demande d'écriture (POST) : Discogs répond parfois sans contenu (204). Pas de nouvel essai, sauf si Discogs est saturé. */
 async function post<T>(path: string, body: Record<string, unknown>, params: Record<string, string> = {}): Promise<T | undefined> {
   const query = new URLSearchParams(params)
-  const text = await throttledText(dgThrottle, `${API}${path}${query.size ? '?' + query : ''}`, {
+  const text = await throttledText(dgThrottle, `${API}${path}${query.toString() ? '?' + query.toString() : ''}`, {
     method: 'POST',
     headers: { Authorization: `Discogs token=${settings.discogsToken.trim()}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

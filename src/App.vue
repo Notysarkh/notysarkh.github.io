@@ -154,7 +154,8 @@ onBeforeUnmount(() => {
   grid-template-columns: minmax(max-content, 1fr) auto minmax(44px, 1fr);
   align-items: center;
   gap: 8px;
-  padding: 4px max(8px, calc((100% - var(--page-width)) / 2));
+  padding: 4px max(8px, env(safe-area-inset-right), calc((100% - var(--page-width)) / 2)) 4px
+    max(8px, env(safe-area-inset-left), calc((100% - var(--page-width)) / 2));
 }
 /* Téléphone plié (très étroit) : pas la place pour le nom de l'appli, l'univers passe avant. */
 @media (max-width: 340px) {
@@ -188,6 +189,11 @@ onBeforeUnmount(() => {
   color: var(--muted);
   font-size: 1.35rem;
   cursor: pointer;
+}
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--text);
+  }
 }
 .help-btn:hover,
 .help-btn:focus-visible {
@@ -238,8 +244,8 @@ onBeforeUnmount(() => {
   box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
   padding-bottom: env(safe-area-inset-bottom);
   /* Sur grand écran, les onglets restent groupés sous la colonne de la page au lieu de s'étaler d'un bord à l'autre. */
-  padding-left: max(0px, calc((100% - 960px) / 2));
-  padding-right: max(0px, calc((100% - 960px) / 2));
+  padding-left: max(env(safe-area-inset-left), calc((100% - 960px) / 2));
+  padding-right: max(env(safe-area-inset-right), calc((100% - 960px) / 2));
   z-index: 10;
 }
 .tab {

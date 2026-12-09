@@ -1649,4 +1649,9 @@ export const EN: Record<string, string> = {
   '{n} fiches à reprendre plus tard : une base n’a pas répondu.': '{n} items to retry later: a database did not answer.',
   'Discogs est saturé : envoi mis en pause. Relance-le dans quelques minutes, les disques déjà envoyés ne seront pas renvoyés.':
     'Discogs is overloaded: sending paused. Start it again in a few minutes; records already sent will not be sent twice.',
+  'Installer Mediamwa': 'Install Mediamwa',
+  'Elle s’ouvrira comme une appli, en plein écran, même sans réseau.': 'It will open like an app, full screen, even offline.',
+  'Sur iPhone et iPad : touche le bouton Partager, puis « Sur l’écran d’accueil ». Installée, Mediamwa s’ouvre en plein écran, et Safari ne peut plus effacer tes données après 7 jours sans visite.':
+    'On iPhone and iPad: tap the Share button, then “Add to Home Screen”. Installed, Mediamwa opens full screen, and Safari can no longer erase your data after 7 days without a visit.',
+  Installer: 'Install',
 }

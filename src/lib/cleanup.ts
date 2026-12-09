@@ -8,8 +8,9 @@ export function isJunkTag(tag: string): boolean {
   const t = tag.trim()
   if (!t || t.length > 30) return true
   if (/\d/.test(t) || /[€$£]/.test(t)) return true
-  // (?<!\p{L}) … (?!\p{L}) : « mot entier », y compris avec des lettres accentuées (« Rayé »).
-  return /(?<!\p{L})(fix(me)?|pseudo|releases?|isrc|credits?|buyee|mercari|ray[ée]|owned|wishlist|seen live|favou?rites?|my collection)(?!\p{L})/iu.test(
+  // (^|[^\p{L}]) … (?!\p{L}) : « mot entier », y compris avec des lettres accentuées (« Rayé »). Pas de « (?<! » :
+  // les iPhone sous iOS 16.0 à 16.3 ne le comprennent pas, et l'appli ne démarrerait pas.
+  return /(^|[^\p{L}])(fix(me)?|pseudo|releases?|isrc|credits?|buyee|mercari|ray[ée]|owned|wishlist|seen live|favou?rites?|my collection)(?!\p{L})/iu.test(
     t,
   )
 }

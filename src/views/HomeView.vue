@@ -8,6 +8,7 @@ import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { saveSetting, settings } from '../services/settings'
 import { activeWishes } from '../services/wishlist'
 import Icon from '../components/Icon.vue'
+import InstallHint from '../components/InstallHint.vue'
 import { isOne, plural, t } from '../i18n'
 
 // Accueil de Mediamwa : on choisit l'univers (CD, livres, films, jeux).
@@ -80,6 +81,7 @@ async function open(media: MediaKind) {
       <RouterLink to="/a-completer" class="btn shortcut"><Icon name="puzzle" />{{ t('À compléter') }}</RouterLink>
       <RouterLink to="/reglages" class="btn shortcut"><Icon name="settings" />{{ t('Réglages') }}</RouterLink>
     </nav>
+    <InstallHint />
   </main>
 </template>
 
