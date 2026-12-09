@@ -8,14 +8,14 @@ import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { locationLabel } from '../services/layout'
-import { candidates, draw, genresOf, reasonsFor, TIME_LIMITS, fmtMinutes, type TonightFilters } from '../services/tonight'
+import { candidates, draw, genresOf, reasonsFor, TIME_LIMITS, RATING_CHOICES, fmtMinutes, type TonightFilters } from '../services/tonight'
 import { shown as shownName, t } from '../i18n'
 
 // « Que lire, voir, écouter ou jouer ce soir ? » : 3 suggestions, et « Autre chose » pour en tirer 3 autres.
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const loaded = ref(false)
-const filters = reactive<TonightFilters>({ media: 'any', genre: '', time: 'any', mood: 'any' })
+const filters = reactive<TonightFilters>({ media: 'any', genre: '', time: 'any', mood: 'any', minRating: 0 })
 
 /** Univers présents dans la collection (les autres ne sont pas proposés). */
 const universes = computed(() => MEDIA.filter((m) => all.value.some((c) => mediaOf(c) === m.id)))
@@ -128,12 +128,25 @@ const creatorOf = (cd: Cd) => shownName(cd.artist)
           <option value="loved">{{ t('Déjà aimé') }}</option>
         </select>
       </label>
+      <label class="field">
+        {{ t('Note') }}
+        <select v-model.number="filters.minRating">
+          <option :value="0">{{ t('Peu importe') }}</option>
+          <option v-for="r in RATING_CHOICES" :key="r" :value="r">{{ t('{n}/100 et plus', { n: r }) }}</option>
+        </select>
+      </label>
     </div>
     <p v-if="timeHelp" class="small muted">{{ timeHelp }}.</p>
     <p v-if="found.unknownLength" class="small muted">
       {{ t('{n} sans durée connue, écarté(s) par le filtre de temps.', { n: found.unknownLength }) }}
       <RouterLink to="/reglages">{{ t('Compléter mes fiches') }}</RouterLink>
     </p>
+
+    <p v-if="found.unrated" class="small muted">
+      {{ t('{n} sans note (ni la tienne ni d’avis extérieurs), écarté(s) par le filtre de note.', { n: found.unrated }) }}
+      <RouterLink to="/reglages">{{ t('Compléter mes fiches') }}</RouterLink>
+    </p>
+    <p v-if="filters.minRating" class="small muted">{{ t('Note : la tienne, sinon la moyenne des avis extérieurs.') }}</p>
 
     <p v-if="restarted" class="notice small">{{ t('Tout a été proposé : on recommence.') }}</p>
 

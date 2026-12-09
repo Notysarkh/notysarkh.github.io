@@ -34,11 +34,16 @@ export interface Purchase {
 
 /** Valeur sur le marché (Discogs), au moment de la dernière mise à jour. */
 export interface MarketPrice {
-  /** Prix conseillé par Discogs pour un exemplaire en état « Good (G) » (avant le 08/12/2026 : VG+). */
+  /**
+   * Prix conseillé par Discogs : état « Very Good (VG) », sinon « Good Plus (G+) », sinon « Good (G) »
+   * (depuis le 09/12/2026 ; avant : G seul, et VG+ avant le 08/12/2026).
+   */
   suggested?: number
   suggestedCurrency?: string
-  /** État du prix conseillé (« Good (G) ») ; absent = ancien prix VG+, ignoré et remis à jour. */
+  /** État du prix conseillé ; absent = ancien prix VG+, ignoré et remis à jour. */
   suggestedCondition?: string
+  /** Version de la règle de choix de l'état (2 = VG, sinon G+, sinon G) ; plus ancienne = prix remis à jour. */
+  suggestedRule?: number
   /** Prix le plus bas actuellement en vente. */
   lowest?: number
   /** Monnaie du prix le plus bas (absent = euros, prix récupérés avant la version internationale). */

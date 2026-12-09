@@ -30,6 +30,7 @@ import { labels, lang, rawLabels, t, tEn } from '../i18n'
 import { addCd, updateCd, withoutBarcode } from './collection'
 import { locationLabel } from './layout'
 import { rulesFor, settings } from './settings'
+import { conditionShort, SUGGESTED_CONDITIONS } from './prices'
 
 // Export de TOUTE la collection en CSV (CD, livres, films, jeux : colonne « Univers »), à ouvrir dans
 // Excel / LibreOffice, et import d'un CSV.
@@ -257,10 +258,10 @@ const COLUMNS: Column[] = [
     },
   },
   {
-    header: 'Prix conseillé Discogs (G)',
+    header: 'Prix conseillé Discogs (VG, sinon G+ ou G)',
     get: (c) =>
-      c.market?.suggested != null && c.market.suggestedCondition === 'Good (G)'
-        ? `${String(c.market.suggested).replace('.', ',')} ${c.market.suggestedCurrency ?? 'EUR'}`
+      c.market?.suggested != null && c.market.suggestedCondition && SUGGESTED_CONDITIONS.includes(c.market.suggestedCondition)
+        ? `${String(c.market.suggested).replace('.', ',')} ${c.market.suggestedCurrency ?? 'EUR'} (${conditionShort(c.market.suggestedCondition)})`
         : '',
   },
   {

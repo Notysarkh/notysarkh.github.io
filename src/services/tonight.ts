@@ -16,7 +16,12 @@ export interface TonightFilters {
   genre: string
   time: TimeChoice
   mood: MoodChoice
+  /** Note minimale sur 100 (ma note, sinon la moyenne des avis extérieurs) ; 0 = peu importe. */
+  minRating: number
 }
+
+/** Seuils proposés pour le filtre « Note » (sur 100). */
+export const RATING_CHOICES = [60, 70, 80, 90]
 
 /** Limites du temps disponible : minutes (films, albums) ou pages (livres). Les jeux n'en ont pas. */
 export const TIME_LIMITS: Partial<Record<MediaKind, Record<'court' | 'moyen', number>>> = {
@@ -42,11 +47,16 @@ export function neverEnjoyed(cd: Cd): boolean {
 export const loved = (cd: Cd): boolean => (cd.rating ?? 0) >= 70 || (cd.enjoyedAt?.length ?? 0) >= 2
 
 /** Qualité sur 100 : ma note, sinon la moyenne des avis extérieurs, sinon 60. */
-export function quality(cd: Cd): number {
+/** Note connue sur 100 : la mienne, sinon la moyenne des avis extérieurs ; absente s'il n'y a ni l'une ni les autres. */
+export function knownRating(cd: Cd): number | undefined {
   if (cd.rating != null) return cd.rating
   const s = cd.scores ?? {}
   const v = [s.metacritic, s.imdb != null ? s.imdb * 10 : undefined, s.rottenTomatoes, s.musicbrainz].filter((x): x is number => x != null)
-  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 60
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined
+}
+
+export function quality(cd: Cd): number {
+  return knownRating(cd) ?? 60
 }
 
 /** Poids au tirage : bien noté et pas vu depuis longtemps = plus de chances. */
@@ -70,11 +80,14 @@ export interface Candidates {
   items: Cd[]
   /** Objets écartés par le filtre de temps faute de durée connue. */
   unknownLength: number
+  /** Objets écartés par le filtre de note faute de note connue. */
+  unrated: number
 }
 
 /** Les objets qui répondent aux filtres. */
 export function candidates(all: Cd[], f: TonightFilters): Candidates {
   let unknownLength = 0
+  let unrated = 0
   const genre = f.genre.toLowerCase()
   const items = all.filter((cd) => {
     const media = mediaOf(cd)
@@ -83,6 +96,14 @@ export function candidates(all: Cd[], f: TonightFilters): Candidates {
     if (genre && !cd.genres.some((g) => g.toLowerCase() === genre)) return false
     if (f.mood === 'new' && !neverEnjoyed(cd)) return false
     if (f.mood === 'loved' && !loved(cd)) return false
+    if (f.minRating) {
+      const r = knownRating(cd)
+      if (r == null) {
+        unrated++
+        return false
+      }
+      if (r < f.minRating) return false
+    }
     const limits = TIME_LIMITS[media]
     if (f.time !== 'any' && limits) {
       const len = lengthOf(cd)
@@ -94,7 +115,7 @@ export function candidates(all: Cd[], f: TonightFilters): Candidates {
     }
     return true
   })
-  return { items, unknownLength }
+  return { items, unknownLength, unrated }
 }
 
 /** Genres proposés dans le filtre : les plus fréquents d'abord. */

@@ -4,7 +4,7 @@ import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { parseRuntime } from './omdb'
 import { sumTrackMinutes } from './musicbrainz'
-import { candidates, draw, fmtMinutes, markEnjoyed, reasonsFor, undoEnjoyed, weightOf, type TonightFilters } from './tonight'
+import { candidates, draw, knownRating, fmtMinutes, markEnjoyed, reasonsFor, undoEnjoyed, weightOf, type TonightFilters } from './tonight'
 
 // « Ce soir ? » : filtres, tirage pondéré, raisons, bouton « Vu ce soir ».
 
@@ -32,7 +32,7 @@ const item = (extra: Partial<Cd>): Cd =>
     updatedAt: 0,
     ...extra,
   }) as Cd
-const ANY: TonightFilters = { media: 'any', genre: '', time: 'any', mood: 'any' }
+const ANY: TonightFilters = { media: 'any', genre: '', time: 'any', mood: 'any', minRating: 0 }
 /** Hasard reproductible. */
 const seq = (...v: number[]) => {
   let i = 0
@@ -138,5 +138,20 @@ describe('« Vu ce soir »', () => {
     await undoEnjoyed(g.id, NOW + 1)
     saved = await db.cds.get(g.id)
     expect(saved?.enjoyedAt).toBeUndefined()
+  })
+})
+
+describe('filtre de note', () => {
+  it('ma note, sinon la moyenne des avis ; sans aucune note : écarté et compté', () => {
+    const mine = item({ rating: 85, scores: { metacritic: 40 } })
+    const critics = item({ scores: { metacritic: 70, imdb: 8 } })
+    const low = item({ rating: 55 })
+    const none = item({})
+    const r = candidates([mine, critics, low, none], { ...ANY, minRating: 70 })
+    expect(r.items).toEqual([mine, critics])
+    expect(r.unrated).toBe(1)
+    expect(candidates([mine, critics, low, none], { ...ANY, minRating: 80 }).items).toEqual([mine])
+    expect(knownRating(critics)).toBe(75)
+    expect(candidates([none], ANY).items).toEqual([none])
   })
 })

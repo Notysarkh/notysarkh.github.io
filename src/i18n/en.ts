@@ -1780,4 +1780,11 @@ export const EN: Record<string, string> = {
   'Ce que l’appli peut aller chercher en ligne, en une fois. L’écran reste allumé pendant le travail ; si l’appli est fermée avant la fin, il reprend tout seul à la prochaine ouverture.':
     'What the app can look up online, all at once. The screen stays on while it works; if the app is closed before the end, it picks up again by itself next time you open it.',
   'Repris là où il s’était arrêté.': 'Picked up where it left off.',
+  'Prix conseillé Discogs (VG, sinon G+ ou G)': 'Discogs suggested price (VG, else G+ or G)',
+  'prix conseillé Discogs, état {condition}': 'Discogs suggested price, {condition} condition',
+  'conseillé (état {condition})': 'suggested ({condition} condition)',
+  '{n}/100 et plus': '{n}/100 and up',
+  '{n} sans note (ni la tienne ni d’avis extérieurs), écarté(s) par le filtre de note.':
+    '{n} without a rating (neither yours nor outside reviews), left out by the rating filter.',
+  'Note : la tienne, sinon la moyenne des avis extérieurs.': 'Rating: yours, otherwise the average of outside reviews.',
 }

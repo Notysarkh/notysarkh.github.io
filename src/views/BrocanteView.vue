@@ -29,7 +29,7 @@ import {
 } from '../services/brocante'
 import { brocante, putItem } from '../services/brocanteStore'
 import { resolveSeenItem } from '../services/photoItems'
-import { estimatedValue, money } from '../services/prices'
+import { conditionShort, estimatedValue, money } from '../services/prices'
 import { currentMedia, settings } from '../services/settings'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { addWish, wishFromDraft } from '../services/wishlist'
@@ -522,7 +522,8 @@ function clearAll() {
         <p v-if="item.price" class="small price">
           <Icon name="euro" /> {{ t('Discogs :') }}
           <template v-if="item.price.suggested != null">
-            <strong>{{ money(item.price.suggested, item.price.currency) }}</strong> {{ t('conseillé (état G)') }} ·
+            <strong>{{ money(item.price.suggested, item.price.currency) }}</strong>
+            {{ t('conseillé (état {condition})', { condition: conditionShort(item.price.condition) || 'G' }) }} ·
           </template>
           <template v-if="item.price.lowest != null"
             >{{ t('le moins cher {price}', { price: money(item.price.lowest, item.price.lowestCurrency ?? 'EUR') }) }} ·

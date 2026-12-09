@@ -10,15 +10,33 @@ import { locale } from '../i18n'
 // - avec ton jeton (Discogs refuse toute demande sans jeton depuis décembre 2026) : prix le plus bas en vente
 //   (dans la monnaie choisie dans les Réglages) et nombre d'exemplaires en vente ;
 // - avec ton jeton ET tes paramètres de vendeur remplis sur Discogs : prix conseillé pour un exemplaire
-//   en état « Good (G) », plus proche d'une vraie valeur d'occasion que l'offre la moins chère (VG+ surestimait).
+//   en état « Very Good (VG) », sinon « Good Plus (G+) », sinon « Good (G) » (choix de l'utilisateur du 09/12/2026).
+//   Le prix médian des ventes, affiché sur le site Discogs, n'est pas fourni par son API officielle.
 // « Ma valeur », saisie à la main sur la fiche (tous univers), passe avant l'estimation.
 
-export const SUGGESTED_CONDITION = 'Good (G)'
+/** États retenus pour le prix conseillé, dans l'ordre de préférence. */
+export const SUGGESTED_CONDITIONS = ['Very Good (VG)', 'Good Plus (G+)', 'Good (G)']
+/** Version de cette règle : un prix conseillé enregistré avec une règle plus ancienne est remis à jour. */
+export const SUGGESTED_RULE = 2
+
+/** Le prix conseillé retenu parmi ceux de Discogs (un par état). */
+export function pickSuggestion(all: discogs.DgPriceSuggestions): { condition: string; value: number; currency: string } | undefined {
+  for (const condition of SUGGESTED_CONDITIONS) {
+    const s = all[condition]
+    if (s && s.value > 0) return { condition, value: Math.round(s.value * 100) / 100, currency: s.currency }
+  }
+  return undefined
+}
+
+/** Abréviation d'un état Discogs : « Very Good (VG) » → « VG ». */
+export const conditionShort = (condition?: string) => condition?.match(/\(([^)]+)\)\s*$/)?.[1] ?? condition ?? ''
 
 export interface Estimate {
   value: number
   currency: string
   source: 'moi' | 'conseille' | 'plus-bas'
+  /** État du prix conseillé (« VG », « G+ », « G »). */
+  condition?: string
 }
 
 /** La valeur retenue d'un objet : la tienne, sinon le prix conseillé, sinon le prix le plus bas. */
@@ -26,8 +44,13 @@ export function estimatedValue(cd: Pick<Cd, 'myValue' | 'market'>): Estimate | u
   // Les montants saisis sont dans la monnaie de la collection (Réglages → Pays et monnaie).
   if (cd.myValue != null) return { value: cd.myValue, currency: settings.currency, source: 'moi' }
   const m = cd.market
-  if (m?.suggested != null && m.suggestedCondition === SUGGESTED_CONDITION)
-    return { value: m.suggested, currency: m.suggestedCurrency ?? 'EUR', source: 'conseille' }
+  if (m?.suggested != null && m.suggestedCondition && SUGGESTED_CONDITIONS.includes(m.suggestedCondition))
+    return {
+      value: m.suggested,
+      currency: m.suggestedCurrency ?? 'EUR',
+      source: 'conseille',
+      condition: conditionShort(m.suggestedCondition),
+    }
   if (m?.lowest != null) return { value: m.lowest, currency: m.lowestCurrency ?? 'EUR', source: 'plus-bas' }
   return undefined
 }
@@ -53,9 +76,9 @@ export function totalValue(cds: Cd[]): { sum: number; counted: number; other: nu
   return { sum, counted, other }
 }
 
-/** Prix à chercher : jamais cherché, ou prix conseillé d'un ancien état (VG+ avant le 08/12/2026). */
+/** Prix à chercher : jamais cherché, ou prix conseillé choisi selon une ancienne règle (VG+, puis G seul). */
 export function needsPrice(cd: Cd): boolean {
-  return !cd.market?.at || (cd.market.suggested != null && cd.market.suggestedCondition !== SUGGESTED_CONDITION)
+  return !cd.market?.at || (cd.market.suggested != null && cd.market.suggestedRule !== SUGGESTED_RULE)
 }
 
 /** Ce disque peut-il avoir un prix Discogs (jeton, et édition connue ou code-barres à chercher) ? */
@@ -85,12 +108,13 @@ export async function priceFor(cd: Cd, run: PriceRun): Promise<Partial<Cd>> {
   }
   if (discogs.hasDiscogsToken() && run.suggestions !== 'refuse') {
     try {
-      const s = (await discogs.priceSuggestions(releaseId))[SUGGESTED_CONDITION]
+      const s = pickSuggestion(await discogs.priceSuggestions(releaseId))
       run.suggestions = 'ok'
       if (s) {
-        market.suggested = Math.round(s.value * 100) / 100
+        market.suggested = s.value
         market.suggestedCurrency = s.currency
-        market.suggestedCondition = SUGGESTED_CONDITION
+        market.suggestedCondition = s.condition
+        market.suggestedRule = SUGGESTED_RULE
       }
     } catch (e) {
       // Paramètres de vendeur pas remplis (ou jeton refusé) : on n'insiste pas pour les disques suivants.

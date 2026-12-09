@@ -17,7 +17,18 @@ vi.mock('./discogs', () => ({
   searchByBarcode: dg.searchByBarcode,
 }))
 
-import { canPrice, estimatedValue, needsPrice, isRateLimited, money, priceFor, totalValue, type PriceRun } from './prices'
+import {
+  canPrice,
+  conditionShort,
+  estimatedValue,
+  needsPrice,
+  isRateLimited,
+  money,
+  pickSuggestion,
+  priceFor,
+  totalValue,
+  type PriceRun,
+} from './prices'
 
 const disc = (extra: Partial<Cd>) => ({ id: 'x', media: undefined, title: 'T', ...extra }) as Cd
 
@@ -35,7 +46,15 @@ describe('valeur des disques', () => {
     const old = disc({ market: { suggested: 12, lowest: 3, at: 1 } })
     expect(estimatedValue(old)).toMatchObject({ value: 3, source: 'plus-bas' })
     expect(needsPrice(old)).toBe(true)
-    expect(needsPrice(disc({ market: { suggested: 12, suggestedCondition: 'Good (G)', at: 1 } }))).toBe(false)
+    // Prix G choisi avec l'ancienne règle (G seul) : toujours affiché, mais à remettre à jour (VG passe avant).
+    expect(needsPrice(disc({ market: { suggested: 12, suggestedCondition: 'Good (G)', at: 1 } }))).toBe(true)
+    expect(needsPrice(disc({ market: { suggested: 12, suggestedCondition: 'Good (G)', suggestedRule: 2, at: 1 } }))).toBe(false)
+    expect(
+      estimatedValue(disc({ market: { suggested: 15, suggestedCondition: 'Very Good (VG)', suggestedRule: 2, at: 1 } })),
+    ).toMatchObject({
+      value: 15,
+      condition: 'VG',
+    })
     expect(estimatedValue(disc({ market: { at: 1 } }))).toBeUndefined()
   })
 
@@ -50,7 +69,16 @@ describe('valeur des disques', () => {
     expect(money(12.5).replace(/\s/g, ' ')).toBe('12,50 €')
   })
 
-  it('prix conseillé (état Good) et prix le plus bas ; l’édition est retrouvée par le code-barres', async () => {
+  it('prix conseillé : VG, sinon G+, sinon G', () => {
+    const e = { currency: 'EUR' }
+    expect(pickSuggestion({ 'Very Good (VG)': { value: 9, ...e }, 'Good (G)': { value: 4, ...e } })?.condition).toBe('Very Good (VG)')
+    expect(pickSuggestion({ 'Good Plus (G+)': { value: 6, ...e }, 'Good (G)': { value: 4, ...e } })?.condition).toBe('Good Plus (G+)')
+    expect(pickSuggestion({ 'Very Good Plus (VG+)': { value: 20, ...e }, 'Good (G)': { value: 4, ...e } })?.condition).toBe('Good (G)')
+    expect(pickSuggestion({ 'Mint (M)': { value: 30, ...e } })).toBeUndefined()
+    expect(conditionShort('Good Plus (G+)')).toBe('G+')
+  })
+
+  it('prix conseillé (état Good faute de VG et G+) et prix le plus bas ; l’édition est retrouvée par le code-barres', async () => {
     dg.searchByBarcode.mockResolvedValue([{ id: 7, type: 'release' }])
     dg.marketStats.mockResolvedValue({ num_for_sale: 42, lowest_price: { value: 3.2, currency: 'EUR' } })
     dg.priceSuggestions.mockResolvedValue({
@@ -61,7 +89,14 @@ describe('valeur des disques', () => {
     const run: PriceRun = { suggestions: 'inconnu' }
     const c = await priceFor(disc({ barcode: '0077774644020' }), run)
     expect(c.discogsReleaseId).toBe(7)
-    expect(c.market).toMatchObject({ lowest: 3.2, forSale: 42, suggested: 11.46, suggestedCurrency: 'EUR', suggestedCondition: 'Good (G)' })
+    expect(c.market).toMatchObject({
+      lowest: 3.2,
+      forSale: 42,
+      suggested: 11.46,
+      suggestedCurrency: 'EUR',
+      suggestedCondition: 'Good (G)',
+      suggestedRule: 2,
+    })
     expect(run.suggestions).toBe('ok')
   })
 

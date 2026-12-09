@@ -13,7 +13,7 @@ import { identifyGame } from './games'
 import { enrichCandidate, identifyBarcode } from './identify'
 import { addCd } from './collection'
 import { draftForPhotoItem } from './photoItems'
-import { SUGGESTED_CONDITION } from './prices'
+import { pickSuggestion, SUGGESTED_RULE } from './prices'
 import { matchWish, removeWish, sameCreator, workKey, type Wish } from './wishlist'
 import { gapForItem, type ItemGap } from './gaps'
 import { settings } from './settings'
@@ -47,7 +47,16 @@ export interface BrocanteItem {
   exact: Cd[]
   /** Objets de la collection de la même œuvre (autre édition, autre support). */
   sameWork: Cd[]
-  price?: { lowest?: number; lowestCurrency?: string; forSale?: number; suggested?: number; currency?: string; releaseId?: number }
+  price?: {
+    lowest?: number
+    lowestCurrency?: string
+    forSale?: number
+    suggested?: number
+    currency?: string
+    /** État Discogs du prix conseillé (« Very Good (VG) »…). */
+    condition?: string
+    releaseId?: number
+  }
   state: 'recherche' | 'pret' | 'hors-ligne' | 'erreur'
   error?: string
   /** Dans ma liste d'envies. */
@@ -135,8 +144,8 @@ async function musicPrice(code: string | undefined, releaseId: number | undefine
   }
   if (discogs.hasDiscogsToken()) {
     try {
-      const s = (await discogs.priceSuggestions(id, 'high'))[SUGGESTED_CONDITION]
-      if (s) Object.assign(price, { suggested: Math.round(s.value * 100) / 100, currency: s.currency })
+      const s = pickSuggestion(await discogs.priceSuggestions(id, 'high'))
+      if (s) Object.assign(price, { suggested: s.value, currency: s.currency, condition: s.condition })
     } catch {
       // Paramètres de vendeur pas remplis : seulement le prix le plus bas.
     }
@@ -364,7 +373,9 @@ export async function purchaseDraft(item: BrocanteItem, choice: BuyChoice, now =
       forSale: item.price.forSale,
       suggested: item.price.suggested,
       suggestedCurrency: item.price.currency,
-      ...(item.price.suggested != null ? { suggestedCondition: SUGGESTED_CONDITION } : {}),
+      ...(item.price.suggested != null && item.price.condition
+        ? { suggestedCondition: item.price.condition, suggestedRule: SUGGESTED_RULE }
+        : {}),
       at: now,
     }
   }
