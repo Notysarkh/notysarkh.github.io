@@ -140,7 +140,7 @@ const total = computed(() => totalValue(filtered.value))
 </script>
 
 <template>
-  <main class="page stack">
+  <main class="page page-wide stack">
     <!-- Titre, avec les statistiques et la bascule liste / pochettes sur la même ligne. -->
     <div class="title-row">
       <h1 class="grow">{{ t('Mes {many}', { many: media.many }) }}</h1>
@@ -487,6 +487,17 @@ const total = computed(() => totalValue(filtered.value))
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 16px 12px;
+}
+/* PC : pochettes un peu plus grandes, et la liste sur plusieurs colonnes pour remplir la largeur. */
+@media (min-width: 1200px) {
+  .cover-grid {
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 20px 16px;
+  }
+  .cd-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  }
 }
 .cover-card {
   position: relative;

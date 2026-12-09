@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
   grid-template-columns: minmax(max-content, 1fr) auto minmax(44px, 1fr);
   align-items: center;
   gap: 8px;
-  padding: 4px max(8px, calc((100% - 960px) / 2));
+  padding: 4px max(8px, calc((100% - var(--page-width)) / 2));
 }
 /* Téléphone plié (très étroit) : pas la place pour le nom de l'appli, l'univers passe avant. */
 @media (max-width: 340px) {
