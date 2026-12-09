@@ -1,0 +1,228 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
+import CoverImage from '../components/CoverImage.vue'
+import EnjoyButton from '../components/EnjoyButton.vue'
+import Icon from '../components/Icon.vue'
+import { useLiveQuery } from '../composables/useLiveQuery'
+import { db } from '../db/database'
+import type { Cd } from '../db/types'
+import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { locationLabel } from '../services/layout'
+import { candidates, draw, genresOf, reasonsFor, TIME_LIMITS, fmtMinutes, type TonightFilters } from '../services/tonight'
+import { shown as shownName, t } from '../i18n'
+
+// « Que lire, voir, écouter ou jouer ce soir ? » : 3 suggestions, et « Autre chose » pour en tirer 3 autres.
+
+const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const loaded = ref(false)
+const filters = reactive<TonightFilters>({ media: 'any', genre: '', time: 'any', mood: 'any' })
+
+/** Univers présents dans la collection (les autres ne sont pas proposés). */
+const universes = computed(() => MEDIA.filter((m) => all.value.some((c) => mediaOf(c) === m.id)))
+const genres = computed(() => genresOf(all.value, filters.media))
+/** Le temps disponible ne sert à rien pour les jeux. */
+const timeUseful = computed(() => filters.media !== 'jeu')
+const found = computed(() => candidates(all.value, filters))
+
+// Les suggestions : des identifiants, lus dans la collection à jour (le bouton « Vu ce soir » les modifie).
+const pickedIds = ref<string[]>([])
+const shownIds = new Set<string>()
+const restarted = ref(false)
+const byId = computed(() => new Map(all.value.map((c) => [c.id, c])))
+const picks = computed(() => pickedIds.value.map((id) => byId.value.get(id)).filter((c): c is Cd => !!c))
+
+function another() {
+  const d = draw(found.value.items, shownIds)
+  if (d.restarted) shownIds.clear()
+  for (const c of d.picks) shownIds.add(c.id)
+  pickedIds.value = d.picks.map((c) => c.id)
+  restarted.value = d.restarted
+}
+function restart() {
+  shownIds.clear()
+  another()
+}
+
+// Premier tirage dès que la collection est lue ; nouveau tirage à chaque changement de filtre.
+watch(all, (v) => {
+  if (!loaded.value && v.length) {
+    loaded.value = true
+    another()
+  }
+})
+watch(
+  () => filters.media,
+  () => {
+    if (!genres.value.includes(filters.genre)) filters.genre = ''
+    if (!timeUseful.value) filters.time = 'any'
+  },
+)
+watch(() => ({ ...filters }), restart, { deep: true })
+
+/** Ce que veulent dire « court » et « moyen », selon l'univers choisi. */
+const timeHelp = computed(() => {
+  if (filters.time === 'any') return ''
+  const k = filters.time
+  const parts: string[] = []
+  const has = (m: MediaKind) => filters.media === 'any' || filters.media === m
+  if (has('video')) parts.push(t('film de moins de {d}', { d: fmtMinutes(TIME_LIMITS.video![k]) }))
+  if (has('cd')) parts.push(t('album de moins de {d}', { d: fmtMinutes(TIME_LIMITS.cd![k]) }))
+  if (has('livre')) parts.push(t('livre de moins de {n} pages', { n: TIME_LIMITS.livre![k] }))
+  return parts.join(', ')
+})
+
+const creatorOf = (cd: Cd) => shownName(cd.artist)
+</script>
+
+<template>
+  <main class="page stack tonight">
+    <h1><Icon name="moon" /> {{ t('Ce soir ?') }}</h1>
+    <p class="small muted">
+      {{ t('Trois idées tirées de ta collection. Les objets bien notés ou oubliés depuis longtemps sortent plus souvent.') }}
+    </p>
+
+    <div class="chips" role="radiogroup" :aria-label="t('Univers')">
+      <button
+        class="chip"
+        :class="{ active: filters.media === 'any' }"
+        role="radio"
+        :aria-checked="filters.media === 'any'"
+        @click="filters.media = 'any'"
+      >
+        {{ t('Peu importe') }}
+      </button>
+      <button
+        v-for="m in universes"
+        :key="m.id"
+        class="chip"
+        :class="{ active: filters.media === m.id }"
+        role="radio"
+        :aria-checked="filters.media === m.id"
+        @click="filters.media = m.id"
+      >
+        <Icon :name="m.icon" /> {{ m.label }}
+      </button>
+    </div>
+
+    <div class="filters">
+      <label class="field">
+        {{ t('Genre') }}
+        <select v-model="filters.genre">
+          <option value="">{{ t('Tous') }}</option>
+          <option v-for="g in genres" :key="g" :value="g">{{ g }}</option>
+        </select>
+      </label>
+      <label v-if="timeUseful" class="field">
+        {{ t('Temps') }}
+        <select v-model="filters.time">
+          <option value="any">{{ t('Peu importe') }}</option>
+          <option value="court">{{ t('Court') }}</option>
+          <option value="moyen">{{ t('Pas trop long') }}</option>
+        </select>
+      </label>
+      <label class="field">
+        {{ t('Envie') }}
+        <select v-model="filters.mood">
+          <option value="any">{{ t('Peu importe') }}</option>
+          <option value="new">{{ t('Jamais vu, lu, écouté…') }}</option>
+          <option value="loved">{{ t('Déjà aimé') }}</option>
+        </select>
+      </label>
+    </div>
+    <p v-if="timeHelp" class="small muted">{{ timeHelp }}.</p>
+    <p v-if="found.unknownLength" class="small muted">
+      {{ t('{n} sans durée connue, écarté(s) par le filtre de temps.', { n: found.unknownLength }) }}
+      <RouterLink to="/reglages">{{ t('Compléter mes fiches') }}</RouterLink>
+    </p>
+
+    <p v-if="restarted" class="notice small">{{ t('Tout a été proposé : on recommence.') }}</p>
+
+    <template v-if="loaded || all.length">
+      <ul v-if="picks.length" class="picks">
+        <li v-for="cd in picks" :key="cd.id" class="card pick">
+          <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cover">
+            <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" :size="96" />
+          </RouterLink>
+          <div class="stack info">
+            <p class="kind small muted"><Icon :name="mediaInfo(mediaOf(cd)).icon" /> {{ mediaInfo(mediaOf(cd)).label }}</p>
+            <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="title">{{ cd.title }}</RouterLink>
+            <p class="small muted">
+              {{ creatorOf(cd) }}<template v-if="cd.year"> · {{ cd.year }}</template>
+            </p>
+            <ul class="reasons">
+              <li v-for="r in reasonsFor(cd)" :key="r" class="badge badge-info">{{ r }}</li>
+            </ul>
+            <p class="small where">
+              <Icon name="pin" />
+              {{ locationLabel(cd) ?? (cd.noBox ? t('Rangé à part (sans boîte)') : t('Pas encore rangé')) }}
+            </p>
+            <EnjoyButton :cd="cd" />
+          </div>
+        </li>
+      </ul>
+      <p v-else class="notice">{{ all.length ? t('Rien ne correspond à ces critères.') : t('Ta collection est vide.') }}</p>
+      <button v-if="found.items.length" class="btn btn-primary" @click="another"><Icon name="dice" /> {{ t('Autre chose') }}</button>
+    </template>
+  </main>
+</template>
+
+<style scoped>
+.tonight h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 8px;
+}
+.picks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 12px;
+}
+.pick {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.cover {
+  flex: none;
+}
+.info {
+  gap: 6px;
+  min-width: 0;
+}
+.info p {
+  margin: 0;
+}
+.kind,
+.where {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.title {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text);
+  text-decoration: none;
+}
+.reasons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+</style>

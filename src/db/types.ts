@@ -274,6 +274,12 @@ export interface Cd {
   // --- Tous les univers ---
   /** Prêté : à qui, et depuis quand. */
   loan?: { to: string; at: number }
+  /** Dates où je l'ai vu, lu, écouté ou joué (bouton de la fiche), de la plus ancienne à la plus récente. */
+  enjoyedAt?: number[]
+  /** Durée en minutes (film : TMDB ou OMDb ; album : somme des pistes MusicBrainz). */
+  durationMin?: number
+  /** Date de la dernière recherche de durée (pour ne pas la refaire, même sans résultat). */
+  durationCheckedAt?: number
   /** Double ou objet dont je veux me séparer : apparaît dans la liste « À échanger / à vendre » à partager. */
   forTrade?: boolean
   /** Livre trouvé sur Google Books : son identifiant (lien vers sa page, exigé par Google). */

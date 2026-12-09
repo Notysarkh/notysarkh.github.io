@@ -74,6 +74,14 @@ async function open(media: MediaKind) {
         <small>{{ t('Vérifie en un scan si tu l’as déjà') }}</small>
       </span>
     </RouterLink>
+    <RouterLink to="/ce-soir" class="tonight">
+      <Icon name="moon" class="tonight-icon" />
+      <span>
+        <strong>{{ t('Ce soir ?') }}</strong>
+        <small>{{ t('Que lire, voir, écouter ou jouer') }}</small>
+      </span>
+      <Icon name="chevron-right" class="tonight-go" />
+    </RouterLink>
     <nav class="shortcuts" :aria-label="t('Raccourcis')">
       <RouterLink to="/envies" class="btn shortcut"
         ><Icon name="star" />{{ t('Envies') }}<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink
@@ -211,6 +219,39 @@ async function open(media: MediaKind) {
 .brocante small {
   font-size: 0.85rem;
   opacity: 0.85;
+}
+.tonight {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+.tonight:active {
+  transform: scale(0.98);
+}
+.tonight-icon {
+  font-size: 1.4rem;
+  color: var(--accent);
+}
+.tonight span {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.tonight strong {
+  font-size: 1.05rem;
+}
+.tonight small {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.tonight-go {
+  color: var(--muted);
 }
 .shortcuts {
   display: grid;

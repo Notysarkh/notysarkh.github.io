@@ -16,12 +16,14 @@ import {
 import { hasDiscogsToken } from '../services/discogs'
 import { canPrice, needsPrice, refreshPrices, type PricesProgress } from '../services/prices'
 import { needsScores, refreshScores, scoresAvailable } from '../services/scores'
+import { needsDuration, refreshDurations } from '../services/durations'
 import { fmtTime, plural, t } from '../i18n'
 
 // « Compléter mes fiches » : un seul bouton pour tout ce que l'appli peut aller chercher en ligne, à la suite :
 // 1. genres et noms de tri de la musique (MusicBrainz, Discogs), pour un classement plus juste ;
 // 2. avis extérieurs (Metacritic, IMDb, Rotten Tomatoes, MusicBrainz) ;
-// 3. prix de la musique (Discogs).
+// 3. durées des films et des albums (pour « Ce soir ? ») ;
+// 4. prix de la musique (Discogs).
 // Par défaut, seulement ce qui manque ; la case « Tout remettre à jour » relit aussi notes et prix déjà connus.
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
@@ -48,12 +50,16 @@ const scoresToDo = computed(() =>
   })).filter((u) => u.count),
 )
 const scoresCount = computed(() => scoresToDo.value.filter((u) => u.available).reduce((n, u) => n + u.count, 0))
+const durations = computed(() => all.value.filter((c) => needsDuration(c, everything.value)).length)
 const prices = computed(() => all.value.filter((c) => canPrice(c) && (everything.value || needsPrice(c))).length)
 const hasMusic = computed(() => all.value.some((c) => mediaOf(c) === 'cd'))
-const total = computed(() => genres.value + scoresCount.value + prices.value)
-/** Durée approximative : ≈ 1,1 s par élément MusicBrainz, 1,5 s par note, 2,5 à 5 s par prix (limite Discogs). */
+const total = computed(() => genres.value + scoresCount.value + durations.value + prices.value)
+/** Durée approximative : ≈ 1,1 s par élément MusicBrainz (genres, durées), 1,5 s par note, 2,5 à 5 s par prix (Discogs). */
 const minutes = computed(() =>
-  Math.max(1, Math.round((genres.value * 1.1 + scoresCount.value * 1.5 + prices.value * (hasDiscogsToken() ? 5 : 2.5)) / 60)),
+  Math.max(
+    1,
+    Math.round((genres.value * 1.1 + scoresCount.value * 1.5 + durations.value * 1.1 + prices.value * (hasDiscogsToken() ? 5 : 2.5)) / 60),
+  ),
 )
 
 // --- Lancement ---
@@ -70,7 +76,7 @@ async function run() {
   stop = false
   result.value = ''
   priceRefused.value = false
-  const found = { scores: 0, prices: 0 }
+  const found = { scores: 0, prices: 0, durations: 0 }
   try {
     if (genres.value) {
       step.value = t('Genres de la musique (MusicBrainz, Discogs)')
@@ -81,6 +87,11 @@ async function run() {
       step.value = t('Avis : {label}', { label: t(u.label) })
       const p = await refreshScores(u.id, (x) => (progress.value = x), { all: everything.value, shouldStop: () => stop })
       found.scores += p.found
+    }
+    if (durations.value && !stop) {
+      step.value = t('Durées des films et des albums')
+      const p = await refreshDurations((x) => (progress.value = x), { all: everything.value, shouldStop: () => stop })
+      found.durations = p.found
     }
     if (prices.value && !stop) {
       step.value = t('Prix de la musique (Discogs)')
@@ -96,7 +107,11 @@ async function run() {
     }
     result.value = stop
       ? t('Arrêté. Le reste sera fait la prochaine fois.')
-      : t('Terminé : {scores} avec une note, {prices} avec un prix.', { scores: found.scores, prices: found.prices })
+      : t('Terminé : {scores} avec une note, {durations} avec une durée, {prices} avec un prix.', {
+          scores: found.scores,
+          durations: found.durations,
+          prices: found.prices,
+        })
   } finally {
     running.value = false
     step.value = ''
@@ -128,6 +143,9 @@ const shown = computed(() => (completion.running ? { done: completion.done, tota
       <li v-for="u in scoresToDo" :key="u.id">
         {{ t('Avis à chercher : {n} ({label})', { n: u.count, label: t(u.label) }) }}
         <span v-if="!u.available" class="muted"> · {{ t(u.need) }}</span>
+      </li>
+      <li v-if="durations">
+        {{ plural(durations, '{n} durée à chercher (films, albums)', '{n} durées à chercher (films, albums)') }}
       </li>
       <li v-if="prices">
         {{ plural(prices, '{n} disque à évaluer (Discogs)', '{n} disques à évaluer (Discogs)') }}

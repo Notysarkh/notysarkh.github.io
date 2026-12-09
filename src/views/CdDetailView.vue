@@ -7,6 +7,8 @@ import CoverImage from '../components/CoverImage.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import ScoreChips from '../components/ScoreChips.vue'
+import EnjoyButton from '../components/EnjoyButton.vue'
+import { fmtMinutes } from '../services/tonight'
 import { estimatedValue, money } from '../services/prices'
 import { db } from '../db/database'
 import type { Cd, CdStatus } from '../db/types'
@@ -89,13 +91,24 @@ async function save(status?: CdStatus) {
   if (!edited.value || !original.value) return
   if (status) edited.value.status = status
   const before = original.value
-  // L'emplacement, le statut « rangé » et le thème appliqué sont gérés par le rangement, le prêt par ses boutons :
-  // on ne les réécrit pas depuis le formulaire (ils ont pu changer pendant que la fiche était ouverte).
-  const { location: _location, shelvedAt: _shelvedAt, themeId: _themeId, shelfOrder: _shelfOrder, loan: _loan, ...fields } = edited.value
+  // L'emplacement, le statut « rangé » et le thème appliqué sont gérés par le rangement, le prêt et les dates
+  // « vu / lu » par leurs boutons, la durée par « Compléter mes fiches » : on ne les réécrit pas depuis le formulaire
+  // (ils ont pu changer pendant que la fiche était ouverte).
+  const {
+    location: _location,
+    shelvedAt: _shelvedAt,
+    themeId: _themeId,
+    shelfOrder: _shelfOrder,
+    loan: _loan,
+    enjoyedAt: _enjoyedAt,
+    durationMin: _durationMin,
+    durationCheckedAt: _durationCheckedAt,
+    ...fields
+  } = edited.value
   await updateCd(props.id, fields)
   // Champs vidés ou cases décochées (« Sans code-barres », « Sans boîte »…) : on les efface vraiment
   // (une valeur vide n'est pas transmise par updateCd).
-  const MANAGED = ['location', 'shelvedAt', 'themeId', 'shelfOrder', 'loan']
+  const MANAGED = ['location', 'shelvedAt', 'themeId', 'shelfOrder', 'loan', 'enjoyedAt', 'durationMin', 'durationCheckedAt']
   const cleared = Object.keys(before).filter(
     (k) => !MANAGED.includes(k) && before[k as keyof Cd] !== undefined && fields[k as keyof typeof fields] === undefined,
   )
@@ -205,7 +218,8 @@ async function remove() {
         <div class="grow">
           <h1>{{ edited.title }}</h1>
           <p class="muted">
-            {{ shown(edited.artist) }}<template v-if="edited.year"> · {{ edited.year }}</template>
+            {{ shown(edited.artist) }}<template v-if="edited.year"> · {{ edited.year }}</template
+            ><template v-if="live?.durationMin"> · {{ fmtMinutes(live.durationMin) }}</template>
           </p>
           <StatusBadge :status="edited.status" :confidence="edited.confidence" />
           <p v-if="live?.purchase" class="small"><Icon name="cart" /> {{ purchaseText(live.purchase) }}</p>
@@ -222,6 +236,7 @@ async function remove() {
             {{ t('Ma note :') }} <strong>{{ edited.rating }}</strong>/100
           </p>
           <ScoreChips :cd="edited" links />
+          <EnjoyButton v-if="live" :cd="live" />
           <p v-if="live && (live.myValue != null || live.market)" class="value small">
             <Icon name="euro" />
             <template v-if="estimate">

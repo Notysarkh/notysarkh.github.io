@@ -268,6 +268,8 @@ export async function withOmdbScores(draft: CdDraft, priority: Priority = 'norma
   if (!s) return d
   if (s.imdbId) d.imdbId = s.imdbId
   d.scores = { ...d.scores, metacritic: s.metacritic, imdb: s.imdb, rottenTomatoes: s.rottenTomatoes }
+  // Durée donnée dans la même réponse (pour « Ce soir ? ») ; pas pour une série (durée d'un épisode).
+  if (s.runtimeMin && !d.durationMin && !d.tmdbId?.startsWith('tv:')) d.durationMin = s.runtimeMin
   return d
 }
 
@@ -296,6 +298,11 @@ async function enrichWithTmdb(draft: CdDraft, priority: Priority): Promise<CdDra
     }
   }
   // Saga (Harry Potter, Star Wars…) : le film sera rangé avec les autres films de la saga, à son numéro.
+  if (match?.kind === 'movie') {
+    // Durée (pour « Ce soir ? ») : déjà dans les détails du film, lus une seule fois pour la saga.
+    const details = await tmdbMovieDetails(match.id, priority).catch(() => undefined)
+    if (details?.runtime) d.durationMin = details.runtime
+  }
   if (match?.kind === 'movie' && !d.series) {
     const saga = await tmdbSagaOfMovie(match.id, priority).catch(() => undefined)
     const n = saga ? saga.parts.findIndex((p) => p.id === match.id) : -1

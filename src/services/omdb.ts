@@ -18,6 +18,7 @@ interface RawOmdb {
   imdbID?: string
   Metascore?: string
   imdbRating?: string
+  Runtime?: string
   Ratings?: { Source: string; Value: string }[]
 }
 
@@ -29,6 +30,15 @@ export interface OmdbScores {
   imdb?: number
   /** Rotten Tomatoes, en %. */
   rottenTomatoes?: number
+  /** Durée en minutes (« 136 min »). */
+  runtimeMin?: number
+}
+
+/** « 136 min » → 136 ; « N/A » ou autre → rien. */
+export function parseRuntime(v: string | undefined): number | undefined {
+  const m = /^(\d+)\s*min/i.exec((v ?? '').trim())
+  const n = m ? Number(m[1]) : NaN
+  return n > 0 ? n : undefined
 }
 
 /** Les notes d'une réponse OMDb (« N/A » = pas de note). */
@@ -39,7 +49,7 @@ export function toOmdbScores(r: RawOmdb): OmdbScores | undefined {
     return Number.isFinite(x) ? x : undefined
   }
   const rt = r.Ratings?.find((x) => /rotten/i.test(x.Source))?.Value
-  return { imdbId: r.imdbID, metacritic: n(r.Metascore), imdb: n(r.imdbRating), rottenTomatoes: n(rt) }
+  return { imdbId: r.imdbID, metacritic: n(r.Metascore), imdb: n(r.imdbRating), rottenTomatoes: n(rt), runtimeMin: parseRuntime(r.Runtime) }
 }
 
 /** Notes d'un film, par son identifiant IMDb (fiable) ou, à défaut, par son titre et son année. */

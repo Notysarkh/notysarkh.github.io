@@ -107,6 +107,17 @@ export function lookupRelease(id: string): Promise<MbRelease> {
   return get<MbRelease>(`release/${id}`, { inc: 'release-groups' })
 }
 
+/** Durée totale d'une édition, en minutes (somme des pistes connues ; rien si aucune durée). */
+export async function releaseLengthMin(id: string, priority: Priority = 'normal'): Promise<number | undefined> {
+  const r = await get<{ media?: { tracks?: { length?: number | null }[] }[] }>(`release/${id}`, { inc: 'recordings' }, priority)
+  return sumTrackMinutes(r.media ?? [])
+}
+
+export function sumTrackMinutes(media: { tracks?: { length?: number | null }[] }[]): number | undefined {
+  const ms = media.flatMap((m) => m.tracks ?? []).reduce((s, tr) => s + (tr.length ?? 0), 0)
+  return ms > 0 ? Math.max(1, Math.round(ms / 60000)) : undefined
+}
+
 /** Recherche d'un artiste par son nom (pour connaître son nom de tri : « Baez, Joan »). */
 export async function searchArtists(name: string): Promise<(MbArtist & { score?: number; type?: string })[]> {
   const data = await get<{ artists?: (MbArtist & { score?: number; type?: string })[] }>('artist/', {

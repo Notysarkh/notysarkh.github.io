@@ -328,6 +328,7 @@ const OWN_FIELDS = [
   'notes',
   'loan',
   'playStatus',
+  'enjoyedAt',
   'forTrade',
   'condition',
   'noBox',

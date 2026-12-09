@@ -146,13 +146,19 @@ export function toSaga(c: RawCollection, names: Map<number, string> = new Map())
   return { id: c.id, name: c.name, posterUrl: c.poster_path ? `https://image.tmdb.org/t/p/w185${c.poster_path}` : undefined, parts }
 }
 
-const movieDetails = new Map<number, Promise<{ imdb_id?: string | null; belongs_to_collection?: { id: number } | null }>>()
+interface MovieDetails {
+  imdb_id?: string | null
+  belongs_to_collection?: { id: number } | null
+  /** Durée en minutes. */
+  runtime?: number | null
+}
+const movieDetails = new Map<number, Promise<MovieDetails>>()
 
 /** Détails d'un film (identifiant IMDb, saga), lus une seule fois par film. */
 export function tmdbMovieDetails(movieId: number, priority: Priority = 'normal') {
   let p = movieDetails.get(movieId)
   if (!p) {
-    p = get<{ imdb_id?: string | null; belongs_to_collection?: { id: number } | null }>(`movie/${movieId}`, {}, priority)
+    p = get<MovieDetails>(`movie/${movieId}`, {}, priority)
     p.catch(() => movieDetails.delete(movieId))
     movieDetails.set(movieId, p)
   }
