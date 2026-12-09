@@ -348,7 +348,9 @@ const otherEdition = computed(
 }
 .support select {
   min-height: 32px;
-  padding: 2px 6px;
+  padding: 2px 22px 2px 6px;
+  background-position: right 5px center;
+  background-size: 12px;
 }
 .find {
   gap: 8px;

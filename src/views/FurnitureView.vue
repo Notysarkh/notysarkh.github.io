@@ -290,7 +290,9 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
   flex: 1;
   min-width: 0;
   font-size: 0.8rem;
-  padding: 2px 4px;
+  padding: 2px 20px 2px 4px;
+  background-position: right 4px center;
+  background-size: 12px;
   min-height: 32px;
 }
 .case-name {

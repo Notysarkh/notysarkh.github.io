@@ -420,13 +420,15 @@ const total = computed(() => totalValue(filtered.value))
 .controls select {
   width: 100%;
   min-width: 0;
-  padding: 7px 6px;
+  padding: 7px 22px 7px 6px;
+  background-position: right 5px center;
+  background-size: 12px;
   font-size: 0.85rem;
   text-overflow: ellipsis;
 }
 .controls .on select {
   border-color: var(--accent);
-  background: var(--accent-soft);
+  background-color: var(--accent-soft);
 }
 .controls .on span {
   color: var(--primary);
