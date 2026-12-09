@@ -149,10 +149,21 @@ onBeforeUnmount(() => {
 /* Trois colonnes : l'univers à gauche, « Mediamwa » bien au centre, le bouton du tuto à droite. */
 .universe-bar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  /* La colonne de l'univers ne descend jamais sous la largeur de son nom : « Mediamwa » se décale un peu plutôt
+     que de couper « Livres & BD » en deux. Sur grand écran, le bandeau s'aligne sur la colonne de la page. */
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(44px, 1fr);
   align-items: center;
   gap: 8px;
-  padding: 4px 8px;
+  padding: 4px max(8px, calc((100% - 960px) / 2));
+}
+/* Téléphone plié (très étroit) : pas la place pour le nom de l'appli, l'univers passe avant. */
+@media (max-width: 340px) {
+  .universe-bar {
+    grid-template-columns: 1fr auto;
+  }
+  .universe-brand {
+    display: none;
+  }
 }
 .universe {
   justify-self: start;
@@ -186,6 +197,7 @@ onBeforeUnmount(() => {
 /* Univers en cours (icône et nom) : en doré. */
 .universe-name {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
   font-weight: 700;
@@ -225,6 +237,9 @@ onBeforeUnmount(() => {
   background: var(--surface);
   box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
   padding-bottom: env(safe-area-inset-bottom);
+  /* Sur grand écran, les onglets restent groupés sous la colonne de la page au lieu de s'étaler d'un bord à l'autre. */
+  padding-left: max(0px, calc((100% - 960px) / 2));
+  padding-right: max(0px, calc((100% - 960px) / 2));
   z-index: 10;
 }
 .tab {
@@ -239,6 +254,36 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: var(--muted);
   text-decoration: none;
+  white-space: nowrap;
+}
+/* Téléphone plié : cinq onglets dans 280 pixels, le nom de l'onglet un peu plus petit pour tenir sur une ligne. */
+@media (max-width: 340px) {
+  .tab {
+    font-size: 0.62rem;
+    letter-spacing: -0.01em;
+  }
+  .tab .icon {
+    width: 44px;
+  }
+}
+/* Téléphone tenu en largeur : peu de hauteur, la barre du bas se fait plus basse (icône à côté du nom). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tab {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .tab .icon {
+    width: 40px;
+  }
+  /* Le bandeau du haut défile avec la page au lieu de rester collé en haut. */
+  .universe-bar {
+    position: static;
+  }
+  .count {
+    top: 2px;
+    left: auto;
+    right: calc(50% - 4px);
+  }
 }
 /* L'icône est posée sur une pastille, dorée quand l'onglet est actif. */
 .tab .icon {

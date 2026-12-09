@@ -168,7 +168,7 @@ function next(done: Cd) {
         {{ search ? t('Aucun {one} ne correspond.', { one: w.one }) : t('Aucun {one} sans code-barres à ranger.', { one: w.one }) }}
       </p>
       <button v-if="shown.length && !search" class="btn btn-primary btn-big" @click="step = 'ranger'">
-        {{ t('Pile triée : commencer le rangement →') }}
+        {{ t('Commencer le rangement →') }}
       </button>
     </template>
 

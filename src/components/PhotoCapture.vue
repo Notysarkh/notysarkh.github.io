@@ -85,7 +85,7 @@ onBeforeUnmount(stop)
         <button class="btn" @click="cancel">{{ t('Annuler') }}</button>
       </div>
     </div>
-    <div v-else class="row">
+    <div v-else class="photo-row">
       <button class="btn photo-btn" @click="start">
         <Icon name="camera" /> {{ props.label ?? (props.hasPhoto ? t('Reprendre la photo') : t('Prendre une photo')) }}
       </button>
@@ -100,8 +100,10 @@ onBeforeUnmount(stop)
 
 <style scoped>
 /* Les deux boutons ont la même taille ; sur un écran étroit, ils passent l'un sous l'autre plutôt que de couper leur texte. */
-.photo-btn {
-  flex: 1 1 10rem;
+.photo-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 8px;
 }
 .camera {
   display: flex;

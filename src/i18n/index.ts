@@ -22,9 +22,18 @@ function fill(s: string, params?: Params): string {
   return s.replace(/\{(\w+)\}/g, (m, p: string) => (params[p] !== undefined ? String(params[p]) : m))
 }
 
+/**
+ * Typographie française : l'espace devant « : ; ! ? » et à l'intérieur des guillemets devient insécable, pour
+ * qu'un deux-points ou un guillemet ne parte jamais tout seul au début de la ligne suivante.
+ */
+export function frenchSpaces(s: string): string {
+  return s.replace(/ ([:;!?»])/g, ' $1').replace(/« /g, '« ')
+}
+
 /** Le texte dans la langue choisie. */
 export function t(key: string, params?: Params): string {
-  const text = lang.current === 'en' ? (EN_MAP.get(normKey(key)) ?? key.replace(/\s+/g, ' ').trim()) : key.replace(/\s+/g, ' ').trim()
+  const text =
+    lang.current === 'en' ? (EN_MAP.get(normKey(key)) ?? key.replace(/\s+/g, ' ').trim()) : frenchSpaces(key.replace(/\s+/g, ' ').trim())
   return fill(text, params)
 }
 

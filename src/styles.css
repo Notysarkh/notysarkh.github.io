@@ -126,6 +126,20 @@ a {
   margin: 0 auto;
   padding: 16px 16px calc(var(--nav-height) + 32px + env(safe-area-inset-bottom));
 }
+/* Très petits écrans (téléphone pliable fermé) : un peu moins de marge sur les côtés. */
+@media (max-width: 340px) {
+  .page {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+/* Téléphone tenu en largeur : peu de hauteur, la barre du bas est plus basse pour laisser la place au contenu. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --nav-height: 50px;
+  }
+}
 
 .muted {
   color: var(--muted);
@@ -188,6 +202,33 @@ label.row > input[type='checkbox']:first-child {
 .grow {
   flex: 1;
   min-width: 0;
+}
+/* Un bouton d'une rangée qui n'a plus la place passe en entier à la ligne suivante, au lieu de couper son texte en deux. */
+.row > .btn {
+  min-width: fit-content;
+}
+/* Un bouton trop long pour l'écran (téléphone plié) : deux lignes de même longueur, centrées. */
+.btn {
+  text-align: center;
+  text-wrap: balance;
+}
+@media (max-width: 340px) {
+  .btn {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+/* Titres équilibrés sur leurs lignes (pas un mot tout seul en dessous), paragraphes sans mot orphelin. */
+h1,
+h2,
+h3,
+summary {
+  text-wrap: balance;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
 }
 
 /* Boutons */

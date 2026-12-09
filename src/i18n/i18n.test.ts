@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { EN } from './en'
-import { fmtDate, lang, normKey, plural, t } from './index'
+import { fmtDate, frenchSpaces, lang, normKey, plural, t } from './index'
 
 // Vérifie que chaque texte passé à t(), plural() ou <T k="…"> a sa traduction anglaise,
 // avec les mêmes paramètres {…} des deux côtés.
@@ -85,5 +85,18 @@ describe('traductions', () => {
     expect(fmtDate(d)).toBe('12/5/2026')
     lang.country = 'GB'
     expect(fmtDate(d)).toBe('05/12/2026')
+  })
+})
+
+describe('typographie française', () => {
+  afterEach(() => {
+    lang.current = 'fr'
+  })
+  it('rend insécable l’espace devant : ; ! ? et dans les guillemets, en français seulement', () => {
+    expect(frenchSpaces('Ma note : 97 ! « Oui » ?')).toBe('Ma note\u00A0: 97\u00A0! «\u00A0Oui\u00A0»\u00A0?')
+    lang.current = 'fr'
+    expect(t('{label} : {code}', { label: 'Code-barres', code: '123 : 4' })).toBe('Code-barres\u00A0: 123 : 4')
+    lang.current = 'en'
+    expect(t('{label} : {code}', { label: 'Barcode', code: '1' })).toBe('Barcode: 1')
   })
 })
