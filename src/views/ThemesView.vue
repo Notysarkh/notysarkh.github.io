@@ -407,8 +407,8 @@ const SORTS: Record<ThemeSort, string> =
   flex-wrap: nowrap;
 }
 .color {
-  width: 36px;
-  min-height: 36px;
+  width: 46px;
+  min-height: 46px;
   padding: 2px;
   flex: none;
 }

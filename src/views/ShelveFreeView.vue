@@ -1,5 +1,27 @@
+<script lang="ts">
+import { reactive } from 'vue'
+import type { Cd as CdItem } from '../db/types'
+import type { MediaKind as Kind } from '../lib/media'
+import type { ScanOutcome as Outcome } from '../services/freeShelving'
+
+/**
+ * Le niveau en cours, gardé tant que l'appli est ouverte : ouvrir une fiche depuis la liste puis revenir
+ * ne fait rien perdre (et surtout ne fait pas recommencer le niveau).
+ */
+const session = reactive({
+  furnitureId: '',
+  level: 1,
+  phase: 'choix' as 'choix' | 'scan' | 'fin',
+  slotIndex: 0,
+  removedAtStart: [] as CdItem[],
+  moved: [] as { cd: CdItem; from: string }[],
+  last: null as Outcome | null,
+  unknownMedia: '' as Kind | '',
+})
+</script>
+
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRefs, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import CoverImage from '../components/CoverImage.vue'
@@ -21,7 +43,6 @@ import {
   lastSnapshot,
   undoLevel,
   type LevelSnapshot,
-  type ScanOutcome,
 } from '../services/freeShelving'
 import { currentMedia, settings } from '../services/settings'
 import { fmtTime, shown as shownName, t } from '../i18n'
@@ -34,7 +55,13 @@ const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const scans = useLiveQuery(() => db.scans.toArray(), [] as ScanItem[])
 
 const freeList = computed(() => settings.furniture.filter((f) => f.freeShelving))
-const furnitureId = ref(String(route.query.meuble ?? ''))
+const { furnitureId, level, phase, slotIndex, removedAtStart, moved, last } = toRefs(session)
+// Arrivée depuis un meuble (« Scanner un niveau ») : ce meuble, sauf si un niveau est en cours.
+if (session.phase === 'choix' && route.query.meuble) {
+  if (session.furnitureId !== String(route.query.meuble)) session.level = 1
+  session.furnitureId = String(route.query.meuble)
+}
+if (!session.unknownMedia) session.unknownMedia = currentMedia()
 watch(
   freeList,
   (l) => {
@@ -43,15 +70,12 @@ watch(
   { immediate: true },
 )
 const furniture = computed(() => freeList.value.find((f) => f.id === furnitureId.value))
-const level = ref(1)
 watch(furnitureId, () => (level.value = 1))
 const slots = computed(() => (furniture.value ? levelSlots(furniture.value, level.value) : []))
 /** Objets déjà notés sur chaque niveau du meuble (pour le choix du niveau). */
 const countOnLevel = (n: number) => (furniture.value ? levelItems(all.value, levelSlots(furniture.value, n)).length : 0)
 
 // --- Scan d'un niveau ---
-const phase = ref<'choix' | 'scan' | 'fin'>('choix')
-const slotIndex = ref(0)
 const slot = computed(() => slots.value[slotIndex.value])
 /** Libellé court d'une rangée (sans le nom du meuble ni le niveau). */
 const slotName = (i: number) => {
@@ -64,10 +88,10 @@ const slotName = (i: number) => {
   if (f.depthRows > 1) parts.push(s.depthRow === 1 ? t('devant') : t('derrière'))
   return parts.join(' · ')
 }
-const removedAtStart = ref<Cd[]>([])
-const moved = ref<{ cd: Cd; from: string }[]>([])
-const last = ref<ScanOutcome | null>(null)
-const unknownMedia = ref<MediaKind>(currentMedia())
+const unknownMedia = computed({
+  get: () => (session.unknownMedia || currentMedia()) as MediaKind,
+  set: (m: MediaKind) => (session.unknownMedia = m),
+})
 
 async function start() {
   if (!furniture.value) return
@@ -76,6 +100,15 @@ async function start() {
   undone.value = ''
   moved.value = []
   last.value = null
+  slotIndex.value = 0
+  phase.value = 'scan'
+}
+/** Reprendre un niveau sans rien effacer : les nouveaux scans se posent après ce qui y est déjà noté. */
+function continueLevel() {
+  removedAtStart.value = []
+  moved.value = []
+  last.value = null
+  undone.value = ''
   slotIndex.value = 0
   phase.value = 'scan'
 }
@@ -105,7 +138,7 @@ async function undo() {
   )
     return
   const name = snapshotName.value
-  const n = await undoLevel(s)
+  const n = await undoLevel(s, settings.furniture)
   snapshot.value = null
   moved.value = []
   removedAtStart.value = []
@@ -115,24 +148,44 @@ async function undo() {
 }
 
 const busy = ref(false)
-let lastCode = ''
-let lastAt = 0
-async function onCode(raw: string) {
+/**
+ * Les scans sont traités l'un après l'autre (deux codes lus coup sur coup auraient sinon pu recevoir
+ * le même numéro de place).
+ */
+let queue: Promise<unknown> = Promise.resolve()
+function oneAtATime(task: () => Promise<void>): Promise<void> {
+  const run = queue.then(async () => {
+    busy.value = true
+    try {
+      await task()
+    } finally {
+      busy.value = false
+    }
+  })
+  queue = run.catch(() => {})
+  return run
+}
+function onCode(raw: string) {
   const code = raw.trim()
   if (!code || !slot.value || !furniture.value) return
-  // La caméra lit souvent deux fois le même code : on l'ignore pendant 2,5 s.
-  if (code === lastCode && Date.now() - lastAt < 2500) return
-  lastCode = code
-  lastAt = Date.now()
-  busy.value = true
-  try {
+  return oneAtATime(async () => {
+    if (!slot.value) return
     const r = await scanOnShelf(code, slot.value, slots.value, settings.furniture, unknownMedia.value)
     if (r.kind === 'pose' && r.movedFrom) moved.value.push({ cd: r.cd, from: r.movedFrom })
     last.value = r
     navigator.vibrate?.(r.kind === 'invalide' ? [60, 60, 60] : 40)
-  } finally {
-    busy.value = false
-  }
+  })
+}
+// La caméra lit souvent deux fois le même code : on l'ignore pendant 2,5 s (pas pour un code tapé :
+// deux exemplaires du même disque se tapent l'un après l'autre).
+let lastCode = ''
+let lastAt = 0
+function onCamera(raw: string) {
+  const code = raw.trim()
+  if (code === lastCode && Date.now() - lastAt < 2500) return
+  lastCode = code
+  lastAt = Date.now()
+  void onCode(code)
 }
 const typed = ref('')
 function submitTyped() {
@@ -147,12 +200,21 @@ const results = computed(() => {
   if (q.length < 2) return []
   return all.value.filter((c) => normalizeText(`${c.title} ${c.artist}`).includes(q)).slice(0, 8)
 })
-async function placeFound(cd: Cd) {
-  if (!slot.value) return
-  const r = await placeHere(cd, slot.value, settings.furniture)
-  if (r.movedFrom) moved.value.push({ cd: r.cd, from: r.movedFrom })
-  last.value = { kind: 'pose', ...r }
+function placeFound(picked: Cd) {
   query.value = ''
+  return oneAtATime(async () => {
+    if (!slot.value) return
+    // Relu depuis la base : sa place a pu bouger depuis l'affichage de la recherche.
+    const cd = (await db.cds.get(picked.id)) ?? picked
+    const ids = new Set(slots.value.map((s) => s.id))
+    if (cd.location && ids.has(cd.location.slotId)) {
+      last.value = { kind: 'deja', cd, position: cd.location.position }
+      return
+    }
+    const r = await placeHere(cd, slot.value, settings.furniture)
+    if (r.movedFrom) moved.value.push({ cd: r.cd, from: r.movedFrom })
+    last.value = { kind: 'pose', ...r }
+  })
 }
 
 function remove(cd: Cd) {
@@ -252,6 +314,9 @@ const lastText = computed(() => {
         </template>
       </p>
       <button class="btn btn-primary" :disabled="!slots.length" @click="start"><Icon name="scan" /> {{ t('Scanner ce niveau') }}</button>
+      <button v-if="countOnLevel(level)" class="btn" @click="continueLevel">
+        <Icon name="plus" /> {{ t('Compléter ce niveau sans rien effacer') }}
+      </button>
     </section>
 
     <!-- 2. Scan -->
@@ -270,7 +335,7 @@ const lastText = computed(() => {
           </label>
           <button class="btn" :disabled="slotIndex >= slots.length - 1" @click="slotIndex++">{{ t('Rangée suivante →') }}</button>
         </div>
-        <BarcodeScanner compact @detected="onCode" />
+        <BarcodeScanner compact @detected="onCamera" />
         <form class="row" @submit.prevent="submitTyped">
           <input
             v-model="typed"

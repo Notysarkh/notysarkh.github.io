@@ -139,6 +139,17 @@ describe('scan d’un niveau', () => {
     expect(scan.placeAt).toEqual({ furnitureId: 'libre', slotId: slot.id, position: 1 })
     expect(await nextPosition(slot.id)).toBe(2)
   })
+  it('code en attente rescanné plus loin : pas de trou dans la rangée', async () => {
+    const slot = levelSlots(FREE, 1)[0]
+    const a = item({ barcode: '0000000000017' })
+    await db.cds.add(a)
+    await scanOnShelf('9780000000002', slot, [slot], settings.furniture, 'cd') // n° 1, en attente
+    await scanOnShelf('0000000000017', slot, [slot], settings.furniture, 'cd') // n° 2
+    const again = await scanOnShelf('9780000000002', slot, [slot], settings.furniture, 'cd')
+    expect(again).toMatchObject({ kind: 'file', position: 2 })
+    expect((await get(a.id)).location?.position).toBe(1)
+    expect(await nextPosition(slot.id)).toBe(3)
+  })
 })
 
 describe('annuler un niveau recommencé', () => {
@@ -159,7 +170,13 @@ describe('annuler un niveau recommencé', () => {
     expect((await get(neighbour.id)).location?.position).toBe(1)
     const snap = lastSnapshot()!
     expect(snap.level).toBe(2)
-    expect(await undoLevel(snap)).toBe(1)
+    // Rangé ✓ sur un meuble par thème entre-temps : pas défait par l'annulation.
+    const elsewhere = item({ location: at(THEMED, 2, 1, 1) })
+    await db.cds.add(elsewhere)
+    const snapOk = { ...snap, known: [...snap.known, elsewhere.id] }
+    await db.cds.update(elsewhere.id, { shelvedAt: 99 })
+    expect(await undoLevel(snapOk, settings.furniture)).toBe(1)
+    expect((await get(elsewhere.id)).shelvedAt).toBe(99)
     expect((await get(kept.id)).location).toEqual(kept.location)
     expect((await get(kept.id)).shelvedAt).toBe(3)
     expect((await get(other.id)).location).toEqual(other.location)

@@ -6,16 +6,26 @@ interface Sentinel {
   release(): Promise<void>
 }
 let sentinel: Sentinel | null = null
+let pending = false
 let wanted = 0
 
 async function request(): Promise<void> {
   const wl = (navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<Sentinel> } }).wakeLock
-  if (!wl || sentinel || document.visibilityState !== 'visible') return
+  // Une seule demande à la fois : sinon un verrou obtenu en double ne serait jamais relâché.
+  if (!wl || sentinel || pending || document.visibilityState !== 'visible') return
+  pending = true
   try {
-    sentinel = await wl.request('screen')
-    ;(sentinel as unknown as EventTarget).addEventListener?.('release', () => (sentinel = null))
+    const got = await wl.request('screen')
+    // Travail fini pendant la demande : on relâche aussitôt.
+    if (!wanted) return void got.release().catch(() => {})
+    sentinel = got
+    ;(got as unknown as EventTarget).addEventListener?.('release', () => {
+      if (sentinel === got) sentinel = null
+    })
   } catch {
-    sentinel = null // batterie faible, refus du navigateur… : tant pis, le travail continue.
+    // Batterie faible, refus du navigateur… : tant pis, le travail continue.
+  } finally {
+    pending = false
   }
 }
 function onVisible() {

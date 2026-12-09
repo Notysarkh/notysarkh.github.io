@@ -314,6 +314,11 @@ dd {
   padding: 0 12px;
   font-size: 0.875rem;
 }
+/* Petit bouton à côté d'un champ de saisie (Prêter, Afficher, Tester, Effacer, ↑ ↓) : même hauteur que le champ. */
+.row:has(> input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'])) > .btn-small {
+  min-height: 46px;
+  min-width: 46px;
+}
 .btn:focus-visible,
 .chip:focus-visible,
 summary:focus-visible {

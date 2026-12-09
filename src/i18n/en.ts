@@ -1493,7 +1493,7 @@ export const EN: Record<string, string> = {
   'Avis à chercher : {n} ({label})': 'Ratings to fetch: {n} ({label})',
   '✓ Rien à compléter pour l’instant.': '✓ Nothing to complete for now.',
   'Tout remettre à jour (notes et prix déjà connus aussi)': 'Refresh everything (known ratings and prices too)',
-  'Compléter mes fiches (environ {n} min)': 'Complete my items (about {n} min)',
+  'Lancer (environ {n} min)': 'Start (about {n} min)',
   '{n} élément pour classer ta musique (genres, noms de tri)': '{n} item to sort your music (genres, sort names)',
   '{n} éléments pour classer ta musique (genres, noms de tri)': '{n} items to sort your music (genres, sort names)',
   '{n} disque à évaluer (Discogs)': '{n} record to value (Discogs)',
@@ -1787,4 +1787,5 @@ export const EN: Record<string, string> = {
   '{n} sans note (ni la tienne ni d’avis extérieurs), écarté(s) par le filtre de note.':
     '{n} without a rating (neither yours nor outside reviews), left out by the rating filter.',
   'Note : la tienne, sinon la moyenne des avis extérieurs.': 'Rating: yours, otherwise the average of outside reviews.',
+  'Compléter ce niveau sans rien effacer': 'Add to this shelf without erasing anything',
 }

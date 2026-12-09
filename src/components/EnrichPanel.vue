@@ -137,7 +137,7 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
       <button class="btn btn-small btn-stop" @click="stopEnrich">{{ t('Arrêter') }}</button>
     </template>
     <button v-else class="btn btn-primary" :disabled="!total" @click="run">
-      <Icon name="search" /> {{ t('Compléter mes fiches (environ {n} min)', { n: minutes }) }}
+      <Icon name="search" /> {{ t('Lancer (environ {n} min)', { n: minutes }) }}
     </button>
 
     <p v-if="enrichJob.result" class="notice notice-ok small" role="status">{{ enrichJob.result }}</p>

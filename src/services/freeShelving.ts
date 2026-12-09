@@ -92,8 +92,15 @@ async function takeSnapshot(slots: Slot[], level: number): Promise<LevelSnapshot
 const samePlace = (a?: Place, b?: Place) =>
   a === b || (!!a && !!b && a.furnitureId === b.furnitureId && a.slotId === b.slotId && a.position === b.position)
 
-/** Remet les places comme sur la photo. Renvoie le nombre d'objets remis en place. */
-export async function undoLevel(snapshot: LevelSnapshot): Promise<number> {
+/**
+ * Remet les places comme sur la photo. Renvoie le nombre d'objets remis en place.
+ * Seuls les objets passés par un meuble rangé sur place (avant ou maintenant) sont concernés : un « Appliquer »
+ * du rangement par thème ou un « Rangé ✓ » fait entre-temps n'est pas défait.
+ */
+export async function undoLevel(snapshot: LevelSnapshot, furniture: Furniture[] = []): Promise<number> {
+  const freeIds = new Set(furniture.filter((f) => f.freeShelving).map((f) => f.id))
+  freeIds.add(snapshot.furnitureId)
+  const onSpot = (p?: Place) => !!p && freeIds.has(p.furnitureId)
   // Copie simple : la photo peut venir d'un objet surveillé par Vue, qu'IndexedDB ne sait pas enregistrer.
   const s = JSON.parse(JSON.stringify(snapshot)) as LevelSnapshot
   const before = new Map(s.cds)
@@ -108,6 +115,7 @@ export async function undoLevel(snapshot: LevelSnapshot): Promise<number> {
       if (known.has(c.id)) {
         const old = before.get(c.id) ?? {}
         if (samePlace(c.location, old.location) && c.shelvedAt === old.shelvedAt) continue
+        if (!onSpot(c.location) && !onSpot(old.location)) continue
         updates.push({ key: c.id, changes: { location: old.location, shelvedAt: old.shelvedAt, updatedAt: now } })
         if (old.location && level.has(old.location.slotId)) restored++
       } else if (c.location && level.has(c.location.slotId)) {
@@ -222,7 +230,9 @@ export async function scanOnShelf(
   const position = await nextPosition(slot.id)
   const result = await addScan(code, unknownMedia, { furnitureId: slot.furnitureId, slotId: slot.id, position })
   if (result === 'invalide') return { kind: 'invalide', code }
-  return { kind: 'file', code, position }
+  // Déjà dans la file et déplacé : sa place a pu être ajustée (voisins resserrés).
+  const kept = await db.scans.where('barcode').equals(code).first()
+  return { kind: 'file', code, position: kept?.placeAt?.position ?? position }
 }
 
 /** Place prise dans la rangée (mm) et largeur de la rangée : un simple avertissement si elle déborde. */

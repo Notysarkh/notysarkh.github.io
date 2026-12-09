@@ -36,7 +36,20 @@ export async function addScan(raw: string, media: MediaKind = currentMedia(), pl
   if (already) {
     // Déjà dans la file : il reçoit quand même sa place sur l'étagère.
     if (placeAt) {
-      await db.scans.update(already.id, { placeAt })
+      let at = placeAt
+      const old = already.placeAt
+      if (old) {
+        // Il quitte son ancienne place : ses voisins de droite se resserrent (pas de trou dans la rangée).
+        await db.transaction('rw', db.cds, db.scans, async () => {
+          const right = (p?: { slotId: string; position: number }) => !!p && p.slotId === old.slotId && p.position > old.position
+          for (const c of await db.cds.filter((c) => right(c.location)).toArray())
+            await db.cds.update(c.id, { location: { ...c.location!, position: c.location!.position - 1 } })
+          for (const s of await db.scans.filter((s) => s.id !== already.id && right(s.placeAt)).toArray())
+            await db.scans.update(s.id, { placeAt: { ...s.placeAt!, position: s.placeAt!.position - 1 } })
+        })
+        if (placeAt.slotId === old.slotId && placeAt.position > old.position) at = { ...placeAt, position: placeAt.position - 1 }
+      }
+      await db.scans.update(already.id, { placeAt: at })
       await autoPlace(already.id)
     }
     return 'deja_dans_la_file'
