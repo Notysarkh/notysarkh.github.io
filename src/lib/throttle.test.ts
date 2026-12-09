@@ -48,4 +48,22 @@ describe('Throttle', () => {
     expect(await p).toBe('ok')
     expect(calls).toEqual([0, 30_000])
   })
+
+  it('« trop de demandes » sans en-tête CORS (vu comme une absence de réponse) : même pause, puis saturation signalée', async () => {
+    vi.useFakeTimers()
+    const th = new Throttle(1000, { busyPauseMs: 60_000 })
+    const t0 = Date.now()
+    const calls: number[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        calls.push(Date.now() - t0)
+        throw new TypeError('Failed to fetch')
+      }),
+    )
+    const p = throttledText(th, 'https://example.test/a', {}, 'normal', 1).catch((e: unknown) => e)
+    await vi.runAllTimersAsync()
+    expect(await p).toMatchObject({ status: 429 })
+    expect(calls).toEqual([0, 60_000])
+  })
 })

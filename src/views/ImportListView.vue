@@ -295,7 +295,7 @@ async function runSend() {
         }
         failures = 0
       } catch (e) {
-        // Toujours saturé malgré les pauses (la file a déjà attendu 30 s plusieurs fois) : on s'arrête proprement.
+        // Toujours saturé malgré les pauses (la file a déjà attendu 1 min, trois fois) : on s'arrête proprement.
         if (e instanceof HttpError && (e.status === 429 || e.status === 503)) {
           r.error = t(
             'Discogs est saturé : envoi mis en pause. Relance-le dans quelques minutes, les disques déjà envoyés ne seront pas renvoyés.',

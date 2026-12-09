@@ -8,11 +8,11 @@ import { settings } from './settings'
 // - Il faut un « jeton personnel » (gratuit) saisi dans les Réglages. Il reste sur ton appareil.
 // - Limite Discogs : 60 requêtes par minute, en comptant la question préalable que le navigateur pose avant chaque
 //   envoi (une par adresse). Donc : lectures avec le jeton dans l'adresse (pas de question préalable), un appel toutes
-//   les 1,1 s, un envoi compte double, et « trop de demandes » arrête toute la file 30 s (fenêtre glissante d'une minute).
+//   les 1,1 s, un envoi compte double, et « trop de demandes » arrête toute la file 1 min (fenêtre glissante d'une minute).
 
 const API = 'https://api.discogs.com'
 /** File d'attente Discogs (exportée pour le diagnostic). */
-export const dgThrottle = new Throttle(1100, { preflightCost: true, busyPauseMs: 30_000 })
+export const dgThrottle = new Throttle(1100, { preflightCost: true, busyPauseMs: 60_000 })
 
 export interface DgSearchResult {
   id: number

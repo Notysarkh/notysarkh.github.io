@@ -148,6 +148,9 @@ export async function throttledText(
   return (await throttledResponse(throttle, url, init, priority, retries)).text()
 }
 
+/** Pas de réponse du tout (pas un délai dépassé). */
+const NO_ANSWER = 'Pas de réponse du service (connexion internet ?)'
+
 async function throttledResponse(
   throttle: Throttle,
   url: string,
@@ -155,34 +158,44 @@ async function throttledResponse(
   priority: Priority,
   retries: number,
 ): Promise<Response> {
+  const pauseMs = throttle.options.busyPauseMs
+  // Avec une pause de file (Discogs), quelqu'un qui attend devant l'écran n'attend pas une minute : pas de nouvel essai.
+  const maxRetries = pauseMs && priority === 'high' ? 0 : retries
   for (let attempt = 0; ; attempt++) {
-    const res = await throttle.run(
-      () =>
-        fetch(url, {
-          ...init,
-          signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(TIMEOUT_MS) : undefined,
-        }).catch((e: unknown) => {
-          throw new Error(
-            e instanceof DOMException && e.name === 'TimeoutError'
-              ? 'Le service met trop de temps à répondre.'
-              : 'Pas de réponse du service (connexion internet ?)',
-            // Messages en français : traduits à l'affichage (t(e.message)), et reconnus par isRateLimited().
-          )
-        }),
-      priority,
-      throttle.costOf(init),
-    )
+    let res: Response
+    try {
+      res = await throttle.run(
+        () =>
+          fetch(url, {
+            ...init,
+            signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(TIMEOUT_MS) : undefined,
+          }).catch((e: unknown) => {
+            throw new Error(
+              e instanceof DOMException && e.name === 'TimeoutError' ? 'Le service met trop de temps à répondre.' : NO_ANSWER,
+              // Messages en français : traduits à l'affichage (t(e.message)), et reconnus par isRateLimited().
+            )
+          }),
+        priority,
+        throttle.costOf(init),
+      )
+    } catch (e) {
+      // Discogs répond « trop de demandes » sans l'en-tête CORS : le navigateur n'y voit qu'une absence de réponse.
+      // En ligne, on la traite donc comme une saturation : pause de toute la file, puis nouvel essai.
+      const online = typeof navigator === 'undefined' || navigator.onLine
+      if (!pauseMs || !online || !(e instanceof Error) || e.message !== NO_ANSWER) throw e
+      throttle.pauseFor(pauseMs)
+      if (attempt < maxRetries) continue
+      throw new HttpError(429, 'Le service est surchargé pour le moment.')
+    }
     if (res.ok) return res
     const busy = res.status === 503 || res.status === 429
     // Service qui a sa fenêtre de limite : toute la file attend, pas seulement cette demande.
-    if (busy && throttle.options.busyPauseMs) throttle.pauseFor(throttle.options.busyPauseMs)
-    if (busy && attempt < retries) {
-      if (!throttle.options.busyPauseMs) await sleep((priority === 'high' ? 1500 : 2000) * (attempt + 1))
+    if (busy && pauseMs) throttle.pauseFor(pauseMs)
+    if (busy && attempt < maxRetries) {
+      if (!pauseMs) await sleep((priority === 'high' ? 1500 : 2000) * (attempt + 1))
       continue
     }
-    if (res.status === 503 || res.status === 429) {
-      throw new HttpError(res.status, 'Le service est surchargé pour le moment.')
-    }
+    if (busy) throw new HttpError(res.status, 'Le service est surchargé pour le moment.')
     throw new HttpError(
       res.status,
       t('Le service a répondu {status} ({text})', { status: res.status, text: res.statusText || t('erreur') }),
