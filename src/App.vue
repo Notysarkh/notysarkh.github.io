@@ -75,7 +75,9 @@ onBeforeUnmount(() => {
     {{ t('Hors connexion : les identifications reprendront avec le réseau.') }}
   </div>
 
-  <RouterLink v-if="enrichLine" :to="{ name: 'reglages', query: { ouvrir: 'completer' } }" class="enrich-line"><Icon name="search" /> {{ enrichLine }}</RouterLink>
+  <RouterLink v-if="enrichLine" :to="{ name: 'reglages', query: { ouvrir: 'completer' } }" class="enrich-line"
+    ><Icon name="search" /> {{ enrichLine }}</RouterLink
+  >
 
   <!-- Bandeau : l'univers (retour à l'accueil pour en changer), le nom de l'appli au centre, le tuto à droite. -->
   <header v-if="!onHome" class="universe-bar">
