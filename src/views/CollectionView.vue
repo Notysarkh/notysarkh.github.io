@@ -7,7 +7,7 @@ import BackupReminder from '../components/BackupReminder.vue'
 import ScoreChips from '../components/ScoreChips.vue'
 import { externalScore } from '../lib/scores'
 import { seasonsLabel } from '../lib/seasons'
-import { estimatedValue, money, totalValue } from '../services/prices'
+import { estimatedValue, money } from '../services/prices'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd, CdStatus } from '../db/types'
@@ -25,7 +25,7 @@ import { mediaInfo, mediaOf } from '../lib/media'
 import SourceCredits from '../components/SourceCredits.vue'
 import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
 import type { PlayStatus } from '../db/types'
-import { shown, isOne, plural, t } from '../i18n'
+import { shown, plural, t } from '../i18n'
 
 // Liste de la collection, avec recherche, filtre, tri et thème.
 // (« À vérifier » est désormais un mode du Scanner.)
@@ -134,9 +134,8 @@ const limit = ref(100)
 const visible = computed(() => filtered.value.slice(0, limit.value))
 /** Grandes pochettes : livres et films en format portrait, disques et jeux presque carrés. */
 const coverRatio = computed(() => (media.value.id === 'cd' ? '1' : media.value.id === 'jeu' ? '5 / 6' : '2 / 3'))
-/** Valeur de chaque objet (la mienne, sinon l'estimation Discogs) et total de la liste affichée. */
+/** Valeur de chaque objet (la mienne, sinon l'estimation Discogs). */
 const valueOf = (cd: Cd) => estimatedValue(cd)
-const total = computed(() => totalValue(filtered.value))
 </script>
 
 <template>
@@ -240,23 +239,6 @@ const total = computed(() => totalValue(filtered.value))
       </label>
     </div>
 
-    <div v-if="!media.comingInStep" class="count-row">
-      <p class="muted small grow">
-        {{ filtered.length }} {{ isOne(filtered.length) ? media.one : media.many }}
-        <template v-if="total.counted">
-          · {{ t('valeur estimée') }} <strong>{{ money(total.sum) }}</strong> ({{
-            total.counted < filtered.length
-              ? t('{n} avec un prix, les autres comptés à 0', { n: total.counted })
-              : t('{n} avec un prix', { n: total.counted })
-          }})
-          <template v-if="total.counted < filtered.length">
-            · <RouterLink to="/a-coter">{{ t('Coter les autres') }}</RouterLink></template
-          >
-        </template>
-        · <RouterLink to="/pochettes">{{ t('Pochettes manquantes') }}</RouterLink>
-      </p>
-    </div>
-
     <ul v-if="settings.collectionView === 'pochettes'" class="cover-grid">
       <li v-for="cd in visible" :key="cd.id">
         <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cover-card">
@@ -327,6 +309,7 @@ const total = computed(() => totalValue(filtered.value))
       </li>
     </ul>
 
+    <p v-if="cds.length && !filtered.length" class="muted">{{ t('Aucun résultat avec ces filtres.') }}</p>
     <button v-if="filtered.length > limit" class="btn" @click="limit += 200">
       {{ t('Afficher plus ({n} restants)', { n: filtered.length - limit }) }}
     </button>
@@ -454,14 +437,6 @@ const total = computed(() => totalValue(filtered.value))
 }
 .where .badge {
   margin-left: 4px;
-}
-.count-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.count-row p {
-  margin: 0;
 }
 .title-row {
   display: flex;

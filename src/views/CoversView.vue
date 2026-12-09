@@ -119,7 +119,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="page stack">
-    <RouterLink to="/collection" class="small"><Icon name="arrow-left" /> {{ t('Retour à la collection') }}</RouterLink>
+    <RouterLink to="/reglages" class="small"><Icon name="arrow-left" /> {{ t('Retour aux réglages') }}</RouterLink>
     <h1><Icon name="image" /> {{ t('Pochettes manquantes') }}</h1>
     <p class="small muted">
       {{

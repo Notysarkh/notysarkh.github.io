@@ -1654,4 +1654,9 @@ export const EN: Record<string, string> = {
   'Sur iPhone et iPad : touche le bouton Partager, puis « Sur l’écran d’accueil ». Installée, Mediamwa s’ouvre en plein écran, et Safari ne peut plus effacer tes données après 7 jours sans visite.':
     'On iPhone and iPad: tap the Share button, then “Add to Home Screen”. Installed, Mediamwa opens full screen, and Safari can no longer erase your data after 7 days without a visit.',
   Installer: 'Install',
+  'Pochettes et valeurs': 'Covers and values',
+  'Cherche les pochettes qui manquent dans tes 4 univers, ou donne une valeur aux objets qui n’en ont pas.':
+    'Find the covers missing in your 4 universes, or give a value to items that have none.',
+  'Retour aux réglages': 'Back to settings',
+  'Aucun résultat avec ces filtres.': 'No results with these filters.',
 }
