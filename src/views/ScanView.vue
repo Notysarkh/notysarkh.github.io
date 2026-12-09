@@ -119,7 +119,7 @@ const missingKey = computed(() =>
     <h1 class="head">{{ t('Scanner') }}</h1>
     <!-- Sans code-barres, code inconnu, coffret, rangée de tranches -->
     <div class="row by-title">
-      <RouterLink to="/ajouter" class="btn btn-primary grow"
+      <RouterLink to="/ajouter" class="btn grow"
         ><Icon name="search" /> {{ media.id === 'video' ? t('Par titre / coffret') : t('Par titre') }}</RouterLink
       >
       <RouterLink to="/photo" class="btn grow"><Icon name="camera" /> {{ t('Par photo') }}</RouterLink>
