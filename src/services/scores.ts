@@ -64,9 +64,10 @@ export interface ScoresProgress {
 export async function refreshScores(
   media: MediaKind,
   onProgress: (p: ScoresProgress) => void,
-  options: { all?: boolean; shouldStop?: () => boolean } = {},
+  options: { all?: boolean; shouldStop?: () => boolean; since?: number } = {},
 ): Promise<ScoresProgress> {
-  const items = (await itemsOf(media)).filter((c) => needsScores(c, options.all))
+  // since : reprise d'un « tout remettre à jour » interrompu, sans relire ce qui l'a déjà été depuis.
+  const items = (await itemsOf(media)).filter((c) => needsScores(c, options.all) && !(options.since && (c.scoresAt ?? 0) >= options.since))
   const p: ScoresProgress = { done: 0, total: items.length, found: 0 }
   onProgress({ ...p })
   for (const cd of items) {

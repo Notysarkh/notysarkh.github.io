@@ -11,6 +11,7 @@ import { reloadOnNewVersion } from './services/updates'
 import { rememberPlayApp } from './services/support'
 import { startValueHistory } from './services/valueHistory'
 import { listenForInstall } from './services/install'
+import { resumeEnrichIfInterrupted } from './services/enrichJob'
 import './styles.css'
 
 // Point de départ de l'appli : on charge les réglages, puis on affiche l'interface.
@@ -27,6 +28,8 @@ async function start() {
   // Appli en anglais : les thèmes et meubles encore à leur nom par défaut prennent leur nom anglais (sans effet s'ils l'ont déjà).
   if (settings.language === 'en') await setLanguage('en')
   createApp(App).use(router).mount('#app')
+  // « Compléter mes fiches » interrompu (appli fermée ou arrêtée par Android) : il reprend tout seul.
+  resumeEnrichIfInterrupted()
   // Reprend les identifications laissées en suspens à la dernière fermeture.
   void recoverQueue()
   // Demande au navigateur de ne pas effacer nos données.

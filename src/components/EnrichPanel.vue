@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
+import { enrichJob, startEnrich, stopEnrich } from '../services/enrichJob'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
@@ -9,14 +10,13 @@ import {
   artistsToCheckSortName,
   cdsWithoutDiscogs,
   cdsWithoutReleaseDetails,
-  completeCollection,
   completion,
   missingArtistIds,
 } from '../services/classification'
 import { hasDiscogsToken } from '../services/discogs'
-import { canPrice, needsPrice, refreshPrices, type PricesProgress } from '../services/prices'
-import { needsScores, refreshScores, scoresAvailable } from '../services/scores'
-import { needsDuration, refreshDurations } from '../services/durations'
+import { canPrice, needsPrice } from '../services/prices'
+import { needsScores, scoresAvailable } from '../services/scores'
+import { needsDuration } from '../services/durations'
 import { fmtTime, plural, t } from '../i18n'
 
 // « Compléter mes fiches » : un seul bouton pour tout ce que l'appli peut aller chercher en ligne, à la suite :
@@ -27,7 +27,7 @@ import { fmtTime, plural, t } from '../i18n'
 // Par défaut, seulement ce qui manque ; la case « Tout remettre à jour » relit aussi notes et prix déjà connus.
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
-const everything = ref(false)
+const everything = ref(enrichJob.everything)
 
 // --- Ce qui reste à faire ---
 const missingArtists = useLiveQuery(async () => (await missingArtistIds()).length, 0)
@@ -54,82 +54,35 @@ const durations = computed(() => all.value.filter((c) => needsDuration(c, everyt
 const prices = computed(() => all.value.filter((c) => canPrice(c) && (everything.value || needsPrice(c))).length)
 const hasMusic = computed(() => all.value.some((c) => mediaOf(c) === 'cd'))
 const total = computed(() => genres.value + scoresCount.value + durations.value + prices.value)
-/** Durée approximative : ≈ 1,1 s par élément MusicBrainz (genres, durées), 1,5 s par note, 2,5 à 5 s par prix (Discogs). */
+/**
+ * Durée approximative : ≈ 1,1 s par élément MusicBrainz (genres, durées), 1,5 s par note, 2,5 à 5 s par prix (Discogs).
+ * Les prix avancent en même temps que le reste : c'est la plus longue des deux files qui compte.
+ */
 const minutes = computed(() =>
   Math.max(
     1,
-    Math.round((genres.value * 1.1 + scoresCount.value * 1.5 + durations.value * 1.1 + prices.value * (hasDiscogsToken() ? 5 : 2.5)) / 60),
+    Math.round(
+      Math.max(genres.value * 1.1 + scoresCount.value * 1.5 + durations.value * 1.1, prices.value * (hasDiscogsToken() ? 5 : 2.5)) / 60,
+    ),
   ),
 )
 
-// --- Lancement ---
-const running = ref(false)
-const step = ref('')
-const progress = ref<{ done: number; total: number } | null>(null)
-const pausedUntil = ref<number>()
-const priceRefused = ref(false)
-const result = ref('')
-let stop = false
-
-async function run() {
-  running.value = true
-  stop = false
-  result.value = ''
-  priceRefused.value = false
-  const found = { scores: 0, prices: 0, durations: 0 }
-  try {
-    if (genres.value) {
-      step.value = t('Genres de la musique (MusicBrainz, Discogs)')
-      await completeCollection()
-    }
-    for (const u of scoresToDo.value.filter((x) => x.available)) {
-      if (stop) break
-      step.value = t('Avis : {label}', { label: t(u.label) })
-      const p = await refreshScores(u.id, (x) => (progress.value = x), { all: everything.value, shouldStop: () => stop })
-      found.scores += p.found
-    }
-    if (durations.value && !stop) {
-      step.value = t('Durées des films et des albums')
-      const p = await refreshDurations((x) => (progress.value = x), { all: everything.value, shouldStop: () => stop })
-      found.durations = p.found
-    }
-    if (prices.value && !stop) {
-      step.value = t('Prix de la musique (Discogs)')
-      const p = await refreshPrices(
-        (x: PricesProgress) => {
-          progress.value = x
-          pausedUntil.value = x.pausedUntil
-          priceRefused.value = x.suggestions === 'refuse'
-        },
-        { shouldStop: () => stop, onlyMissing: !everything.value },
-      )
-      found.prices = p.found
-    }
-    result.value = stop
-      ? t('Arrêté. Le reste sera fait la prochaine fois.')
-      : t('Terminé : {scores} avec une note, {durations} avec une durée, {prices} avec un prix.', {
-          scores: found.scores,
-          durations: found.durations,
-          prices: found.prices,
-        })
-  } finally {
-    running.value = false
-    step.value = ''
-    progress.value = null
-    pausedUntil.value = undefined
-  }
-}
-function cancel() {
-  stop = true
-  completion.cancelled = true
-}
-/** Progression affichée : celle des genres (état partagé) ou celle de l'étape en cours. */
-const shown = computed(() => (completion.running ? { done: completion.done, total: completion.total } : progress.value))
+// --- Lancement : le travail tourne dans services/enrichJob.ts (il continue si tu changes d'écran) ---
+const running = computed(() => enrichJob.running)
+const run = () => void startEnrich(everything.value)
+/** Progression de la file « genres, avis, durées » : celle des genres (état partagé) ou celle de l'étape en cours. */
+const infoShown = computed(() => (completion.running ? { done: completion.done, total: completion.total } : enrichJob.info.progress))
 </script>
 
 <template>
   <div class="stack">
-    <p class="small muted">{{ t('Ce que l’appli peut aller chercher en ligne, en une fois. Garde l’écran allumé.') }}</p>
+    <p class="small muted">
+      {{
+        t(
+          'Ce que l’appli peut aller chercher en ligne, en une fois. L’écran reste allumé pendant le travail ; si l’appli est fermée avant la fin, il reprend tout seul à la prochaine ouverture.',
+        )
+      }}
+    </p>
     <ul class="small todo">
       <li v-if="genres">
         {{
@@ -159,25 +112,36 @@ const shown = computed(() => (completion.running ? { done: completion.done, tota
     >
 
     <template v-if="running">
-      <p class="small">
-        <strong>{{ step }}</strong><template v-if="shown"> · {{ shown.done }} / {{ shown.total }}</template>
-      </p>
-      <progress :value="shown?.done ?? 0" :max="shown?.total || 1"></progress>
-      <p v-if="pausedUntil" class="notice small">
+      <p v-if="enrichJob.resumed" class="notice small">{{ t('Repris là où il s’était arrêté.') }}</p>
+      <template v-if="enrichJob.info.step">
+        <p class="small">
+          <strong>{{ enrichJob.info.step }}</strong><template v-if="infoShown"> · {{ infoShown.done }} / {{ infoShown.total }}</template>
+        </p>
+        <progress :value="infoShown?.done ?? 0" :max="infoShown?.total || 1"></progress>
+      </template>
+      <template v-if="enrichJob.prices.step">
+        <p class="small">
+          <strong>{{ enrichJob.prices.step }}</strong><template v-if="enrichJob.prices.progress">
+            · {{ enrichJob.prices.progress.done }} / {{ enrichJob.prices.progress.total }}</template
+          >
+        </p>
+        <progress :value="enrichJob.prices.progress?.done ?? 0" :max="enrichJob.prices.progress?.total || 1"></progress>
+      </template>
+      <p v-if="enrichJob.pausedUntil" class="notice small">
         {{
           t('Pause d’une minute (limite de Discogs) : reprise vers {time}, plus lentement.', {
-            time: fmtTime(pausedUntil, { hour: '2-digit', minute: '2-digit' }),
+            time: fmtTime(enrichJob.pausedUntil, { hour: '2-digit', minute: '2-digit' }),
           })
         }}
       </p>
-      <button class="btn btn-small btn-stop" @click="cancel">{{ t('Arrêter') }}</button>
+      <button class="btn btn-small btn-stop" @click="stopEnrich">{{ t('Arrêter') }}</button>
     </template>
     <button v-else class="btn btn-primary" :disabled="!total" @click="run">
       <Icon name="search" /> {{ t('Compléter mes fiches (environ {n} min)', { n: minutes }) }}
     </button>
 
-    <p v-if="result" class="notice notice-ok small" role="status">{{ result }}</p>
-    <p v-if="priceRefused" class="notice notice-warn small">
+    <p v-if="enrichJob.result" class="notice notice-ok small" role="status">{{ enrichJob.result }}</p>
+    <p v-if="enrichJob.priceRefused" class="notice notice-warn small">
       {{ t('Prix conseillé refusé : remplis tes paramètres de vendeur Discogs. Les prix les plus bas continuent.') }}
       <a href="https://www.discogs.com/settings/seller" target="_blank" rel="noopener">{{ t('Mes paramètres de vendeur Discogs ↗') }}</a>
     </p>

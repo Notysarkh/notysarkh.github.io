@@ -9,11 +9,24 @@ import { currentMedia, settings } from './services/settings'
 import { activeWishes } from './services/wishlist'
 import Icon from './components/Icon.vue'
 import HelpDialog from './components/HelpDialog.vue'
+import { enrichJob } from './services/enrichJob'
+import { completion } from './services/classification'
 import { t } from './i18n'
 
 // Cadre général : le bandeau de l'univers en haut, l'écran courant, la barre de navigation en bas.
 
 const route = useRoute()
+/** « Compléter mes fiches » en cours, vu d'un autre écran que les Réglages : une ligne discrète en haut. */
+const enrichLine = computed(() => {
+  if (!enrichJob.running || route.name === 'reglages') return ''
+  const lanes = [
+    completion.running ? { done: completion.done, total: completion.total } : enrichJob.info.progress,
+    enrichJob.prices.progress,
+  ]
+  const done = lanes.reduce((n, p) => n + (p?.done ?? 0), 0)
+  const total = lanes.reduce((n, p) => n + (p?.total ?? 0), 0)
+  return total ? t('Compléter mes fiches : {done} / {total}', { done, total }) : t('Compléter mes fiches : en cours…')
+})
 const media = computed(() => mediaInfo(currentMedia()))
 /** Écrans sans bandeau d'univers ni barre du bas : l'accueil et le mode Brocante (tous univers). */
 const onHub = computed(() => route.name === 'brocante' || route.name === 'envies' || route.name === 'manques')
@@ -61,6 +74,8 @@ onBeforeUnmount(() => {
   <div v-if="!online" class="offline">
     {{ t('Hors connexion : les identifications reprendront avec le réseau.') }}
   </div>
+
+  <RouterLink v-if="enrichLine" :to="{ name: 'reglages', query: { ouvrir: 'completer' } }" class="enrich-line"><Icon name="search" /> {{ enrichLine }}</RouterLink>
 
   <!-- Bandeau : l'univers (retour à l'accueil pour en changer), le nom de l'appli au centre, le tuto à droite. -->
   <header v-if="!onHome" class="universe-bar">
@@ -223,6 +238,17 @@ onBeforeUnmount(() => {
   .universe-bar {
     display: none;
   }
+}
+.enrich-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--info-bg, var(--surface-2));
+  color: var(--text);
+  padding: 6px 16px;
+  font-size: 0.8125rem;
+  text-decoration: none;
 }
 .offline {
   background: var(--warn-bg);

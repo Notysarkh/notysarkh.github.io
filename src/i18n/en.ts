@@ -1776,4 +1776,8 @@ export const EN: Record<string, string> = {
   'Dernier niveau commencé : {what}.': 'Last shelf started: {what}.',
   'Annuler ce niveau': 'Undo this shelf',
   'Annuler : remettre comme avant': 'Undo: put everything back',
+  'Compléter mes fiches : {done} / {total}': 'Complete my items: {done} / {total}',
+  'Ce que l’appli peut aller chercher en ligne, en une fois. L’écran reste allumé pendant le travail ; si l’appli est fermée avant la fin, il reprend tout seul à la prochaine ouverture.':
+    'What the app can look up online, all at once. The screen stays on while it works; if the app is closed before the end, it picks up again by itself next time you open it.',
+  'Repris là où il s’était arrêté.': 'Picked up where it left off.',
 }

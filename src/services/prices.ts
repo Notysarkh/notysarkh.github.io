@@ -128,9 +128,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 /** Met à jour le prix des disques (musique) : tous, ou seulement ceux qui n'en ont jamais eu (`onlyMissing`). */
 export async function refreshPrices(
   onProgress: (p: PricesProgress) => void,
-  options: { shouldStop?: () => boolean; onlyMissing?: boolean } = {},
+  options: { shouldStop?: () => boolean; onlyMissing?: boolean; since?: number } = {},
 ): Promise<PricesProgress> {
-  const items = (await itemsOf('cd')).filter((c) => canPrice(c) && (!options.onlyMissing || needsPrice(c)))
+  // since : reprise d'une mise à jour interrompue, sans relire les prix déjà relus depuis.
+  const items = (await itemsOf('cd')).filter(
+    (c) => canPrice(c) && (!options.onlyMissing || needsPrice(c)) && !(options.since && (c.market?.at ?? 0) >= options.since),
+  )
   const run: PriceRun = { suggestions: 'inconnu' }
   const p: PricesProgress = { done: 0, total: items.length, found: 0, suggestions: run.suggestions }
   onProgress({ ...p })
