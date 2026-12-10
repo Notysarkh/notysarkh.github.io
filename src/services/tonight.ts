@@ -129,7 +129,7 @@ export function candidates(all: Cd[], f: TonightFilters): Candidates {
   return { items, unknownLength, unrated, affinity, noFavorites: affinity ? !favorites(all).length : undefined }
 }
 
-// --- « Comme ce que j’aime » ---
+// --- « Ce que j’aime » ---
 
 export interface Affinity {
   /** Le coup de cœur auquel il ressemble. */

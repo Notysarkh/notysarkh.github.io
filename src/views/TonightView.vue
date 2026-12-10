@@ -121,13 +121,13 @@ function reasons(cd: Cd): string[] {
     </div>
 
     <div class="filters">
-      <label class="field mood">
+      <label class="field">
         {{ t('Envie') }}
         <select v-model="filters.mood">
           <option value="any">{{ t('Peu importe') }}</option>
           <option value="new">{{ t('Jamais vu, lu, écouté…') }}</option>
           <option value="loved">{{ t('Déjà aimé') }}</option>
-          <option value="similar">{{ t('Comme ce que j’aime') }}</option>
+          <option value="similar">{{ t('Ce que j’aime') }}</option>
         </select>
       </label>
       <label class="field">
@@ -223,12 +223,6 @@ function reasons(cd: Cd): string[] {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: 8px;
-}
-/* Téléphone : « Envie » sur toute la largeur (ses choix sont longs : « Jamais vu, lu, écouté… »). */
-@media (max-width: 599px) {
-  .mood {
-    grid-column: 1 / -1;
-  }
 }
 .picks {
   list-style: none;

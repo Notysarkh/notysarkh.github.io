@@ -1831,7 +1831,7 @@ export const EN: Record<string, string> = {
   'Une fois en tout': 'Once in total',
   '{n} fois en tout': '{n} times in total',
   Historique: 'History',
-  'Comme ce que j’aime': 'Like what I love',
+  'Ce que j’aime': 'What I love',
   'Pas encore de coup de cœur : sur la fiche d’un objet que tu as aimé, touche « Lu / Vu / Écouté / Joué ce soir » ou « Une fois passée », et donne-lui 70/100 ou plus.':
     'Nothing loved yet: on the page of something you loved, tap "Read / Watched / Listened to / Played tonight" or "A past time", and rate it 70/100 or more.',
   'Même artiste, auteur, réalisateur ou série que ce que tu as aimé récemment, ou un genre en commun.':
