@@ -1,16 +1,18 @@
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
-import { fmtDate, t } from '../i18n'
+import { fmtDate, shown, t } from '../i18n'
+import { enjoyCount, enjoymentsOf, whenLabel } from './history'
 
 // « Que lire / voir / écouter / jouer ce soir ? » : 3 suggestions tirées dans la collection.
-// - filtres : univers (ou peu importe), genre, temps disponible, envie (jamais vu / déjà aimé) ;
+// - filtres : univers (ou peu importe), genre, temps disponible, envie (jamais vu / déjà aimé / dans la veine de mes
+//   coups de cœur), note ;
 // - tirage au hasard, mais pondéré : les objets bien notés et ceux oubliés depuis longtemps sortent plus souvent ;
 // - « Peu importe » : on tire d'abord l'univers (sinon la musique, souvent bien plus nombreuse, prendrait toute la place) ;
 // - les objets prêtés ne sont jamais proposés.
 
 export type TimeChoice = 'any' | 'court' | 'moyen'
-export type MoodChoice = 'any' | 'new' | 'loved'
+export type MoodChoice = 'any' | 'new' | 'loved' | 'similar'
 export interface TonightFilters {
   media: MediaKind | 'any'
   genre: string
@@ -37,14 +39,17 @@ export function lengthOf(cd: Cd): number | undefined {
   return mediaOf(cd) === 'livre' ? cd.pages : cd.durationMin
 }
 
-/** Dernière fois vu, lu, écouté ou joué. */
-export const lastEnjoyed = (cd: Cd): number | undefined => (cd.enjoyedAt?.length ? Math.max(...cd.enjoyedAt) : undefined)
+/** Dernière fois vu, lu, écouté ou joué (date exacte, ou milieu de l'année / du mois d'une fois passée). */
+export function lastEnjoyed(cd: Cd, now = Date.now()): number | undefined {
+  const all = enjoymentsOf(cd, now)
+  return all.length ? all[all.length - 1].at : undefined
+}
 
 export function neverEnjoyed(cd: Cd): boolean {
-  if (cd.enjoyedAt?.length) return false
+  if (enjoyCount(cd)) return false
   return mediaOf(cd) !== 'jeu' || !cd.playStatus || cd.playStatus === 'jamais'
 }
-export const loved = (cd: Cd): boolean => (cd.rating ?? 0) >= 70 || (cd.enjoyedAt?.length ?? 0) >= 2
+export const loved = (cd: Cd): boolean => (cd.rating ?? 0) >= 70 || enjoyCount(cd) >= 2
 
 /** Qualité sur 100 : ma note, sinon la moyenne des avis extérieurs, sinon 60. */
 /** Note connue sur 100 : la mienne, sinon la moyenne des avis extérieurs ; absente s'il n'y a ni l'une ni les autres. */
@@ -63,7 +68,7 @@ export function quality(cd: Cd): number {
 export function weightOf(cd: Cd, now = Date.now()): number {
   const q = quality(cd) / 100
   let w = 0.5 + 2 * q * q
-  const last = lastEnjoyed(cd)
+  const last = lastEnjoyed(cd, now)
   if (last == null) w *= 1.2
   else {
     const days = (now - last) / DAY
@@ -82,6 +87,10 @@ export interface Candidates {
   unknownLength: number
   /** Objets écartés par le filtre de note faute de note connue. */
   unrated: number
+  /** Envie « dans la veine de mes coups de cœur » : pourquoi chaque objet est proposé (et combien il ressemble). */
+  affinity?: Map<string, Affinity>
+  /** Envie « dans la veine… » sans aucun coup de cœur pour s'en inspirer. */
+  noFavorites?: boolean
 }
 
 /** Les objets qui répondent aux filtres. */
@@ -89,6 +98,7 @@ export function candidates(all: Cd[], f: TonightFilters): Candidates {
   let unknownLength = 0
   let unrated = 0
   const genre = f.genre.toLowerCase()
+  const affinity = f.mood === 'similar' ? affinities(all, favorites(all)) : undefined
   const items = all.filter((cd) => {
     const media = mediaOf(cd)
     if (cd.loan) return false
@@ -96,6 +106,7 @@ export function candidates(all: Cd[], f: TonightFilters): Candidates {
     if (genre && !cd.genres.some((g) => g.toLowerCase() === genre)) return false
     if (f.mood === 'new' && !neverEnjoyed(cd)) return false
     if (f.mood === 'loved' && !loved(cd)) return false
+    if (affinity && !affinity.has(cd.id)) return false
     if (f.minRating) {
       const r = knownRating(cd)
       if (r == null) {
@@ -115,7 +126,86 @@ export function candidates(all: Cd[], f: TonightFilters): Candidates {
     }
     return true
   })
-  return { items, unknownLength, unrated }
+  return { items, unknownLength, unrated, affinity, noFavorites: affinity ? !favorites(all).length : undefined }
+}
+
+// --- « Comme ce que j’aime » ---
+
+export interface Affinity {
+  /** Le coup de cœur auquel il ressemble. */
+  seed: Cd
+  why: 'creator' | 'series' | 'genre'
+  /** Genre partagé (why = 'genre'). */
+  genre?: string
+  /** Ressemblance : 3 pour le même auteur ou la même série, moins pour des genres (plus le genre est rare, plus il compte). */
+  score: number
+}
+
+/** Ressemblance minimale pour être proposé (un genre très répandu, comme « Rock », ne suffit pas). */
+const MIN_AFFINITY = 0.3
+
+/** Mes coups de cœur, du plus récent au plus ancien : déjà vus (lus, écoutés, joués) et aimés : ma note ≥ 70 ; sans note
+ *  de ma part, vus plusieurs fois ou avis extérieurs ≥ 70. */
+export function favorites(all: Cd[], max = 12): Cd[] {
+  return all
+    .filter((cd) => enjoyCount(cd) > 0)
+    .filter((cd) => (cd.rating != null ? cd.rating >= 70 : loved(cd) || (knownRating(cd) ?? 0) >= 70))
+    .map((cd) => ({ cd, last: lastEnjoyed(cd) ?? 0 }))
+    .sort((a, b) => b.last - a.last)
+    .slice(0, max)
+    .map((x) => x.cd)
+}
+
+const norm = (s: string | undefined) => (s ? shown(s).trim().toLowerCase() : '')
+const VARIOUS = new Set(['various', 'various artists', 'divers', 'artistes divers', 'collectif', 'compilation'])
+
+/** Pour chaque objet qui ressemble à un coup de cœur : le plus proche, et pourquoi. Les coups de cœur eux-mêmes n'y sont pas. */
+export function affinities(all: Cd[], seeds: Cd[]): Map<string, Affinity> {
+  const result = new Map<string, Affinity>()
+  if (!seeds.length) return result
+  const seedIds = new Set(seeds.map((s) => s.id))
+  // Rareté de chaque genre dans la collection.
+  const df = new Map<string, number>()
+  for (const cd of all) for (const g of new Set(cd.genres.map((x) => x.toLowerCase()))) df.set(g, (df.get(g) ?? 0) + 1)
+  const n = Math.max(all.length, 2)
+  const rarity = (g: string) => Math.max(0, Math.log(n / (df.get(g) ?? 1)) / Math.log(n))
+  for (const cd of all) {
+    if (seedIds.has(cd.id)) continue
+    const creator = cd.isCompilation ? '' : norm(cd.artist)
+    const genres = new Set(cd.genres.map((x) => x.toLowerCase()))
+    let best: Affinity | undefined
+    seeds.forEach((seed, i) => {
+      // Les coups de cœur les plus récents comptent un peu plus.
+      const fresh = 1 - i / (2 * seeds.length)
+      let a: Affinity | undefined
+      if (cd.series && norm(cd.series) === norm(seed.series)) a = { seed, why: 'series', score: 3 }
+      else if (creator && !VARIOUS.has(creator) && !seed.isCompilation && creator === norm(seed.artist))
+        a = { seed, why: 'creator', score: 3 }
+      else {
+        const shared = seed.genres.filter((g) => genres.has(g.toLowerCase()))
+        if (shared.length) {
+          const rarest = [...shared].sort((x, y) => rarity(y.toLowerCase()) - rarity(x.toLowerCase()))[0]
+          const score = Math.min(
+            2,
+            shared.reduce((sum, g) => sum + rarity(g.toLowerCase()), 0),
+          )
+          a = { seed, why: 'genre', genre: rarest, score }
+        }
+      }
+      if (a && a.score * fresh > (best ? best.score : 0)) best = { ...a, score: a.score * fresh }
+    })
+    if (best && best.score >= MIN_AFFINITY) result.set(cd.id, best)
+  }
+  return result
+}
+
+/** « Comme « Dune » : même auteur », « Comme « Alien » : Science-fiction ». */
+export function affinityReason(cd: Cd, a: Affinity): string {
+  const title = a.seed.title
+  if (a.why === 'series') return t('Comme « {title} » : même série', { title })
+  if (a.why === 'genre') return t('Comme « {title} » : {genre}', { title, genre: a.genre ?? '' })
+  const word = { cd: t('même artiste'), livre: t('même auteur'), video: t('même réalisateur'), jeu: t('même éditeur') }[mediaOf(cd)]
+  return t('Comme « {title} » : {why}', { title, why: word })
 }
 
 /** Genres proposés dans le filtre : les plus fréquents d'abord. */
@@ -128,8 +218,8 @@ export function genresOf(all: Cd[], media: MediaKind | 'any', max = 30): string[
     .map(([g]) => g)
 }
 
-function weightedPick(items: Cd[], random: () => number, now: number): Cd {
-  const weights = items.map((c) => weightOf(c, now))
+function weightedPick(items: Cd[], random: () => number, now: number, boost?: Map<string, Affinity>): Cd {
+  const weights = items.map((c) => weightOf(c, now) * (1 + (boost?.get(c.id)?.score ?? 0)))
   let r = random() * weights.reduce((a, b) => a + b, 0)
   for (let i = 0; i < items.length; i++) {
     r -= weights[i]
@@ -148,7 +238,15 @@ export interface Draw {
  * Tire jusqu'à `n` suggestions parmi `items`, sans reprendre celles déjà montrées (`shown`).
  * Plusieurs univers : un univers différent pour chaque suggestion tant que possible.
  */
-export function draw(items: Cd[], shown: Set<string>, n = 3, random: () => number = Math.random, now = Date.now()): Draw {
+export function draw(
+  items: Cd[],
+  shown: Set<string>,
+  n = 3,
+  random: () => number = Math.random,
+  now = Date.now(),
+  /** Envie « dans la veine… » : les objets qui ressemblent le plus sortent plus souvent. */
+  boost?: Map<string, Affinity>,
+): Draw {
   let pool = items.filter((c) => !shown.has(c.id))
   let restarted = false
   if (!pool.length && items.length) {
@@ -163,7 +261,7 @@ export function draw(items: Cd[], shown: Set<string>, n = 3, random: () => numbe
     const fresh = [...groups.keys()].filter((m) => !usedMedia.has(m))
     const choices = fresh.length ? fresh : [...groups.keys()]
     const media = choices[Math.floor(random() * choices.length)]
-    const pick = weightedPick(groups.get(media)!, random, now)
+    const pick = weightedPick(groups.get(media)!, random, now, boost)
     picks.push(pick)
     usedMedia.add(media)
     pool = pool.filter((c) => c.id !== pick.id)
@@ -187,10 +285,14 @@ export function reasonsFor(cd: Cd, now = Date.now()): string[] {
   else if (cd.scores?.metacritic != null) r.push(t('Metacritic {n}', { n: cd.scores.metacritic }))
   else if (cd.scores?.musicbrainz != null) r.push(t('MusicBrainz {n}/100', { n: Math.round(cd.scores.musicbrainz) }))
   if (cd.playStatus === 'en_cours') r.push(t('Partie en cours'))
-  const last = lastEnjoyed(cd)
-  if (last != null) {
+  const times = enjoymentsOf(cd, now)
+  const lastTime = times[times.length - 1]
+  if (lastTime) {
+    const last = lastTime.at
     const days = Math.floor((now - last) / DAY)
-    if (days >= 730) r.push(t('Dernière fois il y a {n} ans', { n: Math.floor(days / 365) }))
+    // Une fois passée : « en 2015 », « en mars 2021 » (on ne connaît pas le jour).
+    if (lastTime.kind === 'past') r.push(t('Dernière fois {when}', { when: whenLabel(lastTime) }))
+    else if (days >= 730) r.push(t('Dernière fois il y a {n} ans', { n: Math.floor(days / 365) }))
     else if (days >= 60) r.push(t('Dernière fois il y a {n} mois', { n: Math.floor(days / 30) }))
     else r.push(t('Dernière fois le {date}', { date: fmtDate(last) }))
   } else if (neverEnjoyed(cd)) {

@@ -8,7 +8,17 @@ import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { locationLabel } from '../services/layout'
-import { candidates, draw, genresOf, reasonsFor, TIME_LIMITS, RATING_CHOICES, fmtMinutes, type TonightFilters } from '../services/tonight'
+import {
+  affinityReason,
+  candidates,
+  draw,
+  genresOf,
+  reasonsFor,
+  TIME_LIMITS,
+  RATING_CHOICES,
+  fmtMinutes,
+  type TonightFilters,
+} from '../services/tonight'
 import { shown as shownName, t } from '../i18n'
 
 // « Que lire, voir, écouter ou jouer ce soir ? » : 3 suggestions, et « Autre chose » pour en tirer 3 autres.
@@ -32,7 +42,7 @@ const byId = computed(() => new Map(all.value.map((c) => [c.id, c])))
 const picks = computed(() => pickedIds.value.map((id) => byId.value.get(id)).filter((c): c is Cd => !!c))
 
 function another() {
-  const d = draw(found.value.items, shownIds)
+  const d = draw(found.value.items, shownIds, 3, Math.random, Date.now(), found.value.affinity)
   if (d.restarted) shownIds.clear()
   for (const c of d.picks) shownIds.add(c.id)
   pickedIds.value = d.picks.map((c) => c.id)
@@ -72,6 +82,11 @@ const timeHelp = computed(() => {
 })
 
 const creatorOf = (cd: Cd) => shownName(cd.artist)
+/** Raisons affichées : d'abord la ressemblance avec un coup de cœur (envie « dans la veine… »). */
+function reasons(cd: Cd): string[] {
+  const a = found.value.affinity?.get(cd.id)
+  return a ? [affinityReason(cd, a), ...reasonsFor(cd)] : reasonsFor(cd)
+}
 </script>
 
 <template>
@@ -79,6 +94,7 @@ const creatorOf = (cd: Cd) => shownName(cd.artist)
     <h1><Icon name="moon" /> {{ t('Ce soir ?') }}</h1>
     <p class="small muted">
       {{ t('Trois idées tirées de ta collection. Les objets bien notés ou oubliés depuis longtemps sortent plus souvent.') }}
+      <RouterLink to="/historique">{{ t('Mon historique') }}</RouterLink>
     </p>
 
     <div class="chips" role="radiogroup" :aria-label="t('Univers')">
@@ -105,6 +121,15 @@ const creatorOf = (cd: Cd) => shownName(cd.artist)
     </div>
 
     <div class="filters">
+      <label class="field mood">
+        {{ t('Envie') }}
+        <select v-model="filters.mood">
+          <option value="any">{{ t('Peu importe') }}</option>
+          <option value="new">{{ t('Jamais vu, lu, écouté…') }}</option>
+          <option value="loved">{{ t('Déjà aimé') }}</option>
+          <option value="similar">{{ t('Comme ce que j’aime') }}</option>
+        </select>
+      </label>
       <label class="field">
         {{ t('Genre') }}
         <select v-model="filters.genre">
@@ -118,14 +143,6 @@ const creatorOf = (cd: Cd) => shownName(cd.artist)
           <option value="any">{{ t('Peu importe') }}</option>
           <option value="court">{{ t('Court') }}</option>
           <option value="moyen">{{ t('Pas trop long') }}</option>
-        </select>
-      </label>
-      <label class="field">
-        {{ t('Envie') }}
-        <select v-model="filters.mood">
-          <option value="any">{{ t('Peu importe') }}</option>
-          <option value="new">{{ t('Jamais vu, lu, écouté…') }}</option>
-          <option value="loved">{{ t('Déjà aimé') }}</option>
         </select>
       </label>
       <label class="field">
@@ -148,6 +165,18 @@ const creatorOf = (cd: Cd) => shownName(cd.artist)
     </p>
     <p v-if="filters.minRating" class="small muted">{{ t('Note : la tienne, sinon la moyenne des avis extérieurs.') }}</p>
 
+    <p v-if="filters.mood === 'similar'" class="small muted">
+      <template v-if="found.noFavorites">
+        {{
+          t(
+            'Pas encore de coup de cœur : sur la fiche d’un objet que tu as aimé, touche « Lu / Vu / Écouté / Joué ce soir » ou « Une fois passée », et donne-lui 70/100 ou plus.',
+          )
+        }}
+      </template>
+      <template v-else>
+        {{ t('Même artiste, auteur, réalisateur ou série que ce que tu as aimé récemment, ou un genre en commun.') }}
+      </template>
+    </p>
     <p v-if="restarted" class="notice small">{{ t('Tout a été proposé : on recommence.') }}</p>
 
     <template v-if="loaded || all.length">
@@ -163,13 +192,13 @@ const creatorOf = (cd: Cd) => shownName(cd.artist)
               {{ creatorOf(cd) }}<template v-if="cd.year"> · {{ cd.year }}</template>
             </p>
             <ul class="reasons">
-              <li v-for="r in reasonsFor(cd)" :key="r" class="badge badge-info">{{ r }}</li>
+              <li v-for="r in reasons(cd)" :key="r" class="badge badge-info">{{ r }}</li>
             </ul>
             <p class="small where">
               <Icon name="pin" />
               {{ locationLabel(cd) ?? (cd.noBox ? t('Rangé à part (sans boîte)') : t('Pas encore rangé')) }}
             </p>
-            <EnjoyButton :cd="cd" />
+            <EnjoyButton :cd="cd" compact />
           </div>
         </li>
       </ul>
@@ -194,6 +223,12 @@ const creatorOf = (cd: Cd) => shownName(cd.artist)
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: 8px;
+}
+/* Téléphone : « Envie » sur toute la largeur (ses choix sont longs : « Jamais vu, lu, écouté… »). */
+@media (max-width: 599px) {
+  .mood {
+    grid-column: 1 / -1;
+  }
 }
 .picks {
   list-style: none;

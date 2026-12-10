@@ -86,6 +86,7 @@ async function open(media: MediaKind) {
       <RouterLink to="/envies" class="btn shortcut"
         ><Icon name="star" />{{ t('Envies') }}<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink
       >
+      <RouterLink to="/historique" class="btn shortcut"><Icon name="history" />{{ t('Historique') }}</RouterLink>
       <RouterLink to="/a-completer" class="btn shortcut"><Icon name="puzzle" />{{ t('À compléter') }}</RouterLink>
       <RouterLink to="/reglages" class="btn shortcut"><Icon name="settings" />{{ t('Réglages') }}</RouterLink>
     </nav>
@@ -191,7 +192,7 @@ async function open(media: MediaKind) {
   height: 100%;
   background: var(--ok);
 }
-/* Brocante : grande carte dorée sur toute la largeur, puis 3 raccourcis sur une ligne. */
+/* Brocante : grande carte dorée sur toute la largeur, puis 4 raccourcis (2 × 2 sur téléphone, sur une ligne au-delà). */
 .brocante {
   display: flex;
   align-items: center;
@@ -255,8 +256,13 @@ async function open(media: MediaKind) {
 }
 .shortcuts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+@media (min-width: 480px) {
+  .shortcuts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .shortcut {
   flex-direction: column;

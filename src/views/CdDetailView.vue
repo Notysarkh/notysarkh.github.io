@@ -104,6 +104,7 @@ async function save(status?: CdStatus) {
     shelfOrder: _shelfOrder,
     loan: _loan,
     enjoyedAt: _enjoyedAt,
+    enjoyedPast: _enjoyedPast,
     durationMin: _durationMin,
     durationCheckedAt: _durationCheckedAt,
     ...fields
@@ -111,7 +112,7 @@ async function save(status?: CdStatus) {
   await updateCd(props.id, fields)
   // Champs vidés ou cases décochées (« Sans code-barres », « Sans boîte »…) : on les efface vraiment
   // (une valeur vide n'est pas transmise par updateCd).
-  const MANAGED = ['location', 'shelvedAt', 'themeId', 'shelfOrder', 'loan', 'enjoyedAt', 'durationMin', 'durationCheckedAt']
+  const MANAGED = ['location', 'shelvedAt', 'themeId', 'shelfOrder', 'loan', 'enjoyedAt', 'enjoyedPast', 'durationMin', 'durationCheckedAt']
   const cleared = Object.keys(before).filter(
     (k) => !MANAGED.includes(k) && before[k as keyof Cd] !== undefined && fields[k as keyof typeof fields] === undefined,
   )

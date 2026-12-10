@@ -281,6 +281,8 @@ export interface Cd {
   loan?: { to: string; at: number }
   /** Dates où je l'ai vu, lu, écouté ou joué (bouton de la fiche), de la plus ancienne à la plus récente. */
   enjoyedAt?: number[]
+  /** Fois plus anciennes dont on ne se rappelle que l'année (« 2015 ») ou le mois (« 2021-03 »). */
+  enjoyedPast?: string[]
   /** Durée en minutes (film : TMDB ou OMDb ; album : somme des pistes MusicBrainz). */
   durationMin?: number
   /** Date de la dernière recherche de durée (pour ne pas la refaire, même sans résultat). */

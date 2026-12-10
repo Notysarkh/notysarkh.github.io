@@ -26,6 +26,7 @@ import {
   Gamepad2,
   Globe,
   GripVertical,
+  History,
   House,
   ImageUp,
   KeyRound,
@@ -137,6 +138,7 @@ export const ICONS = {
   wrench: Wrench,
   close: X,
   grip: GripVertical,
+  history: History,
 } as const
 
 export type IconName = keyof typeof ICONS

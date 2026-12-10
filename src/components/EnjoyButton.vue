@@ -1,36 +1,53 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { Cd } from '../db/types'
 import { mediaOf } from '../lib/media'
-import { lastEnjoyed, markEnjoyed, undoEnjoyed } from '../services/tonight'
+import { markEnjoyed, undoEnjoyed } from '../services/tonight'
+import { addPastEnjoyment, enjoymentsOf, removeEnjoyment, whenLabel, type Enjoyment } from '../services/history'
 import Icon from './Icon.vue'
 import { fmtDate, plural, t } from '../i18n'
 
-// « Vu / Lu / Écouté / Joué ce soir » : note la date (pour « Ce soir ? »), avec annulation en cas d'erreur.
+// « Vu / Lu / Écouté / Joué ce soir » : note la date (pour « Ce soir ? » et « Mon historique »).
+// Sur la fiche : « Une fois passée » (année, et mois si on s'en souvient) et la liste de toutes les fois, chacune
+// effaçable. En version courte (« Ce soir ? ») : le bouton, la dernière fois et l'annulation du jour.
 
-const props = defineProps<{ cd: Cd }>()
+const props = defineProps<{ cd: Cd; compact?: boolean }>()
 
 const media = computed(() => mediaOf(props.cd))
 const label = computed(
   () => ({ cd: t('Écouté ce soir'), livre: t('Lu ce soir'), video: t('Vu ce soir'), jeu: t('Joué ce soir') })[media.value],
 )
-const count = computed(() => props.cd.enjoyedAt?.length ?? 0)
+const times = computed(() => enjoymentsOf(props.cd))
+const count = computed(() => times.value.length)
+const last = computed(() => times.value[times.value.length - 1])
+
+/** « Lu 3 fois, la dernière en 2015 ». */
 const summary = computed(() => {
-  const last = lastEnjoyed(props.cd)
-  if (last == null) return ''
-  const date = fmtDate(last)
+  if (!last.value) return ''
+  const when = whenLabel(last.value)
   const n = count.value
   return {
-    cd: plural(n, 'Écouté une fois, le {date}', 'Écouté {n} fois, la dernière le {date}', { date }),
-    livre: plural(n, 'Lu une fois, le {date}', 'Lu {n} fois, la dernière le {date}', { date }),
-    video: plural(n, 'Vu une fois, le {date}', 'Vu {n} fois, la dernière le {date}', { date }),
-    jeu: plural(n, 'Joué une fois, le {date}', 'Joué {n} fois, la dernière le {date}', { date }),
+    cd: plural(n, 'Écouté une fois, {when}', 'Écouté {n} fois, la dernière {when}', { when }),
+    livre: plural(n, 'Lu une fois, {when}', 'Lu {n} fois, la dernière {when}', { when }),
+    video: plural(n, 'Vu une fois, {when}', 'Vu {n} fois, la dernière {when}', { when }),
+    jeu: plural(n, 'Joué une fois, {when}', 'Joué {n} fois, la dernière {when}', { when }),
   }[media.value]
 })
+/** « Lu 3 fois : » (avant la liste complète). */
+const countLabel = computed(() => {
+  const n = count.value
+  return {
+    cd: plural(n, 'Écouté une fois :', 'Écouté {n} fois :'),
+    livre: plural(n, 'Lu une fois :', 'Lu {n} fois :'),
+    video: plural(n, 'Vu une fois :', 'Vu {n} fois :'),
+    jeu: plural(n, 'Joué une fois :', 'Joué {n} fois :'),
+  }[media.value]
+})
+
 /** Déjà noté aujourd'hui : on propose plutôt d'annuler. */
 const today = computed(() => {
-  const last = lastEnjoyed(props.cd)
-  return last != null && new Date(last).toDateString() === new Date().toDateString()
+  const at = props.cd.enjoyedAt?.length ? Math.max(...props.cd.enjoyedAt) : undefined
+  return at != null && new Date(at).toDateString() === new Date().toDateString()
 })
 
 function mark() {
@@ -39,23 +56,114 @@ function mark() {
 function undo() {
   void undoEnjoyed(props.cd.id)
 }
+
+// --- Une fois passée ---
+const adding = ref(false)
+const thisYear = new Date().getFullYear()
+const years = Array.from({ length: thisYear - 1939 }, (_, i) => thisYear - i)
+const months = Array.from({ length: 12 }, (_, i) => ({ n: i + 1, name: fmtDate(new Date(2020, i, 15), { month: 'long' }) }))
+const year = ref<number | ''>('')
+const month = ref<number | ''>('')
+async function addPast() {
+  if (!year.value) return
+  await addPastEnjoyment(props.cd.id, year.value, month.value || undefined)
+  adding.value = false
+  year.value = ''
+  month.value = ''
+}
+
+// La liste : les plus récentes d'abord ; au-delà de 6, les plus anciennes sont repliées.
+const showAll = ref(false)
+const listed = computed(() => {
+  const recent = [...times.value].reverse()
+  return showAll.value ? recent : recent.slice(0, 6)
+})
+function remove(e: Enjoyment) {
+  if (window.confirm(t('Effacer « {when} » de l’historique ?', { when: whenLabel(e) }))) void removeEnjoyment(props.cd.id, e)
+}
 </script>
 
 <template>
   <div class="enjoy">
-    <button v-if="!today" class="btn btn-small" @click="mark"><Icon name="check" /> {{ label }}</button>
-    <span v-else class="badge badge-ok"><Icon name="check" /> {{ label }}</span>
-    <span v-if="summary" class="small muted">{{ summary }}</span>
-    <button v-if="count" class="linkish small" @click="undo"><Icon name="undo" /> {{ t('Annuler la dernière fois') }}</button>
+    <div class="enjoy-actions">
+      <button v-if="!today" class="btn btn-small" @click="mark"><Icon name="check" /> {{ label }}</button>
+      <span v-else class="badge badge-ok"><Icon name="check" /> {{ label }}</span>
+      <button v-if="!compact" class="btn btn-small" :aria-expanded="adding" @click="adding = !adding">
+        <Icon name="plus" /> {{ t('Une fois passée') }}
+      </button>
+      <template v-if="compact">
+        <span v-if="summary" class="small muted">{{ summary }}</span>
+        <button v-if="today" class="linkish small" @click="undo"><Icon name="undo" /> {{ t('Annuler') }}</button>
+      </template>
+    </div>
+
+    <form v-if="!compact && adding" class="past" @submit.prevent="addPast">
+      <select v-model.number="year" required :aria-label="t('En quelle année ?')">
+        <option value="" disabled>{{ t('En quelle année ?') }}</option>
+        <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
+      </select>
+      <select v-model.number="month" :aria-label="t('Quel mois ? (si tu t’en souviens)')">
+        <option value="">{{ t('Mois ?') }}</option>
+        <option v-for="m in months" :key="m.n" :value="m.n">{{ m.name }}</option>
+      </select>
+      <button class="btn btn-small btn-primary" type="submit" :disabled="!year">{{ t('Ajouter') }}</button>
+    </form>
+
+    <div v-if="!compact && count" class="times">
+      <span class="small muted">{{ countLabel }}</span>
+      <span v-for="(e, i) in listed" :key="i" class="time small">
+        {{ whenLabel(e) }}
+        <button class="remove" :aria-label="t('Effacer « {when} » de l’historique', { when: whenLabel(e) })" @click="remove(e)">
+          <Icon name="close" />
+        </button>
+      </span>
+      <button v-if="times.length > 6" class="linkish small" @click="showAll = !showAll">
+        {{ showAll ? t('Moins') : t('Tout voir ({n})', { n: times.length }) }}
+      </button>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .enjoy {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.enjoy-actions,
+.past,
+.times {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
+}
+.past select {
+  width: auto;
+  min-width: 7rem;
+}
+.time {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 2px 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.remove:hover {
+  color: var(--text);
 }
 .linkish {
   display: inline-flex;
