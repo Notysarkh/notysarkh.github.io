@@ -307,6 +307,7 @@ export async function useSearchResult(
   picked: Candidate,
   platform?: Platform,
   support?: VideoFormat | MusicFormat,
+  reason = 'Code-barres inconnu : choisi par toi après une recherche par titre',
 ): Promise<void> {
   const item = await db.scans.get(itemId)
   if (!item) return
@@ -321,7 +322,7 @@ export async function useSearchResult(
     noBarcode: undefined,
     status: 'identifie' as const,
     confidence: Math.max(d.confidence, 85),
-    confidenceReasons: ['Code-barres inconnu : choisi par toi après une recherche par titre'],
+    confidenceReasons: [reason],
   }
   const key = `titre:${c.key}`
   await db.scans.update(itemId, {
@@ -429,4 +430,9 @@ export async function sendUnknownToReview(): Promise<number> {
 // Quand la connexion revient, on reprend le travail.
 if (typeof window !== 'undefined') {
   window.addEventListener('online', () => void retryErrors())
+}
+
+/** Titre (et console) lus sur la boîte mais introuvables : la recherche par titre de l'élément est pré-remplie. */
+export async function setScanHint(itemId: string, hint: string, platform?: Platform): Promise<void> {
+  await db.scans.update(itemId, { hint, ...(platform ? { platform } : {}) })
 }

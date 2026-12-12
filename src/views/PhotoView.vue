@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { takePendingPhoto } from '../services/pendingPhoto'
 import CoverImage from '../components/CoverImage.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
 import PlatformSelect from '../components/PlatformSelect.vue'
@@ -101,6 +102,12 @@ async function onPhoto(dataUrl: string) {
     reading.value = false
   }
 }
+
+// Image venue du Scanner (« Lire la boîte ») : lue tout de suite.
+onMounted(() => {
+  const shot = takePendingPhoto()
+  if (shot && hasAnthropicKey()) void onPhoto(shot)
+})
 
 function choose(row: Row, key: string) {
   row.chosen = row.candidates.find((c: Candidate) => c.key === key)

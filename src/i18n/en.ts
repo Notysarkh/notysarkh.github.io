@@ -1846,4 +1846,14 @@ export const EN: Record<string, string> = {
   'Touche le bon pour l’ajouter à tes envies :': 'Tap the right one to add it to your wishlist:',
   'Pas dans la liste : ajouter « {title} » tel quel': 'Not in the list: add "{title}" as typed',
   'Ajoutés à l’instant ({n})': 'Just added ({n})',
+  'Rien de lu sur la boîte : montre la face avant bien droite, sans reflets, puis réessaie.':
+    'Nothing read on the box: show the front, straight and without glare, then try again.',
+  '« {title} » lu sur la boîte (code {code} gardé).': '"{title}" read on the box (barcode {code} kept).',
+  'Lu : « {title} », mais introuvable dans les bases : corrige le titre dans la file.':
+    'Read: "{title}", but not found in the databases: fix the title in the queue.',
+  'Jeu inconnu (code {code}) : montre la face avant de la boîte, puis touche « Lire la boîte ».':
+    'Unknown game (barcode {code}): show the front of the box, then tap "Read the box".',
+  'Lecture de la boîte…': 'Reading the box…',
+  'Lire la boîte': 'Read the box',
+  'Code-barres inconnu : jeu reconnu sur la photo de sa boîte': 'Unknown barcode: game recognized from a photo of its box',
 }

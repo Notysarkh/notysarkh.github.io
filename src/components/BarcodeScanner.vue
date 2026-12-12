@@ -242,7 +242,19 @@ onBeforeUnmount(() => {
   stop()
 })
 
-defineExpose({ start, stop })
+/** L'image que voit la caméra en ce moment (JPEG), ou null si elle est éteinte : pour lire une boîte. */
+function snapshot(): string | null {
+  const v = video.value
+  if (status.value !== 'running' || !v?.videoWidth) return null
+  const scale = Math.min(1, 1568 / Math.max(v.videoWidth, v.videoHeight))
+  const c = document.createElement('canvas')
+  c.width = Math.round(v.videoWidth * scale)
+  c.height = Math.round(v.videoHeight * scale)
+  c.getContext('2d')?.drawImage(v, 0, 0, c.width, c.height)
+  return c.toDataURL('image/jpeg', 0.85)
+}
+
+defineExpose({ start, stop, snapshot })
 </script>
 
 <template>

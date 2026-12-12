@@ -14,7 +14,12 @@ import { platformLabel } from '../lib/platforms'
 import { mediaOf } from '../lib/media'
 import { signal, unlockAudio } from '../lib/feedback'
 import { hasDiscogsToken } from '../services/discogs'
-import { addScan, isReady, retryErrors, sendUnknownToReview, validateReady } from '../services/scanQueue'
+import { addScan, isReady, retryErrors, sendUnknownToReview, setScanHint, useSearchResult, validateReady } from '../services/scanQueue'
+import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
+import { resolveSeenItem } from '../services/photoItems'
+import { setPendingPhoto } from '../services/pendingPhoto'
+import { photoToThumbnail } from '../lib/image'
+import { useRouter } from 'vue-router'
 import { isIsbn } from '../services/books'
 import { hasTmdbKey } from '../services/tmdb'
 import { hasRawgKey } from '../services/rawg'
@@ -56,6 +61,65 @@ function show(text: string, cls: string) {
   message.value = { text, cls }
   clearTimeout(messageTimer)
   messageTimer = setTimeout(() => (message.value = null), 4000)
+}
+
+const router = useRouter()
+const scanner = ref<InstanceType<typeof BarcodeScanner>>()
+
+// --- Jeux : « Lire la boîte » (Claude lit la face avant, vue par la caméra du scanner) ---
+// Beaucoup de codes-barres de jeux sont inconnus des bases gratuites : le jeu est alors reconnu par sa boîte,
+// et garde le code-barres scanné. Sans jeu en attente, l'image part sur l'écran « Par photo ».
+const isGame = computed(() => media.value.id === 'jeu')
+/** Le dernier jeu scanné dont le code est inconnu. */
+const unknownGame = computed(() => queue.value.find((i) => i.media === 'jeu' && i.state === 'introuvable'))
+const readingBox = ref(false)
+const boxInput = ref<HTMLInputElement>()
+
+function readBox() {
+  const shot = scanner.value?.snapshot()
+  if (shot) void readBoxImage(shot)
+  // Caméra éteinte : l'appareil photo du téléphone.
+  else boxInput.value?.click()
+}
+async function onBoxFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file) await readBoxImage(await photoToThumbnail(file, 1568))
+}
+async function readBoxImage(dataUrl: string) {
+  const target = unknownGame.value
+  if (!target) {
+    setPendingPhoto(dataUrl)
+    await router.push('/photo')
+    return
+  }
+  readingBox.value = true
+  try {
+    const hint = target.platform ?? (settings.scanPlatform || undefined)
+    const [seen] = await readItemsFromPhoto(dataUrl, 'jeu', hint)
+    if (!seen) {
+      signal('warn')
+      show(t('Rien de lu sur la boîte : montre la face avant bien droite, sans reflets, puis réessaie.'), 'notice-warn')
+      return
+    }
+    const platform = seen.platform ?? hint
+    const found = await resolveSeenItem({ ...seen, platform }, 'jeu')
+    if (found.chosen) {
+      await useSearchResult(target.id, found.chosen, platform, undefined, 'Code-barres inconnu : jeu reconnu sur la photo de sa boîte')
+      signal('ok')
+      show(t('« {title} » lu sur la boîte (code {code} gardé).', { title: found.chosen.draft.title, code: target.barcode }), 'notice-ok')
+    } else {
+      await setScanHint(target.id, seen.title, platform)
+      signal('warn')
+      show(t('Lu : « {title} », mais introuvable dans les bases : corrige le titre dans la file.', { title: seen.title }), 'notice-warn')
+    }
+  } catch (e) {
+    signal('error')
+    show(e instanceof Error ? t(e.message) : t('Lecture de la photo impossible.'), 'notice-danger')
+  } finally {
+    readingBox.value = false
+  }
 }
 
 // Hors mode rafale, on met la caméra en pause après chaque code.
@@ -169,7 +233,19 @@ const missingKey = computed(() =>
       >
     </p>
 
-    <BarcodeScanner :paused="paused" @detected="onCode" @resume="paused = false" />
+    <BarcodeScanner ref="scanner" :paused="paused" @detected="onCode" @resume="paused = false" />
+
+    <template v-if="isGame && hasAnthropicKey()">
+      <p v-if="unknownGame" class="notice notice-warn small" role="status">
+        {{
+          t('Jeu inconnu (code {code}) : montre la face avant de la boîte, puis touche « Lire la boîte ».', { code: unknownGame.barcode })
+        }}
+      </p>
+      <button class="btn" :class="{ 'btn-primary': !!unknownGame }" :disabled="readingBox" @click="readBox">
+        <Icon name="camera" /> {{ readingBox ? t('Lecture de la boîte…') : t('Lire la boîte') }}
+      </button>
+      <input ref="boxInput" type="file" accept="image/*" capture="environment" hidden @change="onBoxFile" />
+    </template>
 
     <form class="row" @submit.prevent="submitTyped">
       <input
