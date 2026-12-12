@@ -1836,4 +1836,13 @@ export const EN: Record<string, string> = {
     'Nothing loved yet: on the page of something you loved, tap "Read / Watched / Listened to / Played tonight" or "A past time", and rate it 70/100 or more.',
   'Même artiste, auteur, réalisateur ou série que ce que tu as aimé récemment, ou un genre en commun.':
     'Same artist, author, director or series as what you loved recently, or a genre in common.',
+  'recherche en cours ({n})': 'searching ({n})',
+  '{n} à ajouter': '{n} to add',
+  '{n} en double': '{n} duplicates',
+  '{n} {word} détecté': '{n} {word} detected',
+  '{n} {word} détectés': '{n} {word} detected',
+  'Pas de réseau : recherche impossible.': 'No network: search unavailable.',
+  'Aucun résultat. Essaie avec moins de mots, ou ajoute le titre tel quel.': 'No results. Try fewer words, or add the title as typed.',
+  'Touche le bon pour l’ajouter à tes envies :': 'Tap the right one to add it to your wishlist:',
+  'Pas dans la liste : ajouter « {title} » tel quel': 'Not in the list: add "{title}" as typed',
 }

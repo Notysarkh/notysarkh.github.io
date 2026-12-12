@@ -107,11 +107,15 @@ const filtered = computed(() => {
   if (q) {
     // Un code-barres tapé (au moins 5 chiffres) : recherche directe sur le code.
     const byCode = qDigits.length >= 5 ? list.filter((cd) => cd.barcode?.includes(qDigits)) : []
-    if (byCode.length) return byCode
     // Sinon recherche tolérante (fautes de frappe, accents) sur l'artiste, le titre, le label, les genres…
-    // Les meilleures correspondances d'abord.
-    return fuzzyFilter(list, search.value, (cd) => haystacks.value.get(cd.id) ?? '')
+    // Avec le tri par défaut, les meilleures correspondances d'abord ; avec un autre tri (prix, note…), ce tri-là.
+    const found = byCode.length ? byCode : fuzzyFilter(list, search.value, (cd) => haystacks.value.get(cd.id) ?? '')
+    return sort.value === 'artiste' ? found : sorted(found)
   }
+  return sorted(list)
+})
+
+function sorted(list: Cd[]): Cd[] {
   return [...list].sort((a, b) =>
     sort.value === 'recent'
       ? b.createdAt - a.createdAt
@@ -127,7 +131,7 @@ const filtered = computed(() => {
                 (a.year ?? 0) - (b.year ?? 0) ||
                 a.title.localeCompare(b.title, 'fr'),
   )
-})
+}
 
 // Affichage progressif : 100 CD d'abord, puis « afficher plus » (fluide même avec 750 CD).
 const limit = ref(100)

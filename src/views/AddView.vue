@@ -319,7 +319,7 @@ async function save() {
               <button class="cd-row result" :disabled="!!picking" @click="pick(c)">
                 <CoverImage :urls="c.draft.coverUrls" :label="c.draft.title" />
                 <span class="grow">
-                  <span class="title">{{ c.draft.title }}</span><br />
+                  <span class="title">{{ c.draft.title }}</span>
                   <span class="artist">
                     <template v-if="c.draft.media === 'jeu'"
                       >{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} ·
@@ -372,5 +372,16 @@ async function save() {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+/* Titres longs : coupés par « … » dans la ligne, sans déborder de la carte. */
+.result > .grow {
+  min-width: 0;
+}
+.result .title,
+.result .artist {
+  display: block;
+}
+.result .badge {
+  flex-shrink: 0;
 }
 </style>

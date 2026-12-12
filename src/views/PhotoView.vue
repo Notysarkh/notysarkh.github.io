@@ -109,6 +109,15 @@ function choose(row: Row, key: string) {
 
 const toAdd = computed(() => rows.filter((r) => r.add && !r.resolving))
 const busy = computed(() => reading.value || rows.some((r) => r.resolving))
+/** Bilan affiché en haut : objets détectés (toutes photos), recherche en cours, à ajouter, déjà là. */
+const summary = computed(() => {
+  const searching = rows.filter((r) => r.resolving).length
+  return {
+    searching,
+    owned: rows.filter((r) => !r.resolving && r.owned).length,
+    twins: rows.filter((r) => !r.resolving && !r.owned && r.twin).length,
+  }
+})
 
 async function addAll() {
   let n = 0
@@ -135,6 +144,16 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
       >
     </p>
     <template v-else>
+      <!-- Total des objets détectés (toutes les photos de la série), en haut de la page. -->
+      <p v-if="rows.length" class="notice summary" role="status">
+        <strong>{{
+          plural(rows.length, '{n} {word} détecté', '{n} {word} détectés', { word: isOne(rows.length) ? w.one : w.many })
+        }}</strong>
+        <template v-if="summary.searching"> · {{ t('recherche en cours ({n})', { n: summary.searching }) }}</template>
+        <template v-else> · {{ t('{n} à ajouter', { n: toAdd.length }) }}</template>
+        <template v-if="summary.owned"> · {{ t('{n} déjà dans ta collection', { n: summary.owned }) }}</template>
+        <template v-if="summary.twins"> · {{ t('{n} en double', { n: summary.twins }) }}</template>
+      </p>
       <p class="small muted">{{ advice }}</p>
       <label v-if="isGame" class="stack">
         <span class="small"

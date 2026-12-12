@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookDraftFromBnf, estimateBookThickness, guessBookGenres, guessBookKind, isIsbn, parseSru } from './books'
+import { bookDraftFromBnf, estimateBookThickness, guessBookGenres, guessBookKind, isIsbn, isPrintedText, parseSru } from './books'
 
 // Vraies réponses du catalogue de la BnF (enregistrées le 14/11/2026).
 import asterix from './fixtures/bnf-9782012101333.xml?raw'
@@ -130,5 +130,26 @@ describe('livres : responsabilité', () => {
     expect(cleanResponsibility("[d'après Antoine de Saint-Exupéry]")).toBe('Antoine de Saint-Exupéry')
     expect(cleanResponsibility('Eiichiro Oda ; traduction Sylvain Chollet')).toBe('Eiichiro Oda')
     expect(cleanResponsibility('texte de Goscinny et dessins de Sempé')).toBe('Goscinny')
+  })
+})
+
+describe('Recherche de livres à la BnF : seulement les textes imprimés', () => {
+  const rec = (leader: string, kind?: string) =>
+    parseSru(
+      `<srw:record><mxc:record><mxc:leader>${leader}</mxc:leader><mxc:datafield tag="200" ind1="1" ind2=" "><mxc:subfield code="a">Sunday</mxc:subfield>${
+        kind ? `<mxc:subfield code="b">${kind}</mxc:subfield>` : ''
+      }</mxc:datafield></mxc:record></srw:record>`,
+    ).records[0]
+  it('écarte un morceau de musique sans mention « Enregistrement sonore » (Sunday, The Cranberries)', () => {
+    expect(rec('     njm  22     3n 450 ').type).toBe('j')
+    expect(isPrintedText(rec('     njm  22     3n 450 '))).toBe(false)
+  })
+  it('garde un livre (Sunday, L’Association), même sans mention « Texte imprimé »', () => {
+    expect(isPrintedText(rec('     nam  22        450 '))).toBe(true)
+    expect(isPrintedText(rec('     nam  22        450 ', 'Texte imprimé'))).toBe(true)
+  })
+  it('sans en-tête : d’après la mention du champ 200', () => {
+    expect(isPrintedText(rec('', 'Enregistrement sonore'))).toBe(false)
+    expect(isPrintedText(rec('', 'Texte imprimé'))).toBe(true)
   })
 })

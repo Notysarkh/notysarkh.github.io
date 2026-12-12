@@ -47,6 +47,10 @@ export interface MarcField {
 
 export interface BnfRecord {
   ark?: string
+  /** Type de notice (UNIMARC, position 6 de l'en-tête) : a = texte imprimé, j = enregistrement sonore, g = vidéo… */
+  type?: string
+  /** Niveau (position 7) : m = monographie (un livre), s = périodique (journal, revue)… */
+  level?: string
   fields: MarcField[]
 }
 
@@ -81,7 +85,8 @@ export function parseSru(xml: string): { total: number; records: BnfRecord[] } {
       }
       // Date (champ 100, positions 9 à 12) gardée comme champ « 100 » ; l'ark sert à la couverture.
       const ark = chunk.match(/ark:\/12148\/[a-z0-9]+/)?.[0]
-      return { ark, fields }
+      const leader = chunk.match(/<mxc:leader>([^<]*)<\/mxc:leader>/)?.[1]
+      return { ark, type: leader?.[6]?.trim() || undefined, level: leader?.[7]?.trim() || undefined, fields }
     })
   return { total, records }
 }
@@ -90,7 +95,9 @@ export const all = (r: BnfRecord, tag: string, code: string) => r.fields.filter(
 export const first = (r: BnfRecord, tag: string, code: string) => all(r, tag, code)[0]
 
 /** La notice décrit-elle un livre (et non un DVD, un CD, une carte…) ? */
-function isPrintedText(r: BnfRecord): boolean {
+export function isPrintedText(r: BnfRecord): boolean {
+  // L'en-tête dit le type (a = texte imprimé, b = manuscrit) ; les morceaux de musique en ligne n'ont pas de 200$b.
+  if (r.type) return r.type === 'a' || r.type === 'b'
   const kind = first(r, '200', 'b')
   return !kind || /texte imprim/i.test(kind)
 }
@@ -601,7 +608,8 @@ async function searchOpenLibrary(title: string, author: string): Promise<Candida
 async function searchBnfBooks(title: string, author: string): Promise<Candidate[]> {
   const parts = [title.trim() && `bib.title all ${cql(title)}`, author.trim() && `bib.author all ${cql(author)}`].filter(Boolean)
   if (!parts.length) return []
-  const records = await bnfSearch(parts.join(' and '), 30, 'high')
+  // Recherche par titre : pas les journaux ni les revues (« Sunday Times » pour « Sunday »).
+  const records = (await bnfSearch(parts.join(' and '), 30, 'high')).filter((r) => r.level !== 's')
   return records.map((r, i) => {
     const draft = bookDraftFromBnf(r)
     draft.confidenceReasons = ['Choisi par toi dans le catalogue de la BnF']
