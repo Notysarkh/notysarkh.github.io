@@ -5,7 +5,13 @@ import BarcodeScanner from '../components/BarcodeScanner.vue'
 import ScanQueueItem from '../components/ScanQueueItem.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
-import type { ScanItem } from '../db/types'
+import type { Cd, ScanItem } from '../db/types'
+import CoverImage from '../components/CoverImage.vue'
+import WhereToShelve from '../components/WhereToShelve.vue'
+import { clearRecentAdds, noteRecentAdds, recentAdds } from '../services/recentAdds'
+import { inFreeShelving, locationLabel } from '../services/layout'
+import { platformLabel } from '../lib/platforms'
+import { mediaOf } from '../lib/media'
 import { signal, unlockAudio } from '../lib/feedback'
 import { hasDiscogsToken } from '../services/discogs'
 import { addScan, isReady, retryErrors, sendUnknownToReview, validateReady } from '../services/scanQueue'
@@ -14,9 +20,9 @@ import { hasTmdbKey } from '../services/tmdb'
 import { hasRawgKey } from '../services/rawg'
 import PlatformSelect from '../components/PlatformSelect.vue'
 import type { Platform } from '../db/types'
-import { currentMedia, saveSetting, settings } from '../services/settings'
+import { currentMedia, layoutAppliedAtFor, saveSetting, settings } from '../services/settings'
 import { mediaInfo } from '../lib/media'
-import { plural, t } from '../i18n'
+import { plural, shown, t } from '../i18n'
 import T from '../components/T.vue'
 
 // Écran de scan, pour ajouter : caméra (ou saisie du code), file d'attente, validation groupée.
@@ -90,11 +96,31 @@ const busy = ref(false)
 async function validate() {
   busy.value = true
   try {
-    const n = await validateReady()
+    const ids = await validateReady()
+    noteRecentAdds(ids)
+    const n = ids.length
     show(plural(n, '{n} élément ajouté à ta collection.', '{n} éléments ajoutés à ta collection.'), 'notice-ok')
   } finally {
     busy.value = false
   }
+}
+
+// --- Ajoutés à l'instant : chacun garde un bouton « Ranger » (sa place dans le meuble, puis « ✓ Rangé »). ---
+const recent = useLiveQuery(
+  async () => (await db.cds.bulkGet(recentAdds.value)).filter((c): c is Cd => !!c),
+  [] as Cd[],
+  () => recentAdds.value.join(),
+)
+/** L'objet dont la fiche « Où le ranger » est ouverte. */
+const openId = ref<string>()
+/** « Ranger » possible : objet de l'univers affiché, dans un rangement calculé (pas un meuble rangé sur place). */
+const canShelve = (cd: Cd) =>
+  mediaOf(cd) === currentMedia() && !inFreeShelving(cd) && (!!cd.location || !!cd.noBox || !!layoutAppliedAtFor(mediaOf(cd)))
+const subtitle = (cd: Cd) =>
+  [cd.media === 'jeu' ? platformLabel(cd.platform) : shown(cd.artist), locationLabel(cd)].filter(Boolean).join(' · ')
+function clearRecent() {
+  openId.value = undefined
+  clearRecentAdds()
 }
 
 async function unknownToReview() {
@@ -168,6 +194,40 @@ const missingKey = computed(() =>
 
     <p v-if="message" class="notice" :class="message.cls" role="status">{{ message.text }}</p>
 
+    <section v-if="recent.length" class="stack">
+      <div class="row">
+        <h2 class="grow">{{ t('Ajoutés à l’instant ({n})', { n: recent.length }) }}</h2>
+        <button class="btn btn-small" @click="clearRecent">{{ t('Effacer la liste') }}</button>
+      </div>
+      <ul class="cd-list">
+        <li v-for="cd in recent" :key="cd.id" class="stack recent">
+          <div class="cd-row">
+            <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" />
+            <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="grow info">
+              <span class="title">{{ cd.title }}</span>
+              <span class="artist">{{ subtitle(cd) }}</span>
+            </RouterLink>
+            <span v-if="cd.shelvedAt" class="badge badge-ok">{{ t('✓ Rangé') }}</span>
+            <button
+              v-else-if="canShelve(cd)"
+              class="btn btn-small"
+              :aria-expanded="openId === cd.id"
+              @click="openId = openId === cd.id ? undefined : cd.id"
+            >
+              <Icon name="box" /> {{ t('Ranger') }}
+            </button>
+          </div>
+          <WhereToShelve
+            v-if="openId === cd.id"
+            :cd-id="cd.id"
+            :done-label="t('Fermer')"
+            @done="openId = undefined"
+            @close="openId = undefined"
+          />
+        </li>
+      </ul>
+    </section>
+
     <section v-if="queue.length" class="stack">
       <h2>{{ t('File d’attente ({n})', { n: queue.length }) }}</h2>
       <p class="muted small">
@@ -209,6 +269,20 @@ const missingKey = computed(() =>
 }
 .head {
   margin: 0;
+}
+.recent {
+  gap: 8px;
+}
+.recent .info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+.recent .btn,
+.recent .badge {
+  flex-shrink: 0;
 }
 .console-pick {
   flex-wrap: nowrap;

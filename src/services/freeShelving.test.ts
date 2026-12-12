@@ -212,7 +212,7 @@ describe('la place gardée est respectée à l’ajout', () => {
   it('validation groupée', async () => {
     const { id: _id, createdAt: _c, updatedAt: _u, ...draft } = item()
     await db.scans.add(scan({ state: 'trouve', chosenKey: 'k', candidates: [{ key: 'k', draft, enriched: true }] }))
-    expect(await validateReady()).toBe(1)
+    expect(await validateReady()).toHaveLength(1)
     const [cd] = await db.cds.toArray()
     expect(cd.location).toEqual(at(FREE, 1, 2, 3))
   })

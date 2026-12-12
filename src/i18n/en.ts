@@ -1845,4 +1845,5 @@ export const EN: Record<string, string> = {
   'Aucun résultat. Essaie avec moins de mots, ou ajoute le titre tel quel.': 'No results. Try fewer words, or add the title as typed.',
   'Touche le bon pour l’ajouter à tes envies :': 'Tap the right one to add it to your wishlist:',
   'Pas dans la liste : ajouter « {title} » tel quel': 'Not in the list: add "{title}" as typed',
+  'Ajoutés à l’instant ({n})': 'Just added ({n})',
 }

@@ -161,11 +161,12 @@ async function processItem(item: ScanItem): Promise<void> {
 }
 
 /** Ajoute une fiche venue de la file ; scannée sur place, elle est posée à sa place sur l'étagère. */
-async function addFromScan(item: ScanItem, draft: CdDraft): Promise<void> {
-  await db.transaction('rw', db.cds, db.scans, async () => {
+async function addFromScan(item: ScanItem, draft: CdDraft): Promise<string> {
+  return db.transaction('rw', db.cds, db.scans, async () => {
     const id = await addCd(draft)
     if (item.placeAt) await db.cds.update(id, { location: { ...item.placeAt }, shelvedAt: Date.now() })
     await db.scans.delete(item.id)
+    return id
   })
 }
 
@@ -177,7 +178,10 @@ async function addFromScan(item: ScanItem, draft: CdDraft): Promise<void> {
 async function autoPlace(id: string): Promise<void> {
   const item = await db.scans.get(id)
   if (!item?.placeAt || !item.include) return
-  if (item.state === 'introuvable') return addFromScan(item, unknownDraft(item))
+  if (item.state === 'introuvable') {
+    await addFromScan(item, unknownDraft(item))
+    return
+  }
   const draft = finalDraft(item)
   if (draft && isReady(item)) await addFromScan(item, draft)
 }
@@ -364,14 +368,14 @@ export function finalDraft(item: ScanItem): CdDraft | undefined {
 }
 
 /** Validation groupée : ajoute à la collection tous les éléments prêts et cochés. */
-export async function validateReady(): Promise<number> {
+/** Ajoute à la collection les éléments prêts ; renvoie les identifiants des fiches créées (pour « Ranger » ensuite). */
+export async function validateReady(): Promise<string[]> {
   const items = await db.scans.where('state').equals('trouve').toArray()
-  let added = 0
+  const added: string[] = []
   for (const item of items) {
     const draft = finalDraft(item)
     if (!item.include || !draft || !isReady(item)) continue
-    await addFromScan(item, draft)
-    added++
+    added.push(await addFromScan(item, draft))
   }
   return added
 }
