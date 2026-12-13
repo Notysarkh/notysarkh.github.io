@@ -98,6 +98,9 @@ export interface Settings {
    * par la synchro (sinon l'objet reviendrait au prochain échange).
    */
   deletedItems: { id: string; at: number }[]
+  /** Synchro du foyer : dernier envoi et dernière réception (0 = jamais). Propres à cet appareil, pas sauvegardés. */
+  householdSentAt: number
+  householdReceivedAt: number
   /** Valeur de la collection mois par mois, par univers. */
   valueHistory: ValuePoint[]
   /** Manques : nombre total de tomes / saisons / films indiqué pour une série (clé : « livre:asterix »). */
@@ -164,6 +167,8 @@ const DEFAULTS: Settings = {
   wishlist: [],
   soldItems: [],
   deletedItems: [],
+  householdSentAt: 0,
+  householdReceivedAt: 0,
   valueHistory: [],
   seriesTotals: {},
   platformsSetupDone: 0,

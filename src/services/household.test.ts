@@ -4,7 +4,7 @@ import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { mergeDeleted } from './backup'
 import { deleteCd, ownersOf, setOwner } from './collection'
-import { householdFileName, importHousehold, isHouseholdText, lastArranged } from './household'
+import { householdFileName, householdStatus, importHousehold, isHouseholdText, lastArranged, syncAge } from './household'
 import { saveSetting, settings } from './settings'
 
 // Synchro du foyer : fusion des collections de deux téléphones, suppressions comprises. Données marquées TEST.
@@ -114,5 +114,40 @@ describe('Synchro du foyer', () => {
     expect(ownersOf([{ owner: 'Zoé' }, { owner: 'Julie' }, {}, { owner: 'Julie' }])).toEqual(['Julie', 'Zoé'])
     await setOwner('test-o', '')
     expect((await db.cds.get('test-o'))?.owner).toBeUndefined()
+  })
+})
+
+describe('état de la synchro du foyer', () => {
+  const s = (sent: number, received = 0, deleted: { id: string; at: number }[] = []) => ({
+    householdSentAt: sent,
+    householdReceivedAt: received,
+    deletedItems: deleted,
+  })
+  it('jamais envoyé : rien en attente, dernier échange = la réception', () => {
+    expect(householdStatus([{ updatedAt: 50 }], s(0, 30))).toEqual({ lastSync: 30, pending: 0 })
+  })
+  it('compte les fiches modifiées et les suppressions depuis le dernier envoi', () => {
+    const cds = [{ updatedAt: 5 }, { updatedAt: 20 }, { updatedAt: 25 }]
+    expect(
+      householdStatus(
+        cds,
+        s(10, 15, [
+          { id: 'TEST-x', at: 12 },
+          { id: 'TEST-y', at: 3 },
+        ]),
+      ),
+    ).toEqual({ lastSync: 15, pending: 3 })
+  })
+  it('l’âge du dernier échange en mots', () => {
+    const now = new Date(2026, 11, 13, 22, 0).getTime()
+    expect(syncAge(new Date(2026, 11, 13, 1, 0).getTime(), now)).toBe('aujourd’hui')
+    expect(syncAge(new Date(2026, 11, 12, 23, 0).getTime(), now)).toBe('hier')
+    expect(syncAge(new Date(2026, 11, 10, 9, 0).getTime(), now)).toBe('il y a 3 jours')
+  })
+  it('une réception du foyer est notée (réglage local, remis à zéro ensuite)', async () => {
+    const before = settings.householdReceivedAt
+    await importHousehold(JSON.stringify({ format: 'trieur-cd', version: 1, cds: [] }))
+    expect(settings.householdReceivedAt).toBeGreaterThan(0)
+    await saveSetting('householdReceivedAt', before)
   })
 })

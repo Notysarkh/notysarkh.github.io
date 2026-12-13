@@ -1,6 +1,7 @@
 import { plural, t } from '../i18n'
 import { buildBackup, importBackup, type ImportReport } from './backup'
-import { settings } from './settings'
+import type { Cd } from '../db/types'
+import { saveSetting, settings } from './settings'
 
 // Synchro du foyer (conjoint, colocataires) sans serveur ni compte : chacun envoie sa collection complète
 // (le même contenu qu'une sauvegarde) et l'autre la fusionne avec la sienne.
@@ -75,7 +76,41 @@ export async function importHousehold(text: string, name = 'foyer.txt'): Promise
     // importBackup donnera le message d'erreur.
   }
   const newerArrangement = lastArranged(stamps) > lastArranged(settings)
-  return importBackup(new File([text], name), newerArrangement)
+  const report = await importBackup(new File([text], name), newerArrangement)
+  await saveSetting('householdReceivedAt', Date.now())
+  return report
+}
+
+/** Collection envoyée au foyer (partagée ou téléchargée) : on note l'heure, pour compter ce qui a changé depuis. */
+export async function markHouseholdSent(now = Date.now()): Promise<void> {
+  await saveSetting('householdSentAt', now)
+}
+
+export interface HouseholdStatus {
+  /** Dernier échange avec le foyer, envoi ou réception (0 = jamais). */
+  lastSync: number
+  /** Fiches modifiées, ajoutées ou supprimées depuis le dernier envoi (rien si jamais envoyé). */
+  pending: number
+}
+
+/** Où en est la synchro du foyer : affiché dans Partager et dans « Plus ». */
+export function householdStatus(
+  cds: Pick<Cd, 'updatedAt'>[],
+  s: Pick<typeof settings, 'householdSentAt' | 'householdReceivedAt' | 'deletedItems'>,
+): HouseholdStatus {
+  const sent = s.householdSentAt || 0
+  const lastSync = Math.max(sent, s.householdReceivedAt || 0)
+  if (!sent) return { lastSync, pending: 0 }
+  const pending = cds.filter((c) => (c.updatedAt ?? 0) > sent).length + s.deletedItems.filter((d) => d.at > sent).length
+  return { lastSync, pending }
+}
+
+/** « aujourd'hui », « hier », « il y a 3 jours » : l'âge du dernier échange, en mots simples. */
+export function syncAge(at: number, now = Date.now()): string {
+  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000)
+  if (days <= 0) return t('aujourd’hui')
+  if (days === 1) return t('hier')
+  return t('il y a {n} jours', { n: days })
 }
 
 /** Le résumé d'un import, en une phrase. */

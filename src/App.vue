@@ -30,7 +30,8 @@ const enrichLine = computed(() => {
 const media = computed(() => mediaInfo(currentMedia()))
 /** Écrans sans bandeau d'univers ni barre du bas : l'accueil, le mode Brocante (tous univers) et la collection partagée. */
 /** Écrans de la Brocante (barre du bas commune). */
-const HUB = ['brocante', 'envies', 'manques', 'partager']
+// Partager a quitté la Brocante pour l'onglet « Plus » (revue UX du 13/12/2026).
+const HUB = ['brocante', 'envies', 'manques']
 const onHub = computed(() => HUB.includes(String(route.name)))
 const onHome = computed(() => route.name === 'accueil' || route.name === 'partage' || onHub.value)
 
@@ -59,6 +60,11 @@ const toReview = computed(() => reviewList.value.filter((c) => mediaOf(c) === cu
 const inQueue = useLiveQuery(() => db.scans.count(), 0)
 /** Tuto de l'univers (bouton « ? » en haut à droite). */
 const help = ref<InstanceType<typeof HelpDialog>>()
+/** Écrans ouverts depuis l'accueil (raccourcis, Réglages) : l'onglet Accueil reste allumé quand on y est. */
+const FROM_HOME = ['accueil', 'reglages', 'ce-soir', 'historique', 'statistiques', 'partager', 'a-propos']
+const onHomeTab = computed(() => FROM_HOME.includes(String(route.name)))
+/** Barre du bas principale : partout, accueil compris (revue UX du 13/12/2026), sauf Brocante et collection reçue. */
+const mainBar = computed(() => !onHub.value && route.name !== 'partage')
 
 // Bandeau « hors connexion »
 const online = ref(navigator.onLine)
@@ -82,8 +88,9 @@ onBeforeUnmount(() => {
 
   <!-- Bandeau : l'univers (retour à l'accueil pour en changer), le nom de l'appli au centre, le tuto à droite. -->
   <header v-if="!onHome" class="universe-bar">
+    <!-- L'univers en cours ; on en change depuis l'onglet Accueil (ce lien y mène aussi). -->
     <RouterLink to="/" class="universe">
-      <span class="universe-name"><Icon :name="media.icon" /> {{ media.label }} <Icon name="chevron-down" class="chevron" /></span>
+      <span class="universe-name"><Icon :name="media.icon" /> {{ media.label }}</span>
       <span class="sr-only">{{ t('changer d’univers') }}</span>
     </RouterLink>
     <span class="universe-brand">Mediamwa</span>
@@ -109,7 +116,11 @@ onBeforeUnmount(() => {
   </main>
   <RouterView v-else />
 
-  <nav v-if="!onHome" class="tabbar" :aria-label="t('Navigation principale')">
+  <nav v-if="mainBar" class="tabbar" :aria-label="t('Navigation principale')">
+    <RouterLink to="/" class="tab" :class="{ active: onHomeTab }">
+      <span class="icon"><Icon name="home" /></span>
+      <span>{{ t('Accueil') }}</span>
+    </RouterLink>
     <RouterLink to="/collection" class="tab" exact-active-class="active">
       <span class="icon"><Icon name="collection" /></span>
       <span>{{ t('Collection') }}</span>
@@ -128,10 +139,6 @@ onBeforeUnmount(() => {
     <RouterLink to="/rangement" class="tab" active-class="active" :class="{ active: route.path.startsWith('/classement') }">
       <span class="icon"><Icon name="box" /></span>
       <span>{{ t('Rangement') }}</span>
-    </RouterLink>
-    <RouterLink to="/reglages" class="tab" active-class="active">
-      <span class="icon"><Icon name="settings" /></span>
-      <span>{{ t('Réglages') }}</span>
     </RouterLink>
   </nav>
 
@@ -153,10 +160,6 @@ onBeforeUnmount(() => {
     <RouterLink to="/a-completer" class="tab" active-class="active">
       <span class="icon"><Icon name="puzzle" /></span>
       <span>{{ t('À compléter') }}</span>
-    </RouterLink>
-    <RouterLink to="/partager" class="tab" active-class="active">
-      <span class="icon"><Icon name="share" /></span>
-      <span>{{ t('Partager') }}</span>
     </RouterLink>
   </nav>
 </template>

@@ -91,6 +91,7 @@ router.beforeEach((to) => {
   // Premier passage dans l'univers Jeux vidéo : on choisit d'abord ses consoles.
   const free = [
     'accueil',
+    'statistiques',
     'consoles',
     'reglages',
     'brocante',
