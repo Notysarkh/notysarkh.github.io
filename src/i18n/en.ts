@@ -37,8 +37,6 @@ export const EN: Record<string, string> = {
   Brocante: 'Flea market',
   Envies: 'Wishlist',
   'À compléter': 'To complete',
-  '{shelved} / {n} rangé': '{shelved} / {n} shelved',
-  '{shelved} / {n} rangés': '{shelved} / {n} shelved',
   'Bientôt (étape {step})': 'Coming soon (step {step})',
   Raccourcis: 'Shortcuts',
   Identifié: 'Identified',

@@ -9,7 +9,7 @@ import { saveSetting, settings } from '../services/settings'
 import { activeWishes } from '../services/wishlist'
 import Icon from '../components/Icon.vue'
 import InstallHint from '../components/InstallHint.vue'
-import { isOne, plural, t } from '../i18n'
+import { isOne, t } from '../i18n'
 
 // Accueil de Mediamwa : on choisit l'univers (CD, livres, films, jeux).
 // Chaque univers a sa collection, son scanner, son classement et son rangement.
@@ -20,16 +20,11 @@ const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 /** Nombre d'envies en cours (bouton « Mes envies »). */
 const wishCount = computed(() => activeWishes(settings.wishlist).length)
 
+/** Nombre d'objets par univers (la progression du rangement n'est plus affichée sur l'accueil). */
 const stats = computed(() => {
-  const s = new Map<MediaKind, { total: number; placed: number; shelved: number }>()
-  for (const m of MEDIA) s.set(m.id, { total: 0, placed: 0, shelved: 0 })
-  for (const item of all.value) {
-    const st = s.get(mediaOf(item))!
-    st.total++
-    if (item.location) st.placed++
-    // Rangés parmi ceux qui ont une place (les objets sans boîte, rangés à part, ne comptent pas).
-    if (item.location && item.shelvedAt) st.shelved++
-  }
+  const s = new Map<MediaKind, { total: number }>()
+  for (const m of MEDIA) s.set(m.id, { total: 0 })
+  for (const item of all.value) s.get(mediaOf(item))!.total++
   return s
 })
 
@@ -59,11 +54,9 @@ async function open(media: MediaKind) {
         <span v-if="stats.get(m.id)!.total" class="tile-count">
           {{ stats.get(m.id)!.total }} {{ isOne(stats.get(m.id)!.total) ? m.one : m.many }}
         </span>
-        <span v-if="stats.get(m.id)!.placed" class="tile-progress">
-          <span class="bar"><span :style="{ width: `${(100 * stats.get(m.id)!.shelved) / stats.get(m.id)!.placed}%` }"></span></span>
-          {{ plural(stats.get(m.id)!.placed, '{shelved} / {n} rangé', '{shelved} / {n} rangés', { shelved: stats.get(m.id)!.shelved }) }}
-        </span>
-        <span v-else-if="m.comingInStep" class="tile-soon">{{ t('Bientôt (étape {step})', { step: m.comingInStep }) }}</span>
+        <span v-if="!stats.get(m.id)!.total && m.comingInStep" class="tile-soon">{{
+          t('Bientôt (étape {step})', { step: m.comingInStep })
+        }}</span>
       </button>
     </div>
 
@@ -117,10 +110,11 @@ async function open(media: MediaKind) {
   color: var(--muted);
   font-size: 0.95rem;
 }
+/* Univers : 2 grandes tuiles (Musique, Livres) puis 3 petites sur une ligne, sans case vide. */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
 }
 .tile {
   display: flex;
@@ -137,6 +131,24 @@ async function open(media: MediaKind) {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+.tile:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+.tile:nth-child(n + 3) {
+  grid-column: span 2;
+  min-height: 116px;
+  padding: 12px;
+  border-radius: 18px;
+}
+.tile:nth-child(n + 3) .tile-icon {
+  width: 38px;
+  height: 38px;
+  font-size: 1.1rem;
+}
+.tile:nth-child(n + 3) .tile-label {
+  font-size: 0.92rem;
+  line-height: 1.15;
 }
 .tile:active {
   transform: scale(0.98);
@@ -165,32 +177,12 @@ async function open(media: MediaKind) {
   font-size: 1.05rem;
 }
 .tile-count,
-.tile-progress,
 .tile-soon {
   font-size: 0.82rem;
   color: var(--muted);
 }
 .tile.soon .tile-icon {
   opacity: 0.6;
-}
-.tile-progress {
-  width: 100%;
-}
-.bar {
-  display: block;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--surface-2);
-  overflow: hidden;
-  margin-bottom: 4px;
-}
-.tile.current .bar {
-  background: var(--surface);
-}
-.bar > span {
-  display: block;
-  height: 100%;
-  background: var(--ok);
 }
 /* Brocante : grande carte dorée sur toute la largeur, puis 4 raccourcis (2 × 2 sur téléphone, sur une ligne au-delà). */
 .brocante {
