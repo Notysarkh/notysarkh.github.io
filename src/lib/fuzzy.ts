@@ -60,3 +60,17 @@ export function fuzzyFilter<T>(items: T[], query: string, textOf: (item: T) => s
     .sort((a, b) => a.score - b.score || a.i - b.i)
     .map((x) => x.item)
 }
+
+/**
+ * Mots d'une recherche « avec fautes » pour les bases en ligne qui comprennent l'opérateur « ~ »
+ * (Wikidata, MusicBrainz, Open Library) : chaque mot de 4 lettres ou plus accepte jusqu'à 2 lettres de différence.
+ * Les signes spéciaux tapés (guillemets, deux-points…) sont retirés, pour ne jamais casser la requête.
+ */
+export function fuzzyTerms(text: string, maxWords = 8): string[] {
+  return text
+    .normalize('NFC')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .slice(0, maxWords)
+    .map((w) => (w.length >= 4 ? `${w}~` : w))
+}

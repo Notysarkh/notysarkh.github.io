@@ -1,5 +1,6 @@
 import { barcodeVariants } from '../lib/barcode'
 import { Throttle, throttledJson, type Priority } from '../lib/throttle'
+import { fuzzyTerms } from '../lib/fuzzy'
 
 // Accès à MusicBrainz (https://musicbrainz.org), la base musicale libre.
 //
@@ -84,7 +85,22 @@ export async function searchReleaseGroups(artist: string, title: string): Promis
   if (artist.trim()) parts.push(`artist:${quote(artist.trim())}`)
   if (!parts.length) return []
   const data = await get<{ 'release-groups'?: MbReleaseGroup[] }>('release-group/', { query: parts.join(' AND '), limit: '15' }, 'high')
-  return data['release-groups'] ?? []
+  const found = data['release-groups'] ?? []
+  if (found.length) return found
+  // Rien avec l'orthographe exacte : on retente en acceptant des fautes de frappe (« Beatls », « Abey Road »).
+  const query = fuzzyReleaseGroupQuery(artist, title)
+  if (!query) return []
+  const again = await get<{ 'release-groups'?: MbReleaseGroup[] }>('release-group/', { query, limit: '15' }, 'high')
+  return again['release-groups'] ?? []
+}
+
+/** Recherche MusicBrainz « avec fautes » : chaque mot de 4 lettres ou plus accepte jusqu'à 2 lettres de différence. */
+export function fuzzyReleaseGroupQuery(artist: string, title: string): string {
+  const field = (name: string, text: string) => {
+    const words = fuzzyTerms(text)
+    return words.length ? `${name}:(${words.join(' AND ')})` : ''
+  }
+  return [field('releasegroup', title), field('artist', artist)].filter(Boolean).join(' AND ')
 }
 
 /** Détails d'un album : date de première sortie et genres. */

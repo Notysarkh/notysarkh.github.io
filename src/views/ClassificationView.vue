@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fuzzyScore } from '../lib/fuzzy'
 import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import { buildPlan, seriesLabel, type PlanArtist, type PlanTheme } from '../classification/engine'
@@ -59,9 +60,9 @@ const appliedAt = computed(() =>
 // --- Recherche d'un artiste dans le plan ---
 const search = ref('')
 function visibleArtists(pt: PlanTheme): PlanArtist[] {
-  const q = normalizeText(search.value)
-  if (!q) return pt.artists
-  return pt.artists.filter((a) => normalizeText(`${a.name} ${a.cds.map((c) => c.title).join(' ')}`).includes(q))
+  if (!normalizeText(search.value)) return pt.artists
+  // Tolérant : majuscules, accents et petites fautes de frappe (« beatls » trouve The Beatles).
+  return pt.artists.filter((a) => fuzzyScore(search.value, `${a.name} ${a.cds.map((c) => c.title).join(' ')}`) !== null)
 }
 
 // --- Thèmes dépliés ---

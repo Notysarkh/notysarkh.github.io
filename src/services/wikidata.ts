@@ -6,6 +6,7 @@ import { gameSize } from './games'
 import { videoSize } from '../lib/videoFormats'
 import { settings } from './settings'
 import { BOARD_BOX } from '../lib/boardGames'
+import { fuzzyScore, fuzzyTerms } from '../lib/fuzzy'
 
 // Wikidata (préparation publique, étape 3) : recherche de films, séries et jeux par leur titre, SANS clé.
 // Base libre (CC0), mondiale, qui accepte les appels d'une appli web. Pas d'affiche (les affiches ne sont pas libres) :
@@ -36,6 +37,8 @@ interface Hit {
 export interface WdDetails {
   id: string
   kind: 'film' | 'serie' | 'jeu'
+  /** Nom dans la langue de l'appli (sert quand la recherche avec fautes ne donne que l'identifiant). */
+  label?: string
   year?: number
   creators: string[]
   genres: string[]
@@ -66,7 +69,7 @@ export function detailsQuery(ids: string[], types: string[], lang: 'fr' | 'en' =
       .filter((x) => /^Q\d+$/.test(x))
       .map((x) => `wd:${x}`)
       .join(' ')
-  return `SELECT ?item ?type ?date ?creatorLabel ?genreLabel ?platformLabel ?publisherLabel WHERE {
+  return `SELECT ?item ?itemLabel ?type ?date ?creatorLabel ?genreLabel ?platformLabel ?publisherLabel WHERE {
   VALUES ?item { ${q(ids)} }
   VALUES ?type { ${q(types)} }
   ?item wdt:P31 ?type .
@@ -81,6 +84,7 @@ export function detailsQuery(ids: string[], types: string[], lang: 'fr' | 'en' =
 
 interface SparqlRow {
   item: { value: string }
+  itemLabel?: { value: string }
   type: { value: string }
   date?: { value: string }
   creatorLabel?: { value: string }
@@ -103,6 +107,7 @@ export function groupDetails(rows: SparqlRow[], kinds: Record<string, WdDetails[
     const d = out.get(id) ?? { id, kind, creators: [], genres: [], platforms: [], publishers: [] }
     // Une série l'emporte sur « film » si l'objet a les deux types.
     if (kind === 'serie') d.kind = 'serie'
+    if (r.itemLabel && !/^Q\d+$/.test(r.itemLabel.value)) d.label = r.itemLabel.value
     const year = r.date ? Number(r.date.value.slice(0, 4)) : undefined
     if (year && year > 1800 && (!d.year || year < d.year)) d.year = year
     add(d.creators, r.creatorLabel)
@@ -131,13 +136,13 @@ export function filmDraftFromWikidata(hit: Hit, d: WdDetails): CdDraft {
     media: 'video',
     artist: director ?? 'Réalisateur inconnu',
     artistSort: director ? invertPersonName(director) : 'Inconnu',
-    title: hit.label ?? hit.id,
+    title: hit.label ?? d.label ?? hit.id,
     year: d.year,
     // « Série TV » : le mot qui fait ranger les saisons et coffrets ensemble (comme avec TMDB).
     genres: [...(tv ? ['Série TV'] : []), ...d.genres.slice(0, 4)],
     styles: [],
     videoFormat: 'dvd',
-    series: tv ? hit.label : undefined,
+    series: tv ? (hit.label ?? d.label) : undefined,
     format: 'autre',
     discCount: 1,
     ...videoSize('dvd', 1),
@@ -160,7 +165,7 @@ export function gameDraftFromWikidata(hit: Hit, d: WdDetails, platform?: Platfor
     artist: publisher ?? 'Éditeur inconnu',
     artistSort: publisher ?? 'Inconnu',
     label: publisher,
-    title: hit.label ?? hit.id,
+    title: hit.label ?? d.label ?? hit.id,
     year: d.year,
     releaseYear: d.year,
     genres: d.genres.slice(0, 4),
@@ -184,7 +189,17 @@ export function gameDraftFromWikidata(hit: Hit, d: WdDetails, platform?: Platfor
  */
 export async function searchWikidataFilms(title: string, priority: Priority = 'high'): Promise<Candidate[]> {
   if (!title.trim()) return []
-  const hits = await searchHits(title, priority)
+  const found = await filmCandidates(await searchHits(title, priority), priority)
+  if (found.length) return found
+  // Rien avec le titre exact : on retente en acceptant des fautes de frappe (« Incepton » → Inception).
+  const fuzzy = await fuzzyHits(title, typeStatements(FILM_TYPES), priority).catch(() => [] as Hit[])
+  return byResemblance(title, await filmCandidates(fuzzy, priority))
+}
+
+const typeStatements = (types: Record<string, string>) => Object.keys(types).map((q) => `P31=${q}`)
+
+async function filmCandidates(hits: Hit[], priority: Priority): Promise<Candidate[]> {
+  if (!hits.length) return []
   const info = await details(
     hits.map((h) => h.id),
     FILM_TYPES,
@@ -198,7 +213,15 @@ export async function searchWikidataFilms(title: string, priority: Priority = 'h
 /** Jeux par leur titre ; une console choisie ne garde que les jeux sortis sur elle (ou de console inconnue). */
 export async function searchWikidataGames(title: string, platform?: Platform, priority: Priority = 'high'): Promise<Candidate[]> {
   if (!title.trim()) return []
-  const hits = await searchHits(title, priority)
+  const found = await gameCandidates(await searchHits(title, priority), platform, priority)
+  if (found.length) return found
+  // Rien avec le titre exact : on retente en acceptant des fautes de frappe (« Zelda Breth of the Wild »).
+  const fuzzy = await fuzzyHits(title, typeStatements(GAME_TYPES), priority).catch(() => [] as Hit[])
+  return byResemblance(title, await gameCandidates(fuzzy, platform, priority))
+}
+
+async function gameCandidates(hits: Hit[], platform: Platform | undefined, priority: Priority): Promise<Candidate[]> {
+  if (!hits.length) return []
   const info = await details(
     hits.map((h) => h.id),
     GAME_TYPES,
@@ -343,6 +366,15 @@ export async function searchWikidataBoardGames(title: string, priority: Priority
   const other = lang === 'fr' ? 'en' : 'fr'
   const [a, b] = await Promise.all([searchHits(title, priority, lang), searchHits(title, priority, other).catch(() => [] as Hit[])])
   const hits = [...a, ...b.filter((h) => !a.some((x) => x.id === h.id))].slice(0, 30)
+  const exact = await boardCandidates(hits, lang, priority)
+  if (exact.length) return exact
+  // Rien avec le titre exact : on retente en acceptant des fautes de frappe (« Carcassone » → Carcassonne).
+  const fuzzy = await fuzzyHits(title, BOARD_STATEMENTS, priority).catch(() => [] as Hit[])
+  return byResemblance(title, await boardCandidates(fuzzy, lang, priority))
+}
+
+/** Les détails (SPARQL) des objets trouvés, en ne gardant que les jeux de société. */
+async function boardCandidates(hits: Hit[], lang: 'fr' | 'en', priority: Priority): Promise<Candidate[]> {
   if (!hits.length) return []
   const params = new URLSearchParams({
     query: boardQuery(
@@ -356,4 +388,43 @@ export async function searchWikidataBoardGames(title: string, priority: Priority
   return hits
     .filter((h) => info.has(h.id))
     .map((h) => ({ key: `wd:${h.id}`, draft: boardDraftFromWikidata(h, info.get(h.id)!), enriched: true }))
+}
+
+/**
+ * Texte de la recherche « avec fautes » de Wikidata (moteur CirrusSearch) : les mots tapés avec « ~ » (voir
+ * fuzzyTerms), et seulement les objets qui ont l'un des types (ou propriétés) donnés.
+ */
+export function fuzzySearchText(title: string, statements: string[]): string {
+  const words = fuzzyTerms(title)
+  if (!words.length) return ''
+  return `${words.join(' ')} haswbstatement:${statements.join('|')}`
+}
+
+const BOARD_STATEMENTS = ['P2339', 'P31=Q131436', 'P31=Q142714', 'P31=Q3244175']
+export const fuzzyBoardSearchText = (title: string) => fuzzySearchText(title, BOARD_STATEMENTS)
+
+/** Recherche « avec fautes », utilisée quand le titre exact ne donne rien (« Carcassone » → Carcassonne). */
+async function fuzzyHits(title: string, statements: string[], priority: Priority): Promise<Hit[]> {
+  const text = fuzzySearchText(title, statements)
+  if (!text) return []
+  const params = new URLSearchParams({
+    action: 'query',
+    list: 'search',
+    srsearch: text,
+    srnamespace: '0',
+    srlimit: '20',
+    srprop: '',
+    format: 'json',
+    origin: '*',
+  })
+  const data = await throttledJson<{ query?: { search?: { title: string }[] } }>(throttle, `${SEARCH}?${params}`, {}, priority, 0)
+  return (data.query?.search ?? []).filter((r) => /^Q\d+$/.test(r.title)).map((r) => ({ id: r.title }))
+}
+
+/** Les meilleures ressemblances avec le texte tapé d'abord. */
+function byResemblance(title: string, list: Candidate[]): Candidate[] {
+  return list
+    .map((c, i) => ({ c, i, score: fuzzyScore(title, c.draft.title) ?? 99 }))
+    .sort((x, y) => x.score - y.score || x.i - y.i)
+    .map((x) => x.c)
 }
