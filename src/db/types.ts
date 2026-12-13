@@ -297,6 +297,8 @@ export interface Cd {
   // --- Tous les univers ---
   /** Prêté : à qui, et depuis quand. */
   loan?: { to: string; at: number }
+  /** Foyer : à qui appartient l'objet (prénom) ; absent = commun ou non précisé. */
+  owner?: string
   /** Dates où je l'ai vu, lu, écouté ou joué (bouton de la fiche), de la plus ancienne à la plus récente. */
   enjoyedAt?: number[]
   /** Fois plus anciennes dont on ne se rappelle que l'année (« 2015 ») ou le mois (« 2021-03 »). */

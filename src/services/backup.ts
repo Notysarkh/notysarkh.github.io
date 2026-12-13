@@ -60,6 +60,8 @@ interface BackupFile {
   wishlist?: Wish[]
   /** Objets vendus (sortis de la collection), avec leur prix de vente. */
   soldItems?: SoldItem[]
+  /** Objets supprimés (synchro du foyer) : supprimés ici aussi s'ils n'ont pas été modifiés depuis. */
+  deleted?: { id: string; at: number }[]
   valueHistory?: ValuePoint[]
   /** Manques : nombre total de tomes / saisons par série. */
   seriesTotals?: Record<string, number>
@@ -98,6 +100,7 @@ export async function buildBackup(): Promise<File> {
     boardClassificationAppliedAt: settings.boardClassificationAppliedAt,
     myPlatforms: [...settings.myPlatforms],
     wishlist: JSON.parse(JSON.stringify(settings.wishlist)),
+    deleted: JSON.parse(JSON.stringify(settings.deletedItems)),
     soldItems: JSON.parse(JSON.stringify(settings.soldItems)),
     valueHistory: JSON.parse(JSON.stringify(settings.valueHistory)),
     seriesTotals: { ...settings.seriesTotals },
@@ -151,13 +154,25 @@ export interface ImportReport {
   layoutAdopted: boolean
   /** Objets vendus sur l'autre appareil : retirés de la collection ici aussi. */
   sold: number
+  /** Objets supprimés sur l'autre appareil : retirés ici aussi. */
+  deleted: number
+}
+
+/** Fusionne deux listes de suppressions (la date la plus récente l'emporte pour un même objet). */
+export function mergeDeleted(a: { id: string; at: number }[], b: { id: string; at: number }[]): { id: string; at: number }[] {
+  const map = new Map<string, number>()
+  for (const d of [...a, ...b]) {
+    if (!d?.id || typeof d.at !== 'number') continue
+    map.set(d.id, Math.max(map.get(d.id) ?? 0, d.at))
+  }
+  return [...map].map(([id, at]) => ({ id, at }))
 }
 
 /**
  * Importe une sauvegarde en la FUSIONNANT avec la collection actuelle :
  * - un CD absent est ajouté ;
  * - un CD présent des deux côtés garde la version la plus récemment modifiée.
- * Rien n'est jamais supprimé par un import.
+ * Seule exception : un objet supprimé sur l'autre appareil (et pas modifié ici depuis) est supprimé ici aussi.
  * Les thèmes, règles de classement et meubles ne sont remplacés que si tu le demandes (case à cocher dans les Réglages).
  * Exception : si AUCUN rangement n'a encore été appliqué sur cet appareil et que le fichier en contient un
  * (cas typique : rangement préparé sur le PC, puis import sur le téléphone), on reprend automatiquement
@@ -176,7 +191,11 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
   if (data.version > VERSION) {
     throw new Error("Cette sauvegarde vient d'une version plus récente de l'appli : mets l'appli à jour.")
   }
-  const report: ImportReport = { added: 0, updated: 0, unchanged: 0, rulesReplaced: false, layoutAdopted: false, sold: 0 }
+  const report: ImportReport = { added: 0, updated: 0, unchanged: 0, rulesReplaced: false, layoutAdopted: false, sold: 0, deleted: 0 }
+  // Suppressions : celles des deux appareils. Un objet supprimé n'est pas recréé, sauf s'il a été modifié après.
+  const deletions = mergeDeleted(settings.deletedItems, Array.isArray(data.deleted) ? data.deleted : [])
+  const deletedAt = new Map(deletions.map((d) => [d.id, d.at]))
+  const isDeleted = (cd: Cd) => (deletedAt.get(cd.id) ?? 0) >= (cd.updatedAt ?? 0)
   // Ventes : les deux historiques sont fusionnés ; un objet vendu (ici ou là-bas) ne revient pas dans la collection.
   const sales = mergeSales(settings.soldItems, Array.isArray(data.soldItems) ? data.soldItems : [])
   const soldAt = new Map(sales.map((s) => [s.item.id, s.soldAt]))
@@ -187,7 +206,7 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
   const adoptOthers = OTHER_LAYOUTS.filter((k) => !!data[k] && (replaceRules || !settings[k]))
   await db.transaction('rw', db.cds, async () => {
     for (const cd of data.cds) {
-      if (!cd?.id || isSold(cd)) continue
+      if (!cd?.id || isSold(cd) || isDeleted(cd)) continue
       const existing = await db.cds.get(cd.id)
       if (!existing) {
         await db.cds.add(cd)
@@ -200,6 +219,18 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
       }
     }
   })
+  if (deletions.length) {
+    await db.transaction('rw', db.cds, async () => {
+      for (const d of deletions) {
+        const here = await db.cds.get(d.id)
+        if (here && isDeleted(here)) {
+          await db.cds.delete(d.id)
+          report.deleted++
+        }
+      }
+    })
+    await saveSetting('deletedItems', deletions)
+  }
   if (sales.length) {
     const kept: SoldItem[] = []
     for (const sale of sales) {

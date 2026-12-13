@@ -3,6 +3,7 @@ import { db, newId } from '../db/database'
 import type { Cd, CdDraft } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
 import { guessSortName } from '../lib/sortName'
+import { saveSetting, settings } from './settings'
 
 // Opérations sur la collection de CD.
 
@@ -33,6 +34,19 @@ export async function updateCd(id: string, changes: Partial<Cd>): Promise<void> 
 
 export async function deleteCd(id: string): Promise<void> {
   await db.cds.delete(id)
+  // Retenue pour la synchro du foyer : l'autre téléphone la supprimera aussi.
+  await saveSetting('deletedItems', [...settings.deletedItems.filter((d) => d.id !== id), { id, at: Date.now() }])
+}
+
+/** Foyer : à qui appartient l'objet (vide = commun). */
+export async function setOwner(id: string, owner: string): Promise<void> {
+  const name = owner.trim()
+  await db.cds.update(id, { owner: name || undefined, updatedAt: Date.now() })
+}
+
+/** Prénoms déjà utilisés dans « À qui » (pour les proposer), par ordre alphabétique. */
+export function ownersOf(all: Pick<Cd, 'owner'>[]): string[] {
+  return [...new Set(all.map((c) => c.owner?.trim()).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, 'fr'))
 }
 
 /** CD de la collection ayant ce code-barres (pour détecter les doublons). */

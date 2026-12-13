@@ -13,7 +13,7 @@ import { fmtMinutes } from '../services/tonight'
 import { estimatedValue, money } from '../services/prices'
 import { db } from '../db/database'
 import type { Cd, CdStatus } from '../db/types'
-import { deleteCd, shelvedDate, updateCd } from '../services/collection'
+import { deleteCd, ownersOf, setOwner, shelvedDate, updateCd } from '../services/collection'
 import WhereToShelve from '../components/WhereToShelve.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { computePlan } from '../services/classification'
@@ -116,6 +116,7 @@ async function save(status?: CdStatus) {
     themeId: _themeId,
     shelfOrder: _shelfOrder,
     loan: _loan,
+    owner: _owner,
     enjoyedAt: _enjoyedAt,
     enjoyedPast: _enjoyedPast,
     durationMin: _durationMin,
@@ -125,7 +126,18 @@ async function save(status?: CdStatus) {
   await updateCd(props.id, fields)
   // Champs vidés ou cases décochées (« Sans code-barres », « Sans boîte »…) : on les efface vraiment
   // (une valeur vide n'est pas transmise par updateCd).
-  const MANAGED = ['location', 'shelvedAt', 'themeId', 'shelfOrder', 'loan', 'enjoyedAt', 'enjoyedPast', 'durationMin', 'durationCheckedAt']
+  const MANAGED = [
+    'location',
+    'shelvedAt',
+    'themeId',
+    'shelfOrder',
+    'loan',
+    'owner',
+    'enjoyedAt',
+    'enjoyedPast',
+    'durationMin',
+    'durationCheckedAt',
+  ]
   const cleared = Object.keys(before).filter(
     (k) => !MANAGED.includes(k) && before[k as keyof Cd] !== undefined && fields[k as keyof typeof fields] === undefined,
   )
@@ -177,6 +189,18 @@ async function save(status?: CdStatus) {
 
 // --- Prêt et vente ---
 const lendTo = ref('')
+// Foyer : à qui appartient l'objet (facultatif). Les prénoms déjà utilisés sont proposés.
+const owners = useLiveQuery(async () => ownersOf(await db.cds.toArray()), [] as string[])
+const ownerDraft = ref<string | null>(null)
+const ownerValue = computed({
+  get: () => ownerDraft.value ?? live.value?.owner ?? '',
+  set: (v: string) => (ownerDraft.value = v),
+})
+async function saveOwner() {
+  if (ownerDraft.value === null) return
+  await setOwner(props.id, ownerDraft.value)
+  ownerDraft.value = null
+}
 async function lend() {
   if (!lendTo.value.trim()) return
   await lendItem(props.id, lendTo.value)
@@ -407,9 +431,25 @@ async function remove() {
       <details v-if="live" class="card" :open="!!live.loan">
         <summary>
           <strong>{{ t('Prêter ou vendre') }}</strong>
+          <span v-if="live.owner" class="small muted"> · {{ t('à {name}', { name: live.owner }) }}</span>
           <span v-if="live.loan" class="small muted"> · {{ t('prêté à {name}', { name: live.loan.to }) }}</span>
         </summary>
         <div class="stack loan-body">
+          <label class="field">
+            {{ t('À qui (foyer, facultatif)') }}
+            <input
+              v-model="ownerValue"
+              list="owners-list"
+              :placeholder="t('Commun')"
+              autocomplete="off"
+              maxlength="40"
+              @change="saveOwner"
+              @blur="saveOwner"
+            />
+            <datalist id="owners-list">
+              <option v-for="o in owners" :key="o" :value="o" />
+            </datalist>
+          </label>
           <div v-if="live.loan" class="row">
             <span class="grow small">{{ t('Prêté à {name} depuis le {date}', { name: live.loan.to, date: fmtDate(live.loan.at) }) }}</span>
             <button class="btn btn-small btn-primary" @click="returnItem(id)">{{ t('✓ Rendu') }}</button>

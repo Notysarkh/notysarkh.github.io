@@ -20,6 +20,7 @@ import {
   type SharedWish,
   takeSharedFile,
 } from '../services/sharedCollection'
+import { importHousehold, importSummary, isHouseholdText } from '../services/household'
 import { useRoute, useRouter } from 'vue-router'
 
 // « Collection partagée » : la page que le proche ouvre avec le fichier reçu (WhatsApp, mail…).
@@ -78,6 +79,16 @@ async function onFile(e: Event) {
 async function openText(text: string) {
   message.value = ''
   error.value = ''
+  // Collection complète d'un membre du foyer (« Envoyer au foyer ») : fusionnée avec la mienne, après accord.
+  if (isHouseholdText(text)) {
+    if (!window.confirm(t('C’est la collection d’un membre de ton foyer. La fusionner avec la tienne ?'))) return
+    try {
+      message.value = importSummary(await importHousehold(text))
+    } catch (err) {
+      error.value = err instanceof Error ? t(err.message) : t('Import impossible.')
+    }
+    return
+  }
   try {
     const shared = parseShare(text)
     const saved = await saveReceived(shared)
