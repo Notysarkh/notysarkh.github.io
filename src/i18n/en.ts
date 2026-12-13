@@ -1914,17 +1914,13 @@ export const EN: Record<string, string> = {
   'Chercher un titre…': 'Search for a title…',
   'Collection de {name}': "{name}'s collection",
   'Collection partagée': 'Shared collection',
-  'Ma collection Mediamwa, pour éviter les cadeaux en double. Ouvre {link} puis « Ouvrir le fichier » avec le fichier joint.':
-    'My Mediamwa collection, so you don\'t buy me something I already have. Open {link}, then tap "Open the file" and pick the attached file.',
   'Ma collection Mediamwa': 'My Mediamwa collection',
-  '{name} : {n} objets, envoyée le {date}.': '{name}: {n} items, sent on {date}.',
+  '{name} : {count}, envoyée le {date}.': '{name}: {count}, sent on {date}.',
   'Fichier illisible.': 'Unreadable file.',
   'Retirer « {name} » de cet appareil ?': 'Remove "{name}" from this device?',
   'tome {n}': 'volume {n}',
   'Quelqu’un t’a envoyé sa collection Mediamwa pour éviter les cadeaux en double ?':
     "Has someone sent you their Mediamwa collection so you don't buy a gift they already have?",
-  'Enregistre le fichier reçu (WhatsApp, mail…) sur ton téléphone.': 'Save the file you received (WhatsApp, email…) to your phone.',
-  'Touche « Ouvrir le fichier » et choisis-le.': 'Tap "Open the file" and pick it.',
   'Cherche un titre, ou scanne le code-barres en magasin.': 'Search for a title, or scan the barcode in the shop.',
   'La collection reste dans ce navigateur. Pas besoin de compte ni de l’appli.':
     'The collection stays in this browser. No account or app needed.',
@@ -2005,4 +2001,15 @@ export const EN: Record<string, string> = {
   Saisie: 'Typed in',
   'Sans clé : Wikidata trouve les jeux connus par leur titre (français ou anglais), avec joueurs, durée et âge quand ils y sont ; les autres se saisissent à la main.':
     'Without a key: Wikidata finds well-known games by title (French or English), with players, play time and age when available; enter the rest by hand.',
+  'Ma collection Mediamwa, pour éviter les cadeaux en double. Ne touche pas le fichier joint : ouvre d’abord {link}, puis « Ouvrir le fichier » et choisis-le.':
+    'My Mediamwa collection, so you don\'t buy me something I already have. Don\'t tap the attached file: first open {link}, then tap "Open the file" and pick it.',
+  'Dans WhatsApp, ne touche pas le fichier : ton téléphone l’ouvrirait avec une autre appli.':
+    "In WhatsApp, don't tap the file: your phone would open it with another app.",
+  'Ici, touche « Ouvrir le fichier ».': 'Here, tap "Open the file".',
+  'Choisis le fichier « collection-mediamwa… » : dans Récents, ou dans le dossier WhatsApp Documents.':
+    'Pick the "collection-mediamwa…" file: in Recent, or in the WhatsApp Documents folder.',
+  'Fichier introuvable ? Dans WhatsApp, appuie longuement sur le fichier, puis Partager > Enregistrer dans Fichiers (ou Télécharger), et recommence.':
+    "Can't find the file? In WhatsApp, long-press the file, then Share > Save to Files (or Download), and try again.",
+  'Tu as l’appli Mediamwa ? Appuie longuement sur le fichier dans WhatsApp, puis Partager > Mediamwa.':
+    'Got the Mediamwa app? Long-press the file in WhatsApp, then Share > Mediamwa.',
 }

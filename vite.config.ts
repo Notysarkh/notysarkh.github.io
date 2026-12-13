@@ -90,7 +90,8 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         // Lecture sans clé : tout le moteur (OpenCV, ONNX Runtime…) dans un seul fichier, chargé au premier usage.
-        manualChunks: (id: string) => (/node_modules\/(@gutenye|@techstark|onnxruntime-|js-clipper|clipper-lib)/.test(id) ? 'localOcrEngine' : undefined),
+        manualChunks: (id: string) =>
+          /node_modules\/(@gutenye|@techstark|onnxruntime-|js-clipper|clipper-lib)/.test(id) ? 'localOcrEngine' : undefined,
       },
     },
   },
@@ -120,6 +121,14 @@ export default defineConfig(({ mode }) => ({
         display: 'standalone',
         start_url: '.',
         scope: '.',
+        // « Partager > Mediamwa » depuis WhatsApp, Fichiers… : la collection d'un proche (fichier .json) arrive
+        // dans l'appli installée, sur la page « Collection partagée » (voir runtimeCaching plus bas).
+        share_target: {
+          action: 'recevoir-partage',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: { files: [{ name: 'fichier', accept: ['application/json', '.json', 'text/plain', 'application/octet-stream'] }] },
+        },
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
@@ -148,6 +157,24 @@ export default defineConfig(({ mode }) => ({
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         runtimeCaching: [
           {
+            // Fichier reçu par « Partager > Mediamwa » : gardé un instant, puis ouvert par la page « Collection partagée ».
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('/recevoir-partage'),
+            method: 'POST',
+            handler: async ({ request }) => {
+              const form = await request.formData()
+              const file = form.get('fichier')
+              if (file && typeof file !== 'string') {
+                // (caches : API du service worker, inconnue des types de ce fichier de configuration.)
+                const store = (
+                  globalThis as unknown as { caches: { open(n: string): Promise<{ put(k: string, r: Response): Promise<void> }> } }
+                ).caches
+                const cache = await store.open('partage-recu')
+                await cache.put('/partage-recu', new Response(file))
+              }
+              return Response.redirect('/#/partage?recu=1', 303)
+            },
+          },
+          {
             // Lecture de photos : gardée après le premier usage (noms de fichiers uniques par version).
             urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(sdk|zod|json-schema-processors)-[\w-]+\.js$/.test(url.pathname),
             handler: 'CacheFirst',
@@ -160,7 +187,8 @@ export default defineConfig(({ mode }) => ({
           {
             // Lecture sans clé : moteur et modèles gardés après le premier usage (hors ligne ensuite).
             urlPattern: ({ url, sameOrigin }) =>
-              sameOrigin && (/^\/ocr\//.test(url.pathname) || /^\/assets\/(ort-[\w-]+\.wasm|localOcrEngine-[\w-]+\.js)$/.test(url.pathname)),
+              sameOrigin &&
+              (/^\/ocr\//.test(url.pathname) || /^\/assets\/(ort-[\w-]+\.wasm|localOcrEngine-[\w-]+\.js)$/.test(url.pathname)),
             handler: 'CacheFirst',
             options: {
               cacheName: 'lecture-sans-cle',
