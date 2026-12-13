@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // Lecture des jeux sur photo : on simule la réponse de Claude (aucune vraie demande, aucun coût).
@@ -14,6 +15,7 @@ vi.mock('@anthropic-ai/sdk', () => ({
   },
 }))
 
+import { db } from '../db/database'
 import { settings } from './settings'
 import { readGamesFromPhoto, readItemsFromPhoto, visionErrorMessage, VISION_MODEL } from './vision'
 
@@ -54,6 +56,25 @@ describe('lecture des jeux sur photo (Claude simulé)', () => {
     await expect(readGamesFromPhoto('data:image/jpeg;base64,AAAA')).rejects.toThrow(/refusé/)
     parse.mockResolvedValue({ stop_reason: 'max_tokens', parsed_output: null })
     await expect(readGamesFromPhoto('data:image/jpeg;base64,AAAA')).rejects.toThrow(/deux fois/)
+  })
+})
+
+describe('compteur de dépense (Claude simulé)', () => {
+  it('ajoute le coût de chaque photo lue, d’après les jetons comptés par Anthropic', async () => {
+    settings.anthropicKey = 'sk-ant-test'
+    settings.visionSpend = { usd: 0, photos: 0, since: 0 }
+    parse.mockResolvedValue({
+      stop_reason: 'end_turn',
+      usage: { input_tokens: 2500, output_tokens: 600 },
+      parsed_output: { items: [] },
+    })
+    await readGamesFromPhoto('data:image/jpeg;base64,AAAA')
+    expect(settings.visionSpend.photos).toBe(1)
+    expect(settings.visionSpend.usd).toBeCloseTo(0.00055, 8)
+    // Seule la clé créée par ce test est effacée.
+    settings.visionSpend = { usd: 0, photos: 0, since: 0 }
+    await new Promise((r) => setTimeout(r, 0))
+    await db.settings.delete('visionSpend')
   })
 })
 

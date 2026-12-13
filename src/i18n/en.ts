@@ -1856,4 +1856,9 @@ export const EN: Record<string, string> = {
   'Lecture de la boîte…': 'Reading the box…',
   'Lire la boîte': 'Read the box',
   'Code-barres inconnu : jeu reconnu sur la photo de sa boîte': 'Unknown barcode: game recognized from a photo of its box',
+  'Dépense estimée : {usd} pour {n} photo, depuis le {date}.': 'Estimated spend: {usd} for {n} photo, since {date}.',
+  'Dépense estimée : {usd} pour {n} photos, depuis le {date}.': 'Estimated spend: {usd} for {n} photos, since {date}.',
+  'Conseil : fixe un plafond de dépense mensuel dans la console Anthropic, tu ne paieras jamais plus.':
+    'Tip: set a monthly spend limit in the Anthropic console, so you never pay more.',
+  'Fixer un plafond ↗': 'Set a limit ↗',
 }
