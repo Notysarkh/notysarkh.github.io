@@ -30,7 +30,6 @@ scripts/       i18n-leftovers.mjs (textes français restants)
 | Brocante et achats | `brocante.ts`, `brocanteStore.ts`, `wishlist.ts`, `gaps.ts` (À compléter), `sales.ts`, `shareLists.ts` |
 | Partager | `sharedCollection.ts` (fichier pour les proches, base à part `mediamwa-partages`), `household.ts` (Mon foyer : fusion + suppressions `deletedItems`) |
 | Jeux de société | `lib/boardGames.ts`, `boardSearch.ts`, `wikidata.ts` |
-| Lecture sans clé (essai) | `localOcr.ts` + `lib/ocrLines.ts` (PaddleOCR, plus branché dans l'appli web depuis la PR 17 ; repris par l'essai ML Kit de la PR 13) |
 | Compléter les fiches | `enrichJob.ts` (travail de fond, Wake Lock, reprise), `covers.ts`, `prices.ts`, `scores.ts` |
 | Appli | `updates.ts` (mise à jour différée au changement d'écran), `install.ts`, `appearance.ts`, `support.ts` (bouton café, site seulement), `backupReminder.ts`, `languageDefaults.ts` |
 
