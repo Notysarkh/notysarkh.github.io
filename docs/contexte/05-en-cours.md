@@ -3,7 +3,7 @@
 ## Décidé le 13/12 : « Partager ma collection » (cadeaux)
 
 - Option B retenue, mais **par fichier** (pas dans le lien) : la collection fait environ 2 500 objets, trop pour un lien.
-- Envoi : écran Envies, carte « Partager ma collection ». Réception : page autonome `#/partage`, base à part `mediamwa-partages`.
+- Envoi : Brocante > onglet « Partager » (`#/partager`), fichier .txt (Chrome refuse de partager un .json). Réception : page autonome `#/partage`, base à part `mediamwa-partages`, ou « Partager > Mediamwa » (share target du manifeste).
 - Réponses de l'utilisateur : proches sans l'appli et utilisateurs Mediamwa ; seulement « ne pas offrir ce que j'ai » ; vérification en magasin et à la maison ; tous les univers ; rien à cacher ; envies jointes en idées cadeaux.
 - Lien de secours pour les petits partages : écarté pour l'instant.
 - À vérifier sur un vrai téléphone : envoi par WhatsApp, ouverture du fichier sur Android et sur iPhone, scan réel.
@@ -31,7 +31,9 @@
 - Scanner natif plus rapide (100 ms, mise au point continue) sur le Pixel.
 - Taux de reconnaissance des jeux par photo : l'objectif de l'ami testeur est de 90 % sur plus de 1000 jeux.
 - Jamais testés avec une vraie clé : OMDb, TMDB (saga des coffrets). TalkBack non testé.
-- **Lecture sans clé (essai, 13/12)** : Réglages > Diagnostic > « Lecture sans clé (essai) ». OCR local PaddleOCR PP-OCRv5 (≈ 25 Mo au premier usage). Banc synthétique : 10/10 tranches. À mesurer sur 20 vrais CD et 10 vrais jeux (lignes lues, temps) avant de le brancher dans « Par photo », « Lire la couverture » et la Brocante quand il n'y a pas de clé.
+- **Lecture sans clé** : PaddleOCR a été entièrement retiré de l'appli web le 13/12 (trop lent ; il se retrouve dans l'historique git). L'essai ML Kit (PR 13, brouillon) a sa propre lecture, `mlkitOcr.ts`. Sur le téléphone de l'utilisateur, ML Kit lit une rangée de 12 jeux Switch en 1,9 s ; bruit : noms d'éditeurs, titres coupés sur 2 lignes. Prochaine étape : feu vert pour passer l'appli Play à Capacitor (6 à 8 jours).
+- **Mon foyer** : jamais testé entre deux vrais téléphones (envoi par WhatsApp, fusion, suppressions).
+- **Écran blanc du 13/12 (après 1.261213.2033)** : cause non trouvée, réparé par « Réparer » (vidage du service worker et des caches). Piste principale : stockage plein (les pochettes d'autres sites comptent très cher dans le quota de Chrome). Depuis la PR 18, l'écran d'erreur s'affiche tout de suite et montre l'espace de stockage : demander une capture si ça revient.
 
 ## Google Play
 
@@ -44,5 +46,7 @@
 - Les dimensions des boîtiers rétro et des supports rares (VHS, LaserDisc…) sont des hypothèses.
 - Profondeur des DVD non vérifiée. La hauteur utile du « Rangement jeux » est à mesurer.
 - Les codes de jeux inconnus ne sont devinés que par ISBN, pas autrement.
-- 4 alertes npm audit modérées, seulement dans les outils de construction (workbox-build). Rien n'est livré aux utilisateurs.
+- 4 alertes npm audit modérées, seulement dans les outils de construction (workbox-build). Rien n'est livré aux utilisateurs (vérifié le 13/12 : 0 alerte avec `npm audit --omit=dev`).
+- Les clés API sont gardées en clair dans le stockage du navigateur (IndexedDB, table `settings`), comme toute appli sans serveur. Elles ne sortent jamais dans les sauvegardes, le fichier du foyer ou le fichier pour les proches. Aucun `v-html` dans le code (pas de porte d'entrée évidente pour voler une clé).
+- Le fichier « Mon foyer » contient toute la collection (prix, places, notes, prêts) : à n'envoyer qu'aux gens du foyer.
 - TypeScript 7 (version majeure) n'est pas encore adopté.

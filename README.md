@@ -24,6 +24,8 @@ Chaque modification envoyée sur GitHub (branche `main`) est testée puis publi�
 
 ## Où en est le projet
 
+> Résumé à jour (13/12/2026) : [docs/contexte/README.md](docs/contexte/README.md). 5 univers : musique, livres et BD, films, jeux vidéo, jeux de société.
+
 | Étape | Contenu | État |
 |---|---|---|
 | 1 | Scan code-barres, identification MusicBrainz + Discogs, file d'attente, collection, à vérifier, sauvegarde JSON | ✅ fait |

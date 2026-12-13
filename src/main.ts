@@ -7,7 +7,7 @@ import { recoverQueue } from './services/scanQueue'
 import { requestPersistentStorage } from './db/database'
 import { startPerfMonitoring } from './services/perf'
 import { startAppearance } from './services/appearance'
-import { reloadOnNewVersion } from './services/updates'
+import { listenForPreloadErrors, reloadOnNewVersion } from './services/updates'
 import { rememberPlayApp } from './services/support'
 import { startValueHistory } from './services/valueHistory'
 import { listenForInstall } from './services/install'
@@ -18,6 +18,7 @@ import './styles.css'
 async function start() {
   // Nouvelle version mise en ligne pendant l'ouverture : on la charge aussitôt.
   reloadOnNewVersion()
+  listenForPreloadErrors()
   // Le navigateur annonce très tôt qu'il peut installer l'appli (bouton « Installer » sur l'accueil).
   listenForInstall()
   // Appli Google Play ou site ? (le bouton « Offrir un café » n'existe que sur le site)
@@ -36,6 +37,20 @@ async function start() {
   void requestPersistentStorage()
   // Valeur de la collection relevée chaque mois (courbe des Statistiques).
   startValueHistory()
+  // Lecture sans clé PaddleOCR retirée (13/12/2026) : son moteur et ses modèles (≈ 25 Mo) libèrent la place.
+  if (typeof caches !== 'undefined') void caches.delete('lecture-sans-cle').catch(() => {})
 }
 
-void start()
+declare global {
+  interface Window {
+    /** Écran « Mediamwa ne démarre pas » (index.html). */
+    __mmStartFailed?: (err: unknown) => void
+  }
+}
+
+// Démarrage en échec (base illisible, stockage plein…) : l'écran d'erreur s'affiche tout de suite,
+// avec le message, au lieu d'un écran blanc (puis de l'écran d'erreur au bout de 10 s).
+start().catch((err: unknown) => {
+  console.error(err)
+  window.__mmStartFailed?.(err)
+})

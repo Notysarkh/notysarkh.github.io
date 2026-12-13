@@ -27,7 +27,7 @@
     <script>
       // Filet de sécurité (13/12/2026) : si l'appli ne s'affiche pas au bout de 10 s, on montre l'erreur (au lieu d'un
       // écran blanc) et deux boutons. « Réparer » vide seulement les fichiers de l'appli gardés par le navigateur
-      // (service worker et caches) : la collection (IndexedDB) n'est jamais touchée.
+      // (service worker et caches) : la collection (IndexedDB) n'est jamais touchée. Bilingue et immédiat depuis le 13/12 au soir.
       ;(function () {
         var errs = []
         addEventListener(
@@ -75,22 +75,49 @@
             },
           )
         }
-        setTimeout(function () {
+        // Textes de l'écran : en français si le téléphone est en français, sinon en anglais (comme l'appli).
+        var fr = /^fr\b/i.test(navigator.language || '')
+        var shown = false
+        function show(err) {
+          if (err) errs.push(String((err && (err.stack || err.message)) || err))
           var app = document.getElementById('app')
-          if (!app || app.children.length) return
+          if (shown || !app || app.children.length) return
+          shown = true
           app.innerHTML =
             '<main style="padding:24px;font-family:system-ui,sans-serif;max-width:560px;margin:auto">' +
-            '<h1 style="font-size:1.3rem">Mediamwa ne démarre pas</h1>' +
-            '<p>Ta collection est intacte. Essaie « Réparer », puis envoie une capture de cet écran.</p>' +
-            '<p><button id="mm-repair" style="padding:10px 16px;margin-right:8px">Réparer</button>' +
-            '<button id="mm-reload" style="padding:10px 16px">Recharger</button></p>' +
-            '<pre id="mm-errs" style="white-space:pre-wrap;font-size:12px;background:#0001;padding:8px"></pre></main>'
-          document.getElementById('mm-errs').textContent =
-            (errs.length ? errs : ['Aucune erreur relevée.']).join('\n').slice(0, 3000) + '\n' + navigator.userAgent
+            '<h1 style="font-size:1.3rem">' +
+            (fr ? 'Mediamwa ne démarre pas' : 'Mediamwa cannot start') +
+            '</h1><p>' +
+            (fr
+              ? 'Ta collection est intacte. Essaie « Réparer », puis envoie une capture de cet écran.'
+              : 'Your collection is safe. Try “Repair”, then send a screenshot of this screen.') +
+            '</p><p><button id="mm-repair" style="padding:10px 16px;margin-right:8px">' +
+            (fr ? 'Réparer' : 'Repair') +
+            '</button><button id="mm-reload" style="padding:10px 16px">' +
+            (fr ? 'Recharger' : 'Reload') +
+            '</button></p><pre id="mm-errs" style="white-space:pre-wrap;font-size:12px;background:#0001;padding:8px"></pre></main>'
+          var pre = document.getElementById('mm-errs')
+          pre.textContent =
+            (errs.length ? errs : [fr ? 'Aucune erreur relevée.' : 'No error recorded.']).join('\n').slice(0, 3000) +
+            '\n' +
+            navigator.userAgent
           document.getElementById('mm-repair').onclick = repair
           document.getElementById('mm-reload').onclick = function () {
             location.reload()
           }
+          // Espace de stockage utilisé / disponible : un stockage plein empêche l'appli d'enregistrer ou de se mettre à jour.
+          if (navigator.storage && navigator.storage.estimate)
+            navigator.storage.estimate().then(function (e) {
+              var mo = function (n) {
+                return Math.round((n || 0) / 1048576) + (fr ? ' Mo' : ' MB')
+              }
+              pre.textContent += '\n' + (fr ? 'Stockage : ' : 'Storage: ') + mo(e.usage) + ' / ' + mo(e.quota)
+            })
+        }
+        // Démarrage en échec (appelé par src/main.ts) : l'écran s'affiche tout de suite, sans attendre 10 s.
+        window.__mmStartFailed = show
+        setTimeout(function () {
+          show()
         }, 10000)
       })()
     </script>

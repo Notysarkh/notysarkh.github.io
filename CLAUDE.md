@@ -1,6 +1,6 @@
 # Mediamwa : consignes pour Claude Code
 
-Mediamwa (ancien nom « Trieur à CD ») est une appli web installable (PWA) qui sert à scanner, identifier, classer et ranger une collection : musique, livres et BD, films, jeux vidéo.
+Mediamwa (ancien nom « Trieur à CD ») est une appli web installable (PWA) qui sert à scanner, identifier, classer et ranger une collection : musique, livres et BD, films, jeux vidéo, jeux de société.
 Tout tourne dans le navigateur. Il n'y a ni serveur ni compte : les données restent sur l'appareil.
 
 - En ligne : https://notysarkh.github.io/. Chaque push sur `main` est publié en environ 2 minutes par `.github/workflows/deploy.yml`.
@@ -51,4 +51,5 @@ npx vitest run
 - **Prettier** casse les gestionnaires Vue en ligne qui contiennent deux instructions : utilise toujours une fonction.
 - Un objet tiré de `settings` (réactif Vue) doit être copié en JSON avant `db.cds.add`, sinon on obtient une DataCloneError.
 - **Claude (lecture de photos)** : un seul point d'appel, `src/services/vision.ts`. Il utilise `claude-haiku-5-5`, le modèle le moins cher, avec un effort `low` et une sortie structurée. La clé est celle de l'utilisateur, sur son appareil.
+- **Synchro du foyer** : toute modification d'une fiche (place comprise) met `updatedAt` à jour, sinon elle ne passe pas à l'autre téléphone. Une suppression passe par `deleteCd` (elle est retenue dans `deletedItems`).
 - Le routeur est en mode hash (`/#/scan`). Les écrans sont dans `src/views`, la logique dans `src/services`, les outils purs dans `src/lib`.

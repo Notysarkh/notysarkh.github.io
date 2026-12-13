@@ -47,6 +47,13 @@ describe('Synchro du foyer', () => {
     expect(householdFileName(Date.UTC(2026, 11, 13))).toBe('foyer-mediamwa-2026-12-13.txt')
   })
 
+  it('ajoute un objet sans date de modification qui n’a jamais été supprimé', async () => {
+    const old = item('test-sans-date', { updatedAt: undefined as unknown as number })
+    const r = await importHousehold(fileOf([old]))
+    expect(r.added).toBe(1)
+    expect(await db.cds.get('test-sans-date')).toBeTruthy()
+  })
+
   it('fusionne les suppressions (la plus récente l’emporte)', () => {
     expect(
       mergeDeleted(
