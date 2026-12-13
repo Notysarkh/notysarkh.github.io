@@ -1,0 +1,81 @@
+<!doctype html>
+<html><body><p id="s">…</p>
+<script type="module">
+// Collection FICTIVE pour les captures de la fiche Google Play : titres inventés, pochettes dessinées ici.
+// À copier dans public/maquettes/ (exclu de git) le temps du test, puis à supprimer.
+import { addCd } from '/src/services/collection.ts'
+import { db } from '/src/db/database.ts'
+import { loadSettings, saveSetting } from '/src/services/settings.ts'
+const q = new URLSearchParams(location.search)
+await loadSettings()
+
+const PAL = [
+  ['#1d2740', '#e8b04b'], ['#7a2e3a', '#f2d0a4'], ['#0f5257', '#9ee6cf'], ['#3d2c8d', '#f7a1c4'],
+  ['#e85d3f', '#2b1b17'], ['#264653', '#e9c46a'], ['#5f0f40', '#fb8b24'], ['#023047', '#8ecae6'],
+  ['#2d6a4f', '#d8f3dc'], ['#6d597a', '#eaac8b'], ['#1b263b', '#e0e1dd'], ['#9d0208', '#ffba08'],
+]
+function cover(i, title, sub, ratio) {
+  const w = 480, h = Math.round(w * ratio)
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  const g = c.getContext('2d')
+  const [a, b] = PAL[i % PAL.length]
+  const grad = g.createLinearGradient(0, 0, w, h); grad.addColorStop(0, a); grad.addColorStop(1, a + 'cc')
+  g.fillStyle = grad; g.fillRect(0, 0, w, h)
+  g.fillStyle = b
+  const k = i % 4
+  if (k === 0) { g.beginPath(); g.arc(w * 0.62, h * 0.42, w * 0.26, 0, Math.PI * 2); g.fill() }
+  if (k === 1) { for (let j = 0; j < 6; j++) g.fillRect(0, h * (0.18 + j * 0.09), w * (0.3 + j * 0.1), h * 0.04) }
+  if (k === 2) { g.beginPath(); g.moveTo(w * 0.15, h * 0.7); g.lineTo(w * 0.5, h * 0.12); g.lineTo(w * 0.85, h * 0.7); g.closePath(); g.fill() }
+  if (k === 3) { g.globalAlpha = 0.85; for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(w * 0.5, h * 0.42, w * (0.36 - j * 0.08), 0, Math.PI * 2); g.lineWidth = 14; g.strokeStyle = b; g.stroke() } g.globalAlpha = 1 }
+  g.fillStyle = b
+  g.font = `800 ${Math.round(w * 0.085)}px system-ui, sans-serif`
+  g.fillText(title.toUpperCase().slice(0, 18), w * 0.07, h * 0.86)
+  g.font = `500 ${Math.round(w * 0.05)}px system-ui, sans-serif`
+  g.fillText(sub.slice(0, 26), w * 0.07, h * 0.93)
+  return c.toDataURL('image/jpeg', 0.85)
+}
+
+const base = { styles: [], format: 'standard', discCount: 1, thicknessMm: 10, coverUrls: [], isCompilation: false, status: 'identifie', confidence: 95, confidenceReasons: [], source: 'manuel' }
+const music = [
+  ['Les Lucioles', 'Nuits de juillet', ['Pop'], 2019], ['Marta Celeste', 'Atlas intérieur', ['Jazz'], 2016],
+  ['Orage Mécanique', 'Courant alternatif', ['Rock'], 2008], ['Nora Vale', 'Glass Rivers', ['Electronic'], 2021],
+  ['Quatuor Ardent', 'Saisons nouvelles', ['Classical'], 2012], ['Les Passants', 'Rue des Étoiles', ['Chanson'], 1998],
+  ['Kito Mbaye', 'Soleil de Dakar', ['World'], 2014], ['Neon Harbor', 'Late Signals', ['Electronic'], 2018],
+  ['Sam Ortiz Trio', 'Blue Corners', ['Jazz'], 2005], ['Velvet Atlas', 'Paper Planets', ['Rock'], 2011],
+  ['Iris Delmas', 'Ligne claire', ['Pop'], 2023], ['Les Frères Brume', 'Cap au Nord', ['Folk'], 2009],
+  ['Hana Ito', 'Morning Tide', ['Electronic'], 2020], ['Gaspard Roche', 'Le Grand Bal', ['Chanson'], 1987],
+]
+const books = [
+  ['Claire Fontaine', 'Fontaine, Claire', 'Le Jardin des heures', 'livre'], ['Jonas Mercier', 'Mercier, Jonas', 'La Cité des vents', 'livre'],
+  ['Inès Barral', 'Barral, Inès', 'Les Cartographes', 'livre'], ['Théo Lamarck', 'Lamarck, Théo', 'Capitaine Comète', 'bd'],
+  ['Théo Lamarck', 'Lamarck, Théo', 'Capitaine Comète', 'bd'], ['Mia Sato', 'Sato, Mia', 'Kumo no Michi', 'manga'],
+  ['Lucien Arnaud', 'Arnaud, Lucien', 'Histoire du ciel', 'livre'], ['Ada Kerr', 'Kerr, Ada', 'Silent Orbit', 'livre'],
+]
+const films = [
+  ['Léa Moreau', 'Les Hirondelles', 'bluray', 2017], ['Paolo Ricci', 'Ultima Estate', 'dvd', 2009],
+  ['Ana Silva', 'Horizon Zero Point', 'uhd', 2022], ['Hugo Blanc', 'Le Phare', 'bluray', 2014],
+  ['Kenji Mori', 'Tokyo Rain', 'dvd', 2003], ['Léa Moreau', 'Été indien', 'bluray', 2020],
+]
+const games = [
+  ['Studio Lumen', 'Sky Gardens', 'switch'], ['Pixel Forge', 'Iron Tides', 'ps5'], ['Studio Lumen', 'Sky Gardens 2', 'switch'],
+  ['Moon Owl', 'Lantern Quest', 'ps4'], ['Arcadia Works', 'Turbo Valley', 'xone'], ['Pixel Forge', 'Deep Field', 'ps5'],
+]
+
+if (!(await db.cds.count())) {
+  let i = 0
+  for (const [artist, title, genres, year] of music)
+    await addCd({ ...base, media: 'cd', musicFormat: i % 5 === 4 ? 'vinyle' : 'cd', artist, artistSort: artist, title, genres, year, rating: 60 + ((i * 7) % 40), coverPhoto: cover(i++, title, artist, 1) })
+  let v = 1
+  for (const [artist, sort, title, kind] of books)
+    await addCd({ ...base, media: 'livre', bookKind: kind, artist, artistSort: sort, title, genres: [], year: 2000 + i, ...(kind !== 'livre' ? { series: title, volume: v++ } : {}), coverPhoto: cover(i++, title, artist, 1.5) })
+  for (const [artist, title, videoFormat, year] of films)
+    await addCd({ ...base, media: 'video', videoFormat, artist, artistSort: artist, title, genres: [], year, coverPhoto: cover(i++, title, artist, 1.5) })
+  for (const [artist, title, platform] of games)
+    await addCd({ ...base, media: 'jeu', platform, artist, artistSort: artist, title, genres: [], year: 2018 + (i % 6), coverPhoto: cover(i++, title, artist, 1.2) })
+}
+await saveSetting('lastMedia', q.get('media') ?? 'cd')
+if (q.get('lang')) await saveSetting('language', q.get('lang'))
+if (q.get('view')) await saveSetting('collectionView', q.get('view'))
+if (q.get('app')) { await saveSetting('appearance', q.get('app')); localStorage.setItem('mediamwa-appearance', q.get('app')) }
+document.getElementById('s').textContent = 'ok ' + (await db.cds.count())
+</script></body></html>

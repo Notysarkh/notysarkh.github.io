@@ -1,0 +1,54 @@
+# 2. Carte du code
+
+```
+src/
+  main.ts, App.vue, router.ts (mode hash), styles.css, version.ts
+  db/          database.ts (Dexie : base « trieur-cd », tables cds, settings…), types.ts (Cd, Furniture, ScanItem…)
+  services/    toute la logique métier (voir ci-dessous) ; les *.test.ts sont à côté
+  lib/         outils purs : barcode, camera, fuzzy, media, platforms, region, throttle, icons…
+  classification/  engine.ts (moteur de thèmes), themes.ts (thèmes par défaut)
+  components/  composants réutilisables ; cdform/ = champs de fiche par univers
+  views/       un fichier par écran
+  i18n/        t(), plural(), en.ts (dictionnaire : clé = texte français)
+  composables/ useLiveQuery (lecture réactive de Dexie), useMedia (univers courant)
+android/       projet TWA (bubblewrap) ; keystore et paquets hors git
+public/        .well-known/assetlinks.json, confidentialite.html, maquettes/ (temporaire, hors git)
+docs/google-play/  fiche Play FR/EN, captures, bannières
+scripts/       i18n-leftovers.mjs (textes français restants)
+```
+
+## Services clés
+
+| Sujet | Fichiers |
+|---|---|
+| Scanner, file d'attente | `scanQueue.ts` (addFromScan, validateReady, useSearchResult, setScanHint), `identify.ts`, `recentAdds.ts`, `pendingPhoto.ts` |
+| Sources | `musicbrainz.ts`, `discogs.ts`, `books.ts` (BnF, lecture du leader UNIMARC), `googleBooks.ts`, `films.ts`, `tmdb.ts`, `omdb.ts`, `games.ts`, `rawg.ts`, `wikidata.ts`, `products.ts` (Open Products Facts) |
+| Photos (Claude) | `vision.ts` (seul appel Claude), `photoItems.ts` (lecture → recherche → résultats) |
+| Collection | `collection.ts`, `settings.ts` (loadSettings, saveSetting), `backup.ts` (JSON), `csvExport.ts`, `listImport.ts`, `discogsImport.ts`, `discogsSend.ts` |
+| Rangement | `layout.ts` (computeLayout, applyLayout), `shelving.ts`, `freeShelving.ts` (sur place), `classification.ts` |
+| Profiter | `tonight.ts` (« Ce soir ? »), `history.ts`, `stats.ts`, `valueHistory.ts` |
+| Brocante et achats | `brocante.ts`, `brocanteStore.ts`, `wishlist.ts`, `gaps.ts` (À compléter), `sales.ts`, `shareLists.ts` |
+| Compléter les fiches | `enrichJob.ts` (travail de fond, Wake Lock, reprise), `covers.ts`, `prices.ts`, `scores.ts` |
+| Appli | `updates.ts` (mise à jour différée au changement d'écran), `install.ts`, `appearance.ts`, `support.ts` (bouton café, site seulement), `backupReminder.ts`, `languageDefaults.ts` |
+
+## Écrans (routes)
+
+- **Barre du bas** : Collection `/collection`, Scanner `/scan`, Rangement `/rangement`, Brocante `/brocante`, Réglages `/reglages`. L'accueil `/` sert à choisir l'univers.
+- **Autres écrans** :
+  - fiche `/cd/:id`, ajout `/ajouter` ;
+  - `/photo`, `/a-verifier`, `/classement`, `/rangement/ranger`, `/rangement/meubles`, `/rangement/sur-place` ;
+  - `/envies`, `/a-completer`, `/ventes`, `/importer`, `/statistiques`, `/a-coter`, `/pochettes`, `/ce-soir`, `/historique`, `/consoles` ;
+  - impressions `/imprimer/*`, `/a-propos`.
+
+## Points de vigilance
+
+- **Partage des données** : l'appli Play (TWA) partage le stockage de Chrome pour notysarkh.github.io. Le téléphone et le PC ont des collections séparées, et on passe de l'un à l'autre par Exporter / Importer.
+- **Ancienne adresse** : `/trieur-cd/` redirige vers la nouvelle. Un service worker « kill-switch » y supprime seulement les caches dont le nom contient `/trieur-cd/`.
+- **Discogs** :
+  - il refuse toute demande sans jeton ;
+  - sa réponse 429 arrive sans en-tête CORS ;
+  - la question préalable (OPTIONS) compte dans sa limite.
+
+  La file d'attente est donc gérée par `lib/throttle.ts` : lectures avec `?token=`, envois comptés double, pause d'une minute en cas de saturation.
+- **BnF** : le leader UNIMARC indique, en position 6, le type de notice (`a` texte imprimé, `j` musique, `g` vidéo) et, en position 7, le niveau (`s` = périodique, écarté).
+- **Jeux** : sans code-barres reconnu, il ne reste que la recherche par titre ou « Lire la boîte ». Aucune base gratuite appelable depuis le navigateur ne relie un EAN de jeu à son titre (UPCitemdb refuse le CORS).

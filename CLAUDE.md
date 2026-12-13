@@ -1,0 +1,54 @@
+# Mediamwa : consignes pour Claude Code
+
+Mediamwa (ancien nom « Trieur à CD ») est une appli web installable (PWA) qui sert à scanner, identifier, classer et ranger une collection : musique, livres et BD, films, jeux vidéo.
+Tout tourne dans le navigateur. Il n'y a ni serveur ni compte : les données restent sur l'appareil.
+
+- En ligne : https://notysarkh.github.io/. Chaque push sur `main` est publié en environ 2 minutes par `.github/workflows/deploy.yml`.
+- Android : appli Google Play de type TWA, dans `android/`. Le test fermé est en cours.
+- **Contexte complet** (historique, décisions, questions ouvertes, méthode) : [docs/contexte/README.md](docs/contexte/README.md). Lis-le avant une grosse tâche.
+
+## Parler avec l'utilisateur
+
+- Il n'est pas développeur. Il écrit en français et tutoie. Réponds en français simple, sans jargon.
+- Il suit souvent les échanges depuis son téléphone (Remote Control). Les messages doivent donc être courts et se lire seuls.
+- À la fin de chaque tâche, fais un bilan : **ce qui marche / ce qui a été testé / ce qui reste**. Signale clairement les hypothèses et ce qui n'a pas été vérifié.
+- Pose les questions dans le message final, numérotées, chacune compréhensible sans contexte.
+- Avant une grosse nouveauté, propose 2 ou 3 options (A/B/C) avec une recommandation, puis attends son choix.
+- Écris le code en anglais. Les commentaires et les messages de commit sont en français.
+
+## Règles qui ne se discutent pas
+
+- **Clés API et mots de passe** : jamais dans le code, les sauvegardes ou les commits. Claude ne tape jamais les vraies clés ni les vrais mots de passe de l'utilisateur. En test, sur localhost et avec un profil de navigateur neuf, utiliser une fausse valeur (`local-test-placeholder`).
+- **Keystore Android, `.apk`, `.aab`** : jamais sur GitHub (déjà dans `.gitignore`). Les mots de passe du keystore sont tapés par l'utilisateur lui-même.
+- **Tests** : ne jamais effacer toute la table `settings`, seulement les clés créées par le test. Les données de test sont marquées et supprimées ensuite.
+- **`public/maquettes/`** est temporaire et exclu de git. Tout fichier copié dedans (par exemple `seed-play.html`) est supprimé après usage.
+- **Pas d'API de prix payantes** : Keepa et PriceCharting ont été refusés. Pas de faux User-Agent. Pas de contournement des protections d'un site.
+- **Rien n'est ajouté à la collection sans validation** : l'utilisateur a refusé l'« ajout direct au scan sans Valider ».
+- **Comptes, paiements, achats, console Google Play** : c'est l'utilisateur qui les fait. Les téléchargements demandent son accord.
+- **Commits** : seulement quand l'utilisateur le demande, ou dans le flux habituel « je corrige, je vérifie, je publie » qu'il a validé pour ses demandes. Chaque message se termine par la ligne `Co-Authored-By` donnée par la session.
+- **Le dépôt GitHub est PUBLIC** : aucune donnée personnelle (e-mail, nom complet, collection réelle) dans les fichiers versionnés.
+
+## Avant chaque publication
+
+Lance, dans cet ordre :
+
+```
+npx prettier --write src
+npm run lint
+npx vue-tsc -b
+npx vitest run
+```
+
+- `vue-tsc` vérifie aussi les types des fichiers de test, et la CI échoue sinon.
+- Ensuite : `git push`, puis `gh run watch <id> --exit-status` pour suivre la mise en ligne.
+- Vérifie à l'écran ce qui se voit : serveur de dev `trieur-cd` (port 5173, `.claude/launch.json`), ou Playwright (voir [docs/contexte/03-methode.md](docs/contexte/03-methode.md)).
+- Navigateur : **Chromium seulement**. WebKit et Firefox uniquement si l'utilisateur le demande.
+
+## Conventions du code
+
+- **Stack** : Vue 3 + TypeScript, Vite, Dexie (IndexedDB, base `trieur-cd`), Vitest, vite-plugin-pwa, icônes Lucide (`components/Icon.vue` + registre `lib/icons.ts`).
+- **Traduction** : chaque texte affiché passe par `t('Texte français')`, avec son anglais dans `src/i18n/en.ts`. Sinon, `i18n.test.ts` échoue. Les pluriels utilisent `plural()`.
+- **Prettier** casse les gestionnaires Vue en ligne qui contiennent deux instructions : utilise toujours une fonction.
+- Un objet tiré de `settings` (réactif Vue) doit être copié en JSON avant `db.cds.add`, sinon on obtient une DataCloneError.
+- **Claude (lecture de photos)** : un seul point d'appel, `src/services/vision.ts`. Il utilise `claude-haiku-5-5`, le modèle le moins cher, avec un effort `low` et une sortie structurée. La clé est celle de l'utilisateur, sur son appareil.
+- Le routeur est en mode hash (`/#/scan`). Les écrans sont dans `src/views`, la logique dans `src/services`, les outils purs dans `src/lib`.
