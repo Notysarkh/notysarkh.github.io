@@ -99,8 +99,6 @@ async function copy() {
     <!-- Le rapport reste en français : il est destiné au développeur. -->
     <pre class="report">{{ report }}</pre>
     <button class="btn btn-primary" @click="copy"><Icon name="copy" /> {{ copied ? t('✓ Copié') : t('Copier le diagnostic') }}</button>
-    <!-- Essai de la lecture de photos sans clé Claude (OCR sur l'appareil). -->
-    <RouterLink to="/essai-lecture" class="btn"><Icon name="camera" /> {{ t('Lecture sans clé (essai)') }}</RouterLink>
   </div>
 </template>
 
