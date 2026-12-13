@@ -5,6 +5,10 @@
 - **Distribution** : appli **gratuite, sans publicité**, diffusée publiquement en français et en anglais. La langue est celle du téléphone si l'appli la propose, sinon l'anglais.
 - **Bouton « Offrir un café »** : sur le site seulement, pas dans l'appli Play. Des dons dans l'appli Play passeraient par Play Billing (15 %).
 - **Synchronisation** : manuelle, par fichier de sauvegarde JSON. Les jetons et les clés ne sont jamais transférés.
+- **Mon foyer (13/12)** : option A, synchro par fichier (menu Partager), les suppressions passent d'un téléphone à l'autre. 2 personnes au départ, extensible ; « À qui » facultatif par objet ; meubles et rangement partagés. Dexie Cloud (option C) gardé pour plus tard si la synchro manuelle gêne.
+- **Partager ma collection (13/12)** : lien en lecture seule (option B), mais **par fichier** car la collection est trop grosse pour un lien. Tous les univers, tous les objets, rien de caché, envies jointes en idées cadeaux.
+- **Jeux de société (13/12)** : 5e univers à part, saisie à la main ou recherche Wikidata. Pas de BoardGameGeek (jeton obligatoire depuis fin 2025).
+- **Lecture sans clé (13/12)** : l'utilisateur veut que l'appli lise les photos SANS clé Claude (trop compliqué pour les testeurs). Taper les codes catalogue a été refusé (trop obscur). PaddleOCR (web) est trop lent sur son téléphone Android 10 (96 s par rangée) : essai Capacitor + ML Kit (1,9 s par rangée) validé, passage de l'appli Play à Capacitor en attente de son feu vert.
 - **Clés** : facultatives, l'appli marche sans aucune (« sans clé d'abord »).
 - **Pays et monnaie** : au choix (FR/US/UK, €/$/£). Une seule monnaie par collection, sans conversion.
 - **Prix** :
