@@ -209,10 +209,12 @@ describe('import de liste : export MyLudo (jeux de société)', () => {
       thicknessMm: 60,
       myValue: 28,
       genres: ["Jeu d'Ambiance", 'Humour', 'Abstrait', 'Vote'],
+      scores: { myludo: 5.1 },
     })
     expect(base.isExpansion).toBeUndefined()
     expect(base.purchase?.price).toBe(25)
     expect(base.notes).toBe('Auteur : Auteur Un,Auteur Deux\nSuper')
+    expect(ext.scores).toBeUndefined()
     expect(ext).toMatchObject({ isExpansion: true, playersMin: 2, playersMax: 4, minAge: 10, boardCondition: 'incomplet' })
   })
 
@@ -232,6 +234,6 @@ describe('import de liste : export MyLudo (jeux de société)', () => {
     const mine = rowsToDrafts(rows, guessMapping(headers, 'societe'), 'societe')[0].draft
     const found = { ...mine, playersMin: 2, playersMax: 6, genres: ['Party'], widthCm: 30 } as CdDraft
     const merged = mergeFound(mine, found)
-    expect(merged).toMatchObject({ playersMin: 3, playersMax: 20, widthCm: 21, genres: mine.genres })
+    expect(merged).toMatchObject({ playersMin: 3, playersMax: 20, widthCm: 21, genres: mine.genres, scores: { myludo: 5.1 } })
   })
 })

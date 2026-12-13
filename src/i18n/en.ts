@@ -2019,4 +2019,7 @@ export const EN: Record<string, string> = {
   'Auteur du jeu': 'Game designer',
   Catégories: 'Categories',
   Mécanismes: 'Mechanics',
+  'Note MyLudo (sur 10)': 'MyLudo rating (out of 10)',
+  'MyLudo {n}/10': 'MyLudo {n}/10',
+  'MyLudo (note moyenne sur 10)': 'MyLudo (average rating out of 10)',
 }

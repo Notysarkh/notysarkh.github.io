@@ -45,6 +45,7 @@ export type ListField =
   | 'genres'
   | 'themes'
   | 'mechanics'
+  | 'myludoScore'
 
 /** Les champs proposés, dans l'ordre de l'écran, avec les noms de colonnes qu'on reconnaît (sans accents). */
 /** `games` : jeux vidéo seulement ; `board` : jeux de société seulement. */
@@ -143,6 +144,12 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
   { field: 'designer', label: 'Auteur du jeu', board: true, names: ['auteur s', 'auteurs', 'designer', 'designers'] },
   { field: 'genres', label: 'Catégories', board: true, names: ['categorie s', 'categories', 'categorie', 'category'] },
   { field: 'themes', label: 'Thèmes', board: true, names: ['theme s', 'themes', 'theme'] },
+  {
+    field: 'myludoScore',
+    label: 'Note MyLudo (sur 10)',
+    board: true,
+    names: ['note moyenne', 'note myludo', 'note myludo sur 10', 'note ajustee'],
+  },
   { field: 'mechanics', label: 'Mécanismes', board: true, names: ['mecanisme s', 'mecanismes', 'mechanics', 'mechanism'] },
 ]
 
@@ -462,6 +469,9 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
           .map((x) => x.trim())
           .filter(Boolean)
       draft.genres = [...new Set([...list('genres'), ...list('themes'), ...list('mechanics')])]
+      // Note moyenne MyLudo, sur 10 (« 5,1 ») : rangée avec les avis extérieurs. 0 = pas de note.
+      const score = Number(cell(row, 'myludoScore').replace(',', '.'))
+      if (score > 0 && score <= 10) draft.scores = { myludo: Math.round(score * 10) / 10 }
       const designer = cell(row, 'designer')
       if (designer) draft.notes = `Auteur : ${designer}`
     }
@@ -515,6 +525,7 @@ export function mergeFound(mine: CdDraft, found: CdDraft | undefined): CdDraft {
           widthCm: mine.widthCm,
           heightCm: mine.heightCm,
           thicknessMm: mine.thicknessMm,
+          ...(mine.scores ? { scores: { ...found.scores, ...mine.scores } } : {}),
         }
       : {}),
     ...(mine.barcode
