@@ -22,6 +22,8 @@ export function scoresAvailable(media: MediaKind): boolean {
 
 export function needsScores(cd: Cd, all = false): boolean {
   if (cd.boxSet) return false
+  // Jeux de société : aucune source d'avis (BoardGameGeek exige un jeton).
+  if (cd.media === 'societe') return false
   if (!all && cd.scoresAt) return false
   if ((cd.media ?? 'cd') === 'cd') return !!cd.mbReleaseGroupId
   return true

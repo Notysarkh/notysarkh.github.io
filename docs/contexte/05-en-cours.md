@@ -12,6 +12,8 @@
 
 ### B. Liens sponsorisés, NAS, jeux de société (10/12)
 
+**13/12 : jeux de société choisis en premier**, en univers à part (5e univers `societe`), sans BoardGameGeek (son API exige un jeton depuis fin 2025). Fiche à la main ou « Lire la boîte » (Claude), joueurs / durée / âge / extension / pièces manquantes / état, filtre « Joueurs » dans « Ce soir ? », import de l'export de collection BGG. Liens sponsorisés et NAS : toujours en attente (recommandé : liens « Chercher chez… » sans commission ; NAS = simple sauvegarde vers un dossier synchronisé).
+
 1. Les liens sponsorisés servent-ils à gagner de l'argent, ou à rendre service ? Des liens « Chercher chez… » sans commission éviteraient les problèmes de licence (TMDB non commercial).
 2. Si c'est pour gagner de l'argent : en son nom ou via une société ? Accepte-t-il de demander un accord à TMDB ?
 3. Quels marchands : neuf, occasion, boutiques de jeux ?

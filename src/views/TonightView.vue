@@ -32,6 +32,8 @@ const universes = computed(() => MEDIA.filter((m) => all.value.some((c) => media
 const genres = computed(() => genresOf(all.value, filters.media))
 /** Le temps disponible ne sert à rien pour les jeux. */
 const timeUseful = computed(() => filters.media !== 'jeu')
+/** Jeux de société : combien de joueurs ce soir ? */
+const PLAYER_CHOICES = [1, 2, 3, 4, 5, 6, 8]
 const found = computed(() => candidates(all.value, filters))
 
 // Les suggestions : des identifiants, lus dans la collection à jour (le bouton « Vu ce soir » les modifie).
@@ -65,6 +67,7 @@ watch(
   () => {
     if (!genres.value.includes(filters.genre)) filters.genre = ''
     if (!timeUseful.value) filters.time = 'any'
+    if (filters.media !== 'societe') filters.players = 0
   },
 )
 watch(() => ({ ...filters }), restart, { deep: true })
@@ -78,6 +81,7 @@ const timeHelp = computed(() => {
   if (has('video')) parts.push(t('film de moins de {d}', { d: fmtMinutes(TIME_LIMITS.video![k]) }))
   if (has('cd')) parts.push(t('album de moins de {d}', { d: fmtMinutes(TIME_LIMITS.cd![k]) }))
   if (has('livre')) parts.push(t('livre de moins de {n} pages', { n: TIME_LIMITS.livre![k] }))
+  if (has('societe')) parts.push(t('partie de moins de {d}', { d: fmtMinutes(TIME_LIMITS.societe![k]) }))
   return parts.join(', ')
 })
 
@@ -143,6 +147,13 @@ function reasons(cd: Cd): string[] {
           <option value="any">{{ t('Peu importe') }}</option>
           <option value="court">{{ t('Court') }}</option>
           <option value="moyen">{{ t('Pas trop long') }}</option>
+        </select>
+      </label>
+      <label v-if="filters.media === 'societe'" class="field">
+        {{ t('Joueurs') }}
+        <select v-model.number="filters.players">
+          <option :value="0">{{ t('Peu importe') }}</option>
+          <option v-for="n in PLAYER_CHOICES" :key="n" :value="n">{{ n }}</option>
         </select>
       </label>
       <label class="field">

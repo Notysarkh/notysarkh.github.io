@@ -1,3 +1,4 @@
+import { BOARD_BOX } from '../lib/boardGames'
 import type { CdDraft, GameCondition, GameRegion, Platform, PlayStatus } from '../db/types'
 import { digitsOnly } from '../lib/barcode'
 import { parseCsv } from '../lib/csv'
@@ -32,13 +33,34 @@ export type ListField =
   | 'playStatus'
   | 'quantity'
   | 'notes'
+  | 'playersMin'
+  | 'playersMax'
+  | 'duration'
+  | 'minAge'
 
 /** Les champs proposés, dans l'ordre de l'écran, avec les noms de colonnes qu'on reconnaît (sans accents). */
-export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; names: string[] }[] = [
+/** `games` : jeux vidéo seulement ; `board` : jeux de société seulement. */
+export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; board?: boolean; names: string[] }[] = [
   {
     field: 'title',
     label: 'Titre',
-    names: ['titre', 'title', 'nom', 'name', 'jeu', 'game', 'product name', 'product-name', 'produit', 'album', 'film', 'livre', 'oeuvre'],
+    names: [
+      'titre',
+      'title',
+      'nom',
+      'name',
+      'jeu',
+      'game',
+      'product name',
+      'product-name',
+      'produit',
+      'album',
+      'film',
+      'livre',
+      'oeuvre',
+      // Export de collection BoardGameGeek.
+      'objectname',
+    ],
   },
   {
     field: 'creator',
@@ -80,7 +102,16 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; na
   },
   { field: 'quantity', label: 'Quantité', names: ['quantite', 'quantity', 'qty', 'qte', 'nombre', 'exemplaires', 'count'] },
   { field: 'notes', label: 'Notes', names: ['notes', 'note', 'remarque', 'remarques', 'commentaire', 'comments', 'comment'] },
+  // Jeux de société : noms français, anglais et ceux de l'export de collection BoardGameGeek.
+  { field: 'playersMin', label: 'Joueurs min', board: true, names: ['joueurs min', 'min joueurs', 'minplayers', 'min players'] },
+  { field: 'playersMax', label: 'Joueurs max', board: true, names: ['joueurs max', 'max joueurs', 'maxplayers', 'max players'] },
+  { field: 'duration', label: 'Durée (min)', board: true, names: ['duree', 'duree min', 'playingtime', 'playing time', 'temps de jeu'] },
+  { field: 'minAge', label: 'Âge minimum', board: true, names: ['age', 'age minimum', 'age min', 'minage', 'min age'] },
 ]
+
+/** Ce champ existe-t-il dans cet univers ? */
+export const fieldIn = (f: { games?: boolean; board?: boolean }, media: MediaKind): boolean =>
+  (!f.games || media === 'jeu') && (!f.board || media === 'societe')
 
 export type Mapping = Partial<Record<ListField, number>>
 
@@ -103,7 +134,7 @@ export function guessMapping(headers: string[], media: MediaKind): Mapping {
   const used = new Set<number>()
   const hs = headers.map(norm)
   for (const f of LIST_FIELDS) {
-    if (f.games && media !== 'jeu') continue
+    if (!fieldIn(f, media)) continue
     const names = f.names.map(norm)
     // D'abord un nom exact, puis une colonne qui commence par un des noms (« Prix payé (€) »).
     let i = hs.findIndex((h, k) => !used.has(k) && names.includes(h))
@@ -258,7 +289,7 @@ export interface ListRow {
 function baseDraft(media: MediaKind, title: string, creator: string | undefined, platform?: Platform): CdDraft {
   const artist =
     creator ||
-    (media === 'jeu'
+    (media === 'jeu' || media === 'societe'
       ? 'Éditeur inconnu'
       : media === 'livre'
         ? 'Auteur inconnu'
@@ -266,13 +297,15 @@ function baseDraft(media: MediaKind, title: string, creator: string | undefined,
           ? 'Réalisateur inconnu'
           : 'Artiste inconnu')
   const size =
-    media === 'jeu'
-      ? gameSize(platform, 1)
-      : media === 'video'
-        ? videoSize('dvd', 1)
-        : media === 'livre'
-          ? { thicknessMm: 25, heightCm: 20 }
-          : (musicSize(undefined, 1) ?? { thicknessMm: settings.thickness.standard })
+    media === 'societe'
+      ? { ...BOARD_BOX }
+      : media === 'jeu'
+        ? gameSize(platform, 1)
+        : media === 'video'
+          ? videoSize('dvd', 1)
+          : media === 'livre'
+            ? { thicknessMm: 25, heightCm: 20 }
+            : (musicSize(undefined, 1) ?? { thicknessMm: settings.thickness.standard })
   return {
     media: media === 'cd' ? undefined : media,
     ...(media === 'livre' ? { bookKind: 'livre' as const } : {}),
@@ -323,6 +356,14 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
       const play = playCell(cell(row, 'playStatus'))
       if (play) draft.playStatus = play
       if (!plat.platform) draft.confidenceReasons = [...draft.confidenceReasons, 'Console à choisir']
+    }
+    if (media === 'societe') {
+      const n = (f: ListField) => {
+        const v = Number.parseInt(cell(row, f), 10)
+        return Number.isFinite(v) && v > 0 ? v : undefined
+      }
+      const info = { playersMin: n('playersMin'), playersMax: n('playersMax'), durationMin: n('duration'), minAge: n('minAge') }
+      for (const [k, v] of Object.entries(info)) if (v) Object.assign(draft, { [k]: v })
     }
     const paid = moneyCell(cell(row, 'paid'))
     const date = dateCell(cell(row, 'date'))

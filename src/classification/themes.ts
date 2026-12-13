@@ -568,6 +568,67 @@ export function defaultVideoRules(): ClassificationRules {
 }
 
 /**
+ * Jeux de société (13/12/2026) : par type de jeu, puis par titre ; une extension suit son jeu de base.
+ * Le type vient de la fiche (champ « Type de jeu », rangé dans les genres) ou de la lecture de la boîte.
+ * Mots-clés en français et en anglais (vocabulaire courant des boutiques et de BoardGameGeek).
+ */
+export function defaultBoardRules(): ClassificationRules {
+  const def = (id: string, name: string, color: string, keywords: string[], extra: Partial<ThemeDef> = {}): ThemeDef => ({
+    id,
+    name,
+    color,
+    keywords,
+    sortBy: 'titre',
+    ...extra,
+  })
+  return {
+    version: RULES_VERSION,
+    maxThemes: 20,
+    minCdsPerTheme: 0,
+    frenchTheme: false,
+    artistOverrides: {},
+    cdOverrides: {},
+    themes: [
+      def('famille', 'Famille', '#27ae60', ['famille', 'jeu familial', 'family', 'family game']),
+      def('ambiance', 'Ambiance', '#e67e22', ['ambiance', 'party', 'party game', 'jeu d ambiance', 'apero']),
+      def('strategie', 'Stratégie / Experts', '#8e44ad', ['strategie', 'expert', 'experts', 'gestion', 'strategy', 'eurogame', 'wargame']),
+      def('cooperatif', 'Coopératifs', '#2e86de', ['cooperatif', 'cooperatifs', 'cooperation', 'cooperative', 'coop']),
+      def('enquete', 'Enquête / Aventure', '#34495e', [
+        'enquete',
+        'aventure',
+        'escape game',
+        'jeu de role',
+        'narratif',
+        'mystery',
+        'adventure',
+        'role playing',
+      ]),
+      def('cartes', 'Jeux de cartes', '#c0392b', ['cartes', 'jeu de cartes', 'card game', 'cards', 'jeu de des', 'des', 'dice']),
+      def('enfants', 'Enfants', '#e84393', ['enfants', 'enfant', 'jeunesse', 'children', 'kids']),
+      def('classiques', 'Classiques', '#b7950b', [
+        'classique',
+        'classiques',
+        'echecs',
+        'dames',
+        'tarot',
+        'belote',
+        'scrabble',
+        'monopoly',
+        'abstract',
+        'abstrait',
+        'classic',
+      ]),
+      def('divers', 'Divers', '#95a5a6', ['puzzle', 'casse tete', 'divers'], { special: 'divers' }),
+    ],
+  }
+}
+
+/** Les types de jeux de société proposés sur la fiche (rangés dans les genres) : les thèmes par défaut. */
+export function boardKinds(): string[] {
+  return defaultBoardRules().themes.map((th) => th.name)
+}
+
+/**
  * Jeux vidéo (v2) : un thème par console, dans l'ordre où tu les as citées (modifiable dans Thèmes),
  * puis « Autres consoles ». Dans chaque console, les jeux sont rangés par titre.
  * Aucun regroupement automatique : même une poignée de jeux Super Nintendo garde sa place.

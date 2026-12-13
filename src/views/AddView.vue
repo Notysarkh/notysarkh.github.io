@@ -28,6 +28,7 @@ import BoxSetBuilder, { type BoxSetResult } from '../components/BoxSetBuilder.vu
 import { canonicalBarcode } from '../lib/barcode'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { shown, t } from '../i18n'
+import { boardDraft } from '../lib/boardGames'
 
 // Plan B quand le code-barres ne suffit pas :
 // 1) photo de la pochette (facultatif, aide-mémoire) ;
@@ -49,6 +50,8 @@ const media = ref<MediaKind>(barcode && isIsbn(barcode) ? 'livre' : currentMedia
 const isBook = computed(() => media.value === 'livre')
 const isVideo = computed(() => media.value === 'video')
 const isGame = computed(() => media.value === 'jeu')
+/** Jeux de société : aucune base à interroger, la fiche se remplit à la main (ou par « Par photo »). */
+const isBoard = computed(() => media.value === 'societe')
 /** Jeux : console cherchée (par défaut celle de l'écran Scanner). */
 const platform = ref<Platform | undefined>(settings.scanPlatform || undefined)
 
@@ -130,6 +133,17 @@ async function pick(c: Candidate) {
 }
 
 function manual() {
+  if (isBoard.value) {
+    draft.value = {
+      ...boardDraft(title.value, artist.value),
+      barcode,
+      coverPhoto: photo.value,
+      confidenceReasons: ['Saisi à la main'],
+      noBarcode: !barcode || undefined,
+    }
+    window.scrollTo(0, 0)
+    return
+  }
   draft.value = {
     ...(isBook.value ? { media: 'livre' as const, bookKind: 'livre' as const, heightCm: 20 } : {}),
     ...(isVideo.value ? { media: 'video' as const, videoFormat: 'dvd' as const } : {}),
@@ -211,7 +225,8 @@ async function save() {
 
 <template>
   <main class="page stack">
-    <h1 v-if="isGame">{{ cdId ? t('Corriger un jeu') : t('Ajouter un jeu par son titre') }}</h1>
+    <h1 v-if="isBoard">{{ cdId ? t('Corriger un jeu') : t('Ajouter un jeu de société') }}</h1>
+    <h1 v-else-if="isGame">{{ cdId ? t('Corriger un jeu') : t('Ajouter un jeu par son titre') }}</h1>
     <h1 v-else-if="isVideo">{{ cdId ? t('Corriger un film') : t('Ajouter un film par son titre') }}</h1>
     <h1 v-else-if="isBook">
       {{ cdId ? t('Corriger un livre') : barcode ? t('Ajouter un livre à la main') : t('Ajouter un livre sans ISBN') }}
@@ -236,7 +251,7 @@ async function save() {
               ? t('1. Photo de la couverture (facultatif)')
               : isVideo
                 ? t('1. Photo de la jaquette (facultatif)')
-                : isGame
+                : isGame || isBoard
                   ? t('1. Photo de la boîte (facultatif)')
                   : t('1. Photo de la pochette (facultatif)')
           }}
@@ -246,7 +261,22 @@ async function save() {
         <PhotoCapture :has-photo="!!photo" @photo="photo = $event" />
       </section>
 
-      <section class="card stack">
+      <section v-if="isBoard" class="card stack">
+        <h2>{{ t('2. Titre et éditeur') }}</h2>
+        <p class="muted small">
+          {{
+            t('Aucune base gratuite ne connaît les jeux de société : la fiche se remplit à la main. « Par photo » lit la boîte pour toi.')
+          }}
+        </p>
+        <form class="stack" @submit.prevent="manual">
+          <label class="field">{{ t('Titre du jeu') }} <input v-model="title" autocomplete="off" /></label>
+          <label class="field">{{ t('Éditeur (facultatif)') }} <input v-model="artist" autocomplete="off" /></label>
+          <button class="btn btn-primary" type="submit" :disabled="!title.trim()">
+            <Icon name="pencil" /> {{ t('Remplir la fiche') }}
+          </button>
+        </form>
+      </section>
+      <section v-if="!isBoard" class="card stack">
         <h2>
           {{
             isBook
@@ -338,7 +368,7 @@ async function save() {
         </template>
       </section>
 
-      <section class="card stack">
+      <section v-if="!isBoard" class="card stack">
         <h2>{{ t('3. Pas trouvé ?') }}</h2>
         <button class="btn" @click="manual"><Icon name="pencil" /> {{ t('Saisir à la main') }}</button>
       </section>
@@ -349,7 +379,8 @@ async function save() {
         <CoverImage :urls="draft.coverUrls" :photo="draft.coverPhoto" :label="draft.title" :size="96" />
         <p class="muted small grow">
           {{ t('Vérifie et complète la fiche, puis enregistre.') }}<br />
-          <template v-if="isGame">{{ t('Vérifie la console : elle décide de la place du jeu.') }}</template>
+          <template v-if="isBoard">{{ t('Vérifie la taille de la boîte : elle décide de la place occupée.') }}</template>
+          <template v-else-if="isGame">{{ t('Vérifie la console : elle décide de la place du jeu.') }}</template>
           <template v-else-if="isVideo">{{ t('Vérifie le support et le nombre de disques : ils décident de la place occupée.') }}</template>
           <template v-else-if="isBook">{{ t('Épaisseur estimée d’après les pages : corrige-la si tu l’as mesurée.') }}</template>
           <template v-else>{{

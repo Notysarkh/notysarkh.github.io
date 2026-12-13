@@ -10,8 +10,13 @@ import type { Country, Currency } from '../lib/region'
 import { addV2Furniture } from '../layout/furniture'
 import { mergeWishlists, type Wish } from './wishlist'
 
-const OTHER_LAYOUTS = ['bookLayoutAppliedAt', 'videoLayoutAppliedAt', 'gameLayoutAppliedAt'] as const
-const OPTIONS_OF = { bookLayoutAppliedAt: 'bookLayout', videoLayoutAppliedAt: 'videoLayout', gameLayoutAppliedAt: 'gameLayout' } as const
+const OTHER_LAYOUTS = ['bookLayoutAppliedAt', 'videoLayoutAppliedAt', 'gameLayoutAppliedAt', 'boardLayoutAppliedAt'] as const
+const OPTIONS_OF = {
+  bookLayoutAppliedAt: 'bookLayout',
+  videoLayoutAppliedAt: 'videoLayout',
+  gameLayoutAppliedAt: 'gameLayout',
+  boardLayoutAppliedAt: 'boardLayout',
+} as const
 
 // Sauvegarde et transfert de la collection (téléphone → PC) via un fichier JSON.
 // Le jeton Discogs n'est volontairement PAS inclus dans le fichier.
@@ -34,9 +39,11 @@ interface BackupFile {
   bookLayoutAppliedAt?: number
   videoLayoutAppliedAt?: number
   gameLayoutAppliedAt?: number
+  boardLayoutAppliedAt?: number
   bookLayout?: LayoutOptions
   videoLayout?: LayoutOptions
   gameLayout?: LayoutOptions
+  boardLayout?: LayoutOptions
   classificationAppliedAt?: number
   /** Thèmes et règles des livres / BD (v2). */
   bookClassification?: ClassificationRules
@@ -45,6 +52,9 @@ interface BackupFile {
   videoClassificationAppliedAt?: number
   gameClassification?: ClassificationRules
   gameClassificationAppliedAt?: number
+  /** Jeux de société (13/12/2026). */
+  boardClassification?: ClassificationRules
+  boardClassificationAppliedAt?: number
   myPlatforms?: Platform[]
   /** Liste d'envies (mode Brocante), avec les envies retirées (pour qu'elles ne reviennent pas). */
   wishlist?: Wish[]
@@ -72,9 +82,11 @@ export async function buildBackup(): Promise<File> {
     bookLayoutAppliedAt: settings.bookLayoutAppliedAt,
     videoLayoutAppliedAt: settings.videoLayoutAppliedAt,
     gameLayoutAppliedAt: settings.gameLayoutAppliedAt,
+    boardLayoutAppliedAt: settings.boardLayoutAppliedAt,
     bookLayout: { ...settings.bookLayout },
     videoLayout: { ...settings.videoLayout },
     gameLayout: { ...settings.gameLayout },
+    boardLayout: { ...settings.boardLayout },
     classificationAppliedAt: settings.classificationAppliedAt,
     bookClassification: JSON.parse(JSON.stringify(settings.bookClassification)),
     bookClassificationAppliedAt: settings.bookClassificationAppliedAt,
@@ -82,6 +94,8 @@ export async function buildBackup(): Promise<File> {
     videoClassificationAppliedAt: settings.videoClassificationAppliedAt,
     gameClassification: JSON.parse(JSON.stringify(settings.gameClassification)),
     gameClassificationAppliedAt: settings.gameClassificationAppliedAt,
+    boardClassification: JSON.parse(JSON.stringify(settings.boardClassification)),
+    boardClassificationAppliedAt: settings.boardClassificationAppliedAt,
     myPlatforms: [...settings.myPlatforms],
     wishlist: JSON.parse(JSON.stringify(settings.wishlist)),
     soldItems: JSON.parse(JSON.stringify(settings.soldItems)),
@@ -251,6 +265,12 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
       await saveSetting('platformsSetupDone', 1)
     }
     if (data.gameClassificationAppliedAt) await saveSetting('gameClassificationAppliedAt', data.gameClassificationAppliedAt)
+    report.rulesReplaced = true
+  }
+  const adoptBoards = !!data.boardClassificationAppliedAt && !settings.boardClassificationAppliedAt
+  if ((replaceRules || adoptBoards) && data.boardClassification?.themes?.length) {
+    await saveSetting('boardClassification', data.boardClassification)
+    if (data.boardClassificationAppliedAt) await saveSetting('boardClassificationAppliedAt', data.boardClassificationAppliedAt)
     report.rulesReplaced = true
   }
   if (adoptLayout) {

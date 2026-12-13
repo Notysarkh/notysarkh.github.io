@@ -15,7 +15,10 @@ const props = defineProps<{ cd: Cd; compact?: boolean }>()
 
 const media = computed(() => mediaOf(props.cd))
 const label = computed(
-  () => ({ cd: t('Écouté ce soir'), livre: t('Lu ce soir'), video: t('Vu ce soir'), jeu: t('Joué ce soir') })[media.value],
+  () =>
+    ({ cd: t('Écouté ce soir'), livre: t('Lu ce soir'), video: t('Vu ce soir'), jeu: t('Joué ce soir'), societe: t('Joué ce soir') })[
+      media.value
+    ],
 )
 const times = computed(() => enjoymentsOf(props.cd))
 const count = computed(() => times.value.length)
@@ -31,6 +34,7 @@ const summary = computed(() => {
     livre: plural(n, 'Lu une fois, {when}', 'Lu {n} fois, la dernière {when}', { when }),
     video: plural(n, 'Vu une fois, {when}', 'Vu {n} fois, la dernière {when}', { when }),
     jeu: plural(n, 'Joué une fois, {when}', 'Joué {n} fois, la dernière {when}', { when }),
+    societe: plural(n, 'Joué une fois, {when}', 'Joué {n} fois, la dernière {when}', { when }),
   }[media.value]
 })
 /** « Lu 3 fois : » (avant la liste complète). */
@@ -41,6 +45,7 @@ const countLabel = computed(() => {
     livre: plural(n, 'Lu une fois :', 'Lu {n} fois :'),
     video: plural(n, 'Vu une fois :', 'Vu {n} fois :'),
     jeu: plural(n, 'Joué une fois :', 'Joué {n} fois :'),
+    societe: plural(n, 'Joué une fois :', 'Joué {n} fois :'),
   }[media.value]
 })
 

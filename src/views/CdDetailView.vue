@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BOARD_CONDITION_LABELS, boardInfoText } from '../lib/boardGames'
 import Icon from '../components/Icon.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -29,6 +30,18 @@ import { lendItem, returnItem, sellItem } from '../services/sales'
 import { settings } from '../services/settings'
 
 // Fiche d'un CD : consultation et modification.
+
+/** Jeu de société : « 2 à 4 joueurs · dès 10 ans · Complet · Extension de Catan ». */
+function boardDetails(cd: Cd): string {
+  return [
+    // (la durée est déjà sous le titre)
+    boardInfoText({ ...cd, durationMin: undefined }),
+    cd.boardCondition && BOARD_CONDITION_LABELS[cd.boardCondition],
+    cd.isExpansion && (cd.series ? t('Extension de {name}', { name: cd.series }) : t('Extension')),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
 
 const props = defineProps<{ id: string }>()
 const router = useRouter()
@@ -230,6 +243,10 @@ async function remove() {
           <p v-if="live && mediaOf(live) === 'jeu' && (gameCopyText(live) || live.playStatus)" class="small">
             <Icon name="game" /> {{ [gameCopyText(live), live.playStatus && PLAY_LABELS[live.playStatus]].filter(Boolean).join(' · ') }}
           </p>
+          <p v-if="live && mediaOf(live) === 'societe' && boardDetails(live)" class="small">
+            <Icon name="dice" /> {{ boardDetails(live) }}
+          </p>
+          <p v-if="live?.missingPieces" class="small">{{ t('Manque : {what}', { what: live.missingPieces }) }}</p>
           <p v-if="live?.loan" class="small loan">
             {{ t('Prêté à {name} depuis le {date}', { name: live.loan.to, date: fmtDate(live.loan.at) }) }}
           </p>

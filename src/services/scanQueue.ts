@@ -13,6 +13,7 @@ import type { MusicFormat, Platform, VideoFormat } from '../db/types'
 import { musicSize } from '../lib/musicFormats'
 import type { MediaKind } from '../lib/media'
 import { t } from '../i18n'
+import { boardCandidate, boardDraft } from '../lib/boardGames'
 
 // La file d'attente du scan en rafale.
 //
@@ -126,11 +127,14 @@ async function processItem(item: ScanItem): Promise<void> {
           ? await identifyFilm(item.barcode)
           : item.media === 'jeu'
             ? await identifyGame(item.barcode, item.platform)
-            : await identifyBarcode(item.barcode)
+            : item.media === 'societe'
+              ? { state: 'introuvable' as const, candidates: [] as Candidate[] }
+              : await identifyBarcode(item.barcode)
       // Film ou jeu inconnu de la BnF (souvent une édition américaine ou britannique) : son nom de produit,
       // s'il est connu, lance tout seul la recherche par titre ; sinon la file propose de chercher par le titre.
       let hint: string | undefined
-      if (result.state === 'introuvable' && (item.media === 'video' || item.media === 'jeu')) {
+      // Jeu de société : aucune base ne le connaît, seul le nom du produit peut donner son titre.
+      if (result.state === 'introuvable' && (item.media === 'video' || item.media === 'jeu' || item.media === 'societe')) {
         const byName = await candidatesFromProductName(item)
         hint = byName.hint
         if (byName.candidates.length) result = { state: 'a_choisir', candidates: byName.candidates }
@@ -198,7 +202,13 @@ async function candidatesFromProductName(item: ScanItem): Promise<{ hint?: strin
   const name = await productName(item.barcode)
   const title = name ? titleFromProductName(name, item.media!) : ''
   if (!title) return { candidates: [] }
-  const found = await (item.media === 'jeu' ? searchGames(title, item.platform) : searchFilms(title)).catch(() => [] as Candidate[])
+  const found = await (
+    item.media === 'societe'
+      ? Promise.resolve([boardCandidate(title)])
+      : item.media === 'jeu'
+        ? searchGames(title, item.platform)
+        : searchFilms(title)
+  ).catch(() => [] as Candidate[])
   const candidates = found.slice(0, 8).map((c) => ({
     ...c,
     draft: {
@@ -383,6 +393,15 @@ export async function validateReady(): Promise<string[]> {
 
 /** La fiche « à vérifier » d'un code introuvable. */
 function unknownDraft(item: ScanItem): CdDraft {
+  if (item.media === 'societe' && !isIsbn(item.barcode)) {
+    return {
+      ...boardDraft(`Code ${item.barcode}`),
+      barcode: item.barcode,
+      status: 'a_verifier',
+      confidence: 0,
+      confidenceReasons: ['Code-barres inconnu : aucune base gratuite ne connaît les jeux de société'],
+    }
+  }
   const reason = hasDiscogsToken()
     ? 'Code-barres inconnu de MusicBrainz et de Discogs'
     : 'Code-barres inconnu de MusicBrainz (Discogs non configuré)'

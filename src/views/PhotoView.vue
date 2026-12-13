@@ -47,6 +47,7 @@ const advice = computed(
       livre: t('Une couverture ou une rangée de livres par le dos, bien droite, sans reflets.'),
       cd: t('Une pochette ou une rangée de disques par la tranche, bien droite, sans reflets.'),
       video: t('Une jaquette ou une rangée de films par la tranche, bien droite, sans reflets.'),
+      societe: t('Le dessus d’une boîte ou une pile de boîtes par la tranche, bien droite, sans reflets.'),
     })[media.value],
 )
 

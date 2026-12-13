@@ -143,13 +143,18 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
               ? t('{n} film(s) ou série(s) sans genre connu', { n: plan.unclassified.length })
               : media === 'jeu'
                 ? t('{n} jeu(x) sans console connue', { n: plan.unclassified.length })
-                : t('{n} auteur(s) ou série(s) sans genre connu', { n: plan.unclassified.length })
+                : media === 'societe'
+                  ? t('{n} jeu(x) sans type connu', { n: plan.unclassified.length })
+                  : t('{n} auteur(s) ou série(s) sans genre connu', { n: plan.unclassified.length })
         }}</strong>
         <span v-if="isCd" class="small">
           {{ t('Ils sont dans « À classer ». Choisis leur thème ci-dessous, ou cherche les genres sur MusicBrainz.') }}
         </span>
         <span v-else-if="media === 'livre'" class="small">
           {{ t('Ils sont dans « À classer ». Choisis leur genre ci-dessous : il vaudra pour tout l’auteur ou toute la série.') }}
+        </span>
+        <span v-else-if="media === 'societe'" class="small">
+          {{ t('Ils sont dans « À classer ». Indique leur type de jeu sur leur fiche, ou choisis leur thème ci-dessous.') }}
         </span>
         <span v-else-if="media === 'jeu'" class="small">
           {{ t('Ils sont dans « À classer ». Indique leur console sur leur fiche, ou choisis leur thème ci-dessous.') }}
@@ -212,7 +217,13 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
       <input
         v-model="search"
         type="search"
-        :placeholder="isCd ? t('Chercher un artiste ou un album dans le plan…') : t('Chercher un auteur, une série ou un titre…')"
+        :placeholder="
+          isCd
+            ? t('Chercher un artiste ou un album dans le plan…')
+            : media === 'societe'
+              ? t('Chercher un titre…')
+              : t('Chercher un auteur, une série ou un titre…')
+        "
         :aria-label="t('Chercher')"
       />
 
@@ -226,7 +237,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
               {{
                 isCd
                   ? plural(th.artists.length, '{n} artiste', '{n} artistes')
-                  : media === 'video' || media === 'jeu'
+                  : media === 'video' || media === 'jeu' || media === 'societe'
                     ? plural(th.artists.length, '{n} titre', '{n} titres')
                     : th.theme.sortBy === 'serie'
                       ? plural(th.artists.length, '{n} série ou auteur', '{n} séries ou auteurs')
