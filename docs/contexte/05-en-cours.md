@@ -31,6 +31,7 @@
 - Scanner natif plus rapide (100 ms, mise au point continue) sur le Pixel.
 - Taux de reconnaissance des jeux par photo : l'objectif de l'ami testeur est de 90 % sur plus de 1000 jeux.
 - Jamais testés avec une vraie clé : OMDb, TMDB (saga des coffrets). TalkBack non testé.
+- **Lecture sans clé (essai, 13/12)** : Réglages > Diagnostic > « Lecture sans clé (essai) ». OCR local PaddleOCR PP-OCRv5 (≈ 25 Mo au premier usage). Banc synthétique : 10/10 tranches. À mesurer sur 20 vrais CD et 10 vrais jeux (lignes lues, temps) avant de le brancher dans « Par photo », « Lire la couverture » et la Brocante quand il n'y a pas de clé.
 
 ## Google Play
 

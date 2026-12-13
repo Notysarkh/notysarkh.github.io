@@ -1972,4 +1972,20 @@ export const EN: Record<string, string> = {
   'Conseil : fixe un plafond de dépense mensuel dans la console Anthropic, tu ne paieras jamais plus.':
     'Tip: set a monthly spend limit in the Anthropic console, so you never pay more.',
   'Fixer un plafond ↗': 'Set a limit ↗',
+  'Lecture sans clé (essai)': 'Reading without a key (trial)',
+  'Le texte de la photo est lu sur ton téléphone, sans clé et sans rien envoyer. Le moteur se télécharge une seule fois (≈ 25 Mo).':
+    'The text in the photo is read on your phone, with no key and nothing sent. The engine downloads once (≈ 25 MB).',
+  'Type de photo': 'Type of photo',
+  'Rangée vue par la tranche': 'Row seen from the spines',
+  'Couverture ou jaquette': 'Cover or sleeve',
+  'Chargement du moteur, puis lecture…': 'Loading the engine, then reading…',
+  'Lecture…': 'Reading…',
+  '{n} ligne de texte': '{n} line of text',
+  '{n} lignes de texte': '{n} lines of text',
+  'lecture : {s} s': 'reading: {s} s',
+  'chargement du moteur : {s} s': 'engine loading: {s} s',
+  'Copier le résultat': 'Copy the result',
+  'Le moteur de lecture se télécharge une seule fois (≈ 25 Mo) : vérifie ta connexion, puis réessaie.':
+    'The reading engine downloads once (≈ 25 MB): check your connection, then try again.',
+  'Photo illisible.': 'Unreadable photo.',
 }
