@@ -20,14 +20,15 @@ Le fichier [`CLAUDE.md`](../../CLAUDE.md), à la racine, est lu automatiquement 
    > Lis docs/contexte/ (README puis 05-en-cours.md) et dis-moi en 5 lignes où on en est.
 3. Quand une décision importante est prise, demande à Claude de mettre à jour `04-decisions.md` ou `05-en-cours.md`. Ce dossier reste ainsi la mémoire du projet.
 
-## Où en est le projet (13 décembre 2026)
+## Où en est le projet (13 décembre 2026, soir)
 
-- **Appli en ligne et stable** : 4 univers, 358 tests automatiques, interface en français et en anglais.
+- **Appli en ligne et stable** : 5 univers (jeux de société ajoutés le 13/12), 397 tests automatiques, interface en français et en anglais.
 - **Google Play** : le compte développeur personnel est validé, et l'appli est en test fermé (il faut 12 testeurs pendant 14 jours avant la production).
-- **Dernières nouveautés** (12/12) :
-  - « Lire la boîte » pour les jeux dont le code-barres est inconnu ;
-  - « Ajoutés à l'instant » avec un bouton « Ranger » dans le Scanner ;
-  - Mes envies avec une liste de propositions ;
-  - total en haut du scan par photo ;
-  - tri respecté pendant une recherche.
-- **En attente de l'utilisateur** : 2 études sans réponse complète (partage de la collection pour les anniversaires ; liens sponsorisés et NAS — les jeux de société sont faits). Voir [05-en-cours.md](05-en-cours.md).
+- **Nouveautés du 13/12** (PR 1 à 17) :
+  - compteur de dépense des lectures de photos (Réglages) ;
+  - onglet « Partager » dans la barre Brocante : « Partager ma collection » (fichier .txt pour les proches, page `#/partage`), « Mon foyer » (même collection sur plusieurs téléphones), listes d'échange ;
+  - 5e univers « Jeux de société » (`societe`), recherche par titre sur Wikidata ;
+  - recherche tolérante aux fautes de frappe partout (sauf la vérification « déjà à moi » de la Brocante, exacte) ;
+  - accueil sans barres de rangement, nouvelle disposition ;
+  - écran « Mediamwa ne démarre pas » (« Réparer » / « Recharger ») au lieu d'un écran blanc.
+- **En cours** : appli Android d'essai Capacitor + ML Kit (PR 13, brouillon, paquet `.essai`) : lecture de texte sur l'appareil, sans clé, bien plus rapide que PaddleOCR. Voir [05-en-cours.md](05-en-cours.md).

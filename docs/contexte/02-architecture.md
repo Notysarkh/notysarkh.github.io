@@ -28,6 +28,9 @@ scripts/       i18n-leftovers.mjs (textes français restants)
 | Rangement | `layout.ts` (computeLayout, applyLayout), `shelving.ts`, `freeShelving.ts` (sur place), `classification.ts` |
 | Profiter | `tonight.ts` (« Ce soir ? »), `history.ts`, `stats.ts`, `valueHistory.ts` |
 | Brocante et achats | `brocante.ts`, `brocanteStore.ts`, `wishlist.ts`, `gaps.ts` (À compléter), `sales.ts`, `shareLists.ts` |
+| Partager | `sharedCollection.ts` (fichier pour les proches, base à part `mediamwa-partages`), `household.ts` (Mon foyer : fusion + suppressions `deletedItems`) |
+| Jeux de société | `lib/boardGames.ts`, `boardSearch.ts`, `wikidata.ts` |
+| Lecture sans clé (essai) | `localOcr.ts` + `lib/ocrLines.ts` (PaddleOCR, plus branché dans l'appli web depuis la PR 17 ; repris par l'essai ML Kit de la PR 13) |
 | Compléter les fiches | `enrichJob.ts` (travail de fond, Wake Lock, reprise), `covers.ts`, `prices.ts`, `scores.ts` |
 | Appli | `updates.ts` (mise à jour différée au changement d'écran), `install.ts`, `appearance.ts`, `support.ts` (bouton café, site seulement), `backupReminder.ts`, `languageDefaults.ts` |
 
@@ -37,12 +40,14 @@ scripts/       i18n-leftovers.mjs (textes français restants)
 - **Autres écrans** :
   - fiche `/cd/:id`, ajout `/ajouter` ;
   - `/photo`, `/a-verifier`, `/classement`, `/rangement/ranger`, `/rangement/meubles`, `/rangement/sur-place` ;
-  - `/envies`, `/a-completer`, `/ventes`, `/importer`, `/statistiques`, `/a-coter`, `/pochettes`, `/ce-soir`, `/historique`, `/consoles` ;
+  - `/envies`, `/partager` (onglet de la barre Brocante), `/partage` (collection reçue d'un proche, page autonome), `/a-completer`, `/ventes`, `/importer`, `/statistiques`, `/a-coter`, `/pochettes`, `/ce-soir`, `/historique`, `/consoles` ;
   - impressions `/imprimer/*`, `/a-propos`.
 
 ## Points de vigilance
 
-- **Partage des données** : l'appli Play (TWA) partage le stockage de Chrome pour notysarkh.github.io. Le téléphone et le PC ont des collections séparées, et on passe de l'un à l'autre par Exporter / Importer.
+- **Partage des données** : l'appli Play (TWA) partage le stockage de Chrome pour notysarkh.github.io. Le téléphone et le PC ont des collections séparées, et on passe de l'un à l'autre par Exporter / Importer, ou « Mon foyer ».
+- **Synchro du foyer** : la fiche la plus récente (`updatedAt`) l'emporte. Toute modification d'une fiche (place comprise) doit donc mettre `updatedAt` à jour, sinon elle ne passe pas à l'autre téléphone.
+- **Démarrage** : `index.html` contient un filet de sécurité (écran « ne démarre pas » au bout de 10 s, ou tout de suite si `start()` échoue dans `main.ts`). Il est écrit en JavaScript simple, hors de Vue et de la traduction.
 - **Ancienne adresse** : `/trieur-cd/` redirige vers la nouvelle. Un service worker « kill-switch » y supprime seulement les caches dont le nom contient `/trieur-cd/`.
 - **Discogs** :
   - il refuse toute demande sans jeton ;

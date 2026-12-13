@@ -10,7 +10,7 @@ Mediamwa sert à :
 4. les **ranger** dans ses vrais meubles, en indiquant l'emplacement précis (meuble, niveau, position) ;
 5. **en profiter** : « Ce soir ? », historique, mode Brocante, envies, ventes, prêts, statistiques.
 
-Une seule appli regroupe 4 **univers**, choisis à l'accueil. L'identifiant interne est entre parenthèses :
+Une seule appli regroupe 5 **univers**, choisis à l'accueil. L'identifiant interne est entre parenthèses :
 
 | Univers | Identification par code-barres | Recherche par titre | Classement par défaut |
 |---|---|---|---|
@@ -18,6 +18,7 @@ Une seule appli regroupe 4 **univers**, choisis à l'accueil. L'identifiant inte
 | Livres / BD (`livre`) | BnF (ISBN), Google Books, Open Library | BnF, Google Books | genre → auteur → date ; BD, mangas et comics : série → tome |
 | Films (`film`) | BnF (EAN), Open Products Facts | TMDB (avec clé), sinon Wikidata | genre → titre ; saisons et sagas ensemble |
 | Jeux vidéo (`jeu`) | BnF (EAN, toutes les écritures), Open Products Facts | RAWG (avec clé), sinon Wikidata | console → titre |
+| Jeux de société (`societe`) | Open Products Facts | Wikidata (FR + EN), pas BoardGameGeek | type de jeu → titre |
 
 - **Lecture de photos** par Claude Haiku 5.5, avec la clé Anthropic de l'utilisateur. Elle sert pour « Par photo » (plusieurs objets d'un coup), « Lire la couverture », « Lire la boîte » et la Brocante. Coût : environ 0,07 centime par photo.
 - **Prix** : Discogs pour la musique (prix conseillé en état VG, sinon G+, sinon G ; jeton nécessaire). Pour les autres univers, « Ma valeur » est saisie à la main. Les API de prix payantes ont été refusées.
@@ -46,5 +47,6 @@ Une seule appli regroupe 4 **univers**, choisis à l'accueil. L'identifiant inte
 | 09/12 | | Pochettes manquantes, compatibilité iPhone, « Ce soir ? », rangement sur place, « Compléter mes fiches » en fond |
 | 10/12 | | « Une fois passée » (historique ancien), écran Mon historique, envie « Ce que j'aime » |
 | 12/12 | | Corrections (tri, envies, total photo), « Ajoutés à l'instant » + Ranger, « Lire la boîte » |
+| 13/12 | PR 1–17 | Compteur de dépense photos, Partager (collection pour les proches, Mon foyer), jeux de société, recherche tolérante partout, nouvel accueil, écran d'erreur au démarrage ; essai PaddleOCR puis appli d'essai ML Kit (PR 13) |
 
 Le détail est dans `git log`. Les messages de commit, en français, sont longs et explicites.
