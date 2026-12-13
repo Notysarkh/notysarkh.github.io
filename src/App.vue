@@ -28,9 +28,9 @@ const enrichLine = computed(() => {
   return total ? t('Compléter mes fiches : {done} / {total}', { done, total }) : t('Compléter mes fiches : en cours…')
 })
 const media = computed(() => mediaInfo(currentMedia()))
-/** Écrans sans bandeau d'univers ni barre du bas : l'accueil et le mode Brocante (tous univers). */
+/** Écrans sans bandeau d'univers ni barre du bas : l'accueil, le mode Brocante (tous univers) et la collection partagée. */
 const onHub = computed(() => route.name === 'brocante' || route.name === 'envies' || route.name === 'manques')
-const onHome = computed(() => route.name === 'accueil' || onHub.value)
+const onHome = computed(() => route.name === 'accueil' || route.name === 'partage' || onHub.value)
 
 // Bouton « Retour » de la Brocante : ramène à l'écran d'où on est entré dans la Brocante (Collection, Scanner…),
 // pas d'un onglet de la Brocante à l'autre. Un aller-retour vers une fiche ouverte depuis la Brocante ne compte pas.

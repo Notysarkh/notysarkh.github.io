@@ -75,6 +75,9 @@ export interface Settings {
   myPlatforms: Platform[]
   /** Dernière sauvegarde exportée depuis cet appareil (0 = jamais). Propre à l'appareil. */
   lastBackupAt: number
+  /** « Partager ma collection » : prénom affiché chez le proche, et identifiant de l'envoyeur (créé au premier envoi). */
+  shareName: string
+  shareId: string
   /** Rappel de sauvegarde : mis en place le… (0 = pas encore). */
   backupWatchSince: number
   /** Rappel de sauvegarde : « Plus tard » jusqu'au… */
@@ -137,6 +140,8 @@ const DEFAULTS: Settings = {
   scanPlatform: '',
   myPlatforms: [],
   lastBackupAt: 0,
+  shareName: '',
+  shareId: '',
   backupWatchSince: 0,
   backupSnoozedUntil: 0,
   wishlist: [],
