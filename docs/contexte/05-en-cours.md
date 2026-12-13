@@ -31,7 +31,7 @@
 - Scanner natif plus rapide (100 ms, mise au point continue) sur le Pixel.
 - Taux de reconnaissance des jeux par photo : l'objectif de l'ami testeur est de 90 % sur plus de 1000 jeux.
 - Jamais testés avec une vraie clé : OMDb, TMDB (saga des coffrets). TalkBack non testé.
-- **Lecture sans clé** : l'écran d'essai PaddleOCR a été retiré (PR 17), le moteur reste dans le code pour l'essai ML Kit (PR 13, brouillon). Sur le téléphone de l'utilisateur, ML Kit lit une rangée de 12 jeux Switch en 1,9 s ; bruit : noms d'éditeurs, titres coupés sur 2 lignes. Prochaine étape : feu vert pour passer l'appli Play à Capacitor (6 à 8 jours).
+- **Lecture sans clé** : PaddleOCR a été entièrement retiré de l'appli web le 13/12 (trop lent ; il se retrouve dans l'historique git). L'essai ML Kit (PR 13, brouillon) a sa propre lecture, `mlkitOcr.ts`. Sur le téléphone de l'utilisateur, ML Kit lit une rangée de 12 jeux Switch en 1,9 s ; bruit : noms d'éditeurs, titres coupés sur 2 lignes. Prochaine étape : feu vert pour passer l'appli Play à Capacitor (6 à 8 jours).
 - **Mon foyer** : jamais testé entre deux vrais téléphones (envoi par WhatsApp, fusion, suppressions).
 - **Écran blanc du 13/12 (après 1.261213.2033)** : cause non trouvée, réparé par « Réparer » (vidage du service worker et des caches). Piste principale : stockage plein (les pochettes d'autres sites comptent très cher dans le quota de Chrome). Depuis la PR 18, l'écran d'erreur s'affiche tout de suite et montre l'espace de stockage : demander une capture si ça revient.
 

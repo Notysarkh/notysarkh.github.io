@@ -37,6 +37,8 @@ async function start() {
   void requestPersistentStorage()
   // Valeur de la collection relevée chaque mois (courbe des Statistiques).
   startValueHistory()
+  // Lecture sans clé PaddleOCR retirée (13/12/2026) : son moteur et ses modèles (≈ 25 Mo) libèrent la place.
+  if (typeof caches !== 'undefined') void caches.delete('lecture-sans-cle').catch(() => {})
 }
 
 declare global {
