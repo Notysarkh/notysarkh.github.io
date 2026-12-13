@@ -262,7 +262,7 @@ async function remove() {
             {{ shown(edited.artist) }}<template v-if="edited.year"> · {{ edited.year }}</template
             ><template v-if="live?.durationMin"> · {{ fmtMinutes(live.durationMin) }}</template>
           </p>
-          <StatusBadge :status="edited.status" :confidence="edited.confidence" />
+          <StatusBadge :status="edited.status" />
           <p v-if="live?.purchase" class="small"><Icon name="cart" /> {{ purchaseText(live.purchase) }}</p>
           <p v-if="live && mediaOf(live) === 'jeu' && (gameCopyText(live) || live.playStatus)" class="small">
             <Icon name="game" /> {{ [gameCopyText(live), live.playStatus && PLAY_LABELS[live.playStatus]].filter(Boolean).join(' · ') }}

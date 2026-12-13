@@ -122,9 +122,10 @@ async function apply() {
       <RouterLink class="btn grow" to="/rangement/meubles"><ShelfIcon /> {{ t('Mes meubles') }}</RouterLink>
     </div>
 
-    <p v-if="!cds.length" class="notice">
-      {{ t('Scanne d’abord des {many}.', { many: w.many }) }}
-    </p>
+    <div v-if="!cds.length" class="card stack">
+      <p>{{ t('Scanne d’abord des {many} : l’appli calculera ensuite la place de chacun dans tes meubles.', { many: w.many }) }}</p>
+      <RouterLink to="/scan" class="btn btn-primary"><Icon name="scan" /> {{ t('Scanner') }}</RouterLink>
+    </div>
 
     <template v-else>
       <!-- 1. Rangement : état, application, nouveaux à glisser, alertes -->
@@ -256,7 +257,7 @@ async function apply() {
             <summary>
               {{
                 media === 'cd'
-                  ? t('{n} artiste(s) sur plusieurs rangées', { n: layout.cuts.length })
+                  ? plural(layout.cuts.length, '{n} artiste sur plusieurs rangées', '{n} artistes sur plusieurs rangées')
                   : t('{n} {creators} sur plusieurs rangées', { n: layout.cuts.length, creators: w.creators })
               }}
             </summary>

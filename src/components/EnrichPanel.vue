@@ -145,9 +145,11 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
       {{ t('Prix conseillé refusé : remplis tes paramètres de vendeur Discogs. Les prix les plus bas continuent.') }}
       <a href="https://www.discogs.com/settings/seller" target="_blank" rel="noopener">{{ t('Mes paramètres de vendeur Discogs ↗') }}</a>
     </p>
-    <p v-if="completion.errors" class="small muted">{{ t('{n} élément(s) non récupéré(s).', { n: completion.errors }) }}</p>
+    <p v-if="completion.errors" class="small muted">
+      {{ plural(completion.errors, '{n} élément non récupéré.', '{n} éléments non récupérés.') }}
+    </p>
     <details v-if="completion.sortChanges.length" class="small">
-      <summary>{{ t('{n} nom(s) de tri corrigé(s)', { n: completion.sortChanges.length }) }}</summary>
+      <summary>{{ plural(completion.sortChanges.length, '{n} nom de tri corrigé', '{n} noms de tri corrigés') }}</summary>
       <ul>
         <li v-for="c in completion.sortChanges" :key="c">{{ c }}</li>
       </ul>

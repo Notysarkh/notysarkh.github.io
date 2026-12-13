@@ -419,6 +419,14 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
 .appearance p {
   margin: 0;
 }
+/* Écran étroit : « Apparence » reste entier, le choix Auto / Clair / Sombre passe dessous s'il manque de place. */
+.appearance .row {
+  flex-wrap: wrap;
+}
+.appearance strong {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
 .group {
   padding: 0;
 }

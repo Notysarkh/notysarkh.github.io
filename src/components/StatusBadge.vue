@@ -3,8 +3,9 @@ import { computed } from 'vue'
 import type { CdStatus } from '../db/types'
 import { t } from '../i18n'
 
-// Petite pastille colorée : statut du CD et indice de confiance.
-const props = defineProps<{ status: CdStatus; confidence?: number }>()
+// Petite pastille colorée : statut du CD. L'indice de confiance (en %) n'est plus affiché : il ne parlait
+// pas aux collectionneurs (revue UX du 13/12/2026) ; « Identifié » ou « À vérifier » suffit.
+const props = defineProps<{ status: CdStatus }>()
 
 const info = computed(() => {
   switch (props.status) {
@@ -20,6 +21,6 @@ const info = computed(() => {
 
 <template>
   <span class="badge" :class="info.cls">
-    {{ info.text }}<template v-if="confidence !== undefined && status !== 'manuel'"> · {{ confidence }}%</template>
+    {{ info.text }}
   </span>
 </template>

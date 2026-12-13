@@ -177,7 +177,12 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
         <span class="grow">{{
           completion.running
             ? t('Compléter mes fiches : en cours…')
-            : t('Pour un classement plus juste : {n} élément(s) à compléter en ligne (environ {m} min).', { n: toComplete, m: etaMinutes })
+            : plural(
+                toComplete,
+                'Pour un classement plus juste : {n} élément à compléter en ligne (environ {m} min).',
+                'Pour un classement plus juste : {n} éléments à compléter en ligne (environ {m} min).',
+                { m: etaMinutes },
+              )
         }}</span>
         <span aria-hidden="true">→</span>
       </RouterLink>
@@ -204,7 +209,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
 
       <details v-if="plan.merges.length" class="card">
         <summary>
-          <strong>{{ t('{n} thème(s) regroupé(s) automatiquement', { n: plan.merges.length }) }}</strong>
+          <strong>{{ plural(plan.merges.length, '{n} thème regroupé automatiquement', '{n} thèmes regroupés automatiquement') }}</strong>
         </summary>
         <ul class="plain">
           <li v-for="m in plan.merges" :key="m.from.id" class="small">
