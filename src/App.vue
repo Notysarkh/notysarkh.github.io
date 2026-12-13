@@ -29,12 +29,13 @@ const enrichLine = computed(() => {
 })
 const media = computed(() => mediaInfo(currentMedia()))
 /** Écrans sans bandeau d'univers ni barre du bas : l'accueil, le mode Brocante (tous univers) et la collection partagée. */
-const onHub = computed(() => route.name === 'brocante' || route.name === 'envies' || route.name === 'manques')
+/** Écrans de la Brocante (barre du bas commune). */
+const HUB = ['brocante', 'envies', 'manques', 'partager']
+const onHub = computed(() => HUB.includes(String(route.name)))
 const onHome = computed(() => route.name === 'accueil' || route.name === 'partage' || onHub.value)
 
 // Bouton « Retour » de la Brocante : ramène à l'écran d'où on est entré dans la Brocante (Collection, Scanner…),
 // pas d'un onglet de la Brocante à l'autre. Un aller-retour vers une fiche ouverte depuis la Brocante ne compte pas.
-const HUB = ['brocante', 'envies', 'manques']
 const isHub = (r: RouteLocationNormalized) => HUB.includes(String(r.name))
 const hubBack = ref('/')
 let excursion = ''
@@ -134,7 +135,7 @@ onBeforeUnmount(() => {
     </RouterLink>
   </nav>
 
-  <!-- Brocante, Envies, À compléter : même barre du bas, avec le retour à l'écran d'avant la Brocante. -->
+  <!-- Brocante, Envies, À compléter, Partager : même barre du bas, avec le retour à l'écran d'avant la Brocante. -->
   <nav v-if="onHub" class="tabbar" :aria-label="t('Navigation Brocante')">
     <RouterLink :to="hubBack" class="tab" @click="markBack">
       <span class="icon"><Icon name="arrow-left" /></span>
@@ -152,6 +153,10 @@ onBeforeUnmount(() => {
     <RouterLink to="/a-completer" class="tab" active-class="active">
       <span class="icon"><Icon name="puzzle" /></span>
       <span>{{ t('À compléter') }}</span>
+    </RouterLink>
+    <RouterLink to="/partager" class="tab" active-class="active">
+      <span class="icon"><Icon name="share" /></span>
+      <span>{{ t('Partager') }}</span>
     </RouterLink>
   </nav>
 </template>

@@ -1956,8 +1956,6 @@ export const EN: Record<string, string> = {
   'Fichier « {name} » téléchargé. Envoie-le avec ce lien : {link}': 'File "{name}" downloaded. Send it with this link: {link}',
   'Collection envoyée.': 'Collection sent.',
   'Partager ma collection': 'Share my collection',
-  'Pour tes proches, avant un cadeau : la liste de tout ce que tu as déjà, et tes envies en idées cadeaux. Ils cherchent un titre ou scannent en magasin, sans appli ni compte.':
-    'For family and friends before buying a gift: a list of everything you already own, with your wishlist as gift ideas. They search for a title or scan in the shop, with no app or account.',
   'Ton prénom (affiché chez eux)': 'Your first name (shown to them)',
   'Le fichier ne contient ni prix, ni emplacements, ni notes. C’est une photo du moment : renvoie-le après de gros ajouts.':
     "The file has no prices, locations or notes. It's a snapshot: send it again after adding lots of items.",
@@ -1986,4 +1984,12 @@ export const EN: Record<string, string> = {
   'Le moteur de lecture se télécharge une seule fois (≈ 25 Mo) : vérifie ta connexion, puis réessaie.':
     'The reading engine downloads once (≈ 25 MB): check your connection, then try again.',
   'Photo illisible.': 'Unreadable photo.',
+  Partager: 'Share',
+  'Ma collection, pour les cadeaux': 'My collection, for gifts',
+  'Tout ce que tu as déjà, et tes envies en idées cadeaux. Tes proches cherchent un titre ou scannent en magasin, sans appli ni compte.':
+    'Everything you already own, with your wishlist as gift ideas. Family and friends search for a title or scan in the shop, with no app or account.',
+  'Mes listes, pour les échanges': 'My lists, for swaps',
+  'Ce que tu cherches et ce que tu veux céder (« À échanger / à vendre »), pour tes amis.':
+    'What you\'re looking for and what you want to part with ("To swap / sell"), for your friends.',
+  'Collections reçues ({n})': 'Received collections ({n})',
 }

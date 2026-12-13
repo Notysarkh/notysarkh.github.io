@@ -13,12 +13,9 @@ import { searchItems } from '../services/photoItems'
 import SourceCredits from '../components/SourceCredits.vue'
 import { sourceLabel } from '../lib/sources'
 import { money } from '../services/prices'
-import { currentMedia, saveSetting, settings } from '../services/settings'
+import { currentMedia, settings } from '../services/settings'
 import { activeWishes, addWish, ownedForWish, removeWish, updateWish, wishFromDraft, type Wish } from '../services/wishlist'
-import { fmtDate, plural, shown, t } from '../i18n'
-import { shareLists, shareText } from '../services/shareLists'
-import { buildShare, sendShare, shareFile, shareLink, shareMessage as giftMessage } from '../services/sharedCollection'
-import { newId } from '../db/database'
+import { fmtDate, shown, t } from '../i18n'
 
 // « Mes envies » : ce que tu cherches, avec le prix maximum que tu es prêt à payer.
 // En mode Brocante, l'appli te prévient quand tu tombes dessus.
@@ -114,52 +111,6 @@ function setMax(w: Wish, v: string) {
 function remove(w: Wish) {
   if (window.confirm(t('Retirer « {title} » de tes envies ?', { title: w.title }))) void removeWish(w.id)
 }
-// --- Partager mes listes (envies + objets à échanger / à vendre) ---
-const lists = computed(() => shareLists(all.value, settings.wishlist))
-const tradeCount = computed(() => lists.value.trade.reduce((n, g) => n + g.lines.length, 0))
-const shareMessage = ref('')
-async function share() {
-  const text = shareText(lists.value)
-  shareMessage.value = ''
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: t('Mes listes Mediamwa'), text })
-      return
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(text)
-    shareMessage.value = t('Listes copiées : colle-les dans un message.')
-  } catch {
-    window.prompt(t('Copie ce texte :'), text)
-  }
-}
-
-// --- Partager ma collection (cadeaux) : toute la collection + les envies, en fichier, pour les proches ---
-const giftName = ref(settings.shareName)
-const giftBusy = ref(false)
-const giftStatus = ref('')
-async function shareCollection() {
-  giftBusy.value = true
-  giftStatus.value = ''
-  try {
-    const name = giftName.value.trim()
-    if (name !== settings.shareName) await saveSetting('shareName', name)
-    if (!settings.shareId) await saveSetting('shareId', newId())
-    const file = shareFile(buildShare(all.value, settings.wishlist, name, settings.shareId))
-    const how = await sendShare(file, giftMessage(shareLink()))
-    if (how === 'telecharge') {
-      giftStatus.value = t('Fichier « {name} » téléchargé. Envoie-le avec ce lien : {link}', { name: file.name, link: shareLink() })
-    } else if (how === 'partage') {
-      giftStatus.value = t('Collection envoyée.')
-    }
-  } finally {
-    giftBusy.value = false
-  }
-}
-
 const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform)].filter(Boolean).join(' · ')
 </script>
 
@@ -240,49 +191,6 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
         </button>
       </template>
     </form>
-
-    <section class="card stack">
-      <h2><Icon name="upload" /> {{ t('Partager mes listes') }}</h2>
-      <p class="small muted">
-        {{ t('Pour tes amis : tes envies et tes objets « À échanger / à vendre ».') }}
-      </p>
-      <p class="small">
-        {{ plural(wishes.length, '{n} envie', '{n} envies') }} · {{ plural(tradeCount, '{n} objet à échanger', '{n} objets à échanger') }}
-      </p>
-      <div class="row">
-        <button class="btn grow" :disabled="!wishes.length && !tradeCount" @click="share">
-          <Icon name="upload" /> {{ t('Envoyer en texte') }}
-        </button>
-        <RouterLink class="btn grow" to="/imprimer/listes"><Icon name="printer" /> {{ t('Imprimer / PDF') }}</RouterLink>
-      </div>
-      <p v-if="shareMessage" class="small notice notice-ok" role="status">{{ shareMessage }}</p>
-    </section>
-
-    <section class="card stack">
-      <h2><Icon name="gift" /> {{ t('Partager ma collection') }}</h2>
-      <p class="small muted">
-        {{
-          t(
-            'Pour tes proches, avant un cadeau : la liste de tout ce que tu as déjà, et tes envies en idées cadeaux. Ils cherchent un titre ou scannent en magasin, sans appli ni compte.',
-          )
-        }}
-      </p>
-      <p class="small">{{ plural(all.length, '{n} objet', '{n} objets') }} · {{ plural(wishes.length, '{n} envie', '{n} envies') }}</p>
-      <label class="stack-tight">
-        <span class="small">{{ t('Ton prénom (affiché chez eux)') }}</span>
-        <input v-model="giftName" type="text" autocomplete="given-name" maxlength="40" />
-      </label>
-      <p class="small muted">
-        {{ t('Le fichier ne contient ni prix, ni emplacements, ni notes. C’est une photo du moment : renvoie-le après de gros ajouts.') }}
-      </p>
-      <div class="row">
-        <button class="btn btn-primary grow" :disabled="giftBusy || !all.length" @click="shareCollection">
-          <Icon name="upload" /> {{ t('Envoyer ma collection') }}
-        </button>
-        <RouterLink class="btn grow" to="/partage"><Icon name="gift" /> {{ t('Collections reçues') }}</RouterLink>
-      </div>
-      <p v-if="giftStatus" class="small notice notice-ok" role="status">{{ giftStatus }}</p>
-    </section>
 
     <p v-if="!wishes.length" class="muted">{{ t('Aucune envie pour l’instant.') }}</p>
     <section v-for="g in groups" :key="g.media.id" class="stack">
