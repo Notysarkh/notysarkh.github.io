@@ -215,7 +215,16 @@ describe('import de liste : export MyLudo (jeux de société)', () => {
     expect(base.purchase?.price).toBe(25)
     expect(base.notes).toBe('Auteur : Auteur Un,Auteur Deux\nSuper')
     expect(ext.scores).toBeUndefined()
+    // Note personnelle à 0 : pas de « Ma note ».
+    expect(base.rating).toBeUndefined()
     expect(ext).toMatchObject({ isExpansion: true, playersMin: 2, playersMax: 4, minAge: 10, boardCondition: 'incomplet' })
+  })
+
+  it('note personnelle sur 10 → ma note sur 100, gardée après la recherche en ligne', () => {
+    const { headers, rows } = readTable(MYLUDO.replace(';5,1;5,2;0', ';5,1;5,2;7,5'))
+    const draft = rowsToDrafts(rows, guessMapping(headers, 'societe'), 'societe')[0].draft
+    expect(draft.rating).toBe(75)
+    expect(mergeFound(draft, { ...draft, rating: undefined }).rating).toBe(75)
   })
 
   it('lit les cellules jeux de société', () => {

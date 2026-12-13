@@ -2022,4 +2022,5 @@ export const EN: Record<string, string> = {
   'Note MyLudo (sur 10)': 'MyLudo rating (out of 10)',
   'MyLudo {n}/10': 'MyLudo {n}/10',
   'MyLudo (note moyenne sur 10)': 'MyLudo (average rating out of 10)',
+  'Ma note (sur 10)': 'My rating (out of 10)',
 }
