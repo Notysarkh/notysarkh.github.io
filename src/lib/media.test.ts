@@ -10,7 +10,7 @@ describe('univers (v2)', () => {
   it('les fiches d’avant la v2 sont des CD', () => {
     expect(mediaOf({})).toBe('cd')
     expect(mediaOf({ media: 'livre' })).toBe('livre')
-    expect(MEDIA.map((m) => m.id)).toEqual(['cd', 'livre', 'video', 'jeu'])
+    expect(MEDIA.map((m) => m.id)).toEqual(['cd', 'livre', 'video', 'jeu', 'societe'])
     expect(mediaInfo('jeu').label).toBe('Jeux vidéo')
   })
 

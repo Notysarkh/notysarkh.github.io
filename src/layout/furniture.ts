@@ -1,6 +1,7 @@
 import { locale, t } from '../i18n'
 import type { Cd } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
+import { BOARD_BOX } from '../lib/boardGames'
 import { platformInfo } from '../lib/platforms'
 import { VIDEO_FORMATS } from '../lib/videoFormats'
 import { musicFormatInfo } from '../lib/musicFormats'
@@ -304,6 +305,8 @@ export function widthOf(cd: Cd): number {
   if (media === 'cd') return musicFormatInfo(cd.musicFormat).widthCm
   if (media === 'video') return VIDEO_FORMATS[cd.videoFormat ?? 'dvd']?.widthCm ?? 0
   if (media === 'jeu') return platformInfo(cd.platform ?? 'autre')?.widthCm ?? 0
+  // Jeu de société : la largeur de sa boîte (saisie sur la fiche, sinon le format carré courant).
+  if (media === 'societe') return cd.widthCm && cd.widthCm > 0 ? cd.widthCm : BOARD_BOX.widthCm
   return 0
 }
 

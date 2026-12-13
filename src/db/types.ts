@@ -276,6 +276,22 @@ export interface Cd {
   /** Où j'en suis (jeux) : jamais joué, en cours, terminé, fini à 100 %. */
   playStatus?: PlayStatus
 
+  // --- Jeux de société (13/12/2026) : « artist » = éditeur, « durationMin » = durée d'une partie, « series » = jeu de base
+  // d'une extension ; « heightCm » × « widthCm » = face de la boîte, « thicknessMm » = son épaisseur ---
+  /** Nombre de joueurs : minimum et maximum. */
+  playersMin?: number
+  playersMax?: number
+  /** Âge minimum conseillé (ans). */
+  minAge?: number
+  /** Extension d'un autre jeu (nommé dans « series ») : rangée juste après lui. */
+  isExpansion?: boolean
+  /** Pièces manquantes ou abîmées (texte libre). */
+  missingPieces?: string
+  /** État de l'exemplaire : neuf sous blister, complet, incomplet, abîmé. */
+  boardCondition?: BoardCondition
+  /** Largeur de la boîte (cm), le côté posé à plat s'il est couché. */
+  widthCm?: number
+
   // --- Tous les univers ---
   /** Prêté : à qui, et depuis quand. */
   loan?: { to: string; at: number }
@@ -297,6 +313,8 @@ export interface Cd {
 
 /** État d'un jeu : complet (boîte + notice), boîte sans notice, en vrac (cartouche ou disque seul), neuf sous blister. */
 export type GameCondition = 'cib' | 'boite' | 'loose' | 'neuf'
+/** État d'un jeu de société. */
+export type BoardCondition = 'neuf' | 'complet' | 'incomplet' | 'abime'
 /** Région d'un jeu. */
 export type GameRegion = 'pal' | 'ntscu' | 'ntscj'
 /** Où j'en suis d'un jeu. */

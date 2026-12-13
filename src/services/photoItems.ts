@@ -11,6 +11,7 @@ import { withSupport } from './scanQueue'
 import { settings } from './settings'
 import type { SeenItem } from './vision'
 import { t } from '../i18n'
+import { boardCandidate, boardDraft } from '../lib/boardGames'
 
 // Objets lus sur une photo → fiches, dans les 4 univers. Chaque objet lu est cherché dans les bases de son univers
 // (jeux : RAWG + BnF ; livres : BnF + Open Library ; musique : MusicBrainz + Discogs ; films : TMDB + BnF),
@@ -89,6 +90,8 @@ export async function searchItems(seen: SeenItem, media: MediaKind): Promise<Can
     return found.length || !seen.platform ? found : searchGames(seen.title)
   }
   if (media === 'video') return searchFilms(seen.title)
+  // Jeux de société : aucune base à interroger, la lecture de la boîte fait la fiche.
+  if (media === 'societe') return [boardCandidate(seen.title, seen.creator, seen.board)]
   if (media === 'livre') {
     const found = await searchBooks(seen.title, seen.creator ?? '')
     // L'auteur lu a pu être mal écrit : on réessaie avec le titre seul.
@@ -124,6 +127,7 @@ function emptyDraft(seen: SeenItem, media: MediaKind): CdDraft {
     source: 'manuel' as const,
   }
   if (media === 'jeu') return { ...base, media: 'jeu', artist: 'Éditeur inconnu', artistSort: 'Inconnu', format: 'autre', thicknessMm: 14 }
+  if (media === 'societe') return { ...boardDraft(seen.title, seen.creator, seen.board), status: 'a_verifier', confidence: 0 }
   if (media === 'livre') {
     const author = seen.creator ?? 'Auteur inconnu'
     return {

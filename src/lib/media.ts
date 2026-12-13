@@ -4,7 +4,7 @@ import type { IconName } from './icons'
 // Les « univers » de Mediamwa : chaque type de média a sa propre collection, ses écrans et ses règles.
 // Une fiche sans univers (créée avant la v2) est de la musique (identifiant « cd », gardé pour la compatibilité).
 
-export type MediaKind = 'cd' | 'video' | 'livre' | 'jeu'
+export type MediaKind = 'cd' | 'video' | 'livre' | 'jeu' | 'societe'
 
 export interface MediaInfo {
   id: MediaKind
@@ -67,6 +67,14 @@ export const MEDIA: MediaInfo[] = [
   ),
   words('video', 'film', { label: 'Films', one: 'film', many: 'films', creator: 'film ou série', creators: 'films et séries' }),
   words('jeu', 'game', { label: 'Jeux vidéo', one: 'jeu', many: 'jeux', creator: 'jeu', creators: 'jeux' }),
+  // Jeux de société (13/12/2026) : « artist » = éditeur ; pas de base en ligne (BoardGameGeek exige un jeton).
+  words('societe', 'dice', {
+    label: 'Jeux de société',
+    one: 'jeu de société',
+    many: 'jeux de société',
+    creator: 'éditeur',
+    creators: 'éditeurs',
+  }),
 ]
 
 export function mediaInfo(id: MediaKind): MediaInfo {
@@ -80,7 +88,7 @@ export function mediaOf(item: { media?: MediaKind }): MediaKind {
 
 /**
  * Nom court d'un objet dans les listes de rangement :
- * CD « Artiste — Album » (compilation : son titre) ; livre « Titre (Auteur) » ; film ou jeu : son titre.
+ * CD « Artiste — Album » (compilation : son titre) ; livre « Titre (Auteur) » ; film ou jeu (vidéo ou de société) : son titre.
  */
 export function itemLabel(item: { media?: MediaKind; artist: string; title: string; isCompilation: boolean }): string {
   const m = mediaOf(item)

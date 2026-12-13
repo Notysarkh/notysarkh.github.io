@@ -32,11 +32,15 @@ const FILM_NOISE =
 const GAME_NOISE =
   /\b(ps[1-5]|ps\s?vita|psp|playstation\s*\d?|xbox(\s*(one|360|series\s*[xs]))?|nintendo|switch|wii\s*u?|gamecube|3ds|ds|game\s*boy(\s*(advance|color))?|gba|pc|dvd[\s-]?rom|cd[\s-]?rom|mac|sega|dreamcast|saturn|mega\s*drive|genesis|pal|ntsc|import|[ée]dition|edition|game\s*of\s*the\s*year|goty|complete|collector'?s?|limited|deluxe|ultimate|standard|video\s*game|jeu\s*vid[ée]o)\b/gi
 
+// (fin de mot écrite à la main : « \b » ne reconnaît pas une lettre accentuée comme le « é » de « société »)
+const BOARD_NOISE =
+  /(?<![\p{L}\d])(jeu\s*de\s*soci[ée]t[ée]|board\s*game|version\s*fran[cç]aise|vf|[ée]dition|nouvelle\s*[ée]dition)(?![\p{L}\d])/giu
+
 /** Le titre seul, sans le format, l'édition ni la console : « Halo 3 (Xbox 360) - Limited Edition » → « Halo 3 ». */
 export function titleFromProductName(name: string, media: MediaKind): string {
   return name
     .replace(/[([{][^)\]}]*[)\]}]/g, ' ')
-    .replace(media === 'jeu' ? GAME_NOISE : FILM_NOISE, ' ')
+    .replace(media === 'jeu' ? GAME_NOISE : media === 'societe' ? BOARD_NOISE : FILM_NOISE, ' ')
     .replace(/\s+[-–:|/]\s*$/, ' ')
     .replace(/\s*[-–|/]\s*(?=[-–|/]|$)/g, ' ')
     .replace(/\s{2,}/g, ' ')

@@ -21,6 +21,7 @@ import {
 import { searchBooks } from '../services/books'
 import { searchFilms } from '../services/films'
 import { searchGames } from '../services/games'
+import { boardCandidate, boardInfoText } from '../lib/boardGames'
 import { searchByText } from '../services/identify'
 import { settings } from '../services/settings'
 import { platformLabel } from '../lib/platforms'
@@ -85,9 +86,11 @@ const currentSupport = computed(() => (media.value === 'video' ? (draft.value?.v
 const photoLabel = computed(() =>
   media.value === 'livre'
     ? t('Lire la couverture (photo)')
-    : media.value === 'cd'
-      ? t('Lire la pochette (photo)')
-      : t('Lire la jaquette (photo)'),
+    : media.value === 'societe'
+      ? t('Lire la boîte (photo)')
+      : media.value === 'cd'
+        ? t('Lire la pochette (photo)')
+        : t('Lire la jaquette (photo)'),
 )
 const results = ref<Candidate[] | null>(null)
 const searching = ref(false)
@@ -101,6 +104,7 @@ async function searchTitle() {
   try {
     if (media.value === 'jeu') results.value = await searchGames(query.value, searchPlatform.value)
     else if (media.value === 'video') results.value = await searchFilms(query.value)
+    else if (media.value === 'societe') results.value = query.value.trim() ? [boardCandidate(query.value, who.value)] : []
     else if (media.value === 'livre') results.value = await searchBooks(query.value, who.value)
     else results.value = (await searchByText(who.value, query.value)).candidates
   } catch (e) {
@@ -124,6 +128,12 @@ async function readCover(event: Event) {
       return
     }
     query.value = g.title
+    // Jeu de société : ce qui est lu sur la boîte fait la fiche (joueurs, durée, âge compris).
+    if (m === 'societe') {
+      if (g.creator) who.value = g.creator
+      results.value = [boardCandidate(g.title, g.creator, g.board)]
+      return
+    }
     // Auteur (livres) ou artiste (musique) lus sur la couverture ; console (jeux) ; support (films, musique).
     if ((m === 'livre' || m === 'cd') && g.creator && !/^compilation$/i.test(g.creator)) who.value = g.creator
     if (g.platform) searchPlatform.value = g.platform
@@ -152,7 +162,7 @@ async function pick(c: Candidate) {
 }
 const sourceOf = sourceLabel
 const placeholder = computed(() =>
-  media.value === 'jeu'
+  media.value === 'jeu' || media.value === 'societe'
     ? t('Titre du jeu')
     : media.value === 'video'
       ? t('Titre du film ou de la série')
@@ -186,6 +196,9 @@ const otherEdition = computed(
             <template v-else-if="draft.media === 'video'">
               · {{ VIDEO_FORMAT_LABELS[draft.videoFormat ?? 'dvd']
               }}<template v-if="draft.discCount > 1"> × {{ draft.discCount }}</template></template
+            >
+            <template v-else-if="draft.media === 'societe'"
+              ><template v-if="boardInfoText(draft)"> · {{ boardInfoText(draft) }}</template></template
             >
             <template v-else-if="draft.media === 'livre'">
               · {{ BOOK_KIND_LABELS[draft.bookKind ?? 'livre'] }}<template v-if="draft.label"> · {{ draft.label }}</template></template
@@ -223,11 +236,11 @@ const otherEdition = computed(
       <input v-model="query" type="search" :placeholder="placeholder" :aria-label="placeholder" autocomplete="off" enterkeyhint="search" />
       <div class="row">
         <input
-          v-if="media === 'cd' || media === 'livre'"
+          v-if="media === 'cd' || media === 'livre' || media === 'societe'"
           v-model="who"
           class="grow"
-          :placeholder="media === 'cd' ? t('Artiste') : t('Auteur (facultatif)')"
-          :aria-label="media === 'cd' ? t('Artiste') : t('Auteur')"
+          :placeholder="media === 'cd' ? t('Artiste') : media === 'societe' ? t('Éditeur (facultatif)') : t('Auteur (facultatif)')"
+          :aria-label="media === 'cd' ? t('Artiste') : media === 'societe' ? t('Éditeur') : t('Auteur')"
           autocomplete="off"
         />
         <PlatformSelect v-if="media === 'jeu'" v-model="searchPlatform" class="grow" :empty-label="t('Toutes les consoles')" />

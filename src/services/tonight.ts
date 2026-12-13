@@ -3,6 +3,7 @@ import type { Cd } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { fmtDate, shown, t } from '../i18n'
 import { enjoyCount, enjoymentsOf, whenLabel } from './history'
+import { playableWith, playersText } from '../lib/boardGames'
 
 // « Que lire / voir / écouter / jouer ce soir ? » : 3 suggestions tirées dans la collection.
 // - filtres : univers (ou peu importe), genre, temps disponible, envie (jamais vu / déjà aimé / dans la veine de mes
@@ -20,6 +21,8 @@ export interface TonightFilters {
   mood: MoodChoice
   /** Note minimale sur 100 (ma note, sinon la moyenne des avis extérieurs) ; 0 = peu importe. */
   minRating: number
+  /** Jeux de société : nombre de joueurs ce soir (absent ou 0 = peu importe). */
+  players?: number
 }
 
 /** Seuils proposés pour le filtre « Note » (sur 100). */
@@ -30,6 +33,8 @@ export const TIME_LIMITS: Partial<Record<MediaKind, Record<'court' | 'moyen', nu
   video: { court: 100, moyen: 130 },
   cd: { court: 40, moyen: 60 },
   livre: { court: 150, moyen: 300 },
+  // Jeux de société : durée d'une partie.
+  societe: { court: 30, moyen: 60 },
 }
 
 const DAY = 24 * 3600 * 1000
@@ -104,6 +109,9 @@ export function candidates(all: Cd[], f: TonightFilters): Candidates {
     if (cd.loan) return false
     if (f.media !== 'any' && media !== f.media) return false
     if (genre && !cd.genres.some((g) => g.toLowerCase() === genre)) return false
+    // Une extension ne se joue pas seule : on propose son jeu de base.
+    if (cd.isExpansion) return false
+    if (f.players && media === 'societe' && !playableWith(cd, f.players)) return false
     if (f.mood === 'new' && !neverEnjoyed(cd)) return false
     if (f.mood === 'loved' && !loved(cd)) return false
     if (affinity && !affinity.has(cd.id)) return false
@@ -204,7 +212,13 @@ export function affinityReason(cd: Cd, a: Affinity): string {
   const title = a.seed.title
   if (a.why === 'series') return t('Comme « {title} » : même série', { title })
   if (a.why === 'genre') return t('Comme « {title} » : {genre}', { title, genre: a.genre ?? '' })
-  const word = { cd: t('même artiste'), livre: t('même auteur'), video: t('même réalisateur'), jeu: t('même éditeur') }[mediaOf(cd)]
+  const word = {
+    cd: t('même artiste'),
+    livre: t('même auteur'),
+    video: t('même réalisateur'),
+    jeu: t('même éditeur'),
+    societe: t('même éditeur'),
+  }[mediaOf(cd)]
   return t('Comme « {title} » : {why}', { title, why: word })
 }
 
@@ -296,10 +310,19 @@ export function reasonsFor(cd: Cd, now = Date.now()): string[] {
     else if (days >= 60) r.push(t('Dernière fois il y a {n} mois', { n: Math.floor(days / 30) }))
     else r.push(t('Dernière fois le {date}', { date: fmtDate(last) }))
   } else if (neverEnjoyed(cd)) {
-    r.push({ cd: t('Jamais écouté ici'), livre: t('Jamais lu ici'), video: t('Jamais vu ici'), jeu: t('Jamais joué ici') }[media])
+    r.push(
+      {
+        cd: t('Jamais écouté ici'),
+        livre: t('Jamais lu ici'),
+        video: t('Jamais vu ici'),
+        jeu: t('Jamais joué ici'),
+        societe: t('Jamais joué ici'),
+      }[media],
+    )
   }
   const len = lengthOf(cd)
   if (len) r.push(media === 'livre' ? t('{n} pages', { n: len }) : fmtMinutes(len))
+  if (media === 'societe' && playersText(cd)) r.push(playersText(cd))
   return r
 }
 

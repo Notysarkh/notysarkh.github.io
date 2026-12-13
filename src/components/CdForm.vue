@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import type { CdDraft, Purchase } from '../db/types'
 import RatingInput from './RatingInput.vue'
 import GameFields from './cdform/GameFields.vue'
+import BoardFields from './cdform/BoardFields.vue'
 import VideoFields from './cdform/VideoFields.vue'
 import BookFields from './cdform/BookFields.vue'
 import MusicFields from './cdform/MusicFields.vue'
@@ -24,6 +25,7 @@ const model = defineModel<CdDraft>({ required: true })
 const isBook = computed(() => mediaOf(model.value) === 'livre')
 const isVideo = computed(() => mediaOf(model.value) === 'video')
 const isGame = computed(() => mediaOf(model.value) === 'jeu')
+const isBoard = computed(() => mediaOf(model.value) === 'societe')
 
 // Mon achat : prix payé, date, lieu (vide partout = pas d'achat enregistré).
 function setPurchase<K extends 'price' | 'date' | 'place'>(field: K, value: Purchase[K] | undefined) {
@@ -74,7 +76,8 @@ function setPersonal(on: boolean) {
 
 <template>
   <div class="form-grid">
-    <GameFields v-if="isGame" v-model="model" part="main" />
+    <BoardFields v-if="isBoard" v-model="model" part="main" />
+    <GameFields v-else-if="isGame" v-model="model" part="main" />
     <VideoFields v-else-if="isVideo" v-model="model" part="main" />
     <BookFields v-else-if="isBook" v-model="model" v-model:sort-touched="sortTouched" part="main" />
     <MusicFields v-else v-model="model" v-model:sort-touched="sortTouched" part="main" />
@@ -104,7 +107,7 @@ function setPersonal(on: boolean) {
             {{ isBook ? t('Sans ISBN / code-barres') : t('Sans code-barres') }}
           </label>
           <!-- Jeux : « Sans boîte » se choisit avec l'état (« En vrac »). -->
-          <label v-if="!isBook && !isGame" class="row small">
+          <label v-if="!isBook && !isGame && !isBoard" class="row small">
             <input
               type="checkbox"
               :checked="!!model.noBox"
@@ -112,7 +115,7 @@ function setPersonal(on: boolean) {
             />
             {{ t('Sans boîte (en vrac) : rangé à part') }}
           </label>
-          <label v-if="!isBook && !isVideo && !isGame" class="row small">
+          <label v-if="!isBook && !isVideo && !isGame && !isBoard" class="row small">
             <input
               type="checkbox"
               :checked="!!model.personalCompilation"
@@ -165,7 +168,9 @@ function setPersonal(on: boolean) {
                   ? t('— à choisir —')
                   : isGame
                     ? t('Automatique (d’après la console)')
-                    : t('Automatique (d’après les genres)')
+                    : isBoard
+                      ? t('Automatique (d’après le type de jeu)')
+                      : t('Automatique (d’après les genres)')
               }}
             </option>
             <option v-for="th in themes" :key="th.id" :value="th.id">{{ th.name }}</option>
@@ -179,9 +184,11 @@ function setPersonal(on: boolean) {
           <span v-else-if="model.themeOverride && isBook" class="hint">
             {{ t('Vaut pour tous les livres de cet auteur ou de cette série.') }}
           </span>
+          <span v-else-if="model.themeOverride && isBoard" class="hint">{{ t('S’applique à ce jeu et à ses extensions.') }}</span>
           <span v-else-if="model.themeOverride" class="hint">{{ t('Vaut pour tous les CD de cet artiste.') }}</span>
         </label>
-        <GameFields v-if="isGame" v-model="model" part="more" />
+        <BoardFields v-if="isBoard" v-model="model" part="more" />
+        <GameFields v-else-if="isGame" v-model="model" part="more" />
         <VideoFields v-else-if="isVideo" v-model="model" part="more" />
         <BookFields v-else-if="isBook" v-model="model" v-model:sort-touched="sortTouched" part="more" />
         <MusicFields v-else v-model="model" v-model:sort-touched="sortTouched" part="more" />

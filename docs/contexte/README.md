@@ -30,4 +30,4 @@ Le fichier [`CLAUDE.md`](../../CLAUDE.md), à la racine, est lu automatiquement 
   - Mes envies avec une liste de propositions ;
   - total en haut du scan par photo ;
   - tri respecté pendant une recherche.
-- **En attente de l'utilisateur** : 2 études sans réponse (partage de la collection pour les anniversaires ; liens sponsorisés, NAS et jeux de société). Voir [05-en-cours.md](05-en-cours.md).
+- **En attente de l'utilisateur** : 2 études sans réponse complète (partage de la collection pour les anniversaires ; liens sponsorisés et NAS — les jeux de société sont faits). Voir [05-en-cours.md](05-en-cours.md).

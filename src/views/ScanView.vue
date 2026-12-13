@@ -69,9 +69,10 @@ const scanner = ref<InstanceType<typeof BarcodeScanner>>()
 // --- Jeux : « Lire la boîte » (Claude lit la face avant, vue par la caméra du scanner) ---
 // Beaucoup de codes-barres de jeux sont inconnus des bases gratuites : le jeu est alors reconnu par sa boîte,
 // et garde le code-barres scanné. Sans jeu en attente, l'image part sur l'écran « Par photo ».
-const isGame = computed(() => media.value.id === 'jeu')
+// Jeux de société : même bouton (aucune base ne connaît leurs codes-barres, la boîte fait la fiche).
+const isGame = computed(() => media.value.id === 'jeu' || media.value.id === 'societe')
 /** Le dernier jeu scanné dont le code est inconnu. */
-const unknownGame = computed(() => queue.value.find((i) => i.media === 'jeu' && i.state === 'introuvable'))
+const unknownGame = computed(() => queue.value.find((i) => i.media === media.value.id && i.state === 'introuvable'))
 const readingBox = ref(false)
 const boxInput = ref<HTMLInputElement>()
 
@@ -96,15 +97,16 @@ async function readBoxImage(dataUrl: string) {
   }
   readingBox.value = true
   try {
-    const hint = target.platform ?? (settings.scanPlatform || undefined)
-    const [seen] = await readItemsFromPhoto(dataUrl, 'jeu', hint)
+    const kind = target.media === 'societe' ? 'societe' : 'jeu'
+    const hint = kind === 'jeu' ? (target.platform ?? (settings.scanPlatform || undefined)) : undefined
+    const [seen] = await readItemsFromPhoto(dataUrl, kind, hint)
     if (!seen) {
       signal('warn')
       show(t('Rien de lu sur la boîte : montre la face avant bien droite, sans reflets, puis réessaie.'), 'notice-warn')
       return
     }
     const platform = seen.platform ?? hint
-    const found = await resolveSeenItem({ ...seen, platform }, 'jeu')
+    const found = await resolveSeenItem({ ...seen, platform }, kind)
     if (found.chosen) {
       await useSearchResult(target.id, found.chosen, platform, undefined, 'Code-barres inconnu : jeu reconnu sur la photo de sa boîte')
       signal('ok')

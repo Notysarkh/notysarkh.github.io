@@ -236,6 +236,7 @@ export function searchText(item: Pick<BrocanteItem, 'draft' | 'media'>): string 
   if (!d) return ''
   const unknown = /inconnu|divers|various/i
   if (item.media === 'jeu') return [d.title, d.platform && platformLabel(d.platform)].filter(Boolean).join(' ')
+  if (item.media === 'societe') return d.title
   if (item.media === 'video')
     return [d.title, d.videoFormat && d.videoFormat !== 'dvd' ? VIDEO_FORMAT_LABELS[d.videoFormat] : 'dvd'].join(' ')
   if (item.media === 'livre') return [d.title, !unknown.test(d.artist) && d.artist.split(/[;,]/)[0]].filter(Boolean).join(' ')

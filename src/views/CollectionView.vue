@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { boardInfoText } from '../lib/boardGames'
 import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
@@ -51,6 +52,7 @@ const themes = computed(() => new Map(themeList.value.map((t) => [t.id, t])))
 const isBook = computed(() => currentMedia() === 'livre')
 const isVideo = computed(() => currentMedia() === 'video')
 const isGame = computed(() => currentMedia() === 'jeu')
+const isBoard = computed(() => currentMedia() === 'societe')
 const themeLabel = (id: string | undefined) => (id ? (themes.value.get(id)?.name ?? t('À classer')) : '')
 const themeColor = (id: string | undefined) => (id ? (themes.value.get(id)?.color ?? '#9aa0a6') : 'transparent')
 
@@ -137,7 +139,9 @@ function sorted(list: Cd[]): Cd[] {
 const limit = ref(100)
 const visible = computed(() => filtered.value.slice(0, limit.value))
 /** Grandes pochettes : livres et films en format portrait, disques et jeux presque carrés. */
-const coverRatio = computed(() => (media.value.id === 'cd' ? '1' : media.value.id === 'jeu' ? '5 / 6' : '2 / 3'))
+const coverRatio = computed(() =>
+  media.value.id === 'cd' || media.value.id === 'societe' ? '1' : media.value.id === 'jeu' ? '5 / 6' : '2 / 3',
+)
 /** Valeur de chaque objet (la mienne, sinon l'estimation Discogs). */
 const valueOf = (cd: Cd) => estimatedValue(cd)
 </script>
@@ -189,7 +193,7 @@ const valueOf = (cd: Cd) => estimatedValue(cd)
           ? t('Auteur, titre, série, ISBN…')
           : isVideo
             ? t('Titre, réalisateur, code-barres…')
-            : isGame
+            : isGame || isBoard
               ? t('Titre, éditeur, code-barres…')
               : t('Artiste, titre, code-barres…')
       "
@@ -224,7 +228,9 @@ const valueOf = (cd: Cd) => estimatedValue(cd)
       <label :class="{ on: sort !== 'artiste' }">
         <span>{{ t('Tri') }}</span>
         <select v-model="sort">
-          <option value="artiste">{{ isBook ? t('Auteur') : isVideo ? t('Réalisateur') : isGame ? t('Éditeur') : t('Artiste') }}</option>
+          <option value="artiste">
+            {{ isBook ? t('Auteur') : isVideo ? t('Réalisateur') : isGame || isBoard ? t('Éditeur') : t('Artiste') }}
+          </option>
           <option value="recent">{{ t('Derniers ajouts') }}</option>
           <option value="note">{{ t('Ma note') }}</option>
           <option value="avis">{{ t('Avis extérieurs') }}</option>
@@ -269,6 +275,8 @@ const valueOf = (cd: Cd) => estimatedValue(cd)
               <template v-if="cd.media === 'jeu'"
                 >{{ platformLabel(cd.platform) }}<template v-if="gameCopyText(cd)"> ({{ gameCopyText(cd) }})</template> ·
               </template>
+              <template v-if="cd.media === 'societe' && boardInfoText(cd)">{{ boardInfoText(cd) }} · </template>
+              <template v-if="cd.isExpansion">{{ t('Extension') }} · </template>
               <template v-if="cd.videoFormat">{{ VIDEO_FORMAT_LABELS[cd.videoFormat] }} · </template>
               <template v-if="cd.musicFormat">{{ MUSIC_FORMAT_LABELS[cd.musicFormat] }} · </template>
               <template v-if="cd.boxSet && cd.seasons?.length"

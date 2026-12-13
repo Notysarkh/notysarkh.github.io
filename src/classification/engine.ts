@@ -130,6 +130,8 @@ export function groupKeyOf(cd: Cd): string {
   if (cd.series?.trim() && (mediaOf(cd) === 'livre' || mediaOf(cd) === 'video')) {
     return `serie:${normalizeText(seriesSortKey(cd.series))}`
   }
+  // Jeu de société : rangé à son titre, avec ses extensions (« series » = nom du jeu de base).
+  if (mediaOf(cd) === 'societe') return `cd:societe:${normalizeText(titleSortKey(seriesLabel(cd.series?.trim() || cd.title)))}`
   // Un film seul (ou un jeu) est rangé à son titre, comme une compilation : un groupe à lui seul.
   if (mediaOf(cd) === 'video' || mediaOf(cd) === 'jeu') return `cd:${cd.id}`
   return artistKey(cd.artistSort?.trim() || cd.artist)
@@ -153,6 +155,9 @@ export function seriesLabel(series: string): string {
  * Un coffret sans numéro passe en tête de sa saga.
  */
 function byVolume(a: Cd, b: Cd): number {
+  // Jeux de société : le jeu de base avant ses extensions, puis les extensions par titre.
+  if (!!a.isExpansion !== !!b.isExpansion) return a.isExpansion ? 1 : -1
+  if (a.isExpansion && b.isExpansion) return collator.compare(titleSortKey(a.title), titleSortKey(b.title))
   const v = (c: Cd) => c.volume ?? (c.boxSet ? 0 : Infinity)
   return v(a) - v(b) || byYear(a, b)
 }
@@ -280,6 +285,8 @@ function groupCds(cds: Cd[]): Group[] {
     g.cds.push(cd)
     groups.set(key, g)
   }
+  // Le jeu de base en tête de son groupe : c'est son titre qui nomme le groupe.
+  for (const g of groups.values()) if (g.cds.length > 1) g.cds.sort((a, b) => Number(!!a.isExpansion) - Number(!!b.isExpansion))
   return [...groups.values()]
 }
 
@@ -370,7 +377,9 @@ export function buildPlan(cds: Cd[], rules: ClassificationRules, artistInfos: Ma
             : t('{pct} % des voix de ses {n} {many}', {
                 pct: Math.round(agreement * 100),
                 n,
-                many: t(({ cd: 'disques', livre: 'livres', video: 'films', jeu: 'jeux' } as const)[mediaOf(first)]),
+                many: t(
+                  ({ cd: 'disques', livre: 'livres', video: 'films', jeu: 'jeux', societe: 'jeux de société' } as const)[mediaOf(first)],
+                ),
               })
     }
 

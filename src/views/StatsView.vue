@@ -41,7 +41,8 @@ const themeOf = (cd: Cd) => {
 }
 
 const formatTitle = computed(
-  () => ({ cd: t('Par support'), livre: t('Par type'), video: t('Par support'), jeu: t('Par console') })[media.value],
+  () =>
+    ({ cd: t('Par support'), livre: t('Par type'), video: t('Par support'), jeu: t('Par console'), societe: t('Par type') })[media.value],
 )
 
 const stats = computed(() =>

@@ -6,6 +6,7 @@ import {
   defaultGameRules,
   defaultRules,
   defaultVideoRules,
+  defaultBoardRules,
   migrateRules,
   withNewPlatforms,
   type ClassificationRules,
@@ -69,6 +70,9 @@ export interface Settings {
   /** Règles de classement des jeux vidéo (v2) : une console par thème. */
   gameClassification: ClassificationRules
   gameClassificationAppliedAt: number
+  /** Règles de classement des jeux de société (13/12/2026) : par type de jeu. */
+  boardClassification: ClassificationRules
+  boardClassificationAppliedAt: number
   /** Console choisie sur l'écran Scanner (jeux dont la notice n'indique pas la console). */
   scanPlatform: Platform | ''
   /** Tes consoles, dans l'ordre de rangement (écran « Mes consoles »). */
@@ -97,12 +101,14 @@ export interface Settings {
   bookLayout: LayoutOptions
   videoLayout: LayoutOptions
   gameLayout: LayoutOptions
+  boardLayout: LayoutOptions
   /** Date de la dernière répartition des CD appliquée (0 = jamais). */
   layoutAppliedAt: number
   /** Dates des dernières répartitions des autres univers (v2, étape E). */
   bookLayoutAppliedAt: number
   videoLayoutAppliedAt: number
   gameLayoutAppliedAt: number
+  boardLayoutAppliedAt: number
   /** Meubles des livres, films et jeux ajoutés (v2, étape E) : 0 = pas encore fait sur cet appareil. */
   furnitureV2: number
   /** Version de la liste des consoles déjà intégrée aux thèmes des jeux (2 = 60 consoles, le 16/11/2026). */
@@ -134,6 +140,8 @@ const DEFAULTS: Settings = {
   videoClassificationAppliedAt: 0,
   gameClassification: defaultGameRules(),
   gameClassificationAppliedAt: 0,
+  boardClassification: defaultBoardRules(),
+  boardClassificationAppliedAt: 0,
   scanPlatform: '',
   myPlatforms: [],
   lastBackupAt: 0,
@@ -149,10 +157,12 @@ const DEFAULTS: Settings = {
   bookLayout: { ...DEFAULT_LAYOUT_OPTIONS },
   videoLayout: { ...DEFAULT_LAYOUT_OPTIONS },
   gameLayout: { ...DEFAULT_LAYOUT_OPTIONS },
+  boardLayout: { ...DEFAULT_LAYOUT_OPTIONS },
   layoutAppliedAt: 0,
   bookLayoutAppliedAt: 0,
   videoLayoutAppliedAt: 0,
   gameLayoutAppliedAt: 0,
+  boardLayoutAppliedAt: 0,
   furnitureV2: 0,
   platformsVersion: 0,
 }
@@ -221,13 +231,14 @@ export function loadSettings(): Promise<void> {
   return loaded
 }
 
-type RulesKey = 'classification' | 'bookClassification' | 'videoClassification' | 'gameClassification'
+type RulesKey = 'classification' | 'bookClassification' | 'videoClassification' | 'gameClassification' | 'boardClassification'
 type AppliedAtKey = `${RulesKey}AppliedAt`
 const RULES_KEYS: Record<MediaKind, RulesKey> = {
   cd: 'classification',
   livre: 'bookClassification',
   video: 'videoClassification',
   jeu: 'gameClassification',
+  societe: 'boardClassification',
 }
 
 /** Les règles de classement d'un univers. */
@@ -250,12 +261,13 @@ export function appliedAtFor(media: MediaKind): number {
   return settings[appliedAtKey(media)]
 }
 
-type LayoutKey = 'layoutAppliedAt' | 'bookLayoutAppliedAt' | 'videoLayoutAppliedAt' | 'gameLayoutAppliedAt'
+type LayoutKey = 'layoutAppliedAt' | 'bookLayoutAppliedAt' | 'videoLayoutAppliedAt' | 'gameLayoutAppliedAt' | 'boardLayoutAppliedAt'
 const LAYOUT_KEYS: Record<MediaKind, LayoutKey> = {
   cd: 'layoutAppliedAt',
   livre: 'bookLayoutAppliedAt',
   video: 'videoLayoutAppliedAt',
   jeu: 'gameLayoutAppliedAt',
+  societe: 'boardLayoutAppliedAt',
 }
 
 /** Le réglage qui garde la date du dernier rangement appliqué dans un univers. */
@@ -263,12 +275,13 @@ export function layoutKey(media: MediaKind): LayoutKey {
   return LAYOUT_KEYS[media]
 }
 
-type LayoutOptionsKey = 'layout' | 'bookLayout' | 'videoLayout' | 'gameLayout'
+type LayoutOptionsKey = 'layout' | 'bookLayout' | 'videoLayout' | 'gameLayout' | 'boardLayout'
 const LAYOUT_OPTIONS_KEYS: Record<MediaKind, LayoutOptionsKey> = {
   cd: 'layout',
   livre: 'bookLayout',
   video: 'videoLayout',
   jeu: 'gameLayout',
+  societe: 'boardLayout',
 }
 
 /** Le réglage qui garde les options de répartition d'un univers (marge, nouvelle rangée par thème). */

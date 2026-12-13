@@ -6,6 +6,7 @@ import type {
   CdDraft,
   CdFormat,
   CdStatus,
+  BoardCondition,
   GameCondition,
   GameRegion,
   MusicFormat,
@@ -20,6 +21,7 @@ import { digitsOnly } from '../lib/barcode'
 import { parseCsv, toCsv } from '../lib/csv'
 import { BOOK_KIND_LABELS, FORMAT_LABELS } from '../lib/formats'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
+import { BOARD_BOX, BOARD_CONDITION_LABELS } from '../lib/boardGames'
 import { PLATFORMS, platformInfo } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS, videoSize } from './films'
 import { gameSize } from './games'
@@ -306,8 +308,12 @@ const COLUMNS: Column[] = [
   // --- Jeux : état, région, où j'en suis ; tous univers : prêt, à échanger ---
   {
     header: 'État',
-    get: (c) => (c.condition ? CONDITION_LABELS[c.condition] : ''),
+    get: (c) => (c.condition ? CONDITION_LABELS[c.condition] : c.boardCondition ? BOARD_CONDITION_LABELS[c.boardCondition] : ''),
     set: (d, v, media) => {
+      if (media === 'societe') {
+        d.boardCondition = findKey<BoardCondition>(BOARD_CONDITION_LABELS, v)
+        return
+      }
       const k = media === 'jeu' ? (findKey<GameCondition>(CONDITION_LABELS, v) ?? conditionCell(v)) : undefined
       if (k) {
         d.condition = k
@@ -358,6 +364,18 @@ const COLUMNS: Column[] = [
       if (n && n > 0) d.heightCm = n
     },
   },
+  // --- Jeux de société (13/12/2026) ---
+  { header: 'Joueurs min', get: (c) => c.playersMin, set: (d, v) => (d.playersMin = num(v)) },
+  { header: 'Joueurs max', get: (c) => c.playersMax, set: (d, v) => (d.playersMax = num(v)) },
+  { header: 'Durée (min)', get: (c) => c.durationMin, set: (d, v) => (d.durationMin = num(v)) },
+  { header: 'Âge minimum', get: (c) => c.minAge, set: (d, v) => (d.minAge = num(v)) },
+  {
+    header: 'Extension',
+    get: (c) => (mediaOf(c) === 'societe' ? yesNo(c.isExpansion) : ''),
+    set: (d, v) => (d.isExpansion = yes(v) || undefined),
+  },
+  { header: 'Pièces manquantes', get: (c) => c.missingPieces, set: (d, v) => (d.missingPieces = v || undefined) },
+  { header: 'Largeur (cm)', get: (c) => c.widthCm, set: (d, v) => (d.widthCm = num(v)) },
   { header: 'Thème', get: themeName },
   { header: 'Emplacement', get: (c) => locationLabel(c) ?? '' },
   { header: 'Rangé le', get: (c) => (c.shelvedAt ? new Date(c.shelvedAt).toLocaleDateString('fr-FR') : '') },
@@ -453,7 +471,9 @@ export async function importCsvText(text: string): Promise<CsvReport> {
             ? videoSize(changes.videoFormat ?? 'dvd', changes.discCount ?? 1)
             : media === 'jeu'
               ? gameSize(changes.platform, changes.discCount ?? 1)
-              : (musicSize(changes.musicFormat, changes.discCount ?? 1) ?? { thicknessMm: settings.thickness[format] })
+              : media === 'societe'
+                ? { ...BOARD_BOX }
+                : (musicSize(changes.musicFormat, changes.discCount ?? 1) ?? { thicknessMm: settings.thickness[format] })
       const draft = {
         artist,
         artistSort: changes.artistSort ?? guessSortName(artist),

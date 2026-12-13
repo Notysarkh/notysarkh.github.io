@@ -24,6 +24,7 @@ import { draftFromDiscogsItem, itemFromApi, itemsToAdd, mergeRelease, readDiscog
 import { cdsToSend, discogsRating, discogsSearchUrl, notesForDiscogs, type SendPlan } from '../services/discogsSend'
 import {
   LIST_FIELDS,
+  fieldIn,
   guessMapping,
   mergeFound,
   readTable,
@@ -92,7 +93,7 @@ function setMedia(m: MediaKind) {
   media.value = m
   if (table.value) mapping.value = guessMapping(table.value.headers, m)
 }
-const fields = computed(() => LIST_FIELDS.filter((f) => !f.games || media.value === 'jeu'))
+const fields = computed(() => LIST_FIELDS.filter((f) => fieldIn(f, media.value)))
 function setField(f: ListField, v: string) {
   const next = { ...mapping.value }
   if (v === '') delete next[f]

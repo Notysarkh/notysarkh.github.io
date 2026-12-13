@@ -3,12 +3,13 @@ import type { MediaKind } from '../lib/media'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { PLATFORMS, platformFromText } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
+import { parseBoardInfo, type BoardInfo } from '../lib/boardGames'
 import { settings } from './settings'
 import { recoverIfUpdated } from './updates'
 import { rawLabels, t } from '../i18n'
 
-// Reconnaissance par photo, par Claude (modèle Claude Haiku 5.5, choisi le 17/11/2026), dans les 4 univers :
-// jeux vidéo, livres / BD, musique (CD, vinyles, cassettes…) et films (DVD, Blu-ray, VHS…).
+// Reconnaissance par photo, par Claude (modèle Claude Haiku 5.5, choisi le 17/11/2026), dans les 5 univers :
+// jeux vidéo, livres / BD, musique (CD, vinyles, cassettes…), films (DVD, Blu-ray, VHS…) et jeux de société.
 //
 // - Une photo de couverture / jaquette (un objet) ou d'une rangée vue par la tranche (20 à 30 d'un coup) :
 //   Claude lit les titres (et l'auteur, l'artiste, la console ou le support) ; l'appli cherche ensuite chaque
@@ -34,6 +35,8 @@ export interface SeenItem {
   platform?: Platform
   /** Films et musique : le support reconnu (Blu-ray, DVD, vinyle…). */
   support?: VideoFormat | MusicFormat
+  /** Jeux de société : joueurs, durée, âge, jeu de base d'une extension (lus sur la boîte). */
+  board?: BoardInfo
   /** Livres : numéro de tome ; séries TV : numéro de saison. */
   volume?: number
   /** Lecture sûre, probable ou incertaine (tranche abîmée, logo seulement…). */
@@ -61,6 +64,17 @@ Pour chaque jeu visible, donne :
 - title : le titre du jeu tel qu'il est écrit sur la boîte (langue d'origine de la boîte), sans la console, sans les mentions d'édition ou de gamme (Platinum, Essentials, Player's Choice, Greatest Hits, Nintendo Selects, Classics, Best Of…), sans le nom de l'éditeur sauf s'il fait partie du titre ;
 - creator : chaîne vide ;
 - format : l'identifiant de la console parmi cette liste : ${CONSOLES} ; « inconnue » si rien ne permet de la reconnaître (bandeau de couleur, logo, forme et taille de la boîte, typographie de la tranche) ;
+- volume : chaîne vide.
+${COMMON}`,
+  },
+  societe: {
+    what: 'jeux',
+    question: 'Quels jeux de société vois-tu sur cette photo ?',
+    system: `Tu identifies des jeux de société sur une photo prise par un collectionneur (boîte vue de dessus, ou pile de boîtes vues par la tranche).
+Pour chaque jeu visible, donne :
+- title : le titre du jeu tel qu'il est écrit sur la boîte (pour une extension : le titre de l'extension seul, sans le nom du jeu de base) ;
+- creator : l'éditeur (Asmodee, Iello, Repos Production, Days of Wonder…) s'il est visible, sinon chaîne vide ;
+- format : les informations imprimées sur la boîte, séparées par « ; », au format « joueurs=2-4 ; duree=45 ; age=10 ; extension=Nom du jeu de base » (n'écris que celles que tu lis ; durée en minutes ; « extension » seulement si la boîte dit que c'est une extension) ;
 - volume : chaîne vide.
 ${COMMON}`,
   },
@@ -189,6 +203,7 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
         ...(creator ? { creator } : {}),
         ...(media === 'jeu' ? { platform: platformOf(g.format) ?? hint } : {}),
         ...(media === 'video' || media === 'cd' ? { support: supportOf(g.format, media) } : {}),
+        ...(media === 'societe' ? { board: parseBoardInfo(g.format) } : {}),
         ...(Number.isFinite(volume) && volume > 0 ? { volume } : {}),
         confidence: g.confidence,
       }

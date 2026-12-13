@@ -5,6 +5,7 @@ import {
   defaultGameRules,
   defaultRules,
   defaultVideoRules,
+  defaultBoardRules,
   withPlatforms,
   type ClassificationRules,
 } from '../classification/themes'
@@ -41,7 +42,9 @@ export function resetRules(media: MediaKind = 'cd'): Promise<void> {
         ? defaultVideoRules()
         : media === 'jeu'
           ? defaultGameRules(myPlatforms())
-          : defaultRules()
+          : media === 'societe'
+            ? defaultBoardRules()
+            : defaultRules()
   return saveRules(rules, media)
 }
 

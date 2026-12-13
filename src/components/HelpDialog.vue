@@ -43,6 +43,10 @@ const GUIDE: Record<MediaKind, { free: string; keys: KeyInfo[] }> = {
     free: 'Sans clé : Wikidata et Open Products Facts reconnaissent une partie des jeux par leur code-barres.',
     keys: [{ key: 'rawgKey', name: 'RAWG (gratuit)', gives: 'Jaquettes, recherche par titre plus précise, notes Metacritic.' }],
   },
+  societe: {
+    free: 'Sans clé : saisie à la main (titre, éditeur, joueurs, durée, âge). Aucune base gratuite ne reconnaît les jeux de société.',
+    keys: [],
+  },
 }
 const PHOTO: KeyInfo = {
   key: 'anthropicKey',
