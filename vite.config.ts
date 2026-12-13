@@ -127,7 +127,7 @@ export default defineConfig(({ mode }) => ({
           action: 'recevoir-partage',
           method: 'POST',
           enctype: 'multipart/form-data',
-          params: { files: [{ name: 'fichier', accept: ['application/json', '.json', 'text/plain', 'application/octet-stream'] }] },
+          params: { files: [{ name: 'fichier', accept: ['application/json', '.json', 'text/plain', '.txt', 'application/octet-stream'] }] },
         },
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
