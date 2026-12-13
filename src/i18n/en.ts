@@ -1994,4 +1994,7 @@ export const EN: Record<string, string> = {
   'Ce que tu cherches et ce que tu veux céder (« À échanger / à vendre »), pour tes amis.':
     'What you\'re looking for and what you want to part with ("To swap / sell"), for your friends.',
   'Collections reçues ({n})': 'Received collections ({n})',
+  'Lien à envoyer avec le fichier': 'Link to send with the file',
+  Copié: 'Copied',
+  Copier: 'Copy',
 }

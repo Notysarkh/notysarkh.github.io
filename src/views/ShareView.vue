@@ -43,6 +43,20 @@ async function shareCollection() {
   }
 }
 
+// Lien de la page « Collection partagée », à coller dans un message à côté du fichier.
+const link = shareLink()
+const linkCopied = ref(false)
+async function copyLink(e: Event) {
+  try {
+    await navigator.clipboard.writeText(link)
+    linkCopied.value = true
+    setTimeout(() => (linkCopied.value = false), 2500)
+  } catch {
+    // Presse-papiers refusé : on sélectionne le texte pour une copie à la main.
+    ;((e.currentTarget as HTMLElement).previousElementSibling as HTMLInputElement | null)?.select()
+  }
+}
+
 // --- Mes listes, pour les échanges ---
 const lists = computed(() => shareLists(all.value, settings.wishlist))
 const tradeCount = computed(() => lists.value.trade.reduce((n, g) => n + g.lines.length, 0))
@@ -93,6 +107,23 @@ async function shareListsText() {
       <p class="small muted">
         {{ t('Le fichier ne contient ni prix, ni emplacements, ni notes. C’est une photo du moment : renvoie-le après de gros ajouts.') }}
       </p>
+      <div class="stack-tight">
+        <span class="small">{{ t('Lien à envoyer avec le fichier') }}</span>
+        <span class="row">
+          <input
+            class="grow"
+            type="text"
+            readonly
+            :value="link"
+            :aria-label="t('Lien à envoyer avec le fichier')"
+            data-testid="share-link"
+            @focus="($event.target as HTMLInputElement).select()"
+          />
+          <button type="button" class="btn btn-small" @click="copyLink">
+            <Icon name="copy" /> {{ linkCopied ? t('Copié') : t('Copier') }}
+          </button>
+        </span>
+      </div>
       <p v-if="giftStatus" class="small notice notice-ok" role="status">{{ giftStatus }}</p>
     </section>
 
