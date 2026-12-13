@@ -154,12 +154,21 @@ defineExpose({ open })
 .help {
   width: min(92vw, 30rem);
   max-height: 88vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0;
   border: 0;
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+/* Téléphone en largeur : l'aide prend presque toute la hauteur et défile. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .help {
+    max-height: 94vh;
+    width: min(92vw, 36rem);
+  }
 }
 .help::backdrop {
   background: rgba(10, 14, 24, 0.55);

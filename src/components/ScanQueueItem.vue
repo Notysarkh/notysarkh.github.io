@@ -28,6 +28,7 @@ import { searchByText } from '../services/identify'
 import { settings } from '../services/settings'
 import { platformLabel } from '../lib/platforms'
 import CoverImage from './CoverImage.vue'
+import KeyPrompt from './KeyPrompt.vue'
 import PlatformSelect from './PlatformSelect.vue'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { photoToThumbnail } from '../lib/image'
@@ -49,6 +50,7 @@ const draft = computed(() => finalDraft(props.item))
 // Trouvé sans souci : une seule ligne (touche pour corriger). Un élément à traiter reste déplié.
 const compact = computed(() => isReady(props.item) && !needsAction(props.item) && !otherEdition.value)
 const open = ref(false)
+const keyAsked = ref(false)
 function toggleOpen() {
   if (compact.value) open.value = !open.value
 }
@@ -107,7 +109,10 @@ const searchError = ref('')
 const picking = ref('')
 
 async function searchTitle() {
-  if (!query.value.trim() && !who.value.trim()) return
+  if (!query.value.trim() && !who.value.trim()) {
+    searchError.value = t('Tape d’abord un titre.')
+    return
+  }
   searching.value = true
   searchError.value = ''
   try {
@@ -277,10 +282,18 @@ const otherEdition = computed(
           <select v-if="hasSupport" v-model="searchSupport" :aria-label="t('Support')" class="support-select">
             <option v-for="(label, key) in supportLabels" :key="key" :value="key">{{ label }}</option>
           </select>
-          <button class="btn btn-small btn-primary" type="submit" :disabled="searching || (!query.trim() && !who.trim())">
+          <button class="btn btn-small btn-primary" type="submit" :disabled="searching">
             <Icon name="search" /> {{ searching ? t('Recherche…') : t('Chercher') }}
           </button>
         </div>
+        <button v-if="!hasAnthropicKey()" type="button" class="btn btn-small photo-btn" @click="keyAsked = true">
+          <Icon name="camera" /> {{ photoLabel }}
+        </button>
+        <KeyPrompt
+          v-if="keyAsked && !hasAnthropicKey()"
+          service="anthropic"
+          :why="t('La photo de la pochette ou de la boîte suffit à retrouver la fiche quand le code est inconnu.')"
+        />
         <label v-if="hasAnthropicKey()" class="btn btn-small photo-btn">
           <Icon name="camera" /> {{ readingPhoto ? t('Lecture de la photo…') : photoLabel }}
           <input type="file" accept="image/*" capture="environment" hidden :disabled="readingPhoto" @change="readCover" />

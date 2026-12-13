@@ -6,6 +6,7 @@ import { seasonContent } from '../lib/seasons'
 import { searchFilms, VIDEO_FORMAT_LABELS } from '../services/films'
 import { hasTmdbKey, sagaName, searchTmdbSaga, searchTmdbShows, tmdbShow, type TmdbResult, type TmdbShow } from '../services/tmdb'
 import { plural, t } from '../i18n'
+import KeyPrompt from './KeyPrompt.vue'
 
 // Création d'un coffret :
 // - de FILMS : tu donnes son nom, l'appli propose les films de la saga (TMDB) déjà cochés ; tu en ajoutes d'autres
@@ -78,9 +79,19 @@ function addFilm(f: Omit<Film, 'checked'>) {
   films.value.push({ ...f, checked: true })
 }
 
+const keyAsked = ref(false)
+
 /** Les films de la saga du même nom (TMDB), tous cochés. */
 async function findSaga() {
-  if (!name.value.trim()) return
+  if (!name.value.trim()) {
+    message.value = t('Tape d’abord le nom de la saga ou de la série.')
+    return
+  }
+  // Sans clé TMDB : le bouton reste là et propose de la saisir.
+  if (!hasTmdbKey()) {
+    keyAsked.value = true
+    return
+  }
   busy.value = true
   message.value = ''
   try {
@@ -105,7 +116,10 @@ async function findSaga() {
 const query = ref('')
 const results = ref<Film[] | null>(null)
 async function search() {
-  if (!query.value.trim()) return
+  if (!query.value.trim()) {
+    message.value = t('Tape d’abord un titre.')
+    return
+  }
   busy.value = true
   try {
     const found = await searchFilms(query.value)
@@ -151,7 +165,15 @@ function manualSeasons(n: number) {
 if (props.initialSeasons?.length) manualSeasons(seasonCount.value)
 
 async function findShows() {
-  if (!name.value.trim()) return
+  if (!name.value.trim()) {
+    message.value = t('Tape d’abord le nom de la saga ou de la série.')
+    return
+  }
+  // Sans clé TMDB : le bouton reste là et propose de la saisir.
+  if (!hasTmdbKey()) {
+    keyAsked.value = true
+    return
+  }
   busy.value = true
   message.value = ''
   try {
@@ -271,22 +293,20 @@ function done() {
           <option v-for="(label, key) in VIDEO_FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
         </select>
       </label>
-      <template v-if="hasTmdbKey()">
-        <button v-if="kind === 'films'" class="btn" type="button" :disabled="busy || !name.trim()" @click="findSaga">
-          <Icon name="film" /> {{ t('Films de la saga') }}
-        </button>
-        <button v-else class="btn" type="button" :disabled="busy || !name.trim()" @click="findShows">
-          <Icon name="tv" /> {{ t('Chercher la série') }}
-        </button>
-      </template>
+      <button v-if="kind === 'films'" class="btn" type="button" :disabled="busy" @click="findSaga">
+        <Icon name="film" /> {{ t('Films de la saga') }}
+      </button>
+      <button v-else class="btn" type="button" :disabled="busy" @click="findShows"><Icon name="tv" /> {{ t('Chercher la série') }}</button>
     </div>
-    <p v-if="!hasTmdbKey()" class="small muted">
-      {{
+    <KeyPrompt
+      v-if="keyAsked && !hasTmdbKey()"
+      service="tmdb"
+      :why="
         kind === 'films'
-          ? t('Avec une clé TMDB (Réglages), les films de la saga sont proposés.')
-          : t('Avec une clé TMDB (Réglages), la série et ses saisons sont proposées.')
-      }}
-    </p>
+          ? t('Avec une clé TMDB, les films de la saga sont proposés.')
+          : t('Avec une clé TMDB, la série et ses saisons sont proposées.')
+      "
+    />
     <p v-if="message" class="small notice">{{ message }}</p>
 
     <!-- Films -->
@@ -308,7 +328,7 @@ function done() {
           :aria-label="t('Titre d’un film à ajouter')"
           enterkeyhint="search"
         />
-        <button class="btn btn-small" type="submit" :disabled="busy || !query.trim()" :aria-label="t('Rechercher')">
+        <button class="btn btn-small" type="submit" :disabled="busy" :aria-label="t('Rechercher')">
           <Icon name="search" />
         </button>
       </form>

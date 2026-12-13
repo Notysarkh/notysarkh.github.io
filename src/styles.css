@@ -152,6 +152,18 @@ a {
 .muted {
   color: var(--muted);
 }
+/* Liens seuls sur leur ligne (« ← Retour », « Obtenir la clé ↗ »…) : zone tactile d'au moins 44 px, pour le pouce. */
+main a.small,
+main .stack > a:not(.btn):not(.card):not([class*='row']),
+button.linkish {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+main .stack > a:not(.btn):not(.card):not([class*='row']),
+main a.small {
+  align-self: flex-start;
+}
 /* Lu par les lecteurs d'écran, invisible à l'écran. */
 .sr-only {
   position: absolute;

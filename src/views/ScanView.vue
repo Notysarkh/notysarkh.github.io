@@ -3,6 +3,7 @@ import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import ScanQueueItem from '../components/ScanQueueItem.vue'
+import KeyPrompt from '../components/KeyPrompt.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd, ScanItem } from '../db/types'
@@ -88,7 +89,13 @@ const unknownGame = computed(() => queue.value.find((i) => i.media === media.val
 const readingBox = ref(false)
 const boxInput = ref<HTMLInputElement>()
 
+// Sans clé Anthropic, le bouton reste là : il propose de saisir la clé.
+const boxKeyAsked = ref(false)
 function readBox() {
+  if (!hasAnthropicKey()) {
+    boxKeyAsked.value = true
+    return
+  }
   const shot = scanner.value?.snapshot()
   if (shot) void readBoxImage(shot)
   // Caméra éteinte : l'appareil photo du téléphone.
@@ -249,7 +256,7 @@ const missingKey = computed(() =>
 
     <BarcodeScanner ref="scanner" :paused="paused" @detected="onCode" @resume="paused = false" />
 
-    <template v-if="isGame && hasAnthropicKey()">
+    <template v-if="isGame">
       <p v-if="unknownGame" class="notice notice-warn small" role="status">
         {{
           t('Jeu inconnu (code {code}) : montre la face avant de la boîte, puis touche « Lire la boîte ».', { code: unknownGame.barcode })
@@ -259,6 +266,11 @@ const missingKey = computed(() =>
         <Icon name="camera" /> {{ readingBox ? t('Lecture de la boîte…') : t('Lire la boîte') }}
       </button>
       <input ref="boxInput" type="file" accept="image/*" capture="environment" hidden @change="onBoxFile" />
+      <KeyPrompt
+        v-if="boxKeyAsked && !hasAnthropicKey()"
+        service="anthropic"
+        :why="t('« Lire la boîte » reconnaît le jeu sur la photo de sa face avant, même quand son code-barres est inconnu.')"
+      />
     </template>
 
     <form class="row" @submit.prevent="submitTyped">

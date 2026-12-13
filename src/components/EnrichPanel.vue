@@ -103,7 +103,11 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
       <li v-if="prices">
         {{ plural(prices, '{n} disque à évaluer (Discogs)', '{n} disques à évaluer (Discogs)') }}
       </li>
-      <li v-else-if="!hasDiscogsToken() && hasMusic" class="muted">{{ t('Prix de la musique : jeton Discogs requis') }}</li>
+      <li v-else-if="!hasDiscogsToken() && hasMusic">
+        <RouterLink :to="{ path: '/reglages', query: { ouvrir: 'cles' } }">{{
+          t('Prix de la musique : ajoute ton jeton Discogs (gratuit) →')
+        }}</RouterLink>
+      </li>
       <li v-if="!total" class="muted">{{ t('✓ Rien à compléter pour l’instant.') }}</li>
     </ul>
     <label class="row small"

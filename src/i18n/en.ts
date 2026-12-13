@@ -2097,4 +2097,29 @@ export const EN: Record<string, string> = {
   Prêt: 'Loan',
   'À traiter ({n})': 'To handle ({n})',
   'Trouvés ({n}) · touche pour corriger': 'Found ({n}) · tap to correct',
+  'Cet écran ne sert pas pour les {many}.': 'This screen isn’t used for {many}.',
+  'Tape d’abord le nom de la saga ou de la série.': 'Type the saga or series name first.',
+  'Tape d’abord un titre.': 'Type a title first.',
+  'Avec une clé TMDB, les films de la saga sont proposés.': 'With a TMDB key, the saga’s films are suggested.',
+  'Avec une clé TMDB, la série et ses saisons sont proposées.': 'With a TMDB key, the series and its seasons are suggested.',
+  'Prix de la musique : ajoute ton jeton Discogs (gratuit) →': 'Music prices: add your Discogs token (free) →',
+  'Payant : quelques centimes par photo. Les photos sont envoyées à Anthropic.':
+    'Paid: a few cents per photo. Photos are sent to Anthropic.',
+  'Gratuite, en 2 minutes.': 'Free, takes 2 minutes.',
+  'Il manque ta clé {name}': 'Your {name} key is missing',
+  'La photo de la pochette ou de la boîte suffit à retrouver la fiche quand le code est inconnu.':
+    'A photo of the sleeve or box is enough to find the item when the code is unknown.',
+  'Recherche sur MusicBrainz uniquement.': 'Searching MusicBrainz only.',
+  'Ajoute ton jeton Discogs (gratuit) pour trouver plus de disques →': 'Add your Discogs token (free) to find more records →',
+  'Tape d’abord le code-barres (sous les barres).': 'Type the barcode first (under the bars).',
+  'Par photo, l’appli lit la pochette ou toute une rangée de tranches et te dit ce que tu as déjà.':
+    'By photo, the app reads a sleeve or a whole row of spines and tells you what you already own.',
+  'Ton jeton Discogs (gratuit) permet de récupérer ta collection Discogs et d’y envoyer tes disques.':
+    'Your Discogs token (free) lets you fetch your Discogs collection and send your records to it.',
+  'Une photo suffit pour ajouter plusieurs objets d’un coup : une rangée de tranches, une pile de jeux, une pochette au code inconnu.':
+    'One photo is enough to add several items at once: a row of spines, a stack of games, a sleeve with an unknown code.',
+  '« Lire la boîte » reconnaît le jeu sur la photo de sa face avant, même quand son code-barres est inconnu.':
+    '“Read the box” recognises the game from a photo of its front, even when its barcode is unknown.',
+  '({n} sur 6, facultatives)': '({n} of 6, optional)',
+  'Ta collection est vide : scanne d’abord quelques objets.': 'Your collection is empty: scan a few items first.',
 }
