@@ -4,6 +4,9 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vite'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+import type { Plugin } from 'vite'
 
 /**
  * Numéro de version : version_majeure.AAMMJJ.hhmm (heure de Paris au moment de la construction),
@@ -27,6 +30,39 @@ function appVersion(date = new Date()): string {
   return `${major}.${parts.year}${parts.month}${parts.day}.${parts.hour}${parts.minute}`
 }
 
+/**
+ * Lecture sans clé (OCR local) : les modèles PP-OCRv5 (Apache 2.0) viennent du paquet npm
+ * « pdfmarkdown-ppocrv5-models » ; ils sont servis sous /ocr/ (jamais copiés dans le dépôt).
+ * Le dictionnaire commence par le caractère « vide » du modèle : on le retire, car la bibliothèque l'ajoute elle-même.
+ */
+function ocrModels(): Plugin {
+  const dir = dirname(createRequire(import.meta.url).resolve('pdfmarkdown-ppocrv5-models/package.json'))
+  const files: Record<string, () => Buffer | string> = {
+    'det.ort': () => readFileSync(join(dir, 'detection/PP-OCRv5_mobile_det_infer.ort')),
+    'rec.onnx': () => readFileSync(join(dir, 'recognition/PP-OCRv5_mobile_rec_infer.onnx')),
+    'dict.txt': () => readFileSync(join(dir, 'recognition/ppocrv5_dict.txt'), 'utf8').split('\n').slice(1).join('\n'),
+  }
+  return {
+    name: 'ocr-models',
+    enforce: 'pre',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const name = req.url?.split('?')[0].replace(/^.*\/ocr\//, '')
+        if (!req.url?.includes('/ocr/') || !name || !files[name]) return next()
+        res.setHeader('Content-Type', name.endsWith('.txt') ? 'text/plain; charset=utf-8' : 'application/octet-stream')
+        res.end(files[name]())
+      })
+    },
+    // js-clipper (utilisé par la lecture sans clé) est enregistré en Latin-1 : on le relit comme tel.
+    load(id) {
+      if (/node_modules[\\/]js-clipper[\\/]clipper\.js$/.test(id)) return readFileSync(id, 'latin1')
+    },
+    generateBundle() {
+      for (const [name, read] of Object.entries(files)) this.emitFile({ type: 'asset', fileName: `ocr/${name}`, source: read() })
+    },
+  }
+}
+
 // Configuration de Vite (l'outil qui lance l'appli en développement et la "construit" pour la mise en ligne).
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -36,8 +72,21 @@ export default defineConfig(({ mode }) => ({
   // Numéro de version affiché dans les Réglages.
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
 
+  // Lecture sans clé : ONNX Runtime en version « wasm » seulement (pas WebGPU : 2 fois plus lourd).
+  resolve: { alias: [{ find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/wasm' }] },
+
+  build: {
+    rollupOptions: {
+      output: {
+        // Lecture sans clé : tout le moteur (OpenCV, ONNX Runtime…) dans un seul fichier, chargé au premier usage.
+        manualChunks: (id: string) => (/node_modules\/(@gutenye|@techstark|onnxruntime-|js-clipper|clipper-lib)/.test(id) ? 'localOcrEngine' : undefined),
+      },
+    },
+  },
+
   plugins: [
     vue(),
+    ocrModels(),
 
     // Mode « phone » (npm run dev:phone) : HTTPS avec un certificat auto-signé,
     // indispensable pour que le téléphone accepte d'ouvrir la caméra.
@@ -73,7 +122,17 @@ export default defineConfig(({ mode }) => ({
         // Ancienne adresse (/trieur-cd/) et politique de confidentialité : servies à part, hors de l'appli.
         // Lecture de photos par Anthropic (SDK, zod : ≈ 180 Ko compressés) : téléchargée seulement
         // la première fois qu'on s'en sert (elle demande internet de toute façon), pas à l'installation.
-        globIgnores: ['trieur-cd/**', 'confidentialite.html', 'assets/sdk-*.js', 'assets/zod-*.js', 'assets/json-schema-processors-*.js'],
+        // Lecture sans clé (moteur + modèles ≈ 25 Mo) : téléchargée elle aussi au premier usage seulement.
+        globIgnores: [
+          'trieur-cd/**',
+          'confidentialite.html',
+          'assets/sdk-*.js',
+          'assets/zod-*.js',
+          'assets/json-schema-processors-*.js',
+          'ocr/**',
+          'assets/ort-*.wasm',
+          'assets/localOcrEngine-*.js',
+        ],
         navigateFallbackDenylist: [/^\/trieur-cd\//, /^\/confidentialite\.html/, /^\/\.well-known\//],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         runtimeCaching: [
@@ -83,6 +142,17 @@ export default defineConfig(({ mode }) => ({
             handler: 'CacheFirst',
             options: {
               cacheName: 'lecture-photos',
+              expiration: { maxEntries: 20 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // Lecture sans clé : moteur et modèles gardés après le premier usage (hors ligne ensuite).
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && (/^\/ocr\//.test(url.pathname) || /^\/assets\/(ort-[\w-]+\.wasm|localOcrEngine-[\w-]+\.js)$/.test(url.pathname)),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'lecture-sans-cle',
               expiration: { maxEntries: 20 },
               cacheableResponse: { statuses: [200] },
             },
