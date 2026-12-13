@@ -60,7 +60,6 @@ export const router = createRouter({
     { path: '/historique', name: 'historique', component: () => import('./views/HistoryView.vue') },
     { path: '/a-completer', name: 'manques', component: () => import('./views/GapsView.vue') },
     { path: '/manques', redirect: '/a-completer' },
-    { path: '/essai-lecture', name: 'essai-lecture', component: () => import('./views/OcrTrialView.vue') },
     { path: '/photo', name: 'photo', component: () => import('./views/PhotoView.vue'), meta: cdAndBooks },
     { path: '/jeux/photo', redirect: '/photo' },
     { path: '/consoles', name: 'consoles', component: () => import('./views/ConsolesView.vue'), meta: { onlyFor: ['jeu'] } },
