@@ -376,6 +376,7 @@ const COLUMNS: Column[] = [
   },
   { header: 'Pièces manquantes', get: (c) => c.missingPieces, set: (d, v) => (d.missingPieces = v || undefined) },
   { header: 'Largeur (cm)', get: (c) => c.widthCm, set: (d, v) => (d.widthCm = num(v)) },
+  { header: 'BoardGameGeek', get: (c) => c.bggId, set: (d, v) => (d.bggId = /^\d+$/.test(v.trim()) ? v.trim() : undefined) },
   { header: 'Thème', get: themeName },
   { header: 'Emplacement', get: (c) => locationLabel(c) ?? '' },
   { header: 'Rangé le', get: (c) => (c.shelvedAt ? new Date(c.shelvedAt).toLocaleDateString('fr-FR') : '') },

@@ -5,6 +5,7 @@ import { Throttle, throttledJson, type Priority } from '../lib/throttle'
 import { gameSize } from './games'
 import { videoSize } from '../lib/videoFormats'
 import { settings } from './settings'
+import { BOARD_BOX } from '../lib/boardGames'
 
 // Wikidata (préparation publique, étape 3) : recherche de films, séries et jeux par leur titre, SANS clé.
 // Base libre (CC0), mondiale, qui accepte les appels d'une appli web. Pas d'affiche (les affiches ne sont pas libres) :
@@ -43,8 +44,7 @@ export interface WdDetails {
 }
 
 /** 1. Les objets dont le nom ressemble au texte tapé, dans la langue de l'appli. */
-async function searchHits(text: string, priority: Priority): Promise<Hit[]> {
-  const lang = settings.language
+async function searchHits(text: string, priority: Priority, lang: 'fr' | 'en' = settings.language): Promise<Hit[]> {
   const params = new URLSearchParams({
     action: 'wbsearchentities',
     search: text,
@@ -212,4 +212,148 @@ export async function searchWikidataGames(title: string, platform?: Platform, pr
       return !known.some(Boolean) || known.includes(platform)
     })
     .map((h) => ({ key: `wd:${h.id}`, draft: gameDraftFromWikidata(h, info.get(h.id)!, platform), enriched: true }))
+}
+
+// ---------------------------------------------------------------------------
+// Jeux de société (13/12/2026) : titres en français ET en anglais, joueurs, durée, âge, éditeur, auteur.
+// ---------------------------------------------------------------------------
+
+/**
+ * Un jeu de société sur Wikidata : un objet qui a un identifiant BoardGameGeek (P2339), ou dont le type descend de
+ * « jeu de société » (Q131436) ou « jeu de cartes » (Q142714). HYPOTHÈSE : identifiants relevés de mémoire, non
+ * vérifiés en direct (Wikidata était injoignable depuis l'environnement de développement le 13/12/2026).
+ */
+export function boardQuery(ids: string[], lang: 'fr' | 'en' = 'fr'): string {
+  const values = ids
+    .filter((x) => /^Q\d+$/.test(x))
+    .map((x) => `wd:${x}`)
+    .join(' ')
+  return `SELECT ?item ?itemLabel ?date ?minP ?maxP ?age ?dur ?unit ?publisherLabel ?designerLabel ?bgg WHERE {
+  VALUES ?item { ${values} }
+  { ?item wdt:P2339 ?bgg } UNION { ?item wdt:P31/wdt:P279* wd:Q131436 } UNION { ?item wdt:P31/wdt:P279* wd:Q142714 }
+  OPTIONAL { ?item wdt:P577 ?date }
+  OPTIONAL { ?item wdt:P1872 ?minP }
+  OPTIONAL { ?item wdt:P1873 ?maxP }
+  OPTIONAL { ?item wdt:P2899 ?age }
+  OPTIONAL { ?item p:P2047/psv:P2047 [ wikibase:quantityAmount ?dur; wikibase:quantityUnit ?unit ] }
+  OPTIONAL { ?item wdt:P123 ?publisher }
+  OPTIONAL { ?item wdt:P287 ?designer }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "${lang === 'en' ? 'en,fr,mul' : 'fr,en,mul'}". }
+}`
+}
+
+interface BoardRow {
+  item: { value: string }
+  itemLabel?: { value: string }
+  date?: { value: string }
+  minP?: { value: string }
+  maxP?: { value: string }
+  age?: { value: string }
+  dur?: { value: string }
+  unit?: { value: string }
+  publisherLabel?: { value: string }
+  designerLabel?: { value: string }
+  bgg?: { value: string }
+}
+
+export interface WdBoard {
+  id: string
+  label?: string
+  year?: number
+  playersMin?: number
+  playersMax?: number
+  minAge?: number
+  durationMin?: number
+  publishers: string[]
+  designers: string[]
+  bggId?: string
+}
+
+const posInt = (v?: { value: string }) => {
+  const n = v ? Math.round(Number(v.value)) : NaN
+  return Number.isFinite(n) && n > 0 ? n : undefined
+}
+/** Durée en minutes (unités Wikidata : minute Q7727, heure Q25235 ; sans unité connue : minutes). */
+function minutes(r: BoardRow): number | undefined {
+  const n = posInt(r.dur)
+  if (!n) return undefined
+  return r.unit?.value.endsWith('/Q25235') ? n * 60 : n
+}
+
+/** Regroupe les lignes SPARQL par jeu (une ligne par éditeur × auteur…). */
+export function groupBoards(rows: BoardRow[]): Map<string, WdBoard> {
+  const out = new Map<string, WdBoard>()
+  const add = (list: string[], v?: { value: string }) => {
+    if (v && !/^(Q\d+|https?:)/.test(v.value) && !list.includes(v.value)) list.push(v.value)
+  }
+  for (const r of rows) {
+    const id = r.item.value.split('/').pop()!
+    const d = out.get(id) ?? { id, publishers: [], designers: [] }
+    if (r.itemLabel && !/^Q\d+$/.test(r.itemLabel.value)) d.label = r.itemLabel.value
+    const year = r.date ? Number(r.date.value.slice(0, 4)) : undefined
+    if (year && year > 1800 && (!d.year || year < d.year)) d.year = year
+    d.playersMin ??= posInt(r.minP)
+    d.playersMax ??= posInt(r.maxP)
+    d.minAge ??= posInt(r.age)
+    d.durationMin ??= minutes(r)
+    d.bggId ??= r.bgg?.value
+    add(d.publishers, r.publisherLabel)
+    add(d.designers, r.designerLabel)
+    out.set(id, d)
+  }
+  return out
+}
+
+/** Fiche d'un jeu de société trouvé sur Wikidata. */
+export function boardDraftFromWikidata(hit: Hit, d: WdBoard): CdDraft {
+  const publisher = d.publishers[0]
+  return {
+    media: 'societe',
+    artist: publisher ?? 'Éditeur inconnu',
+    artistSort: publisher ?? 'Inconnu',
+    title: d.label ?? hit.label ?? hit.id,
+    year: d.year,
+    genres: [],
+    styles: [],
+    format: 'autre',
+    discCount: 1,
+    ...BOARD_BOX,
+    ...(d.playersMin ? { playersMin: d.playersMin } : {}),
+    ...(d.playersMax ? { playersMax: d.playersMax } : {}),
+    ...(d.minAge ? { minAge: d.minAge } : {}),
+    ...(d.durationMin ? { durationMin: d.durationMin } : {}),
+    ...(d.designers.length ? { notes: `Auteur : ${d.designers.join(', ')}` } : {}),
+    ...(d.bggId ? { bggId: d.bggId } : {}),
+    coverUrls: [],
+    isCompilation: false,
+    status: 'identifie',
+    confidence: 85,
+    confidenceReasons: ['Choisi par toi (Wikidata)'],
+    source: 'manuel',
+  }
+}
+
+/**
+ * Jeux de société par leur titre, cherché en français ET en anglais (« Les Aventuriers du Rail » comme
+ * « Ticket to Ride »). Les noms affichés sont dans la langue de l'appli.
+ */
+export async function searchWikidataBoardGames(title: string, priority: Priority = 'high'): Promise<Candidate[]> {
+  if (!title.trim()) return []
+  const lang = settings.language
+  const other = lang === 'fr' ? 'en' : 'fr'
+  const [a, b] = await Promise.all([searchHits(title, priority, lang), searchHits(title, priority, other).catch(() => [] as Hit[])])
+  const hits = [...a, ...b.filter((h) => !a.some((x) => x.id === h.id))].slice(0, 30)
+  if (!hits.length) return []
+  const params = new URLSearchParams({
+    query: boardQuery(
+      hits.map((h) => h.id),
+      lang,
+    ),
+    format: 'json',
+  })
+  const data = await throttledJson<{ results?: { bindings?: BoardRow[] } }>(throttle, `${SPARQL}?${params}`, {}, priority, 0)
+  const info = groupBoards(data.results?.bindings ?? [])
+  return hits
+    .filter((h) => info.has(h.id))
+    .map((h) => ({ key: `wd:${h.id}`, draft: boardDraftFromWikidata(h, info.get(h.id)!), enriched: true }))
 }

@@ -246,6 +246,11 @@ async function remove() {
           <p v-if="live && mediaOf(live) === 'societe' && boardDetails(live)" class="small">
             <Icon name="dice" /> {{ boardDetails(live) }}
           </p>
+          <p v-if="live?.bggId" class="small">
+            <a :href="`https://boardgamegeek.com/boardgame/${encodeURIComponent(live.bggId)}`" target="_blank" rel="noopener">{{
+              t('Voir sur BoardGameGeek')
+            }}</a>
+          </p>
           <p v-if="live?.missingPieces" class="small">{{ t('Manque : {what}', { what: live.missingPieces }) }}</p>
           <p v-if="live?.loan" class="small loan">
             {{ t('Prêté à {name} depuis le {date}', { name: live.loan.to, date: fmtDate(live.loan.at) }) }}

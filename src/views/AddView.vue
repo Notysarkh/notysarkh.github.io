@@ -28,7 +28,8 @@ import BoxSetBuilder, { type BoxSetResult } from '../components/BoxSetBuilder.vu
 import { canonicalBarcode } from '../lib/barcode'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { shown, t } from '../i18n'
-import { boardDraft } from '../lib/boardGames'
+import { boardDraft, boardInfoText } from '../lib/boardGames'
+import { searchWikidataBoardGames } from '../services/wikidata'
 
 // Plan B quand le code-barres ne suffit pas :
 // 1) photo de la pochette (facultatif, aide-mémoire) ;
@@ -82,7 +83,9 @@ async function search() {
   searchError.value = ''
   searchWarnings.value = []
   try {
-    if (isBook.value) {
+    if (isBoard.value) {
+      results.value = await searchWikidataBoardGames(title.value)
+    } else if (isBook.value) {
       results.value = await searchBooks(title.value, artist.value)
     } else if (isVideo.value) {
       results.value = await searchFilms(title.value)
@@ -261,31 +264,18 @@ async function save() {
         <PhotoCapture :has-photo="!!photo" @photo="photo = $event" />
       </section>
 
-      <section v-if="isBoard" class="card stack">
-        <h2>{{ t('2. Titre et éditeur') }}</h2>
-        <p class="muted small">
-          {{
-            t('Aucune base gratuite ne connaît les jeux de société : la fiche se remplit à la main. « Par photo » lit la boîte pour toi.')
-          }}
-        </p>
-        <form class="stack" @submit.prevent="manual">
-          <label class="field">{{ t('Titre du jeu') }} <input v-model="title" autocomplete="off" /></label>
-          <label class="field">{{ t('Éditeur (facultatif)') }} <input v-model="artist" autocomplete="off" /></label>
-          <button class="btn btn-primary" type="submit" :disabled="!title.trim()">
-            <Icon name="pencil" /> {{ t('Remplir la fiche') }}
-          </button>
-        </form>
-      </section>
-      <section v-if="!isBoard" class="card stack">
+      <section class="card stack">
         <h2>
           {{
-            isBook
-              ? t('2. Rechercher par titre et auteur')
-              : isVideo
-                ? t('2. Rechercher par titre')
-                : isGame
-                  ? t('2. Rechercher par titre et console')
-                  : t('2. Rechercher par artiste et titre')
+            isBoard
+              ? t('2. Rechercher par titre (français ou anglais)')
+              : isBook
+                ? t('2. Rechercher par titre et auteur')
+                : isVideo
+                  ? t('2. Rechercher par titre')
+                  : isGame
+                    ? t('2. Rechercher par titre et console')
+                    : t('2. Rechercher par artiste et titre')
           }}
         </h2>
         <p v-if="isVideo" class="muted small">
@@ -308,6 +298,9 @@ async function save() {
             >
           </template>
         </p>
+        <p v-if="isBoard" class="muted small">
+          {{ t('Sur Wikidata (base libre, sans clé) : joueurs, durée et âge quand ils y sont. Pas trouvé ? Saisis-le à la main.') }}
+        </p>
         <p v-if="isBook" class="muted small">
           {{
             t(
@@ -316,7 +309,11 @@ async function save() {
           }}
         </p>
         <form class="stack" @submit.prevent="search">
-          <template v-if="isGame">
+          <template v-if="isBoard">
+            <label class="field">{{ t('Titre du jeu') }} <input v-model="title" autocomplete="off" /></label>
+            <label class="field">{{ t('Éditeur (facultatif)') }} <input v-model="artist" autocomplete="off" /></label>
+          </template>
+          <template v-else-if="isGame">
             <label class="field">{{ t('Titre du jeu') }} <input v-model="title" autocomplete="off" /></label>
             <label class="field">{{ t('Console') }} <PlatformSelect v-model="platform" :empty-label="t('Toutes les consoles')" /></label>
           </template>
@@ -335,7 +332,7 @@ async function save() {
             <Icon name="search" /> {{ searching ? t('Recherche…') : t('Rechercher') }}
           </button>
         </form>
-        <p v-if="!isBook && !isVideo && !isGame && !hasDiscogsToken()" class="muted small">
+        <p v-if="!isBook && !isVideo && !isGame && !isBoard && !hasDiscogsToken()" class="muted small">
           {{ t('Recherche sur MusicBrainz uniquement (Discogs non configuré).') }}
         </p>
         <p v-if="searchError" class="notice notice-danger">{{ searchError }} {{ t('Réessaie dans quelques secondes.') }}</p>
@@ -357,6 +354,7 @@ async function save() {
                     {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
                     <template v-if="c.draft.label && c.draft.media === 'livre'"> · {{ c.draft.label }}</template>
                     <template v-if="c.draft.genres.length"> · {{ c.draft.genres.join(', ') }}</template>
+                    <template v-if="c.draft.media === 'societe' && boardInfoText(c.draft)"> · {{ boardInfoText(c.draft) }}</template>
                   </span>
                 </span>
                 <span class="badge badge-info">
@@ -368,7 +366,7 @@ async function save() {
         </template>
       </section>
 
-      <section v-if="!isBoard" class="card stack">
+      <section class="card stack">
         <h2>{{ t('3. Pas trouvé ?') }}</h2>
         <button class="btn" @click="manual"><Icon name="pencil" /> {{ t('Saisir à la main') }}</button>
       </section>

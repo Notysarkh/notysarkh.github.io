@@ -1993,6 +1993,14 @@ export const EN: Record<string, string> = {
   'Lien à envoyer avec le fichier': 'Link to send with the file',
   Copié: 'Copied',
   Copier: 'Copy',
+  '2. Rechercher par titre (français ou anglais)': '2. Search by title (French or English)',
+  'Sur Wikidata (base libre, sans clé) : joueurs, durée et âge quand ils y sont. Pas trouvé ? Saisis-le à la main.':
+    'On Wikidata (free database, no key): players, play time and age when available. Not found? Enter it by hand.',
+  'Voir sur BoardGameGeek': 'See on BoardGameGeek',
+  BoardGameGeek: 'BoardGameGeek',
+  Saisie: 'Typed in',
+  'Sans clé : Wikidata trouve les jeux connus par leur titre (français ou anglais), avec joueurs, durée et âge quand ils y sont ; les autres se saisissent à la main.':
+    'Without a key: Wikidata finds well-known games by title (French or English), with players, play time and age when available; enter the rest by hand.',
   'Ma collection Mediamwa, pour éviter les cadeaux en double. Ne touche pas le fichier joint : ouvre d’abord {link}, puis « Ouvrir le fichier » et choisis-le.':
     'My Mediamwa collection, so you don\'t buy me something I already have. Don\'t tap the attached file: first open {link}, then tap "Open the file" and pick it.',
   'Dans WhatsApp, ne touche pas le fichier : ton téléphone l’ouvrirait avec une autre appli.':
