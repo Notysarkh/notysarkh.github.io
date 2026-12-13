@@ -11,6 +11,7 @@ import {
   withNewPlatforms,
   type ClassificationRules,
 } from '../classification/themes'
+import type { VisionSpend } from '../lib/visionCost'
 import { DEFAULT_THICKNESS, type ThicknessTable } from '../lib/formats'
 import type { MediaKind } from '../lib/media'
 import type { Platform, SoldItem, ValuePoint } from '../db/types'
@@ -38,6 +39,8 @@ export interface Settings {
   omdbKey: string
   /** Clé API Anthropic (reconnaissance des jeux sur photo) : reste sur l'appareil. */
   anthropicKey: string
+  /** Dépense estimée des lectures de photos sur cet appareil (pas dans les sauvegardes). */
+  visionSpend: VisionSpend
   /** Clé Google Books (livres anglais et américains) : facultative, reste sur l'appareil. */
   googleBooksKey: string
   /** Langue de l'appli (français par défaut ; l'anglais se choisit dans les Réglages). */
@@ -79,6 +82,9 @@ export interface Settings {
   myPlatforms: Platform[]
   /** Dernière sauvegarde exportée depuis cet appareil (0 = jamais). Propre à l'appareil. */
   lastBackupAt: number
+  /** « Partager ma collection » : prénom affiché chez le proche, et identifiant de l'envoyeur (créé au premier envoi). */
+  shareName: string
+  shareId: string
   /** Rappel de sauvegarde : mis en place le… (0 = pas encore). */
   backupWatchSince: number
   /** Rappel de sauvegarde : « Plus tard » jusqu'au… */
@@ -122,6 +128,7 @@ const DEFAULTS: Settings = {
   rawgKey: '',
   omdbKey: '',
   anthropicKey: '',
+  visionSpend: { usd: 0, photos: 0, since: 0 },
   googleBooksKey: '',
   // Langue du téléphone si l'appli la propose (français ou anglais), sinon anglais.
   language: defaultLanguage(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])),
@@ -145,6 +152,8 @@ const DEFAULTS: Settings = {
   scanPlatform: '',
   myPlatforms: [],
   lastBackupAt: 0,
+  shareName: '',
+  shareId: '',
   backupWatchSince: 0,
   backupSnoozedUntil: 0,
   wishlist: [],

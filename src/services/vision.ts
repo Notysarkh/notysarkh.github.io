@@ -4,7 +4,8 @@ import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { PLATFORMS, platformFromText } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { parseBoardInfo, type BoardInfo } from '../lib/boardGames'
-import { settings } from './settings'
+import { addVisionCost } from '../lib/visionCost'
+import { saveSetting, settings } from './settings'
 import { recoverIfUpdated } from './updates'
 import { rawLabels, t } from '../i18n'
 
@@ -188,6 +189,9 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
     .catch((e: unknown) => {
       throw new Error(visionErrorMessage(e))
     })
+  // Compteur de dépense (Réglages) : même une réponse refusée ou coupée est facturée.
+  // Un échec d'écriture du compteur ne doit jamais bloquer la lecture.
+  if (response.usage) saveSetting('visionSpend', addVisionCost(settings.visionSpend, response.usage)).catch(() => {})
   if (response.stop_reason === 'refusal') throw new Error('Claude a refusé de lire cette photo.')
   if (response.stop_reason === 'max_tokens')
     throw new Error(t('Trop de {what} sur une seule photo : photographie la rangée en deux fois.', { what: t(prompt.what) }))

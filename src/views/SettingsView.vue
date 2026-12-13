@@ -23,13 +23,21 @@ import DiagnosticPanel from '../components/DiagnosticPanel.vue'
 import EnrichPanel from '../components/EnrichPanel.vue'
 import { useRoute } from 'vue-router'
 import { APP_VERSION } from '../version'
-import { fmtDate, plural, t } from '../i18n'
+import { fmtDate, locale, plural, t } from '../i18n'
 import type { Lang } from '../i18n/lang'
 import { setLanguage } from '../services/languageDefaults'
 
 const route = useRoute()
 
 // Réglages, en rubriques dépliables : clés des services, avis et prix, sauvegarde, scan et rangement, diagnostic, effacement.
+
+/** Dépense des photos, en dollars (Anthropic facture en dollars) : assez de décimales pour quelques centimes. */
+function usd(value: number): string {
+  return new Intl.NumberFormat(locale(), { style: 'currency', currency: 'USD', maximumFractionDigits: value < 1 ? 3 : 2 }).format(value)
+}
+function resetSpend() {
+  void saveSetting('visionSpend', { usd: 0, photos: 0, since: 0 })
+}
 
 const cdCount = useLiveQuery(() => db.cds.count(), 0)
 
@@ -271,6 +279,27 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           :test="testAnthropicKey"
           :step="t('Ajoute un peu de crédit (payant, quelques centimes par photo), puis crée une clé API.')"
         />
+        <!-- Dépense estimée des lectures de photos (d'après les jetons comptés par Anthropic), propre à l'appareil. -->
+        <div v-if="settings.anthropicKey.trim()" class="stack spend">
+          <p v-if="settings.visionSpend.photos" class="small">
+            {{
+              plural(
+                settings.visionSpend.photos,
+                'Dépense estimée : {usd} pour {n} photo, depuis le {date}.',
+                'Dépense estimée : {usd} pour {n} photos, depuis le {date}.',
+                {
+                  usd: usd(settings.visionSpend.usd),
+                  date: fmtDate(settings.visionSpend.since),
+                },
+              )
+            }}
+            <button class="btn btn-small" type="button" @click="resetSpend">{{ t('Remettre à zéro') }}</button>
+          </p>
+          <p class="small muted">
+            {{ t('Conseil : fixe un plafond de dépense mensuel dans la console Anthropic, tu ne paieras jamais plus.') }}
+            <a href="https://console.anthropic.com/settings/limits" target="_blank" rel="noopener">{{ t('Fixer un plafond ↗') }}</a>
+          </p>
+        </div>
       </div>
     </details>
 
