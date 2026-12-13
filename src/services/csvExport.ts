@@ -411,6 +411,8 @@ export interface CsvReport {
  */
 export function isOwnExport(text: string): boolean {
   const header = (parseCsv(text)[0] ?? []).map((h) => normalizeText(h))
+  // L'export MyLudo a aussi « ID » et « Univers » : reconnu à ses colonnes « Joueur(s) » et « Mécanisme(s) ».
+  if (header.includes('joueur s') && header.includes('mecanisme s')) return false
   const has = (name: string) => header.some((h) => COLUMNS.some((c) => c.header === name && columnMatches(c, h)))
   return header.includes('id') && (has('Univers') || (has('Artiste') && has('Titre')))
 }

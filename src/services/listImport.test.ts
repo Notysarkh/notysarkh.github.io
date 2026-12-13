@@ -1,14 +1,20 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import type { CdDraft } from '../db/types'
+import { isOwnExport } from './csvExport'
 import {
+  boardConditionCell,
   conditionCell,
   dateCell,
+  dimensionsCell,
+  expansionCell,
+  looksLikeBoardGameExport,
   guessMapping,
   mergeFound,
   moneyCell,
   platformCell,
   playCell,
+  playersCell,
   readTable,
   regionCell,
   rowsToDrafts,
@@ -163,5 +169,69 @@ describe('import de liste : lignes → fiches', () => {
     expect(guessed.platform).toBe('switch')
     expect(guessed.status).toBe('a_verifier')
     expect(guessed.confidenceReasons).toContain('Console trouvée par la recherche : à vérifier')
+  })
+})
+
+describe('import de liste : export MyLudo (jeux de société)', () => {
+  // En-têtes réels de l'export MyLudo (13/12/2026) ; ligne d'exemple inventée, sans données personnelles.
+  const MYLUDO =
+    '﻿\'ID;Titre;Sous-titre;Édition;Type;EAN;"Prix indicatif";Dimensions;Poids;Joueur(s);Durée;Age(s);Langues;Univers;Gamme(s);Catégorie(s);Thème(s);Mécanisme(s);Éditeur(s);Auteur(s);Illustrateur(s);"Date d\'acquisition";Propriétaire;Cadeaux;Emplacement;"Prix d\'achat";Gratuit;État;Privé;Protégé;Organisé;Personnalisé;"Figurines peintes";Commentaire;Référence;Référent;"Dernière partie";"Note moyenne";"Note ajustée";"Note personnelle"\n' +
+    '1;"Jeu Exemple";;2015;basegame;0634065276966;28;10x21x6;900g;"3 — 20";20;18+;français;;"Gamme";"Jeu d\'Ambiance";Humour,Abstrait;Vote;"Éditeur Exemple";"Auteur Un,Auteur Deux";"Illustratrice";2016-12-15;Moi;;Étagère;25;0;;non;non;non;non;non;"Super";;;;5,1;5,2;0\n' +
+    '2;"Jeu Exemple : Extension";;2018;expansion;;;;;"2-4";30;10+;;;;"Jeu de cartes";;;"Éditeur Exemple";;;;;;;;;Incomplet;;;;;;;;;;;;'
+
+  it('reconnaît l’export et devine les colonnes', () => {
+    const { headers, rows } = readTable(MYLUDO)
+    expect(looksLikeBoardGameExport(headers)).toBe(true)
+    // « ID » et « Univers » ne doivent pas le faire passer pour une sauvegarde Mediamwa.
+    expect(isOwnExport(MYLUDO)).toBe(false)
+    const map = guessMapping(headers, 'societe')
+    expect(headers[map.title!]).toBe('Titre')
+    expect(headers[map.creator!]).toBe('Éditeur(s)')
+    expect(headers[map.designer!]).toBe('Auteur(s)')
+    expect(headers[map.paid!]).toBe("Prix d'achat")
+    expect(headers[map.value!]).toBe('Prix indicatif')
+    expect(headers[map.date!]).toBe("Date d'acquisition")
+    expect(headers[map.minAge!]).toBe('Age(s)')
+
+    const [base, ext] = rowsToDrafts(rows, map, 'societe').map((r) => r.draft)
+    expect(base).toMatchObject({
+      media: 'societe',
+      title: 'Jeu Exemple',
+      artist: 'Éditeur Exemple',
+      year: 2015,
+      barcode: '0634065276966',
+      playersMin: 3,
+      playersMax: 20,
+      durationMin: 20,
+      minAge: 18,
+      widthCm: 21,
+      heightCm: 10,
+      thicknessMm: 60,
+      myValue: 28,
+      genres: ["Jeu d'Ambiance", 'Humour', 'Abstrait', 'Vote'],
+    })
+    expect(base.isExpansion).toBeUndefined()
+    expect(base.purchase?.price).toBe(25)
+    expect(base.notes).toBe('Auteur : Auteur Un,Auteur Deux\nSuper')
+    expect(ext).toMatchObject({ isExpansion: true, playersMin: 2, playersMax: 4, minAge: 10, boardCondition: 'incomplet' })
+  })
+
+  it('lit les cellules jeux de société', () => {
+    expect(playersCell('2')).toEqual({ playersMin: 2, playersMax: 2 })
+    expect(playersCell('1+')).toEqual({ playersMin: 1 })
+    expect(playersCell('2 à 5')).toEqual({ playersMin: 2, playersMax: 5 })
+    expect(expansionCell('basegame')).toBe(false)
+    expect(expansionCell('Extension')).toBe(true)
+    expect(boardConditionCell('Neuf sous blister')).toBe('neuf')
+    expect(dimensionsCell('30 x 30 x 7,5')).toEqual({ widthCm: 30, heightCm: 30, thicknessMm: 75 })
+    expect(dimensionsCell('900g')).toBeUndefined()
+  })
+
+  it('la recherche en ligne ne remplace pas ce que dit la liste', () => {
+    const { rows, headers } = readTable(MYLUDO)
+    const mine = rowsToDrafts(rows, guessMapping(headers, 'societe'), 'societe')[0].draft
+    const found = { ...mine, playersMin: 2, playersMax: 6, genres: ['Party'], widthCm: 30 } as CdDraft
+    const merged = mergeFound(mine, found)
+    expect(merged).toMatchObject({ playersMin: 3, playersMax: 20, widthCm: 21, genres: mine.genres })
   })
 })
