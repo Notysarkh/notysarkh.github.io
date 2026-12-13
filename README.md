@@ -1,10 +1,37 @@
 # Mediamwa (anciennement « Trieur à CD »)
 
-Application web installable (PWA) pour scanner ses CD (et bientôt ses livres, BD, DVD / Blu-ray et jeux vidéo), les identifier automatiquement, les classer et les ranger dans ses meubles.
+Application web installable (PWA) pour **scanner, identifier, classer et ranger** une collection, dans **5 univers** : 🎵 Musique, 📚 Livres et BD, 🎬 Films, 🎮 Jeux vidéo, 🎲 Jeux de société.
 
 Tout fonctionne **dans le navigateur** : pas de serveur, pas de compte, données stockées sur l'appareil.
 
 **Adresse de l'appli : https://notysarkh.github.io/**
+
+**Nouveautés** : voir [CHANGELOG.md](CHANGELOG.md).
+
+## Ce que fait l'appli
+
+- **Scanner** : code-barres (caméra, douchette ou code tapé), recherche par titre (tolérante aux fautes de frappe), ou photo d'une couverture ou d'une rangée de tranches. Rien n'entre dans la collection sans validation.
+- **Identifier** : MusicBrainz et Discogs (musique), BnF et Open Library (livres), BnF et TMDB (films), BnF et RAWG (jeux vidéo), Wikidata (jeux de société, films, jeux vidéo).
+- **Classer** : thèmes par univers (genre → artiste → albums, genre → auteur, console → titre, type de jeu…), règles modifiables.
+- **Ranger** : en 3 étapes guidées (meubles, ordre, ranger), avec plan imprimable, étiquettes, « Où est… ? » et rangement sur place.
+- **Au quotidien** : « Ce soir ? » (3 idées tirées de la collection), historique de ce qui a été lu, vu, écouté ou joué, statistiques, avis extérieurs, valeur des disques (Discogs).
+- **Mode Brocante** : « tu l'as déjà ? » en scannant en magasin, liste d'envies, manques dans les séries, achats.
+- **Partager** : la collection en fichier pour les proches (idées cadeaux, scan en magasin sans l'appli), et **Mon foyer** pour avoir la même collection sur plusieurs téléphones.
+- **Import / export** : sauvegarde complète, tableur CSV, import Discogs, MyLudo et BoardGameGeek.
+- Français et anglais, mode sombre, fonctionne hors ligne pour la consultation.
+
+## Avec ou sans clé
+
+- **Sans aucune clé**, l'appli marche : scan des codes-barres, recherche par titre, classement, rangement, Brocante, partage.
+- **Clés facultatives** (gratuites sauf Claude), saisies dans Réglages > Clés des services, gardées sur l'appareil et jamais dans les sauvegardes : jeton Discogs, TMDB, RAWG, OMDb, Google Books, et clé Claude (Anthropic, payante) pour lire les photos.
+- Une fonction qui demande une clé reste **visible** : en la touchant, l'appli propose de saisir la clé sur place.
+- **Lire les photos sans clé** : pas encore possible sur l'appli web. Un premier essai sur le téléphone (PaddleOCR) a été retiré le 13/12/2026 car beaucoup trop lent. Une appli Android d'essai avec **ML Kit** (Google, sur l'appareil) lit une rangée de 12 tranches en moins de 2 secondes : c'est la piste retenue (voir ci-dessous).
+
+## Android
+
+- **Appli Google Play** (dossier `android/`) : une TWA, c'est-à-dire le site affiché en plein écran dans une appli. **Test fermé en cours** ; le test ouvert et la production demandent d'abord l'accès « production » de Google (12 testeurs pendant 14 jours).
+- **Essai Capacitor + ML Kit** : une appli d'essai séparée (paquet « .essai », brouillon, pas publiée) qui lit le texte des photos directement sur le téléphone, sans clé. Concluante sur un vrai téléphone ; le passage de l'appli Play à Capacitor reste à décider.
+- Sur Android comme sur iPhone, on peut aussi simplement installer le site (voir ci-dessous).
 
 ## Installer l'appli sur le téléphone
 
@@ -14,8 +41,8 @@ Tout fonctionne **dans le navigateur** : pas de serveur, pas de compte, données
 L'appli s'ouvre alors en plein écran comme une vraie application et fonctionne hors ligne pour la consultation (il faut internet pour identifier les CD).
 
 À savoir :
-- les données restent sur chaque appareil : le téléphone et le PC ont chacun leur collection. Pour passer de l'un à l'autre : Réglages → *Exporter*, puis *Importer* sur l'autre appareil ;
-- le jeton Discogs se saisit sur chaque appareil (il n'est jamais transféré) ;
+- les données restent sur chaque appareil : le téléphone et le PC ont chacun leur collection. Pour partager la même collection entre plusieurs téléphones : Accueil → *Partager* → *Mon foyer*. Pour passer de l'un à l'autre une fois : Réglages → *Exporter*, puis *Importer* ;
+- les clés et le jeton Discogs se saisissent sur chaque appareil (ils ne sont jamais transférés) ;
 - l'adresse en ligne et la version de développement (localhost) sont deux « appareils » différents : leurs données ne se mélangent pas.
 
 ## Mettre à jour l'appli en ligne
@@ -24,14 +51,7 @@ Chaque modification envoyée sur GitHub (branche `main`) est testée puis publi�
 
 ## Où en est le projet
 
-> Résumé à jour (13/12/2026) : [docs/contexte/README.md](docs/contexte/README.md). 5 univers : musique, livres et BD, films, jeux vidéo, jeux de société.
-
-| Étape | Contenu | État |
-|---|---|---|
-| 1 | Scan code-barres, identification MusicBrainz + Discogs, file d'attente, collection, à vérifier, sauvegarde JSON | ✅ fait |
-| 2 | Classification thème → artiste → albums, règles éditables, aperçu avant application | ✅ fait |
-| 3 | Configurateur de meubles, répartition case par case, vue visuelle | ✅ fait |
-| 4 | Plan imprimable (PDF), étiquettes, recherche « où est ce CD ? », export/import CSV, insertion d'un nouveau CD | ✅ fait |
+Résumé à jour, décisions et questions ouvertes : [docs/contexte/README.md](docs/contexte/README.md).
 
 ## Lancer l'appli sur le PC
 
@@ -61,6 +81,10 @@ npm run dev:phone
 4. Onglet **Scanner** → *Démarrer la caméra* → autorise la caméra.
 
 Limite de ce mode de test : à cause du certificat « maison », le téléphone refusera d'**installer** l'appli et de la faire marcher **hors ligne**. Pour ces deux fonctions, utilise l'adresse en ligne ci-dessus. Le mode hors ligne a été vérifié sur PC, avec `npm run build` puis `npm run preview`.
+
+## Historique détaillé
+
+Les sections suivantes décrivent les fonctions dans l'ordre où elles ont été construites (d'abord pour les CD, puis pour chaque univers). Depuis le 13/12/2026, les nouveautés sont dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Classement (étape 2)
 
@@ -117,7 +141,7 @@ Onglet **Rangement** : l'appli répartit la collection dans tes meubles en suiva
 
 ## Version 2 : Mediamwa
 
-Une seule appli, quatre **univers** choisis sur l'écran d'accueil : 🎵 Musique, 📚 Livres / BD, 🎬 Films, 🎮 Jeux vidéo. Chaque univers a sa collection, son scanner, son classement et son rangement ; les réglages et la sauvegarde sont communs. Au démarrage, l'appli rouvre le dernier univers utilisé ; le bandeau en haut de l'écran ramène à l'accueil.
+Une seule appli, quatre **univers** au départ (cinq depuis le 13/12/2026 avec 🎲 Jeux de société) choisis sur l'écran d'accueil : 🎵 Musique, 📚 Livres / BD, 🎬 Films, 🎮 Jeux vidéo. Chaque univers a sa collection, son scanner, son classement et son rangement ; les réglages et la sauvegarde sont communs. Au démarrage, l'appli rouvre le dernier univers utilisé ; le bandeau en haut de l'écran ramène à l'accueil.
 
 | Étape | Contenu | État |
 |---|---|---|
@@ -228,7 +252,7 @@ src/
   services/    MusicBrainz, Discogs, BnF (livres, films, jeux), Open Library, TMDB, RAWG, identification + confiance,
                file de scan, collection, sauvegarde, réglages
   components/  éléments d'écran réutilisables (lecteur de code-barres, pochette, formulaire CD…)
-  views/       les écrans : Collection, Scanner, À vérifier, Ajouter, Fiche CD, Classement, Thèmes, Rangement, Meubles, Plan imprimable, Étiquettes, Réglages
+  views/       les écrans : Collection, Scanner, À vérifier, Ajouter, Fiche CD, Classement, Thèmes, Rangement, Meubles, Plan imprimable, Étiquettes, Brocante, Envies, Ce soir ?, Historique, Statistiques, Partager, Collection partagée, Réglages
 ```
 
 ## Hypothèses à connaître
@@ -248,4 +272,4 @@ src/
 - **Plan et étiquettes** utilisent les emplacements enregistrés (dernier rangement appliqué + CD insérés depuis), pas le calcul en cours.
 - **Format des étiquettes** : planche type Avery L7159 (3 × 8) supposée ; imprime d'abord une page sur papier ordinaire pour vérifier l'alignement. Intercalaires de 14 cm de haut : ils dépassent d'environ 1,5 cm au-dessus des boîtiers (12,5 cm).
 - **Rangée pleine** à l'insertion : l'appli le signale et conseille de pousser le dernier CD de la rangée au début de la suivante ; après beaucoup d'ajouts, mieux vaut réappliquer le rangement complet.
-- **Synchro téléphone ↔ PC** : manuelle, par fichier (Réglages → Exporter, puis Importer sur l'autre appareil). L'import fusionne et ne supprime jamais rien.
+- **Synchro entre appareils** : manuelle, par fichier. « Mon foyer » (Partager) fusionne dans les deux sens : la fiche la plus récente l'emporte, et les ventes et suppressions passent aussi. Une sauvegarde importée depuis les Réglages transmet aussi les suppressions.

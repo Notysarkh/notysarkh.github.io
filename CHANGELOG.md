@@ -1,0 +1,55 @@
+# Nouveautés de Mediamwa
+
+Le numéro de version se lit en bas des Réglages (forme 1.AAMMJJ.hhmm, heure de Paris de la mise en ligne). L'appli installée se met à jour toute seule à la prochaine ouverture.
+
+## 13 et 14 décembre 2026 (versions 1.261213.x à 1.261214.0038)
+
+Une très grosse journée : un 5e univers, le partage de la collection, la même collection sur plusieurs téléphones, et un nouvel accueil.
+
+### Partager et foyer
+
+- **Partager ma collection pour les cadeaux** : un fichier à envoyer à ses proches (WhatsApp, mail…) par le menu de partage du téléphone, avec un lien à copier. Ils l'ouvrent sur la page « Collection partagée », sans installer l'appli et sans compte. Ils peuvent chercher, filtrer par univers et **scanner en magasin** pour savoir tout de suite si tu as déjà l'objet. Tes envies y apparaissent comme idées cadeaux. Le fichier ne contient ni prix, ni emplacements, ni notes, ni photos.
+- **Ouverture depuis WhatsApp** : le message d'envoi explique quoi faire (ouvrir d'abord le lien, puis le fichier), et l'appli installée peut recevoir le fichier directement par « Partager > Mediamwa ».
+- **Mon foyer** : la même collection sur plusieurs téléphones. « Envoyer au foyer » et « Recevoir du foyer » échangent un fichier ; la fiche la plus récente l'emporte, et les ventes et les suppressions passent aussi d'un téléphone à l'autre. Meubles, thèmes et rangement suivent. Sur chaque fiche, un champ facultatif « À qui » indique à qui appartient l'objet. La date du dernier échange et le nombre de fiches changées depuis s'affichent.
+
+### Jeux de société
+
+- **5e univers « Jeux de société »**, avec ses thèmes (Famille, Ambiance, Stratégie, Coopératifs, Enquête, Cartes, Enfants, Classiques…). Une extension se range juste après son jeu de base.
+- **Fiche dédiée** : éditeur, type de jeu, nombre de joueurs, durée, âge minimum, état, pièces manquantes, taille de la boîte.
+- **Recherche par titre** en français et en anglais (« Les Aventuriers du Rail » comme « Ticket to Ride »), qui remplit joueurs, durée, âge et auteur. Lien « Voir sur BoardGameGeek » sur la fiche.
+- **Lire la boîte** en photo (avec une clé Claude) pour remplir la fiche.
+- **Import d'une liste MyLudo** ou BoardGameGeek : joueurs, âge, extensions, état, notes…
+- **« Ce soir ? »** : filtre « Joueurs » et durée de partie ; une extension n'est jamais proposée seule.
+
+### Recherche
+
+- **Les fautes de frappe sont tolérées partout** : dans ta collection, dans le Classement, au moment de ranger, et dans les recherches en ligne (si le titre exact ne donne rien, un 2e essai plus souple est fait).
+
+### Lecture des photos et clés
+
+- **Compteur de dépense** dans les Réglages : coût estimé des photos lues par Claude, avec un bouton de remise à zéro et un lien pour fixer un plafond mensuel.
+- **Plus rien n'est caché sans clé** : « Lire la boîte », « Par photo », les sagas de films ou la synchro Discogs restent visibles. En les touchant, l'appli propose de saisir la clé sur place.
+- **Lecture sans clé** : un premier essai de lecture des photos directement sur le téléphone a été retiré de l'appli web (bien trop lent sur un vrai téléphone). Une piste bien plus rapide est à l'essai pour l'appli Android.
+
+### Navigation et confort
+
+- **Nouvel accueil** : Musique et Livres en grand, puis Films, Jeux vidéo et Jeux de société ; des raccourcis expliqués (Ce soir ?, Envies, À compléter, Historique, Partager, Statistiques). Les barres de rangement ont disparu des tuiles.
+- **Barre du bas** : Accueil · Collection · Scanner · Brocante · Rangement, visible partout. Les Réglages sont en haut à droite de l'accueil.
+- **Carte de bienvenue** au premier lancement. Un nouvel utilisateur commence sans aucun meuble.
+- **Rangement guidé en 3 étapes** (1. Meubles, 2. Ordre, 3. Ranger), avec 4 modèles de meubles en un toucher. « Appliquer » devient « Calculer les places ».
+- **Fiche plus lisible** : « Où il est » en haut, boutons Modifier / Prêter / Supprimer ; le formulaire n'apparaît qu'après « Modifier ».
+- **Supprimer sans boîte de confirmation** : un bandeau « Annuler » reste 8 secondes.
+- **Scanner** : la file est plus compacte, ce qui reste à traiter est en haut, et le bouton « Ajouter à ma collection » reste visible en bas.
+- **Brocante** : un code-barres absent de tes fiches donne tout de suite « Pas dans ta collection », même avec un mauvais réseau en magasin.
+- Les boutons ne sont plus grisés sans explication : un message dit ce qu'il manque.
+- Bouton Retour d'Android : il ferme l'aide « ? » au lieu de changer d'écran.
+- Liens plus faciles à toucher, aide qui défile en paysage, pluriels corrigés.
+
+### Corrections
+
+- **Plus d'écran blanc au démarrage** : en cas de problème, un écran d'erreur s'affiche tout de suite, avec « Recharger » et « Réparer » (qui ne touche jamais à ta collection).
+- Après une mise en ligne, un fichier introuvable recharge l'appli une fois, toute seule.
+- Stockage plein : le cache des pochettes est vidé en premier, au lieu de bloquer l'appli.
+- Import et foyer : un objet ancien n'est plus pris par erreur pour un objet vendu ou supprimé.
+- Rangement sur place : les places passent bien d'un téléphone du foyer à l'autre.
+- Environ 25 Mo libérés sur le téléphone (moteur de lecture d'essai retiré).
