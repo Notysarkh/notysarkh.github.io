@@ -3,7 +3,7 @@ import Icon from '../components/Icon.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
 import { onBeforeUnmount, ref } from 'vue'
 import type { OcrLine } from '../lib/ocrLines'
-import { readTextFromPhoto, type OcrMode, type OcrProgress } from '../services/localOcr'
+import { ocrEngineName, readTextFromPhoto, type OcrMode, type OcrProgress } from '../services/localOcr'
 import { locale, plural, t } from '../i18n'
 
 // Essai de la lecture SANS CLÉ (OCR sur l'appareil) : affiche le texte lu et le temps mis, pour juger
@@ -61,7 +61,7 @@ const seconds = (ms: number) => (ms / 1000).toLocaleString(locale(), { maximumFr
 /** Le résultat à copier et envoyer (reste en français : destiné au développeur). */
 function report(): string {
   return [
-    `Lecture sans clé (essai) — mode ${mode.value}`,
+    `Lecture sans clé (essai) — ${ocrEngineName()} — mode ${mode.value}`,
     `Lecture : ${seconds(readMs.value)} s${loadMs.value !== undefined ? ` ; chargement du moteur : ${seconds(loadMs.value)} s` : ''}`,
     `Appareil : ${navigator.userAgent}`,
     ...lines.value.map((l) => `${Math.round(l.score * 100)} % — ${l.text}`),
@@ -82,6 +82,7 @@ async function copy() {
       {{
         t('Le texte de la photo est lu sur ton téléphone, sans clé et sans rien envoyer. Le moteur se télécharge une seule fois (≈ 25 Mo).')
       }}
+      {{ t('Moteur : {name}.', { name: ocrEngineName() }) }}
     </p>
     <div class="segmented" role="radiogroup" :aria-label="t('Type de photo')">
       <button

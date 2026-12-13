@@ -47,7 +47,7 @@ const latin1Clipper = {
  * « pdfmarkdown-ppocrv5-models » ; ils sont servis sous /ocr/ (jamais copiés dans le dépôt).
  * Le dictionnaire commence par le caractère « vide » du modèle : on le retire, car la bibliothèque l'ajoute elle-même.
  */
-function ocrModels(): Plugin {
+function ocrModels(native = false): Plugin {
   const dir = dirname(createRequire(import.meta.url).resolve('pdfmarkdown-ppocrv5-models/package.json'))
   const files: Record<string, () => Buffer | string> = {
     'det.ort': () => readFileSync(join(dir, 'detection/PP-OCRv5_mobile_det_infer.ort')),
@@ -67,6 +67,8 @@ function ocrModels(): Plugin {
     },
     load: latin1Clipper.load,
     generateBundle() {
+      // Appli Capacitor : c'est ML Kit qui lit, les modèles PaddleOCR ne sont pas embarqués.
+      if (native) return
       for (const [name, read] of Object.entries(files)) this.emitFile({ type: 'asset', fileName: `ocr/${name}`, source: read() })
     },
   }
@@ -98,7 +100,7 @@ export default defineConfig(({ mode }) => ({
 
   plugins: [
     vue(),
-    ocrModels(),
+    ocrModels(mode === 'native'),
 
     // Mode « phone » (npm run dev:phone) : HTTPS avec un certificat auto-signé,
     // indispensable pour que le téléphone accepte d'ouvrir la caméra.
@@ -106,6 +108,8 @@ export default defineConfig(({ mode }) => ({
 
     // Transforme le site en application installable qui fonctionne hors ligne.
     VitePWA({
+      // Appli Capacitor (npm run build:native) : le code est dans l'appli, pas de service worker.
+      disable: mode === 'native',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {

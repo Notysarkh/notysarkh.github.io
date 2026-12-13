@@ -1,0 +1,36 @@
+# Appli Android d'ESSAI (Capacitor + lecture de texte ML Kit), construite à chaque envoi sur la branche de travail.
+# APK de débogage (signé avec une clé de test jetable, jamais la clé Google Play) : il s'installe À CÔTÉ de
+# l'appli Play (autre nom de paquet). Il est gardé 7 jours dans l'onglet Actions, jamais dans le dépôt.
+name: Appli Android d'essai
+
+on:
+  push:
+    branches: [claude/project-thread-uzht7u]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native
+      - run: npx cap sync android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: ./gradlew assembleDebug
+        working-directory: android-essai
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mediamwa-essai-apk
+          path: android-essai/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7

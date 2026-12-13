@@ -13,10 +13,15 @@
     "lint": "eslint src && prettier --check \"src/**/*.{ts,vue}\"",
     "format": "prettier --write \"src/**/*.{ts,vue}\" && eslint --fix src",
     "i18n:leftovers": "node scripts/i18n-leftovers.mjs",
-    "knip": "knip"
+    "knip": "knip",
+    "build:native": "vue-tsc -b && vite build --mode native"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.9.0",
+    "@capacitor-mlkit/text-recognition": "8.2.2",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/filesystem": "8.1.6",
     "@gutenye/ocr-browser": "1.4.9",
     "@lucide/vue": "^1.88.0",
     "barcode-detector": "^3.2.3",
@@ -28,6 +33,7 @@
     "zxing-wasm": "^3.1.6"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.7.1",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.2",
     "@vite-pwa/assets-generator": "^2.0.0",
