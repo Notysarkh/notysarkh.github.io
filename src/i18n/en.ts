@@ -1909,4 +1909,9 @@ export const EN: Record<string, string> = {
   'Ce fichier n’est pas une collection partagée Mediamwa.': "This file isn't a shared Mediamwa collection.",
   'Fichier créé par une version plus récente de Mediamwa : mets la page à jour.':
     'This file was made by a newer version of Mediamwa: refresh the page.',
+  'Dépense estimée : {usd} pour {n} photo, depuis le {date}.': 'Estimated spend: {usd} for {n} photo, since {date}.',
+  'Dépense estimée : {usd} pour {n} photos, depuis le {date}.': 'Estimated spend: {usd} for {n} photos, since {date}.',
+  'Conseil : fixe un plafond de dépense mensuel dans la console Anthropic, tu ne paieras jamais plus.':
+    'Tip: set a monthly spend limit in the Anthropic console, so you never pay more.',
+  'Fixer un plafond ↗': 'Set a limit ↗',
 }
