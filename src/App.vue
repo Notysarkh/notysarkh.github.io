@@ -51,10 +51,8 @@ onBeforeUnmount(stopHubWatch)
 const markBack = () => (leavingByBack = true)
 /** Envies en cours (pastille de l'onglet Envies). */
 const wishCount = computed(() => activeWishes(settings.wishlist).length)
-/** Écran pas encore disponible dans cet univers (il arrive à son étape de la v2). */
+/** Écran qui ne concerne pas l'univers en cours (ex. Consoles hors Jeux vidéo). */
 const notYet = computed(() => !!route.meta.onlyFor && !route.meta.onlyFor.includes(currentMedia()))
-/** Étape de la v2 qui apporte cet écran à l'univers en cours (le rangement arrive à l'étape E). */
-const stepForScreen = computed(() => media.value.comingInStep ?? 'E')
 
 const reviewList = useLiveQuery(() => db.cds.where('status').equals('a_verifier').toArray(), [] as Cd[])
 const toReview = computed(() => reviewList.value.filter((c) => mediaOf(c) === currentMedia()).length)
@@ -87,14 +85,13 @@ onBeforeUnmount(() => {
     ><Icon name="search" /> {{ enrichLine }}</RouterLink
   >
 
-  <!-- Bandeau : l'univers (retour à l'accueil pour en changer), le nom de l'appli au centre, le tuto à droite. -->
+  <!-- Bandeau : l'univers à gauche (retour à l'accueil pour en changer), le tuto à droite. -->
   <header v-if="!onHome" class="universe-bar">
     <!-- L'univers en cours ; on en change depuis l'onglet Accueil (ce lien y mène aussi). -->
     <RouterLink to="/" class="universe">
       <span class="universe-name"><Icon :name="media.icon" /> {{ media.label }}</span>
       <span class="sr-only">{{ t('changer d’univers') }}</span>
     </RouterLink>
-    <span class="universe-brand">Mediamwa</span>
     <button type="button" class="help-btn" :aria-label="t('Comment marche Mediamwa')" @click="help?.open()">
       <Icon name="help" />
     </button>
@@ -106,12 +103,7 @@ onBeforeUnmount(() => {
     <h1><Icon :name="media.icon" /> {{ media.label }}</h1>
     <div class="card stack">
       <p>
-        {{
-          t('Pas encore disponible pour les {many} (étape {step} de la version 2).', {
-            many: media.many,
-            step: stepForScreen,
-          })
-        }}
+        {{ t('Cet écran ne sert pas pour les {many}.', { many: media.many }) }}
       </p>
       <RouterLink to="/" class="btn">{{ t('← Choisir un autre univers') }}</RouterLink>
     </div>
@@ -174,25 +166,15 @@ onBeforeUnmount(() => {
   z-index: 9;
   background: var(--bg);
 }
-/* Trois colonnes : l'univers à gauche, « Mediamwa » bien au centre, le bouton du tuto à droite. */
+/* Deux colonnes : l'univers à gauche, le bouton du tuto à droite (le nom de l'appli au centre ne servait à rien,
+   revue UX du 13/12/2026). Sur grand écran, le bandeau s'aligne sur la colonne de la page. */
 .universe-bar {
   display: grid;
-  /* La colonne de l'univers ne descend jamais sous la largeur de son nom : « Mediamwa » se décale un peu plutôt
-     que de couper « Livres & BD » en deux. Sur grand écran, le bandeau s'aligne sur la colonne de la page. */
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(44px, 1fr);
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: 8px;
   padding: 4px max(8px, env(safe-area-inset-right), calc((100% - var(--page-width)) / 2)) 4px
     max(8px, env(safe-area-inset-left), calc((100% - var(--page-width)) / 2));
-}
-/* Téléphone plié (très étroit) : pas la place pour le nom de l'appli, l'univers passe avant. */
-@media (max-width: 340px) {
-  .universe-bar {
-    grid-template-columns: 1fr auto;
-  }
-  .universe-brand {
-    display: none;
-  }
 }
 .universe {
   justify-self: start;
@@ -242,11 +224,6 @@ onBeforeUnmount(() => {
   height: 1em;
   color: var(--muted);
 }
-.universe-brand {
-  color: var(--muted);
-  font-weight: 800;
-  font-size: 0.85rem;
-}
 @media print {
   .universe-bar {
     display: none;
@@ -295,7 +272,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 4px;
   height: var(--nav-height);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
   text-decoration: none;

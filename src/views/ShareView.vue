@@ -26,6 +26,10 @@ const giftName = ref(settings.shareName)
 const giftBusy = ref(false)
 const giftStatus = ref('')
 async function shareCollection() {
+  if (!all.value.length) {
+    giftStatus.value = t('Ta collection est vide : scanne d’abord quelques objets.')
+    return
+  }
   giftBusy.value = true
   giftStatus.value = ''
   try {
@@ -140,7 +144,7 @@ async function shareListsText() {
         <span class="small">{{ t('Ton prénom (affiché chez eux)') }}</span>
         <input v-model="giftName" type="text" autocomplete="given-name" maxlength="40" />
       </label>
-      <button class="btn btn-primary" :disabled="giftBusy || !all.length" @click="shareCollection">
+      <button class="btn btn-primary" :disabled="giftBusy" @click="shareCollection">
         <Icon name="upload" /> {{ t('Envoyer ma collection') }}
       </button>
       <p class="small muted">

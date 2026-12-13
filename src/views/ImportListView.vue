@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import KeyPrompt from '../components/KeyPrompt.vue'
 import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
@@ -182,7 +183,18 @@ async function runOwn() {
 }
 // --- Collection Discogs ---
 const dgPlan = computed(() => (dgItems.value ? itemsToAdd(dgItems.value, all.value) : { add: [], owned: 0 }))
-const withToken = hasDiscogsToken()
+// Lu en direct : la clé peut être saisie sur cet écran même.
+const withToken = computed(() => hasDiscogsToken())
+const tokenAsked = ref(false)
+/** Sans jeton, les boutons Discogs restent là et proposent de le saisir. */
+function onSyncRead() {
+  if (withToken.value) void syncDiscogs()
+  else tokenAsked.value = true
+}
+function onSyncSend() {
+  if (withToken.value) void prepareSend()
+  else tokenAsked.value = true
+}
 /** D'où viennent les disques : l'export (fichier) ou la synchronisation (compte Discogs). */
 const dgSource = ref<'fichier' | 'compte'>('fichier')
 /** Lecture du compte Discogs en cours : pour récupérer (« lire ») ou pour envoyer. */
@@ -323,7 +335,7 @@ async function runSend() {
   }
 }
 /** Environ 1 s par disque avec le jeton (limite Discogs), 1,5 s par la recherche du titre. */
-const dgMinutes = computed(() => Math.max(1, Math.round((dgPlan.value.add.length * (withToken ? 1.1 : 1.5)) / 60)))
+const dgMinutes = computed(() => Math.max(1, Math.round((dgPlan.value.add.length * (withToken.value ? 1.1 : 1.5)) / 60)))
 async function runDiscogs() {
   running.value = true
   stop.value = false
@@ -337,7 +349,7 @@ async function runDiscogs() {
       let draft = draftFromDiscogsItem(item)
       if (enrich.value && navigator.onLine) {
         try {
-          if (withToken) draft = mergeRelease(draft, await getRelease(item.releaseId))
+          if (withToken.value) draft = mergeRelease(draft, await getRelease(item.releaseId))
           else {
             // Sans jeton : la pochette et les genres de l'album, trouvés par son titre (pas son code-barres :
             // celui d'une autre édition ferait croire en brocante qu'on a déjà la bonne).
@@ -595,21 +607,20 @@ function again() {
             )
           }}
         </p>
-        <template v-if="withToken">
-          <button class="btn btn-primary" :disabled="!!syncing" @click="syncDiscogs">
-            <Icon name="download" />
-            {{ syncing === 'lire' ? syncLabel : t('Récupérer depuis Discogs') }}
-          </button>
-          <button class="btn" :disabled="!!syncing" @click="prepareSend">
-            <Icon name="upload" />
-            {{ syncing === 'envoyer' ? syncLabel : t('Envoyer vers Discogs') }}
-          </button>
-        </template>
-        <template v-else>
-          <p class="small">{{ t('Il faut ton jeton Discogs (gratuit), à ajouter dans les Réglages.') }}</p>
-          <RouterLink :to="{ path: '/reglages', query: { ouvrir: 'cles' } }" class="btn"
-            ><Icon name="key" /> {{ t('Ajouter mon jeton Discogs') }}</RouterLink
-          >
+        <button class="btn btn-primary" :disabled="!!syncing" @click="onSyncRead">
+          <Icon name="download" />
+          {{ syncing === 'lire' ? syncLabel : t('Récupérer depuis Discogs') }}
+        </button>
+        <button class="btn" :disabled="!!syncing" @click="onSyncSend">
+          <Icon name="upload" />
+          {{ syncing === 'envoyer' ? syncLabel : t('Envoyer vers Discogs') }}
+        </button>
+        <template v-if="!withToken">
+          <KeyPrompt
+            v-if="tokenAsked"
+            service="discogs"
+            :why="t('Ton jeton Discogs (gratuit) permet de récupérer ta collection Discogs et d’y envoyer tes disques.')"
+          />
           <p class="small muted">
             {{ t('Sans jeton : exporte ta collection sur discogs.com (Collection → Exporter), puis choisis le fichier ci-dessous.') }}
           </p>

@@ -55,6 +55,10 @@ async function onCode(raw: string) {
   signal(done.exact.length ? 'warn' : 'ok')
 }
 function submitTyped() {
+  if (!typed.value.trim()) {
+    codeError.value = t('Tape d’abord le code-barres (sous les barres).')
+    return
+  }
   const code = canonicalBarcode(typed.value)
   if (!isValidGtin(code)) {
     codeError.value = t('Le code {code} semble faux (clé de contrôle incorrecte). Vérifie-le.', { code: typed.value.trim() })
@@ -95,7 +99,10 @@ const typedDraft = (t: string, creator: string | undefined, m: MediaKind, p?: Pl
 })
 
 async function searchTitle() {
-  if (!title.value.trim()) return
+  if (!title.value.trim()) {
+    message.value = t('Tape d’abord un titre.')
+    return
+  }
   busy.value = true
   message.value = ''
   try {
@@ -310,7 +317,7 @@ function clearAll() {
         :placeholder="t('…ou tape le code-barres')"
         :aria-label="t('Code-barres')"
       />
-      <button class="btn" type="submit" :disabled="!typed.trim()">{{ t('Vérifier') }}</button>
+      <button class="btn" type="submit">{{ t('Vérifier') }}</button>
     </form>
     <p v-if="codeError" class="notice notice-danger small" role="alert">{{ codeError }}</p>
 
@@ -319,12 +326,7 @@ function clearAll() {
         <button class="btn grow" :class="{ 'btn-primary': mode === 'titre' }" @click="mode = mode === 'titre' ? '' : 'titre'">
           <Icon name="search" /> {{ t('Chercher par titre') }}
         </button>
-        <button
-          v-if="hasAnthropicKey()"
-          class="btn grow"
-          :class="{ 'btn-primary': mode === 'photo' }"
-          @click="mode = mode === 'photo' ? '' : 'photo'"
-        >
+        <button class="btn grow" :class="{ 'btn-primary': mode === 'photo' }" @click="mode = mode === 'photo' ? '' : 'photo'">
           <Icon name="camera" /> {{ t('Par photo') }}
         </button>
       </div>
@@ -358,13 +360,24 @@ function clearAll() {
             autocomplete="off"
           />
           <PlatformSelect v-if="media === 'jeu'" v-model="platform" :empty-label="t('Toutes les consoles')" />
-          <button class="btn btn-primary" type="submit" :disabled="busy || !title.trim()">
+          <button class="btn btn-primary" type="submit" :disabled="busy">
             {{ busy ? t('Recherche…') : t('Vérifier') }}
           </button>
         </form>
         <template v-else>
           <PlatformSelect v-if="media === 'jeu'" v-model="platform" :empty-label="t('Console : à deviner')" />
-          <PhotoCapture :has-photo="false" hd :label="t('Photographier (pochette, jaquette ou rangée)')" @photo="onPhoto" />
+          <PhotoCapture
+            v-if="hasAnthropicKey()"
+            :has-photo="false"
+            hd
+            :label="t('Photographier (pochette, jaquette ou rangée)')"
+            @photo="onPhoto"
+          />
+          <KeyPrompt
+            v-else
+            service="anthropic"
+            :why="t('Par photo, l’appli lit la pochette ou toute une rangée de tranches et te dit ce que tu as déjà.')"
+          />
         </template>
         <p v-if="message" class="notice small">{{ message }}</p>
       </template>

@@ -59,7 +59,10 @@ watch([media, title, who, platform], () => {
 })
 
 async function search() {
-  if (!title.value.trim()) return
+  if (!title.value.trim()) {
+    message.value = t('Tape d’abord un titre.')
+    return
+  }
   busy.value = true
   message.value = ''
   searchError.value = ''
@@ -155,7 +158,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
           <input v-model="note" :placeholder="t('ex. édition originale')" autocomplete="off" />
         </label>
       </div>
-      <button class="btn btn-primary" type="submit" :disabled="busy || !title.trim()">
+      <button class="btn btn-primary" type="submit" :disabled="busy">
         <Icon name="search" /> {{ busy ? t('Recherche…') : t('Rechercher') }}
       </button>
       <p v-if="message" class="small notice notice-ok" role="status">{{ message }}</p>

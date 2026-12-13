@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
 import Icon from '../components/Icon.vue'
+import { currentMedia } from '../services/settings'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
@@ -27,10 +28,15 @@ const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const loaded = ref(false)
 /** La base a été lue au moins une fois (collection vide comprise : on affiche alors l'état vide). */
 const ready = ref(false)
-const filters = reactive<TonightFilters>({ media: 'any', genre: '', time: 'any', mood: 'any', minRating: 0 })
+// L'univers en cours est présélectionné (sinon « Ce soir » propose des jeux vidéo depuis la Musique).
+const filters = reactive<TonightFilters>({ media: currentMedia(), genre: '', time: 'any', mood: 'any', minRating: 0 })
 
 /** Univers présents dans la collection (les autres ne sont pas proposés). */
 const universes = computed(() => MEDIA.filter((m) => all.value.some((c) => mediaOf(c) === m.id)))
+// Univers en cours vide : on repasse sur « Tout ».
+watch(universes, (list) => {
+  if (list.length && filters.media !== 'any' && !list.some((m) => m.id === filters.media)) filters.media = 'any'
+})
 const genres = computed(() => genresOf(all.value, filters.media))
 /** Le temps disponible ne sert à rien pour les jeux. */
 const timeUseful = computed(() => filters.media !== 'jeu')
