@@ -18,7 +18,9 @@ import {
   type ScanCheck,
   type SharedItem,
   type SharedWish,
+  takeSharedFile,
 } from '../services/sharedCollection'
+import { useRoute, useRouter } from 'vue-router'
 
 // « Collection partagée » : la page que le proche ouvre avec le fichier reçu (WhatsApp, mail…).
 // Lecture seule : on cherche si un objet y est déjà (par titre, ou en scannant le code-barres en magasin),
@@ -45,7 +47,17 @@ async function refresh() {
   collections.value = await listReceived()
   loaded.value = true
 }
-onMounted(refresh)
+const route = useRoute()
+const router = useRouter()
+onMounted(async () => {
+  await refresh()
+  // Arrivée par « Partager > Mediamwa » (WhatsApp, Fichiers…) : le fichier est ouvert tout seul.
+  if (route.query.recu) {
+    void router.replace({ query: {} })
+    const text = await takeSharedFile()
+    if (text) await openText(text)
+  }
+})
 
 // Changer de collection, de recherche ou d'univers : on repart des premiers résultats.
 watch([selectedId, query, media], () => (limit.value = PAGE))
@@ -59,17 +71,22 @@ async function onFile(e: Event) {
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
+  await openText(await file.text())
+}
+
+/** Ouvre le contenu d'un fichier reçu (choisi à la main, ou arrivé par « Partager > Mediamwa »). */
+async function openText(text: string) {
   message.value = ''
   error.value = ''
   try {
-    const shared = parseShare(await file.text())
+    const shared = parseShare(text)
     const saved = await saveReceived(shared)
     await refresh()
     selectedId.value = saved.id
     tab.value = 'collection'
-    message.value = t('{name} : {n} objets, envoyée le {date}.', {
+    message.value = t('{name} : {count}, envoyée le {date}.', {
       name: collectionName(saved),
-      n: saved.items.length,
+      count: plural(saved.items.length, '{n} objet', '{n} objets'),
       date: fmtDate(saved.at),
     })
   } catch (err) {
@@ -140,19 +157,32 @@ async function searchByTitle() {
   <main class="page stack">
     <h1><Icon name="gift" /> {{ t('Collection partagée') }}</h1>
 
-    <input ref="fileInput" type="file" accept=".json,application/json" hidden data-testid="share-file" @change="onFile" />
+    <input ref="fileInput" type="file" hidden data-testid="share-file" @change="onFile" />
     <p v-if="message" class="small notice notice-ok" role="status">{{ message }}</p>
     <p v-if="error" class="small notice notice-danger" role="alert">{{ error }}</p>
 
     <section v-if="loaded && !current" class="card stack">
       <p>{{ t('Quelqu’un t’a envoyé sa collection Mediamwa pour éviter les cadeaux en double ?') }}</p>
       <ol class="small steps">
-        <li>{{ t('Enregistre le fichier reçu (WhatsApp, mail…) sur ton téléphone.') }}</li>
-        <li>{{ t('Touche « Ouvrir le fichier » et choisis-le.') }}</li>
+        <li>{{ t('Dans WhatsApp, ne touche pas le fichier : ton téléphone l’ouvrirait avec une autre appli.') }}</li>
+        <li>{{ t('Ici, touche « Ouvrir le fichier ».') }}</li>
+        <li>
+          {{ t('Choisis le fichier « collection-mediamwa… » : dans Récents, ou dans le dossier WhatsApp Documents.') }}
+        </li>
         <li>{{ t('Cherche un titre, ou scanne le code-barres en magasin.') }}</li>
       </ol>
-      <p class="small muted">{{ t('La collection reste dans ce navigateur. Pas besoin de compte ni de l’appli.') }}</p>
       <button type="button" class="btn btn-primary" @click="pickFile"><Icon name="file-up" /> {{ t('Ouvrir le fichier') }}</button>
+      <p class="small muted">
+        {{
+          t(
+            'Fichier introuvable ? Dans WhatsApp, appuie longuement sur le fichier, puis Partager > Enregistrer dans Fichiers (ou Télécharger), et recommence.',
+          )
+        }}
+      </p>
+      <p class="small muted">
+        {{ t('Tu as l’appli Mediamwa ? Appuie longuement sur le fichier dans WhatsApp, puis Partager > Mediamwa.') }}
+      </p>
+      <p class="small muted">{{ t('La collection reste dans ce navigateur. Pas besoin de compte ni de l’appli.') }}</p>
     </section>
 
     <template v-if="current">

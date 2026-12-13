@@ -262,9 +262,10 @@ export function shareLink(loc: Pick<Location, 'origin' | 'pathname'> = location)
 
 /** Le petit message qui accompagne le fichier. */
 export function shareMessage(link: string): string {
-  return t('Ma collection Mediamwa, pour éviter les cadeaux en double. Ouvre {link} puis « Ouvrir le fichier » avec le fichier joint.', {
-    link,
-  })
+  return t(
+    'Ma collection Mediamwa, pour éviter les cadeaux en double. Ne touche pas le fichier joint : ouvre d’abord {link}, puis « Ouvrir le fichier » et choisis-le.',
+    { link },
+  )
 }
 
 /**
@@ -289,4 +290,17 @@ export async function sendShare(file: File, text: string): Promise<'partage' | '
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
   return 'telecharge'
+}
+
+/**
+ * Fichier arrivé par « Partager > Mediamwa » (appli installée) : le service worker l'a mis de côté.
+ * Rend son texte une seule fois (il est effacé ensuite), ou null s'il n'y en a pas.
+ */
+export async function takeSharedFile(): Promise<string | null> {
+  if (typeof caches === 'undefined') return null
+  const cache = await caches.open('partage-recu')
+  const res = await cache.match('/partage-recu')
+  if (!res) return null
+  await cache.delete('/partage-recu')
+  return res.text()
 }
