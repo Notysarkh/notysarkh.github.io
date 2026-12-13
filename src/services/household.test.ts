@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { mergeDeleted } from './backup'
-import { deleteCd, ownersOf, setOwner } from './collection'
+import { deleteCd, ownersOf, restoreCd, setOwner } from './collection'
+import { offerUndo, runUndo, undoOffer } from './undo'
 import { householdFileName, householdStatus, importHousehold, isHouseholdText, lastArranged, syncAge } from './household'
 import { saveSetting, settings } from './settings'
 
@@ -105,6 +106,20 @@ describe('Synchro du foyer', () => {
     const r = await importHousehold(fileOf([item('test-x', { updatedAt: 10 })]))
     expect(r.added).toBe(0)
     expect(await db.cds.get('test-x')).toBeUndefined()
+  })
+
+  it('« Annuler » une suppression : la fiche revient et n’est plus retenue comme supprimée', async () => {
+    await db.cds.add(item('test-u', { location: { furnitureId: 'f', slotId: 'f:1-1-1-1', position: 3 } as Cd['location'] }))
+    const before = (await db.cds.get('test-u'))!
+    await deleteCd('test-u')
+    offerUndo('supprimé TEST', () => restoreCd(before))
+    expect(undoOffer.value?.text).toBe('supprimé TEST')
+    await runUndo()
+    expect(undoOffer.value).toBeNull()
+    const back = await db.cds.get('test-u')
+    expect(back?.location?.position).toBe(3)
+    expect(back!.updatedAt).toBeGreaterThan(1)
+    expect(settings.deletedItems.some((d) => d.id === 'test-u')).toBe(false)
   })
 
   it('« À qui » : prénom enregistré, vide = commun', async () => {

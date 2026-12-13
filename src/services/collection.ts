@@ -38,6 +38,15 @@ export async function deleteCd(id: string): Promise<void> {
   await saveSetting('deletedItems', [...settings.deletedItems.filter((d) => d.id !== id), { id, at: Date.now() }])
 }
 
+/** Annule une suppression : la fiche revient telle quelle et n'est plus retenue comme supprimée pour le foyer. */
+export async function restoreCd(cd: Cd): Promise<void> {
+  await db.cds.put({ ...JSON.parse(JSON.stringify(cd)), updatedAt: Date.now() })
+  await saveSetting(
+    'deletedItems',
+    settings.deletedItems.filter((d) => d.id !== cd.id),
+  )
+}
+
 /** Foyer : à qui appartient l'objet (vide = commun). */
 export async function setOwner(id: string, owner: string): Promise<void> {
   const name = owner.trim()
