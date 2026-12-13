@@ -10,7 +10,7 @@ import { itemsOf } from '../db/database'
 import type { Cd } from '../db/types'
 import { buildLabels, type LabelMode } from '../layout/labels'
 import { settings } from '../services/settings'
-import { t } from '../i18n'
+import { t, plural } from '../i18n'
 
 // Étiquettes intercalaires imprimables : « Rock — A à D », d'après les emplacements enregistrés.
 //
@@ -67,7 +67,7 @@ const MODES: Record<LabelMode, string> = {
       <label class="row small"><input v-model="showWhere" type="checkbox" /> {{ t('Indiquer l’emplacement sur l’étiquette') }}</label>
       <div class="row">
         <button class="btn btn-primary" :disabled="!labels.length" @click="print">
-          <Icon name="printer" /> {{ t('Imprimer {n} étiquette(s) / PDF', { n: labels.length }) }}
+          <Icon name="printer" /> {{ plural(labels.length, 'Imprimer {n} étiquette / PDF', 'Imprimer {n} étiquettes / PDF') }}
         </button>
       </div>
       <p v-if="!labels.length" class="notice notice-warn">

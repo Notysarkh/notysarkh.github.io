@@ -7,14 +7,24 @@ import type { Cd } from '../db/types'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { saveSetting, settings } from '../services/settings'
 import { activeWishes } from '../services/wishlist'
+import { householdStatus, syncAge } from '../services/household'
 import Icon from '../components/Icon.vue'
 import InstallHint from '../components/InstallHint.vue'
-import { isOne, t } from '../i18n'
+import type { IconName } from '../lib/icons'
+import { isOne, plural, t } from '../i18n'
 
-// Accueil de Mediamwa : on choisit l'univers (CD, livres, films, jeux).
-// Chaque univers a sa collection, son scanner, son classement et son rangement.
+// Accueil de Mediamwa, premier onglet de la barre du bas (revue UX du 13/12/2026, option B) :
+// on y choisit l'univers, et on y trouve tout ce qui n'a pas son onglet (Ce soir, Envies, Historique,
+// À compléter, Partager, Statistiques). Les Réglages sont en haut à droite.
 
 const router = useRouter()
+/** Nombre d'objets, -1 tant que la base n'est pas lue (pour ne pas montrer la bienvenue à tort). */
+const itemCount = useLiveQuery(() => db.cds.count(), -1)
+/** Premier lancement : carte de bienvenue, tant que la collection est vide et qu'elle n'a pas été fermée. */
+const showWelcome = computed(() => !settings.welcomeDone && itemCount.value === 0)
+function closeWelcome() {
+  void saveSetting('welcomeDone', 1)
+}
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 
 /** Nombre d'envies en cours (bouton « Mes envies »). */
@@ -28,6 +38,28 @@ const stats = computed(() => {
   return s
 })
 
+/** Petit texte à droite de « Partager » : où en est la synchro du foyer (rien si le foyer n'a jamais servi). */
+const home = computed(() => householdStatus(all.value, settings))
+const shareNote = computed(() => {
+  if (!home.value.lastSync) return ''
+  if (home.value.pending) return plural(home.value.pending, '{n} changement à envoyer', '{n} changements à envoyer')
+  return t('synchro {when}', { when: syncAge(home.value.lastSync) })
+})
+
+interface Shortcut {
+  to: string
+  icon: IconName
+  label: string
+}
+const shortcuts = computed<Shortcut[]>(() => [
+  { to: '/ce-soir', icon: 'moon', label: t('Ce soir ?') },
+  { to: '/envies', icon: 'star', label: t('Envies') },
+  { to: '/a-completer', icon: 'puzzle', label: t('À compléter') },
+  { to: '/historique', icon: 'history', label: t('Historique') },
+  { to: '/partager', icon: 'share', label: t('Partager') },
+  { to: '/statistiques', icon: 'chart', label: t('Statistiques') },
+])
+
 async function open(media: MediaKind) {
   await saveSetting('lastMedia', media)
   await router.push('/collection')
@@ -36,10 +68,24 @@ async function open(media: MediaKind) {
 
 <template>
   <main class="page stack home">
-    <header>
-      <h1 class="brand"><Icon name="disc" class="logo" />Mediamwa</h1>
-      <p class="tagline">{{ t('Ta collection, rangée comme il faut.') }}</p>
+    <header class="row top">
+      <div class="grow">
+        <h1 class="brand"><Icon name="disc" class="logo" />Mediamwa</h1>
+        <p class="tagline">{{ t('Ta collection, rangée comme il faut.') }}</p>
+      </div>
+      <RouterLink to="/reglages" class="gear" :aria-label="t('Réglages')"><Icon name="settings" /></RouterLink>
     </header>
+
+    <section v-if="showWelcome" class="welcome" :aria-label="t('Bienvenue')">
+      <strong class="welcome-title">{{ t('Bienvenue !') }}</strong>
+      <p>{{ t('Sans compte ni serveur : ta collection reste sur ce téléphone.') }}</p>
+      <ol>
+        <li>{{ t('Choisis un univers ci-dessous.') }}</li>
+        <li>{{ t('Scanne tes objets : code-barres, titre ou photo.') }}</li>
+        <li>{{ t('Décris tes meubles : l’appli dit où va chacun.') }}</li>
+      </ol>
+      <button type="button" class="btn btn-small welcome-ok" @click="closeWelcome">{{ t('C’est parti') }}</button>
+    </section>
 
     <div class="tiles">
       <button
@@ -60,28 +106,17 @@ async function open(media: MediaKind) {
       </button>
     </div>
 
-    <RouterLink to="/brocante" class="brocante">
-      <Icon name="bag" class="brocante-icon" />
-      <span>
-        <strong>{{ t('Brocante') }}</strong>
-        <small>{{ t('Vérifie en un scan si tu l’as déjà') }}</small>
-      </span>
-    </RouterLink>
-    <RouterLink to="/ce-soir" class="tonight">
-      <Icon name="moon" class="tonight-icon" />
-      <span>
-        <strong>{{ t('Ce soir ?') }}</strong>
-        <small>{{ t('Que lire, voir, écouter ou jouer') }}</small>
-      </span>
-      <Icon name="chevron-right" class="tonight-go" />
-    </RouterLink>
+    <h2 class="group-title">{{ t('Raccourcis') }}</h2>
+    <!-- 6 raccourcis en 3 lignes de 2 (demande du 13/12/2026), sans sous-texte. -->
     <nav class="shortcuts" :aria-label="t('Raccourcis')">
-      <RouterLink to="/envies" class="btn shortcut"
-        ><Icon name="star" />{{ t('Envies') }}<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink
-      >
-      <RouterLink to="/historique" class="btn shortcut"><Icon name="history" />{{ t('Historique') }}</RouterLink>
-      <RouterLink to="/a-completer" class="btn shortcut"><Icon name="puzzle" />{{ t('À compléter') }}</RouterLink>
-      <RouterLink to="/reglages" class="btn shortcut"><Icon name="settings" />{{ t('Réglages') }}</RouterLink>
+      <RouterLink v-for="r in shortcuts" :key="r.to" :to="r.to" class="entry">
+        <Icon :name="r.icon" class="entry-icon" />
+        <span class="text">
+          <strong>{{ r.label }}</strong>
+          <small v-if="r.to === '/partager' && shareNote" class="note" :class="{ due: home.pending }">{{ shareNote }}</small>
+        </span>
+        <span v-if="r.to === '/envies' && wishCount" class="count">{{ wishCount }}</span>
+      </RouterLink>
     </nav>
     <InstallHint />
   </main>
@@ -184,66 +219,56 @@ async function open(media: MediaKind) {
 .tile.soon .tile-icon {
   opacity: 0.6;
 }
-/* Brocante : grande carte dorée sur toute la largeur, puis 4 raccourcis (2 × 2 sur téléphone, sur une ligne au-delà). */
-.brocante {
+/* Premier lancement : la carte de bienvenue, sombre pour se détacher des tuiles. */
+.welcome {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  gap: 6px;
   padding: 16px 18px;
   border-radius: 22px;
-  background: var(--accent);
-  color: var(--on-accent);
-  text-decoration: none;
-  box-shadow: 0 4px 14px rgba(232, 176, 75, 0.35);
+  background: var(--primary);
+  color: var(--on-primary, #fff);
 }
-.brocante:active {
-  transform: scale(0.98);
-}
-.brocante-icon {
-  font-size: 1.4rem;
-}
-.brocante span {
-  display: flex;
-  flex-direction: column;
-}
-.brocante strong {
+.welcome-title {
   font-size: 1.1rem;
 }
-.brocante small {
-  font-size: 0.85rem;
-  opacity: 0.85;
+.welcome p,
+.welcome ol {
+  margin: 0;
+  font-size: 0.9rem;
 }
-.tonight {
-  display: flex;
+.welcome ol {
+  padding-left: 20px;
+  line-height: 1.6;
+}
+.welcome-ok {
+  align-self: flex-end;
+}
+/* Réglages : en haut à droite de l'accueil (ils ont quitté la barre du bas). */
+.top {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.gear {
+  display: inline-flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  border-radius: 22px;
-  background: var(--surface);
-  color: var(--text);
-  text-decoration: none;
-  box-shadow: var(--shadow);
-}
-.tonight:active {
-  transform: scale(0.98);
-}
-.tonight-icon {
-  font-size: 1.4rem;
-  color: var(--accent);
-}
-.tonight span {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-.tonight strong {
-  font-size: 1.05rem;
-}
-.tonight small {
-  font-size: 0.85rem;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
   color: var(--muted);
+  font-size: 1.35rem;
 }
-.tonight-go {
+.gear:hover,
+.gear:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.group-title {
+  margin: 6px 4px -4px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--muted);
 }
 .shortcuts {
@@ -251,24 +276,50 @@ async function open(media: MediaKind) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
-@media (min-width: 480px) {
-  .shortcuts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-.shortcut {
-  flex-direction: column;
-  gap: 4px;
-  min-height: 72px;
-  padding: 10px 4px;
+.entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 14px;
   border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow);
-  font-size: 0.85rem;
-  text-align: center;
-  white-space: nowrap;
+  color: var(--text);
+  text-decoration: none;
 }
-.shortcut .lucide {
-  font-size: 1.2rem;
+.entry:active {
+  transform: scale(0.98);
+}
+.entry-icon {
+  font-size: 1.3rem;
+  flex-shrink: 0;
+  color: var(--accent-text);
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.text small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.count {
+  margin-left: auto;
+  background: var(--danger, #c62828);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 1px 8px;
+}
+.text small.note {
+  font-weight: 600;
+  color: var(--ok, #2e7d32);
+}
+.text small.note.due {
+  color: var(--warn);
 }
 </style>

@@ -11,6 +11,7 @@ import {
   finalDraft,
   isBookScan,
   isReady,
+  needsAction,
   removeScan,
   retryErrors,
   setInclude,
@@ -27,6 +28,7 @@ import { searchByText } from '../services/identify'
 import { settings } from '../services/settings'
 import { platformLabel } from '../lib/platforms'
 import CoverImage from './CoverImage.vue'
+import KeyPrompt from './KeyPrompt.vue'
 import PlatformSelect from './PlatformSelect.vue'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { photoToThumbnail } from '../lib/image'
@@ -45,6 +47,14 @@ const props = defineProps<{
 // La fiche telle qu'elle sera ajoutée (tient compte de ton choix éventuel).
 const draft = computed(() => finalDraft(props.item))
 
+// Trouvé sans souci : une seule ligne (touche pour corriger). Un élément à traiter reste déplié.
+const compact = computed(() => isReady(props.item) && !needsAction(props.item) && !otherEdition.value)
+const open = ref(false)
+const keyAsked = ref(false)
+function toggleOpen() {
+  if (compact.value) open.value = !open.value
+}
+
 const stateInfo = computed(() => {
   switch (props.item.state) {
     case 'en_attente':
@@ -54,8 +64,8 @@ const stateInfo = computed(() => {
     case 'trouve':
       if (!isReady(props.item)) return { cls: 'badge-info', text: t('Finalisation…') }
       return (draft.value?.confidence ?? 0) >= CONFIDENCE_THRESHOLD
-        ? { cls: 'badge-ok', text: t('Trouvé · {n}%', { n: draft.value?.confidence }) }
-        : { cls: 'badge-warn', text: t('Douteux · {n}%', { n: draft.value?.confidence }) }
+        ? { cls: 'badge-ok', text: t('Trouvé') }
+        : { cls: 'badge-warn', text: t('Douteux') }
     case 'a_choisir':
       return { cls: 'badge-warn', text: t('À choisir') }
     case 'introuvable':
@@ -99,7 +109,10 @@ const searchError = ref('')
 const picking = ref('')
 
 async function searchTitle() {
-  if (!query.value.trim() && !who.value.trim()) return
+  if (!query.value.trim() && !who.value.trim()) {
+    searchError.value = t('Tape d’abord un titre.')
+    return
+  }
   searching.value = true
   searchError.value = ''
   try {
@@ -183,7 +196,7 @@ const otherEdition = computed(
 </script>
 
 <template>
-  <li class="item card">
+  <li class="item card" :class="{ compact: compact && !open }">
     <div class="row top">
       <input
         v-if="item.state === 'trouve'"
@@ -192,8 +205,13 @@ const otherEdition = computed(
         :aria-label="item.include ? t('Ne pas l’ajouter à la collection') : t('L’ajouter à la collection')"
         @change="setInclude(item.id, ($event.target as HTMLInputElement).checked)"
       />
-      <CoverImage :urls="draft?.coverUrls" :label="draft?.title" :size="56" />
-      <div class="grow">
+      <CoverImage :urls="draft?.coverUrls" :label="draft?.title" :size="compact && !open ? 40 : 56" />
+      <component
+        :is="compact ? 'button' : 'div'"
+        class="grow main"
+        v-bind="compact ? { type: 'button', 'aria-expanded': open, title: t('Corriger') } : {}"
+        @click="toggleOpen"
+      >
         <div class="title">{{ draft?.title ?? t('Code {code}', { code: item.barcode }) }}</div>
         <div class="muted small">
           <template v-if="draft">
@@ -213,110 +231,130 @@ const otherEdition = computed(
           </template>
           <template v-else>{{ item.barcode }}</template>
         </div>
-      </div>
+      </component>
       <span class="badge" :class="stateInfo.cls">{{ stateInfo.text }}</span>
     </div>
 
-    <p v-if="item.duplicateOfIds.length" class="notice notice-warn small">
-      {{ t('Déjà dans ta collection (coche pour un 2e exemplaire).') }}
-    </p>
-    <p v-else-if="otherEdition" class="notice small">{{ t('Tu as déjà cet album dans une autre édition.') }}</p>
-    <label v-if="draft?.media === 'jeu' && (item.state === 'trouve' || item.state === 'a_choisir') && !draft.platform" class="field small">
-      {{ t('Console ?') }}
-      <PlatformSelect :model-value="undefined" @update:model-value="$event && setScanPlatform(item.id, $event)" />
-    </label>
-    <label v-if="hasSupport && draft && (item.state === 'trouve' || item.state === 'a_choisir')" class="row small support">
-      {{ t('Support :') }}
-      <select
-        :value="currentSupport"
-        :aria-label="t('Support')"
-        @change="setScanSupport(item.id, ($event.target as HTMLSelectElement).value as VideoFormat | MusicFormat)"
+    <template v-if="!compact || open">
+      <p v-if="item.duplicateOfIds.length" class="notice notice-warn small">
+        {{ t('Déjà dans ta collection (coche pour un 2e exemplaire).') }}
+      </p>
+      <p v-else-if="otherEdition" class="notice small">{{ t('Tu as déjà cet album dans une autre édition.') }}</p>
+      <label
+        v-if="draft?.media === 'jeu' && (item.state === 'trouve' || item.state === 'a_choisir') && !draft.platform"
+        class="field small"
       >
-        <option v-for="(label, key) in supportLabels" :key="key" :value="key">{{ label }}</option>
-      </select>
-    </label>
-    <p v-if="item.state === 'erreur'" class="notice notice-danger small">{{ item.error && t(item.error) }}</p>
-    <!-- Code introuvable : on cherche par le titre, sans quitter la file -->
-    <form v-if="item.state === 'introuvable'" class="stack find" @submit.prevent="searchTitle">
-      <p class="muted small">{{ t('Code inconnu : cherche par le titre (le code est gardé).') }}</p>
-      <input v-model="query" type="search" :placeholder="placeholder" :aria-label="placeholder" autocomplete="off" enterkeyhint="search" />
-      <div class="row">
-        <input
-          v-if="media === 'cd' || media === 'livre' || media === 'societe'"
-          v-model="who"
-          class="grow"
-          :placeholder="media === 'cd' ? t('Artiste') : media === 'societe' ? t('Éditeur (facultatif)') : t('Auteur (facultatif)')"
-          :aria-label="media === 'cd' ? t('Artiste') : media === 'societe' ? t('Éditeur') : t('Auteur')"
-          autocomplete="off"
-        />
-        <PlatformSelect v-if="media === 'jeu'" v-model="searchPlatform" class="grow" :empty-label="t('Toutes les consoles')" />
-        <select v-if="hasSupport" v-model="searchSupport" :aria-label="t('Support')" class="support-select">
+        {{ t('Console ?') }}
+        <PlatformSelect :model-value="undefined" @update:model-value="$event && setScanPlatform(item.id, $event)" />
+      </label>
+      <label v-if="hasSupport && draft && (item.state === 'trouve' || item.state === 'a_choisir')" class="row small support">
+        {{ t('Support :') }}
+        <select
+          :value="currentSupport"
+          :aria-label="t('Support')"
+          @change="setScanSupport(item.id, ($event.target as HTMLSelectElement).value as VideoFormat | MusicFormat)"
+        >
           <option v-for="(label, key) in supportLabels" :key="key" :value="key">{{ label }}</option>
         </select>
-        <button class="btn btn-small btn-primary" type="submit" :disabled="searching || (!query.trim() && !who.trim())">
-          <Icon name="search" /> {{ searching ? t('Recherche…') : t('Chercher') }}
-        </button>
-      </div>
-      <label v-if="hasAnthropicKey()" class="btn btn-small photo-btn">
-        <Icon name="camera" /> {{ readingPhoto ? t('Lecture de la photo…') : photoLabel }}
-        <input type="file" accept="image/*" capture="environment" hidden :disabled="readingPhoto" @change="readCover" />
       </label>
-      <p v-if="searchError" class="notice notice-danger small">{{ searchError }}</p>
-      <p v-if="results && !results.length" class="small muted">{{ t('Aucun résultat : moins de mots ?') }}</p>
-      <SourceCredits v-if="results?.length" :keys="results.map((c) => c.key)" />
-      <div v-if="results?.length" class="choices">
-        <button v-for="c in results.slice(0, 8)" :key="c.key" type="button" class="choice" :disabled="!!picking" @click="pick(c)">
+      <p v-if="item.state === 'erreur'" class="notice notice-danger small">{{ item.error && t(item.error) }}</p>
+      <!-- Code introuvable : on cherche par le titre, sans quitter la file -->
+      <form v-if="item.state === 'introuvable'" class="stack find" @submit.prevent="searchTitle">
+        <p class="muted small">{{ t('Code inconnu : cherche par le titre (le code est gardé).') }}</p>
+        <input
+          v-model="query"
+          type="search"
+          :placeholder="placeholder"
+          :aria-label="placeholder"
+          autocomplete="off"
+          enterkeyhint="search"
+        />
+        <div class="row">
+          <input
+            v-if="media === 'cd' || media === 'livre' || media === 'societe'"
+            v-model="who"
+            class="grow"
+            :placeholder="media === 'cd' ? t('Artiste') : media === 'societe' ? t('Éditeur (facultatif)') : t('Auteur (facultatif)')"
+            :aria-label="media === 'cd' ? t('Artiste') : media === 'societe' ? t('Éditeur') : t('Auteur')"
+            autocomplete="off"
+          />
+          <PlatformSelect v-if="media === 'jeu'" v-model="searchPlatform" class="grow" :empty-label="t('Toutes les consoles')" />
+          <select v-if="hasSupport" v-model="searchSupport" :aria-label="t('Support')" class="support-select">
+            <option v-for="(label, key) in supportLabels" :key="key" :value="key">{{ label }}</option>
+          </select>
+          <button class="btn btn-small btn-primary" type="submit" :disabled="searching">
+            <Icon name="search" /> {{ searching ? t('Recherche…') : t('Chercher') }}
+          </button>
+        </div>
+        <button v-if="!hasAnthropicKey()" type="button" class="btn btn-small photo-btn" @click="keyAsked = true">
+          <Icon name="camera" /> {{ photoLabel }}
+        </button>
+        <KeyPrompt
+          v-if="keyAsked && !hasAnthropicKey()"
+          service="anthropic"
+          :why="t('La photo de la pochette ou de la boîte suffit à retrouver la fiche quand le code est inconnu.')"
+        />
+        <label v-if="hasAnthropicKey()" class="btn btn-small photo-btn">
+          <Icon name="camera" /> {{ readingPhoto ? t('Lecture de la photo…') : photoLabel }}
+          <input type="file" accept="image/*" capture="environment" hidden :disabled="readingPhoto" @change="readCover" />
+        </label>
+        <p v-if="searchError" class="notice notice-danger small">{{ searchError }}</p>
+        <p v-if="results && !results.length" class="small muted">{{ t('Aucun résultat : moins de mots ?') }}</p>
+        <SourceCredits v-if="results?.length" :keys="results.map((c) => c.key)" />
+        <div v-if="results?.length" class="choices">
+          <button v-for="c in results.slice(0, 8)" :key="c.key" type="button" class="choice" :disabled="!!picking" @click="pick(c)">
+            <CoverImage :urls="c.draft.coverUrls" :label="c.draft.title" :size="44" />
+            <span class="grow">
+              <strong>{{ c.draft.title }}</strong><br />
+              <span class="muted small">
+                <template v-if="c.draft.media === 'jeu'"
+                  >{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} ·
+                </template>
+                {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
+              </span>
+            </span>
+            <span class="badge badge-info">{{ picking === c.key ? '…' : sourceOf(c.key) }}</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Plusieurs albums possibles : tu choisis -->
+      <fieldset v-if="item.state === 'a_choisir'" class="choices">
+        <legend class="small muted">{{ t('Plusieurs fiches : laquelle as-tu ?') }}</legend>
+        <button v-for="c in item.candidates" :key="c.key" class="choice" @click="chooseCandidate(item.id, c.key)">
           <CoverImage :urls="c.draft.coverUrls" :label="c.draft.title" :size="44" />
           <span class="grow">
             <strong>{{ c.draft.title }}</strong><br />
             <span class="muted small">
-              <template v-if="c.draft.media === 'jeu'"
-                >{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} ·
-              </template>
               {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
+              <template v-if="c.draft.label"> · {{ c.draft.label }}</template>
             </span>
           </span>
-          <span class="badge badge-info">{{ picking === c.key ? '…' : sourceOf(c.key) }}</span>
         </button>
+      </fieldset>
+
+      <details v-if="draft && item.state === 'trouve'" class="small">
+        <summary class="muted">{{ t('Pourquoi {n}% ?', { n: draft.confidence }) }}</summary>
+        <ul>
+          <li v-for="r in draft.confidenceReasons" :key="r">{{ t(r) }}</li>
+        </ul>
+        <p v-if="draft.genres.length || draft.styles.length" class="muted">
+          {{ t('Genres : {list}', { list: [...draft.genres, ...draft.styles].join(', ') }) }}
+        </p>
+      </details>
+
+      <div class="row actions">
+        <button v-if="item.state === 'erreur'" class="btn btn-small" @click="retryErrors()">{{ t('Réessayer') }}</button>
+        <RouterLink
+          v-if="item.state !== 'en_attente' && item.state !== 'recherche'"
+          class="btn btn-small"
+          :to="{ name: 'ajouter', query: { code: item.barcode, scan: item.id } }"
+        >
+          {{ item.state === 'introuvable' ? t('Recherche complète') : t('Chercher par texte') }}
+        </RouterLink>
+        <button class="btn btn-small btn-danger" @click="removeScan(item.id)">{{ t('Retirer') }}</button>
       </div>
-    </form>
-
-    <!-- Plusieurs albums possibles : tu choisis -->
-    <fieldset v-if="item.state === 'a_choisir'" class="choices">
-      <legend class="small muted">{{ t('Plusieurs fiches : laquelle as-tu ?') }}</legend>
-      <button v-for="c in item.candidates" :key="c.key" class="choice" @click="chooseCandidate(item.id, c.key)">
-        <CoverImage :urls="c.draft.coverUrls" :label="c.draft.title" :size="44" />
-        <span class="grow">
-          <strong>{{ c.draft.title }}</strong><br />
-          <span class="muted small">
-            {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
-            <template v-if="c.draft.label"> · {{ c.draft.label }}</template>
-          </span>
-        </span>
-      </button>
-    </fieldset>
-
-    <details v-if="draft && item.state === 'trouve'" class="small">
-      <summary class="muted">{{ t('Pourquoi {n}% ?', { n: draft.confidence }) }}</summary>
-      <ul>
-        <li v-for="r in draft.confidenceReasons" :key="r">{{ t(r) }}</li>
-      </ul>
-      <p v-if="draft.genres.length || draft.styles.length" class="muted">
-        {{ t('Genres : {list}', { list: [...draft.genres, ...draft.styles].join(', ') }) }}
-      </p>
-    </details>
-
-    <div class="row actions">
-      <button v-if="item.state === 'erreur'" class="btn btn-small" @click="retryErrors()">{{ t('Réessayer') }}</button>
-      <RouterLink
-        v-if="item.state !== 'en_attente' && item.state !== 'recherche'"
-        class="btn btn-small"
-        :to="{ name: 'ajouter', query: { code: item.barcode, scan: item.id } }"
-      >
-        {{ item.state === 'introuvable' ? t('Recherche complète') : t('Chercher par texte') }}
-      </RouterLink>
-      <button class="btn btn-small btn-danger" @click="removeScan(item.id)">{{ t('Retirer') }}</button>
-    </div>
+    </template>
   </li>
 </template>
 
@@ -330,6 +368,21 @@ const otherEdition = computed(
 }
 .top {
   flex-wrap: nowrap;
+}
+.item.compact {
+  padding: 8px 10px;
+}
+.main {
+  min-width: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+button.main {
+  cursor: pointer;
 }
 .title {
   font-weight: 600;

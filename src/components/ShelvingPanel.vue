@@ -75,9 +75,12 @@ async function reset() {
           <button v-if="shelvedCount" class="btn btn-small" @click="reset">{{ t('Remettre à zéro') }}</button>
         </div>
         <progress :value="shelvedCount" :max="located.length || 1"></progress>
-        <p v-if="!layoutAppliedAtFor(media)" class="notice notice-warn small">
-          {{ t('Aucun rangement appliqué : onglet Rangement, « Appliquer ce rangement ».') }}
-        </p>
+        <template v-if="!layoutAppliedAtFor(media)">
+          <p class="notice notice-warn small">
+            {{ t('Les places ne sont pas encore calculées : dans Rangement, touche « Calculer les places ».') }}
+          </p>
+          <RouterLink class="btn btn-primary" to="/rangement"><Icon name="box" /> {{ t('Ouvrir Rangement') }}</RouterLink>
+        </template>
         <p v-else class="small muted">
           {{ t('Scanne un {one} de ta pile, pose-le à sa place, puis « Rangé ✓ ».', { one: w.one }) }}
         </p>

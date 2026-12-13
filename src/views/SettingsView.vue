@@ -208,7 +208,8 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
 
     <details class="card group" data-section="cles" :open="route.query.ouvrir === 'cles'">
       <summary>
-        <Icon name="key" /> {{ t('Clés des services') }} <span class="muted small">({{ keyCount }}/6)</span>
+        <Icon name="key" /> {{ t('Clés des services') }}
+        <span class="muted small">{{ t('({n} sur 6, facultatives)', { n: keyCount }) }}</span>
       </summary>
       <div class="stack body">
         <p class="small">
@@ -418,6 +419,14 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
 }
 .appearance p {
   margin: 0;
+}
+/* Écran étroit : « Apparence » reste entier, le choix Auto / Clair / Sombre passe dessous s'il manque de place. */
+.appearance .row {
+  flex-wrap: wrap;
+}
+.appearance strong {
+  flex: 1 0 auto;
+  white-space: nowrap;
 }
 .group {
   padding: 0;

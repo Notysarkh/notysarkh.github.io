@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import KeyPrompt from '../components/KeyPrompt.vue'
 import Icon from '../components/Icon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { takePendingPhoto } from '../services/pendingPhoto'
@@ -17,7 +18,6 @@ import { alreadyOwnedItem, draftForPhotoItem, resolveSeenItem, sameItem, type Ph
 import { saveSetting, settings } from '../services/settings'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { canReadWithoutKey, readItemsWithoutKey, type OcrMode } from '../services/mlkitOcr'
-import T from '../components/T.vue'
 import { isOne, plural, t } from '../i18n'
 
 // Identification par photo, dans tous les univers : une couverture / jaquette / pochette, ou une rangée vue par la
@@ -154,13 +154,16 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
   <main class="page stack">
     <RouterLink to="/scan" class="small">{{ t('← Retour au scanner') }}</RouterLink>
     <h1><Icon name="camera" /> {{ t('{label} par photo', { label: w.label }) }}</h1>
-    <p v-if="!hasAnthropicKey() && !local" class="notice notice-warn">
-      <T k="Clé Anthropic à saisir dans {link}."
-        ><template #link
-          ><RouterLink to="/reglages">{{ t('Réglages → Clés des services') }}</RouterLink></template
-        ></T
-      >
-    </p>
+    <!-- Sans clé : l'écran reste là, il explique et propose de saisir la clé tout de suite. -->
+    <KeyPrompt
+      v-if="!hasAnthropicKey() && !local"
+      service="anthropic"
+      :why="
+        t(
+          'Une photo suffit pour ajouter plusieurs objets d’un coup : une rangée de tranches, une pile de jeux, une pochette au code inconnu.',
+        )
+      "
+    />
     <template v-else>
       <!-- Total des objets détectés (toutes les photos de la série), en haut de la page. -->
       <p v-if="rows.length" class="notice summary" role="status">

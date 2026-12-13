@@ -46,7 +46,7 @@ import {
   type LevelSnapshot,
 } from '../services/freeShelving'
 import { currentMedia, settings } from '../services/settings'
-import { fmtTime, shown as shownName, t } from '../i18n'
+import { fmtTime, shown as shownName, t, plural } from '../i18n'
 
 // Rangement sur place : choisir un niveau d'un meuble « sur place », puis scanner ce qui y est posé,
 // de gauche à droite. Voir services/freeShelving.ts.
@@ -375,7 +375,7 @@ const lastText = computed(() => {
       <section v-for="r in rows" :key="r.index" class="card stack">
         <h2 class="sub">
           {{ r.name || t('De gauche à droite') }}
-          <span class="muted small">· {{ t('{n} objet(s)', { n: r.lines.length }) }}</span>
+          <span class="muted small">· {{ plural(r.lines.length, '{n} objet', '{n} objets') }}</span>
         </h2>
         <p v-if="r.fill.over" class="notice notice-warn small">
           {{

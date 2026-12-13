@@ -3,6 +3,7 @@ import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import ScanQueueItem from '../components/ScanQueueItem.vue'
+import KeyPrompt from '../components/KeyPrompt.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd, ScanItem } from '../db/types'
@@ -14,7 +15,16 @@ import { platformLabel } from '../lib/platforms'
 import { mediaOf } from '../lib/media'
 import { signal, unlockAudio } from '../lib/feedback'
 import { hasDiscogsToken } from '../services/discogs'
-import { addScan, isReady, retryErrors, sendUnknownToReview, setScanHint, useSearchResult, validateReady } from '../services/scanQueue'
+import {
+  addScan,
+  isReady,
+  needsAction,
+  retryErrors,
+  sendUnknownToReview,
+  setScanHint,
+  useSearchResult,
+  validateReady,
+} from '../services/scanQueue'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
 import { resolveSeenItem } from '../services/photoItems'
 import { setPendingPhoto } from '../services/pendingPhoto'
@@ -41,6 +51,9 @@ const ownedAlbums = useLiveQuery(
   async () => new Set((await db.cds.orderBy('mbReleaseGroupId').uniqueKeys()) as string[]),
   new Set<string>(),
 )
+
+const toDo = computed(() => queue.value.filter(needsAction))
+const others = computed(() => queue.value.filter((i) => !needsAction(i)))
 
 const counts = computed(() => {
   const c = { attente: 0, prets: 0, choisir: 0, introuvables: 0, erreurs: 0 }
@@ -76,7 +89,13 @@ const unknownGame = computed(() => queue.value.find((i) => i.media === media.val
 const readingBox = ref(false)
 const boxInput = ref<HTMLInputElement>()
 
+// Sans clé Anthropic, le bouton reste là : il propose de saisir la clé.
+const boxKeyAsked = ref(false)
 function readBox() {
+  if (!hasAnthropicKey()) {
+    boxKeyAsked.value = true
+    return
+  }
   const shot = scanner.value?.snapshot()
   if (shot) void readBoxImage(shot)
   // Caméra éteinte : l'appareil photo du téléphone.
@@ -237,7 +256,7 @@ const missingKey = computed(() =>
 
     <BarcodeScanner ref="scanner" :paused="paused" @detected="onCode" @resume="paused = false" />
 
-    <template v-if="isGame && hasAnthropicKey()">
+    <template v-if="isGame">
       <p v-if="unknownGame" class="notice notice-warn small" role="status">
         {{
           t('Jeu inconnu (code {code}) : montre la face avant de la boîte, puis touche « Lire la boîte ».', { code: unknownGame.barcode })
@@ -247,6 +266,11 @@ const missingKey = computed(() =>
         <Icon name="camera" /> {{ readingBox ? t('Lecture de la boîte…') : t('Lire la boîte') }}
       </button>
       <input ref="boxInput" type="file" accept="image/*" capture="environment" hidden @change="onBoxFile" />
+      <KeyPrompt
+        v-if="boxKeyAsked && !hasAnthropicKey()"
+        service="anthropic"
+        :why="t('« Lire la boîte » reconnaît le jeu sur la photo de sa face avant, même quand son code-barres est inconnu.')"
+      />
     </template>
 
     <form class="row" @submit.prevent="submitTyped">
@@ -316,9 +340,6 @@ const missingKey = computed(() =>
         <template v-if="counts.erreurs"> · {{ t('{n} en erreur', { n: counts.erreurs }) }}</template>
       </p>
 
-      <button class="btn btn-primary btn-big" :disabled="!counts.prets || busy" @click="validate">
-        {{ t('✓ Ajouter {n} à ma collection', { n: counts.prets }) }}
-      </button>
       <div class="row">
         <button v-if="counts.introuvables" class="btn btn-small" @click="unknownToReview">
           {{ t('Introuvables → « À vérifier »') }}
@@ -326,15 +347,40 @@ const missingKey = computed(() =>
         <button v-if="counts.erreurs" class="btn btn-small" @click="retryErrors()">{{ t('Réessayer les erreurs') }}</button>
       </div>
 
-      <ul class="cd-list">
-        <ScanQueueItem v-for="item in queue" :key="item.id" :item="item" :owned-albums="ownedAlbums" />
+      <!-- D'abord ce qui te demande quelque chose, puis les trouvés (une ligne chacun). -->
+      <template v-if="toDo.length">
+        <h3 class="queue-sec">{{ t('À traiter ({n})', { n: toDo.length }) }}</h3>
+        <ul class="cd-list">
+          <ScanQueueItem v-for="item in toDo" :key="item.id" :item="item" :owned-albums="ownedAlbums" />
+        </ul>
+        <h3 v-if="others.length" class="queue-sec">{{ t('Trouvés ({n}) · touche pour corriger', { n: others.length }) }}</h3>
+      </template>
+      <ul v-if="others.length" class="cd-list">
+        <ScanQueueItem v-for="item in others" :key="item.id" :item="item" :owned-albums="ownedAlbums" />
       </ul>
+      <!-- Collé en bas de l'écran, au-dessus de la barre de navigation : toujours sous le pouce, même avec 20 objets. -->
+      <button class="btn btn-primary btn-big validate-bar" :disabled="!counts.prets || busy" @click="validate">
+        {{ t('✓ Ajouter {n} à ma collection', { n: counts.prets }) }}
+      </button>
     </section>
     <p v-else class="muted small">{{ t('File vide.') }}</p>
   </main>
 </template>
 
 <style scoped>
+.queue-sec {
+  margin: 4px 2px 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.validate-bar {
+  position: sticky;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 8px);
+  z-index: 5;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
+}
 .console-pick {
   gap: 4px;
 }

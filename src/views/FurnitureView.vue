@@ -7,7 +7,7 @@ import {
   caseMediaOf,
   furnitureCapacity,
   furnitureFor,
-  furnitureFromModel,
+  newFurniture,
   furnitureWarnings,
   MODELS,
   ORIENTATIONS,
@@ -65,14 +65,7 @@ function remove(f: Furniture) {
 const modelKey = ref(MODELS[1].key)
 function add() {
   const model = MODELS.find((m) => m.key === modelKey.value)!
-  const f = furnitureFromModel(model, newId())
-  // Nom unique : « Billy », « Billy 2 »…
-  let name = model.name
-  for (let k = 2; list.some((x) => x.name === name); k++) name = `${model.name} ${k}`
-  f.name = name
-  // Un meuble ajouté depuis un univers lui est attribué (modifiable ensuite).
-  if (currentMedia() !== 'cd') f.media = currentMedia()
-  list.push(f)
+  list.push(newFurniture(model, newId(), list, currentMedia()))
   void commit()
 }
 

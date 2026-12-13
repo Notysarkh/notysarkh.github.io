@@ -9,7 +9,8 @@ import { buildPlan } from '../classification/engine'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db, itemsOf } from '../db/database'
 import type { ArtistInfo, Cd } from '../db/types'
-import { furnitureFor, furnitureWarnings } from '../layout/furniture'
+import { furnitureFor, furnitureWarnings, MODELS, newFurniture, type FurnitureModel } from '../layout/furniture'
+import { newId } from '../db/database'
 import { itemLabel } from '../lib/media'
 import { useMedia } from '../composables/useMedia'
 import { applyLayout, computeLayout, countMoves, insertionFor, placeCd } from '../services/layout'
@@ -100,6 +101,25 @@ const neighbour = (cd: Cd | undefined) => (cd ? itemLabel(cd) : '')
 /** « 22,5 » en français, « 22.5 » en anglais. */
 const cmText = (n: number) => n.toLocaleString(locale())
 
+// --- Les 3 étapes (revue UX du 13/12/2026) : 1. Meubles, 2. Ordre (calculer les places), 3. Ranger ---
+/** Un meuble pour cet univers, ou un meuble rangé sur place : l'étape 1 est faite. */
+const hasFurniture = computed(() => myFurniture.value.length > 0 || settings.furniture.some((f) => f.freeShelving))
+const step = computed(() => (!hasFurniture.value ? 1 : !appliedAtMs.value ? 2 : 3))
+const STEPS = [
+  { n: 1, label: 'Meubles', to: '/rangement/meubles' },
+  { n: 2, label: 'Ordre', to: '/classement' },
+  { n: 3, label: 'Ranger', to: '/rangement/ranger' },
+] as const
+/** Modèles proposés pour le premier meuble (les autres sont dans « Mes meubles »). */
+const STARTERS = ['billy-80', 'kallax-4x4', 'meuble-cd', 'generique']
+const starters = computed(() => STARTERS.map((k) => MODELS.find((m) => m.key === k)!).filter(Boolean))
+const added = ref('')
+async function addFirst(model: FurnitureModel) {
+  const f = newFurniture(model, newId(), settings.furniture, media.value)
+  await saveSetting('furniture', [...JSON.parse(JSON.stringify(settings.furniture)), f])
+  added.value = t('« {name} » ajouté. Ses dimensions sont modifiables dans « Mes meubles ».', { name: f.name })
+}
+
 // --- Application ---
 const applying = ref(false)
 const message = ref('')
@@ -107,7 +127,7 @@ async function apply() {
   applying.value = true
   try {
     await applyLayout(plan.value, layout.value, media.value)
-    message.value = t('Rangement appliqué : chaque {one} connaît maintenant son emplacement.', { one: w.value.one })
+    message.value = t('Places calculées : chaque {one} connaît maintenant son emplacement.', { one: w.value.one })
   } finally {
     applying.value = false
   }
@@ -117,22 +137,58 @@ async function apply() {
 <template>
   <main class="page stack">
     <h1 class="title">{{ t('Rangement') }}</h1>
+    <!-- Les 3 étapes, toujours visibles : où on en est, et ce qui vient ensuite. -->
+    <ol class="steps" :aria-label="t('Étapes du rangement')">
+      <li
+        v-for="s in STEPS"
+        :key="s.n"
+        :class="{ done: s.n < step, current: s.n === step }"
+        :aria-current="s.n === step ? 'step' : undefined"
+      >
+        <RouterLink v-if="s.n < step || (s.n === 3 && step === 3)" :to="s.to"
+          ><template v-if="s.n < step">✓ </template>{{ s.n }}. {{ t(s.label) }}</RouterLink
+        >
+        <span v-else>{{ s.n }}. {{ t(s.label) }}</span>
+      </li>
+    </ol>
+
+    <section v-if="!hasFurniture" class="card stack">
+      <h2 class="first-title">{{ t('Décris ton premier meuble') }}</h2>
+      <p class="small muted">{{ t('Choisis le modèle le plus proche : tu ajusteras ses dimensions ensuite.') }}</p>
+      <div class="models">
+        <button v-for="m in starters" :key="m.key" type="button" class="model" @click="addFirst(m)">
+          <span
+            class="shelf"
+            :style="{ gridTemplateColumns: `repeat(${m.columns}, 1fr)`, gridTemplateRows: `repeat(${Math.min(m.levels, 8)}, 1fr)` }"
+          >
+            <i v-for="k in m.columns * Math.min(m.levels, 8)" :key="k" />
+          </span>
+          <strong>{{ t(m.name) }}</strong>
+          <small
+            >{{ plural(m.levels, '{n} niveau', '{n} niveaux') }}<template v-if="m.columns > 1"> × {{ m.columns }}</template></small
+          >
+        </button>
+      </div>
+      <RouterLink to="/rangement/meubles" class="small">{{ t('Autres modèles et dimensions sur mesure') }}</RouterLink>
+    </section>
+    <p v-if="added" class="notice notice-ok small" role="status">{{ added }}</p>
     <div class="row links">
       <RouterLink class="btn grow" to="/classement"><Icon name="themes" /> {{ t('Classement') }}</RouterLink>
       <RouterLink class="btn grow" to="/rangement/meubles"><ShelfIcon /> {{ t('Mes meubles') }}</RouterLink>
     </div>
 
-    <p v-if="!cds.length" class="notice">
-      {{ t('Scanne d’abord des {many}.', { many: w.many }) }}
-    </p>
+    <div v-if="!cds.length" class="card stack">
+      <p>{{ t('Scanne d’abord des {many} : l’appli calculera ensuite la place de chacun dans tes meubles.', { many: w.many }) }}</p>
+      <RouterLink to="/scan" class="btn btn-primary"><Icon name="scan" /> {{ t('Scanner') }}</RouterLink>
+    </div>
 
-    <template v-else>
+    <template v-else-if="hasFurniture">
       <!-- 1. Rangement : état, application, nouveaux à glisser, alertes -->
       <details class="card group" open>
         <summary>
           <Icon name="ruler" /> {{ t('Rangement') }}
           <span class="muted small">
-            <template v-if="!appliedAt">· {{ t('pas encore appliqué') }}</template>
+            <template v-if="!appliedAt">· {{ t('places pas encore calculées') }}</template>
             <template v-else-if="pending">· {{ plural(pending, '{n} changement', '{n} changements') }}</template>
             <template v-else>· {{ t('à jour') }}</template>
           </span>
@@ -142,7 +198,7 @@ async function apply() {
           <p class="small summary">
             <strong>{{ plan.cdCount }} {{ isOne(plan.cdCount) ? w.one : w.many }}</strong> · {{ meters(layout.neededMm) }} /
             {{ meters(layout.capacityMm) }} m ({{ fillPct }} %)<template v-if="appliedAt">
-              · {{ t('appliqué le {date}', { date: appliedAt }) }}</template
+              · {{ t('calculé le {date}', { date: appliedAt }) }}</template
             >
           </p>
           <p v-if="layout.overflow.length" class="notice notice-danger small">
@@ -157,7 +213,7 @@ async function apply() {
 
           <div class="row actions">
             <button class="btn btn-primary grow" :disabled="applying || (!!appliedAt && !pending)" @click="apply">
-              {{ t('✓ Appliquer') }}
+              {{ t('✓ Calculer les places') }}
             </button>
             <RouterLink class="btn" to="/imprimer/plan" :aria-label="t('Plan imprimable')"
               ><Icon name="printer" /> {{ t('Plan') }}</RouterLink
@@ -256,7 +312,7 @@ async function apply() {
             <summary>
               {{
                 media === 'cd'
-                  ? t('{n} artiste(s) sur plusieurs rangées', { n: layout.cuts.length })
+                  ? plural(layout.cuts.length, '{n} artiste sur plusieurs rangées', '{n} artistes sur plusieurs rangées')
                   : t('{n} {creators} sur plusieurs rangées', { n: layout.cuts.length, creators: w.creators })
               }}
             </summary>
@@ -339,6 +395,75 @@ async function apply() {
 </template>
 
 <style scoped>
+.steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  flex: 1;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+.steps li > * {
+  display: block;
+  padding: 10px 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.steps li.current {
+  background: var(--primary);
+  color: var(--on-primary, #fff);
+}
+.steps li.done {
+  background: var(--ok-bg, #dcefe0);
+  color: var(--ok, #2e7d32);
+}
+.first-title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.models {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.model {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.model small {
+  color: var(--muted);
+}
+.shelf {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  height: 64px;
+  margin-bottom: 6px;
+  padding: 3px;
+  border: 3px solid var(--accent-text);
+  border-radius: 4px;
+}
+.shelf i {
+  background: var(--surface-2);
+}
 .summary {
   margin: 0;
 }

@@ -333,7 +333,10 @@ async function save() {
           </button>
         </form>
         <p v-if="!isBook && !isVideo && !isGame && !isBoard && !hasDiscogsToken()" class="muted small">
-          {{ t('Recherche sur MusicBrainz uniquement (Discogs non configuré).') }}
+          {{ t('Recherche sur MusicBrainz uniquement.') }}
+          <RouterLink :to="{ path: '/reglages', query: { ouvrir: 'cles' } }">{{
+            t('Ajoute ton jeton Discogs (gratuit) pour trouver plus de disques →')
+          }}</RouterLink>
         </p>
         <p v-if="searchError" class="notice notice-danger">{{ searchError }} {{ t('Réessaie dans quelques secondes.') }}</p>
         <p v-for="w in searchWarnings" :key="w" class="notice notice-warn small">{{ t(w) }} {{ t('Résultats partiels.') }}</p>

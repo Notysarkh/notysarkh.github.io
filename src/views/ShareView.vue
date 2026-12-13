@@ -9,9 +9,9 @@ import { saveSetting, settings } from '../services/settings'
 import { shareLists, shareText } from '../services/shareLists'
 import { buildShare, listReceived, sendShare, shareFile, shareLink, shareMessage } from '../services/sharedCollection'
 import { activeWishes } from '../services/wishlist'
-import { buildHouseholdFile, importHousehold, importSummary } from '../services/household'
+import { buildHouseholdFile, householdStatus, importHousehold, importSummary, markHouseholdSent, syncAge } from '../services/household'
 
-// « Partager » (onglet de la barre Brocante) : tout ce qui part vers les autres, au même endroit.
+// « Partager » (raccourci de l'Accueil) : tout ce qui part vers les autres, au même endroit.
 // - Ma collection, pour les cadeaux : fichier pour les proches (page « Collection partagée »).
 // - Mes listes, pour les échanges : envies + objets « À échanger / à vendre », en texte ou en PDF.
 // - Les collections reçues de mes proches.
@@ -26,6 +26,10 @@ const giftName = ref(settings.shareName)
 const giftBusy = ref(false)
 const giftStatus = ref('')
 async function shareCollection() {
+  if (!all.value.length) {
+    giftStatus.value = t('Ta collection est vide : scanne d’abord quelques objets.')
+    return
+  }
   giftBusy.value = true
   giftStatus.value = ''
   try {
@@ -59,6 +63,8 @@ async function copyLink(e: Event) {
 }
 
 // --- Mon foyer : la même collection sur plusieurs téléphones (conjoint, colocataires) ---
+/** Dernier échange et fiches changées depuis le dernier envoi : pour savoir quand renvoyer. */
+const home = computed(() => householdStatus(all.value, settings))
 const homeBusy = ref(false)
 const homeStatus = ref<{ text: string; cls: string } | null>(null)
 const homeInput = ref<HTMLInputElement>()
@@ -69,8 +75,9 @@ async function sendHousehold() {
     const file = await buildHouseholdFile()
     const how = await sendShare(
       file,
-      t('Ma collection Mediamwa pour notre foyer. Dans Mediamwa : Brocante > Partager > « Recevoir du foyer », ou Partager > Mediamwa.'),
+      t('Ma collection Mediamwa pour notre foyer. Dans Mediamwa : Accueil > Partager > « Recevoir du foyer », ou Partager > Mediamwa.'),
     )
+    if (how === 'telecharge' || how === 'partage') await markHouseholdSent()
     if (how === 'telecharge') homeStatus.value = { text: t('Fichier « {name} » téléchargé.', { name: file.name }), cls: 'notice-ok' }
     else if (how === 'partage') homeStatus.value = { text: t('Collection envoyée.'), cls: 'notice-ok' }
   } finally {
@@ -137,7 +144,7 @@ async function shareListsText() {
         <span class="small">{{ t('Ton prénom (affiché chez eux)') }}</span>
         <input v-model="giftName" type="text" autocomplete="given-name" maxlength="40" />
       </label>
-      <button class="btn btn-primary" :disabled="giftBusy || !all.length" @click="shareCollection">
+      <button class="btn btn-primary" :disabled="giftBusy" @click="shareCollection">
         <Icon name="upload" /> {{ t('Envoyer ma collection') }}
       </button>
       <p class="small muted">
@@ -181,6 +188,11 @@ async function shareListsText() {
         </button>
       </div>
       <input ref="homeInput" type="file" hidden data-testid="home-file" @change="receiveHousehold" />
+      <p v-if="home.lastSync" class="small sync-state" :class="{ due: home.pending }">
+        {{ t('Dernière synchro : {when}', { when: syncAge(home.lastSync) }) }}
+        <template v-if="home.pending"> · {{ plural(home.pending, '{n} changement à envoyer', '{n} changements à envoyer') }}</template>
+      </p>
+      <p v-else class="small muted">{{ t('Pas encore de synchro avec ton foyer.') }}</p>
       <p class="small muted">{{ t('Chaque fiche peut dire à qui est l’objet (« À qui », dans « Prêter ou vendre »).') }}</p>
       <p v-if="homeStatus" class="small notice" :class="homeStatus.cls" role="status">{{ homeStatus.text }}</p>
     </section>
@@ -212,6 +224,14 @@ async function shareListsText() {
 </template>
 
 <style scoped>
+.sync-state {
+  margin: 0;
+  color: var(--ok, #2e7d32);
+  font-weight: 600;
+}
+.sync-state.due {
+  color: var(--warn);
+}
 .received {
   align-items: center;
   font-weight: 600;

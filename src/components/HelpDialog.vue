@@ -109,13 +109,20 @@ defineExpose({ open })
           <Icon name="box" />
           <span
             ><strong>{{ t('Rangement') }}</strong>
-            {{ t('Décris tes meubles, applique : l’appli dit où va chaque {one}, case par case.', { one: media.one }) }}</span
+            {{ t('Décris tes meubles, calcule les places : l’appli dit où va chaque {one}, case par case.', { one: media.one }) }}</span
           >
         </li>
         <li>
           <Icon name="bag" />
           <span
             ><strong>{{ t('Brocante') }}</strong> {{ t('Un scan suffit pour savoir si tu l’as déjà, et combien il vaut.') }}</span
+          >
+        </li>
+        <li>
+          <Icon name="home" />
+          <span
+            ><strong>{{ t('Accueil') }}</strong>
+            {{ t('Changer d’univers, et aussi Ce soir ?, envies, historique, statistiques, partage avec tes proches, réglages.') }}</span
           >
         </li>
       </ol>
@@ -147,12 +154,21 @@ defineExpose({ open })
 .help {
   width: min(92vw, 30rem);
   max-height: 88vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0;
   border: 0;
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+/* Téléphone en largeur : l'aide prend presque toute la hauteur et défile. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .help {
+    max-height: 94vh;
+    width: min(92vw, 36rem);
+  }
 }
 .help::backdrop {
   background: rgba(10, 14, 24, 0.55);
