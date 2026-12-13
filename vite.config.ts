@@ -31,6 +31,18 @@ function appVersion(date = new Date()): string {
 }
 
 /**
+ * js-clipper (utilisé par la lecture sans clé) contient des caractères Latin-1 dans un commentaire :
+ * Rolldown exige de l'UTF-8, on relit donc ce fichier en Latin-1. Sert à la construction ET au serveur de dev
+ * (pré-regroupement des dépendances, qui n'utilise pas les plugins Vite).
+ */
+const latin1Clipper = {
+  name: 'latin1-js-clipper',
+  load(id: string) {
+    if (/node_modules[\\/]js-clipper[\\/]clipper\.js$/.test(id)) return readFileSync(id, 'latin1')
+  },
+}
+
+/**
  * Lecture sans clé (OCR local) : les modèles PP-OCRv5 (Apache 2.0) viennent du paquet npm
  * « pdfmarkdown-ppocrv5-models » ; ils sont servis sous /ocr/ (jamais copiés dans le dépôt).
  * Le dictionnaire commence par le caractère « vide » du modèle : on le retire, car la bibliothèque l'ajoute elle-même.
@@ -53,10 +65,7 @@ function ocrModels(): Plugin {
         res.end(files[name]())
       })
     },
-    // js-clipper (utilisé par la lecture sans clé) est enregistré en Latin-1 : on le relit comme tel.
-    load(id) {
-      if (/node_modules[\\/]js-clipper[\\/]clipper\.js$/.test(id)) return readFileSync(id, 'latin1')
-    },
+    load: latin1Clipper.load,
     generateBundle() {
       for (const [name, read] of Object.entries(files)) this.emitFile({ type: 'asset', fileName: `ocr/${name}`, source: read() })
     },
@@ -74,6 +83,8 @@ export default defineConfig(({ mode }) => ({
 
   // Lecture sans clé : ONNX Runtime en version « wasm » seulement (pas WebGPU : 2 fois plus lourd).
   resolve: { alias: [{ find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/wasm' }] },
+
+  optimizeDeps: { rolldownOptions: { plugins: [latin1Clipper] } },
 
   build: {
     rollupOptions: {

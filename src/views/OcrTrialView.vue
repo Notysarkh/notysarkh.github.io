@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import type { OcrLine } from '../lib/ocrLines'
-import { readTextFromPhoto, type OcrMode } from '../services/localOcr'
+import { readTextFromPhoto, type OcrMode, type OcrProgress } from '../services/localOcr'
 import { locale, plural, t } from '../i18n'
 
 // Essai de la lecture SANS CLÉ (OCR sur l'appareil) : affiche le texte lu et le temps mis, pour juger
@@ -17,19 +17,41 @@ const lines = ref<OcrLine[]>([])
 const readMs = ref(0)
 const loadMs = ref<number | undefined>()
 
+// Avancement affiché pendant la lecture, avec un compteur de secondes (pour voir que ça ne bloque pas).
+const status = ref('')
+const elapsed = ref(0)
+let timer: ReturnType<typeof setInterval> | undefined
+onBeforeUnmount(() => clearInterval(timer))
+
+function onProgress(p: OcrProgress) {
+  if (p.step === 'download')
+    status.value = t('Téléchargement du moteur : {got} / {total} Mo', {
+      got: Math.round(p.loaded / 1e6),
+      total: Math.round(p.total / 1e6),
+    })
+  else if (p.step === 'start') status.value = t('Démarrage du moteur…')
+  else status.value = p.passes > 1 ? t('Lecture (sens {n} sur {total})…', { n: p.pass, total: p.passes }) : t('Lecture…')
+}
+
 async function onPhoto(dataUrl: string) {
   photo.value = dataUrl
   busy.value = true
   error.value = ''
   lines.value = []
+  status.value = t('Lecture…')
+  elapsed.value = 0
+  const start = Date.now()
+  clearInterval(timer)
+  timer = setInterval(() => (elapsed.value = Math.round((Date.now() - start) / 1000)), 1000)
   try {
-    const r = await readTextFromPhoto(dataUrl, mode.value)
+    const r = await readTextFromPhoto(dataUrl, mode.value, onProgress)
     lines.value = r.lines
     readMs.value = r.readMs
     if (r.loadMs !== undefined) loadMs.value = r.loadMs
   } catch (e) {
     error.value = t(e instanceof Error ? e.message : String(e))
   } finally {
+    clearInterval(timer)
     busy.value = false
   }
 }
@@ -78,7 +100,7 @@ async function copy() {
     <PhotoCapture :has-photo="!!photo" hd :label="photo ? t('Photo suivante') : t('Prendre la photo')" @photo="onPhoto" />
     <img v-if="photo" :src="photo" class="preview" alt="" />
     <p v-if="busy" class="notice small" role="status">
-      {{ loadMs === undefined ? t('Chargement du moteur, puis lecture…') : t('Lecture…') }}
+      {{ status }} <span class="muted">({{ elapsed }} s)</span>
     </p>
     <p v-if="error" class="notice notice-danger small">{{ error }}</p>
     <template v-if="!busy && photo && !error">

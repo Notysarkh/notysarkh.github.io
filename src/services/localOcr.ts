@@ -4,6 +4,7 @@ import { cleanOcrLines, type OcrLine } from '../lib/ocrLines'
 // licence Apache 2.0) et ONNX Runtime. Gratuit, rien n'est envoyé sur internet.
 // - Le moteur et les modèles (≈ 25 Mo) ne sont téléchargés qu'au premier usage, puis gardés hors ligne.
 // - Les modèles sont copiés depuis le paquet npm « pdfmarkdown-ppocrv5-models » à la construction (vite.config.ts).
+// - Le calcul tourne dans un « worker » (en arrière-plan) : l'écran reste vivant pendant la lecture.
 
 export type OcrMode = 'face' | 'tranches'
 
@@ -15,44 +16,88 @@ export interface OcrReading {
   loadMs?: number
 }
 
+/** Où en est la lecture (pour l'afficher). */
+export type OcrProgress =
+  { step: 'download'; loaded: number; total: number } | { step: 'start' } | { step: 'read'; pass: number; passes: number }
+
 type Engine = { detect: (image: string) => Promise<{ texts: { text: string; mean: number }[] }> }
 let engine: Promise<Engine> | null = null
 
 const OCR_NEEDS_INTERNET = 'Le moteur de lecture se télécharge une seule fois (≈ 25 Mo) : vérifie ta connexion, puis réessaie.'
 
-function loadEngine(): Promise<Engine> {
+const BASE = `${import.meta.env.BASE_URL}ocr/`
+/** Les modèles et leur taille (octets), pour afficher l'avancement du téléchargement. */
+const MODEL_FILES: [string, number][] = [
+  ['det.ort', 4_896_928],
+  ['rec.onnx', 16_559_278],
+  ['dict.txt', 74_010],
+]
+
+/**
+ * Télécharge les modèles une première fois en suivant l'avancement. Ils restent ensuite dans le cache
+ * du navigateur (et de l'appli hors ligne) : le moteur les relit sans les retélécharger.
+ */
+async function prefetchModels(onProgress?: (p: OcrProgress) => void): Promise<void> {
+  const total = MODEL_FILES.reduce((s, [, size]) => s + size, 0)
+  let loaded = 0
+  for (const [name, size] of MODEL_FILES) {
+    const res = await fetch(BASE + name)
+    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status} ${name}`)
+    const reader = res.body.getReader()
+    let got = 0
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      got += value.length
+      onProgress?.({ step: 'download', loaded: loaded + Math.min(got, size), total })
+    }
+    loaded += size
+  }
+}
+
+function loadEngine(onProgress?: (p: OcrProgress) => void): Promise<Engine> {
   engine ??= (async () => {
+    await prefetchModels(onProgress)
+    onProgress?.({ step: 'start' })
     const [{ default: Ocr }, ort] = await Promise.all([import('@gutenye/ocr-browser'), import('onnxruntime-web/wasm')])
     // Un seul fil : GitHub Pages ne permet pas le calcul multi-fil (en-têtes COOP/COEP).
     ort.env.wasm.numThreads = 1
-    const base = `${import.meta.env.BASE_URL}ocr/`
+    // Calcul dans un worker : sinon l'écran est figé pendant toute la lecture.
+    ort.env.wasm.proxy = true
     return Ocr.create({
       models: {
-        detectionPath: `${base}det.ort`,
-        recognitionPath: `${base}rec.onnx`,
-        dictionaryPath: `${base}dict.txt`,
+        detectionPath: `${BASE}det.ort`,
+        recognitionPath: `${BASE}rec.onnx`,
+        dictionaryPath: `${BASE}dict.txt`,
       },
     }) as Promise<Engine>
-  })().catch(() => {
+  })().catch((e: unknown) => {
     engine = null
+    console.error('Lecture sans clé : moteur non chargé', e)
     throw new Error(OCR_NEEDS_INTERNET)
   })
   return engine
 }
 
-/** Tourne une image (data URL) d'un quart de tour ou plus. */
+/** Plus grand côté de l'image lue (comme PaddleOCR par défaut) : au-delà, la lecture est bien plus lente sur téléphone. */
+export const MAX_SIDE = 960
+
+/** Tourne une image (data URL) d'un quart de tour ou plus, en la réduisant à MAX_SIDE. */
 function rotate(dataUrl: string, degrees: number): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image()
     img.onload = () => {
+      const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height))
+      const w = Math.round(img.width * scale)
+      const h = Math.round(img.height * scale)
       const canvas = document.createElement('canvas')
       const swap = degrees % 180 !== 0
-      canvas.width = swap ? img.height : img.width
-      canvas.height = swap ? img.width : img.height
+      canvas.width = swap ? h : w
+      canvas.height = swap ? w : h
       const ctx = canvas.getContext('2d')!
       ctx.translate(canvas.width / 2, canvas.height / 2)
       ctx.rotate((degrees * Math.PI) / 180)
-      ctx.drawImage(img, -img.width / 2, -img.height / 2)
+      ctx.drawImage(img, -w / 2, -h / 2, w, h)
       resolve(canvas.toDataURL('image/jpeg', 0.9))
     }
     img.onerror = () => reject(new Error('Photo illisible.'))
@@ -64,16 +109,17 @@ function rotate(dataUrl: string, degrees: number): Promise<string> {
  * Lit le texte d'une photo. « face » : couverture ou jaquette (texte horizontal) ;
  * « tranches » : rangée vue par la tranche, lue dans les deux sens (bas → haut et haut → bas).
  */
-export async function readTextFromPhoto(dataUrl: string, mode: OcrMode): Promise<OcrReading> {
+export async function readTextFromPhoto(dataUrl: string, mode: OcrMode, onProgress?: (p: OcrProgress) => void): Promise<OcrReading> {
   const first = !engine
   const t0 = performance.now()
-  const ocr = await loadEngine()
+  const ocr = await loadEngine(onProgress)
   const loadMs = first ? Math.round(performance.now() - t0) : undefined
   const t1 = performance.now()
   const lines: OcrLine[] = []
-  for (const degrees of mode === 'face' ? [0] : [90, 270]) {
-    const image = degrees ? await rotate(dataUrl, degrees) : dataUrl
-    const { texts } = await ocr.detect(image)
+  const angles = mode === 'face' ? [0] : [90, 270]
+  for (const [i, degrees] of angles.entries()) {
+    onProgress?.({ step: 'read', pass: i + 1, passes: angles.length })
+    const { texts } = await ocr.detect(await rotate(dataUrl, degrees))
     lines.push(...texts.map((l) => ({ text: l.text, score: l.mean })))
   }
   return { lines: cleanOcrLines(lines), readMs: Math.round(performance.now() - t1), ...(loadMs !== undefined ? { loadMs } : {}) }
