@@ -2013,4 +2013,14 @@ export const EN: Record<string, string> = {
     'Each item can say whose it is ("Whose", under "Lend or sell").',
   'C’est la collection d’un membre de ton foyer. La fusionner avec la tienne ?':
     "This is a household member's collection. Merge it with yours?",
+  'Joueurs (ex. 2-4)': 'Players (e.g. 2-4)',
+  'Jeu de base ou extension': 'Base game or expansion',
+  'Dimensions (cm)': 'Dimensions (cm)',
+  'Auteur du jeu': 'Game designer',
+  Catégories: 'Categories',
+  Mécanismes: 'Mechanics',
+  'Note MyLudo (sur 10)': 'MyLudo rating (out of 10)',
+  'MyLudo {n}/10': 'MyLudo {n}/10',
+  'MyLudo (note moyenne sur 10)': 'MyLudo (average rating out of 10)',
+  'Ma note (sur 10)': 'My rating (out of 10)',
 }

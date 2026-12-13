@@ -291,6 +291,14 @@ const COLUMNS: Column[] = [
     get: (c) => c.scores?.musicbrainz,
   },
   {
+    header: 'Note MyLudo (sur 10)',
+    get: (c) => (c.scores?.myludo != null ? String(c.scores.myludo).replace('.', ',') : ''),
+    set: (d, v) => {
+      const n = Number(v.replace(',', '.'))
+      if (v.trim() && n > 0 && n <= 10) d.scores = { ...d.scores, myludo: n }
+    },
+  },
+  {
     header: 'Coffret',
     get: (c) => (c.boxSet ? 'oui' : 'non'),
     set: (d, v) => (d.boxSet = yes(v) || undefined),
@@ -411,6 +419,8 @@ export interface CsvReport {
  */
 export function isOwnExport(text: string): boolean {
   const header = (parseCsv(text)[0] ?? []).map((h) => normalizeText(h))
+  // L'export MyLudo a aussi « ID » et « Univers » : reconnu à ses colonnes « Joueur(s) » et « Mécanisme(s) ».
+  if (header.includes('joueur s') && header.includes('mecanisme s')) return false
   const has = (name: string) => header.some((h) => COLUMNS.some((c) => c.header === name && columnMatches(c, h)))
   return header.includes('id') && (has('Univers') || (has('Artiste') && has('Titre')))
 }

@@ -64,6 +64,8 @@ interface ExternalScores {
   /** MusicBrainz : note des utilisateurs ramenée sur 100, et nombre de votes. */
   musicbrainz?: number
   musicbrainzVotes?: number
+  /** MyLudo (jeux de société) : note moyenne des joueurs, sur 10, reprise de l'export MyLudo. */
+  myludo?: number
 }
 
 /** Support d'un disque de musique (absent = CD). */
