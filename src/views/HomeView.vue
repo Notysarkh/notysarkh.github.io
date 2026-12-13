@@ -110,10 +110,11 @@ async function open(media: MediaKind) {
   color: var(--muted);
   font-size: 0.95rem;
 }
+/* Univers : 2 grandes tuiles (Musique, Livres) puis 3 petites sur une ligne, sans case vide. */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
 }
 .tile {
   display: flex;
@@ -130,6 +131,24 @@ async function open(media: MediaKind) {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+.tile:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+.tile:nth-child(n + 3) {
+  grid-column: span 2;
+  min-height: 116px;
+  padding: 12px;
+  border-radius: 18px;
+}
+.tile:nth-child(n + 3) .tile-icon {
+  width: 38px;
+  height: 38px;
+  font-size: 1.1rem;
+}
+.tile:nth-child(n + 3) .tile-label {
+  font-size: 0.92rem;
+  line-height: 1.15;
 }
 .tile:active {
   transform: scale(0.98);
