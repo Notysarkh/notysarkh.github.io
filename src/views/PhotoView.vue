@@ -16,7 +16,7 @@ import { addCd } from '../services/collection'
 import { alreadyOwnedItem, draftForPhotoItem, resolveSeenItem, sameItem, type PhotoItem } from '../services/photoItems'
 import { saveSetting, settings } from '../services/settings'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
-import { canReadWithoutKey, readItemsWithoutKey, type OcrMode } from '../services/localOcr'
+import { canReadWithoutKey, readItemsWithoutKey, type OcrMode } from '../services/mlkitOcr'
 import T from '../components/T.vue'
 import { isOne, plural, t } from '../i18n'
 

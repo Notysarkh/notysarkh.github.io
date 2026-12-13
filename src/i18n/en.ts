@@ -1997,7 +1997,6 @@ export const EN: Record<string, string> = {
     "Can't find the file? In WhatsApp, long-press the file, then Share > Save to Files (or Download), and try again.",
   'Tu as l’appli Mediamwa ? Appuie longuement sur le fichier dans WhatsApp, puis Partager > Mediamwa.':
     'Got the Mediamwa app? Long-press the file in WhatsApp, then Share > Mediamwa.',
-  'Moteur : {name}.': 'Engine: {name}.',
   'Lecture sans clé, sur ton téléphone : vérifie chaque titre avant d’ajouter.':
     'Reading without a key, on your phone: check each title before adding.',
   '{n} objet supprimé sur l’autre appareil retiré.': '{n} item deleted on the other device removed.',
