@@ -1,5 +1,10 @@
 import { Capacitor } from '@capacitor/core'
 import { cleanOcrLines, type OcrLine } from '../lib/ocrLines'
+import { titleFromCover, titlesFromSpines, type OcrTextLine } from '../lib/ocrItems'
+import type { MediaKind } from '../lib/media'
+import { platformFromText } from '../lib/platforms'
+import type { Platform } from '../db/types'
+import type { SeenItem } from './vision'
 
 // Lecture SANS CLÉ (essai) : le texte d'une photo est lu sur l'appareil, par PaddleOCR (modèles PP-OCRv5,
 // licence Apache 2.0) et ONNX Runtime. Gratuit, rien n'est envoyé sur internet.
@@ -133,26 +138,54 @@ export function ocrEngineName(): string {
   return Capacitor.isNativePlatform() ? 'ML Kit' : 'PaddleOCR'
 }
 
+/** Lecture sans clé possible ici : seulement dans l'appli Android (ML Kit, ~2 s). Sur le web, PaddleOCR est trop lent. */
+export function canReadWithoutKey(): boolean {
+  return Capacitor.isNativePlatform()
+}
+
+/** Lignes lues par ML Kit (avec leur bloc), dans un ou deux sens de lecture. */
+async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<OcrTextLine[]> {
+  const [{ TextRecognition }, { Filesystem, Directory }] = await Promise.all([
+    import('@capacitor-mlkit/text-recognition'),
+    import('@capacitor/filesystem'),
+  ])
+  const lines: OcrTextLine[] = []
+  let block = 0
+  for (const degrees of mode === 'face' ? [0] : [90, 270]) {
+    const image = await rotate(dataUrl, degrees, 1568)
+    const path = `ocr-${degrees}.jpg`
+    const { uri } = await Filesystem.writeFile({ path, data: image.split(',')[1], directory: Directory.Cache })
+    try {
+      const result = await TextRecognition.processImage({ path: uri })
+      for (const b of result.blocks) {
+        for (const line of b.lines) lines.push({ text: line.text, block })
+        block++
+      }
+    } finally {
+      await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {})
+    }
+  }
+  return lines
+}
+
+/**
+ * « Par photo » sans clé : les objets d'une photo, lus par ML Kit. Une couverture donne un objet ;
+ * une rangée, un objet par tranche. La confiance est « moyenne » : l'OCR ne sépare pas titre et auteur.
+ */
+export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mode: OcrMode, hint?: Platform): Promise<SeenItem[]> {
+  const lines = await mlKitLines(dataUrl, mode)
+  const platform = media === 'jeu' ? (lines.map((l) => platformFromText(l.text)).find(Boolean) ?? hint) : undefined
+  const titles = mode === 'face' ? [titleFromCover(lines)].filter(Boolean) : titlesFromSpines(lines)
+  return titles.map((title) => ({ title, confidence: 'moyenne' as const, ...(platform ? { platform } : {}) }))
+}
+
 /**
  * Appli Android : ML Kit lit une image enregistrée dans le cache de l'appli. Il ne donne pas de score de confiance :
  * chaque ligne compte pour 100 %, le mauvais sens de lecture se repère au charabia (à affiner après l'essai).
  */
 async function readWithMlKit(dataUrl: string, mode: OcrMode, onProgress?: (p: OcrProgress) => void): Promise<OcrReading> {
-  const [{ TextRecognition }, { Filesystem, Directory }] = await Promise.all([
-    import('@capacitor-mlkit/text-recognition'),
-    import('@capacitor/filesystem'),
-  ])
   const t0 = performance.now()
-  const lines: OcrLine[] = []
-  const angles = mode === 'face' ? [0] : [90, 270]
-  for (const [i, degrees] of angles.entries()) {
-    onProgress?.({ step: 'read', pass: i + 1, passes: angles.length })
-    const image = await rotate(dataUrl, degrees, 1568)
-    const path = `ocr-${degrees}.jpg`
-    const { uri } = await Filesystem.writeFile({ path, data: image.split(',')[1], directory: Directory.Cache })
-    const result = await TextRecognition.processImage({ path: uri })
-    for (const block of result.blocks) for (const line of block.lines) lines.push({ text: line.text, score: 1 })
-    await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {})
-  }
+  onProgress?.({ step: 'read', pass: 1, passes: 1 })
+  const lines = (await mlKitLines(dataUrl, mode)).map((l) => ({ text: l.text, score: 1 }))
   return { lines: cleanOcrLines(lines), readMs: Math.round(performance.now() - t0) }
 }

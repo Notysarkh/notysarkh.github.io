@@ -16,6 +16,7 @@ import { addCd } from '../services/collection'
 import { alreadyOwnedItem, draftForPhotoItem, resolveSeenItem, sameItem, type PhotoItem } from '../services/photoItems'
 import { saveSetting, settings } from '../services/settings'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
+import { canReadWithoutKey, readItemsWithoutKey, type OcrMode } from '../services/localOcr'
 import T from '../components/T.vue'
 import { isOne, plural, t } from '../i18n'
 
@@ -55,6 +56,11 @@ const titleOf = (r: Row) => r.chosen?.draft.title ?? r.seen.title
 const creatorOf = (r: Row) => r.chosen?.draft.artist ?? r.seen.creator
 const keyOf = (r: Row) => ({ title: titleOf(r), platform: r.platform, creator: creatorOf(r) })
 
+// Sans clé Anthropic, dans l'appli Android : lecture sur le téléphone (ML Kit). Il faut dire si c'est une
+// couverture (un objet) ou une rangée (un objet par tranche), l'OCR ne le devine pas.
+const local = computed(() => !hasAnthropicKey() && canReadWithoutKey())
+const ocrMode = ref<OcrMode>('tranches')
+
 const all = useLiveQuery(() => itemsOf(media.value), [] as Cd[])
 const rows = reactive<Row[]>([])
 const reading = ref(false)
@@ -70,7 +76,8 @@ async function onPhoto(dataUrl: string) {
   reading.value = true
   const m = media.value
   try {
-    const seen = await readItemsFromPhoto(dataUrl, m, isGame.value ? settings.scanPlatform || undefined : undefined)
+    const hint = isGame.value ? settings.scanPlatform || undefined : undefined
+    const seen = local.value ? await readItemsWithoutKey(dataUrl, m, ocrMode.value, hint) : await readItemsFromPhoto(dataUrl, m, hint)
     if (!seen.length) error.value = t('Aucun {one} reconnu : rapproche-toi, évite les reflets, cadre droit.', { one: w.value.one })
     const fresh = seen.map((s) => {
       const row = reactive<Row>({
@@ -107,7 +114,10 @@ async function onPhoto(dataUrl: string) {
 // Image venue du Scanner (« Lire la boîte ») : lue tout de suite.
 onMounted(() => {
   const shot = takePendingPhoto()
-  if (shot && hasAnthropicKey()) void onPhoto(shot)
+  if (shot && (hasAnthropicKey() || local.value)) {
+    ocrMode.value = 'face'
+    void onPhoto(shot)
+  }
 })
 
 function choose(row: Row, key: string) {
@@ -144,7 +154,7 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
   <main class="page stack">
     <RouterLink to="/scan" class="small">{{ t('← Retour au scanner') }}</RouterLink>
     <h1><Icon name="camera" /> {{ t('{label} par photo', { label: w.label }) }}</h1>
-    <p v-if="!hasAnthropicKey()" class="notice notice-warn">
+    <p v-if="!hasAnthropicKey() && !local" class="notice notice-warn">
       <T k="Clé Anthropic à saisir dans {link}."
         ><template #link
           ><RouterLink to="/reglages">{{ t('Réglages → Clés des services') }}</RouterLink></template
@@ -163,6 +173,29 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
         <template v-if="summary.twins"> · {{ t('{n} en double', { n: summary.twins }) }}</template>
       </p>
       <p class="small muted">{{ advice }}</p>
+      <template v-if="local">
+        <p class="small muted">{{ t('Lecture sans clé, sur ton téléphone : vérifie chaque titre avant d’ajouter.') }}</p>
+        <div class="segmented" role="radiogroup" :aria-label="t('Type de photo')">
+          <button
+            type="button"
+            role="radio"
+            :aria-checked="ocrMode === 'tranches'"
+            :class="{ on: ocrMode === 'tranches' }"
+            @click="ocrMode = 'tranches'"
+          >
+            {{ t('Rangée vue par la tranche') }}
+          </button>
+          <button
+            type="button"
+            role="radio"
+            :aria-checked="ocrMode === 'face'"
+            :class="{ on: ocrMode === 'face' }"
+            @click="ocrMode = 'face'"
+          >
+            {{ t('Couverture ou jaquette') }}
+          </button>
+        </div>
+      </template>
       <label v-if="isGame" class="stack">
         <span class="small"
           ><strong>{{ t('Console') }}</strong></span
