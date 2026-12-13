@@ -18,6 +18,13 @@ import { isOne, plural, t } from '../i18n'
 // À compléter, Partager, Statistiques). Les Réglages sont en haut à droite.
 
 const router = useRouter()
+/** Nombre d'objets, -1 tant que la base n'est pas lue (pour ne pas montrer la bienvenue à tort). */
+const itemCount = useLiveQuery(() => db.cds.count(), -1)
+/** Premier lancement : carte de bienvenue, tant que la collection est vide et qu'elle n'a pas été fermée. */
+const showWelcome = computed(() => !settings.welcomeDone && itemCount.value === 0)
+function closeWelcome() {
+  void saveSetting('welcomeDone', 1)
+}
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 
 /** Nombre d'envies en cours (bouton « Mes envies »). */
@@ -43,15 +50,14 @@ interface Shortcut {
   to: string
   icon: IconName
   label: string
-  hint?: string
 }
 const shortcuts = computed<Shortcut[]>(() => [
-  { to: '/ce-soir', icon: 'moon', label: t('Ce soir ?'), hint: t('Que lire, voir, écouter ou jouer') },
-  { to: '/envies', icon: 'star', label: t('Envies'), hint: t('Ce que tu cherches') },
-  { to: '/a-completer', icon: 'puzzle', label: t('À compléter'), hint: t('Les numéros qui manquent dans tes séries') },
-  { to: '/historique', icon: 'history', label: t('Historique'), hint: t('Ce que tu as vu, lu, écouté, joué') },
-  { to: '/partager', icon: 'share', label: t('Partager'), hint: t('Cadeaux, foyer, échanges') },
-  { to: '/statistiques', icon: 'chart', label: t('Statistiques'), hint: t('Valeur, thèmes, décennies') },
+  { to: '/ce-soir', icon: 'moon', label: t('Ce soir ?') },
+  { to: '/envies', icon: 'star', label: t('Envies') },
+  { to: '/a-completer', icon: 'puzzle', label: t('À compléter') },
+  { to: '/historique', icon: 'history', label: t('Historique') },
+  { to: '/partager', icon: 'share', label: t('Partager') },
+  { to: '/statistiques', icon: 'chart', label: t('Statistiques') },
 ])
 
 async function open(media: MediaKind) {
@@ -69,6 +75,17 @@ async function open(media: MediaKind) {
       </div>
       <RouterLink to="/reglages" class="gear" :aria-label="t('Réglages')"><Icon name="settings" /></RouterLink>
     </header>
+
+    <section v-if="showWelcome" class="welcome" :aria-label="t('Bienvenue')">
+      <strong class="welcome-title">{{ t('Bienvenue !') }}</strong>
+      <p>{{ t('Sans compte ni serveur : ta collection reste sur ce téléphone.') }}</p>
+      <ol>
+        <li>{{ t('Choisis un univers ci-dessous.') }}</li>
+        <li>{{ t('Scanne tes objets : code-barres, titre ou photo.') }}</li>
+        <li>{{ t('Décris tes meubles : l’appli dit où va chacun.') }}</li>
+      </ol>
+      <button type="button" class="btn btn-small welcome-ok" @click="closeWelcome">{{ t('C’est parti') }}</button>
+    </section>
 
     <div class="tiles">
       <button
@@ -90,16 +107,15 @@ async function open(media: MediaKind) {
     </div>
 
     <h2 class="group-title">{{ t('Raccourcis') }}</h2>
-    <nav class="stack-tight" :aria-label="t('Raccourcis')">
+    <!-- 6 raccourcis en 3 lignes de 2 (demande du 13/12/2026), sans sous-texte. -->
+    <nav class="shortcuts" :aria-label="t('Raccourcis')">
       <RouterLink v-for="r in shortcuts" :key="r.to" :to="r.to" class="entry">
         <Icon :name="r.icon" class="entry-icon" />
-        <span class="grow text">
+        <span class="text">
           <strong>{{ r.label }}</strong>
-          <small v-if="r.hint">{{ r.hint }}</small>
           <small v-if="r.to === '/partager' && shareNote" class="note" :class="{ due: home.pending }">{{ shareNote }}</small>
         </span>
         <span v-if="r.to === '/envies' && wishCount" class="count">{{ wishCount }}</span>
-        <Icon name="chevron-right" class="go" />
       </RouterLink>
     </nav>
     <InstallHint />
@@ -203,6 +219,31 @@ async function open(media: MediaKind) {
 .tile.soon .tile-icon {
   opacity: 0.6;
 }
+/* Premier lancement : la carte de bienvenue, sombre pour se détacher des tuiles. */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: var(--primary);
+  color: var(--on-primary, #fff);
+}
+.welcome-title {
+  font-size: 1.1rem;
+}
+.welcome p,
+.welcome ol {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.welcome ol {
+  padding-left: 20px;
+  line-height: 1.6;
+}
+.welcome-ok {
+  align-self: flex-end;
+}
 /* Réglages : en haut à droite de l'accueil (ils ont quitté la barre du bas). */
 .top {
   align-items: flex-start;
@@ -230,12 +271,18 @@ async function open(media: MediaKind) {
   letter-spacing: 0.05em;
   color: var(--muted);
 }
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
 .entry {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 10px 16px;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 14px;
   border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow);
@@ -259,11 +306,8 @@ async function open(media: MediaKind) {
   color: var(--muted);
   font-size: 0.8125rem;
 }
-.go {
-  color: var(--muted);
-  flex-shrink: 0;
-}
 .count {
+  margin-left: auto;
   background: var(--danger, #c62828);
   color: #fff;
   border-radius: 999px;

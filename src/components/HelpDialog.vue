@@ -109,7 +109,7 @@ defineExpose({ open })
           <Icon name="box" />
           <span
             ><strong>{{ t('Rangement') }}</strong>
-            {{ t('Décris tes meubles, applique : l’appli dit où va chaque {one}, case par case.', { one: media.one }) }}</span
+            {{ t('Décris tes meubles, calcule les places : l’appli dit où va chaque {one}, case par case.', { one: media.one }) }}</span
           >
         </li>
         <li>

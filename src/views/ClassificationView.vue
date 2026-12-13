@@ -131,7 +131,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
         </p>
         <p v-else class="small muted">{{ t('✓ Le classement appliqué est à jour.') }}</p>
         <RouterLink v-if="changes.theme || changes.order || !appliedAt" class="btn btn-primary" to="/rangement">
-          {{ t('Appliquer dans Rangement →') }}
+          {{ t('Calculer les places dans Rangement →') }}
         </RouterLink>
       </section>
 

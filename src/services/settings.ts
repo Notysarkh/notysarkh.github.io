@@ -18,7 +18,7 @@ import type { Platform, SoldItem, ValuePoint } from '../db/types'
 import type { Wish } from './wishlist'
 import { defaultLanguage, defaultRegion, type Country, type Currency } from '../lib/region'
 import { MY_PLATFORMS, PLATFORMS, PLATFORMS_VERSION } from '../lib/platforms'
-import { addV2Furniture, DEFAULT_LAYOUT_OPTIONS, defaultFurniture, type Furniture, type LayoutOptions } from '../layout/furniture'
+import { DEFAULT_LAYOUT_OPTIONS, defaultFurniture, furnitureAtV2, type Furniture, type LayoutOptions } from '../layout/furniture'
 
 // Les réglages de l'appli, gardés dans la base locale.
 // Le jeton Discogs est saisi dans l'écran Réglages : il n'est JAMAIS écrit dans le code,
@@ -101,6 +101,8 @@ export interface Settings {
   /** Synchro du foyer : dernier envoi et dernière réception (0 = jamais). Propres à cet appareil, pas sauvegardés. */
   householdSentAt: number
   householdReceivedAt: number
+  /** Carte « Bienvenue » de l'accueil fermée (1) : elle ne revient plus. */
+  welcomeDone: number
   /** Valeur de la collection mois par mois, par univers. */
   valueHistory: ValuePoint[]
   /** Manques : nombre total de tomes / saisons / films indiqué pour une série (clé : « livre:asterix »). */
@@ -169,6 +171,7 @@ const DEFAULTS: Settings = {
   deletedItems: [],
   householdSentAt: 0,
   householdReceivedAt: 0,
+  welcomeDone: 0,
   valueHistory: [],
   seriesTotals: {},
   platformsSetupDone: 0,
@@ -207,6 +210,7 @@ let loaded: Promise<void> | null = null
 export function loadSettings(): Promise<void> {
   loaded ??= (async () => {
     const rows = await db.settings.toArray()
+    const storedKeys = new Set(rows.map((r) => r.key))
     for (const row of rows) {
       if (row.key in DEFAULTS) (settings as Record<string, unknown>)[row.key] = row.value
     }
@@ -237,8 +241,10 @@ export function loadSettings(): Promise<void> {
       }
     }
     // v2, étape E : meubles des livres, des films (Billy niveau 1) et des jeux, ajoutés une seule fois.
+    // Profil neuf : aucun meuble (l'écran Rangement propose d'en décrire un).
     if (!settings.furnitureV2) {
-      await saveSetting('furniture', addV2Furniture(settings.furniture))
+      const hasItems = (await db.cds.count()) > 0
+      await saveSetting('furniture', furnitureAtV2(settings.furniture, storedKeys.has('furniture'), hasItems))
       await saveSetting('furnitureV2', 1)
     }
     // Consoles ajoutées à l'appli (Saturn, Neo Geo, PC Engine…) : leur nom rejoint « Autres consoles »
