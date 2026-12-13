@@ -45,6 +45,8 @@ const items = computed(() => brocante.items)
 
 // --- Scan ---
 const typed = ref('')
+/** Code tapé à la main dont la clé de contrôle est fausse (comme au Scanner, on le dit au lieu de l'ignorer). */
+const codeError = ref('')
 async function onCode(raw: string) {
   unlockAudio()
   const id = brocante.nextId++
@@ -54,7 +56,11 @@ async function onCode(raw: string) {
 }
 function submitTyped() {
   const code = canonicalBarcode(typed.value)
-  if (!isValidGtin(code)) return
+  if (!isValidGtin(code)) {
+    codeError.value = t('Le code {code} semble faux (clé de contrôle incorrecte). Vérifie-le.', { code: typed.value.trim() })
+    return
+  }
+  codeError.value = ''
   typed.value = ''
   void onCode(code)
 }
@@ -139,7 +145,8 @@ const VERDICT = {
   exact: { cls: 'exact', icon: 'check', text: "Tu l'as déjà" },
   oeuvre: { cls: 'oeuvre', icon: 'layers', text: 'Tu as déjà cette œuvre' },
   nouveau: { cls: 'nouveau', icon: 'new', text: "Tu ne l'as pas" },
-  inconnu: { cls: 'inconnu', icon: 'help', text: 'Pas trouvé' },
+  // Code-barres absent de tes fiches, et pas (encore) reconnu en ligne : la réponse à « je l'ai ? » est déjà connue.
+  inconnu: { cls: 'nouveau', icon: 'new', text: 'Pas dans ta collection' },
 } as const
 // Lieu d'achat proposé par défaut : « Brocante », dans la langue choisie.
 onMounted(() => {
@@ -305,6 +312,7 @@ function clearAll() {
       />
       <button class="btn" type="submit" :disabled="!typed.trim()">{{ t('Vérifier') }}</button>
     </form>
+    <p v-if="codeError" class="notice notice-danger small" role="alert">{{ codeError }}</p>
 
     <section class="card stack">
       <div class="row">
@@ -455,9 +463,14 @@ function clearAll() {
         <label v-if="lotOpen && !item.bought" class="row small in-lot">
           <input type="checkbox" :checked="lotIn.has(item.id)" @change="toggleLot(item.id)" /> {{ t('Dans le lot') }}
         </label>
-        <p v-if="item.state === 'recherche' && !item.exact.length" class="verdict small">{{ t('Recherche…') }}</p>
+        <p v-if="item.state === 'recherche' && !item.exact.length" class="verdict small">
+          {{ t('Ce code n’est pas dans ta collection · recherche d’autres éditions…') }}
+        </p>
         <template v-else>
           <p class="verdict"><Icon :name="VERDICT[verdictOf(item)].icon" /> {{ t(VERDICT[verdictOf(item)].text) }}</p>
+          <p v-if="verdictOf(item) === 'inconnu' && item.state !== 'recherche'" class="small muted">
+            {{ t('Aucune de tes fiches n’a ce code-barres. Titre inconnu pour l’instant.') }}
+          </p>
           <ul v-if="item.exact.length || item.sameWork.length" class="plain small owned">
             <li v-for="c in item.exact" :key="c.id">
               <RouterLink :to="{ name: 'cd', params: { id: c.id } }">{{ t('Exactement celui-ci') }}</RouterLink> {{ ownedAs(c)
@@ -516,7 +529,7 @@ function clearAll() {
         <p v-if="item.state === 'hors-ligne'" class="small notice">
           {{ t('Hors connexion : seule ta collection a été vérifiée.') }}
         </p>
-        <p v-if="item.state === 'erreur'" class="small notice notice-danger">{{ item.error && t(item.error) }}</p>
+        <p v-if="item.state === 'erreur'" class="small notice">{{ item.error && t(item.error) }}</p>
         <p v-if="item.ambiguous" class="small muted">{{ t('Plusieurs éditions possibles : la première est affichée.') }}</p>
 
         <p v-if="item.price" class="small price">

@@ -25,6 +25,8 @@ import { shown as shownName, t } from '../i18n'
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const loaded = ref(false)
+/** La base a été lue au moins une fois (collection vide comprise : on affiche alors l'état vide). */
+const ready = ref(false)
 const filters = reactive<TonightFilters>({ media: 'any', genre: '', time: 'any', mood: 'any', minRating: 0 })
 
 /** Univers présents dans la collection (les autres ne sont pas proposés). */
@@ -57,6 +59,7 @@ function restart() {
 
 // Premier tirage dès que la collection est lue ; nouveau tirage à chaque changement de filtre.
 watch(all, (v) => {
+  ready.value = true
   if (!loaded.value && v.length) {
     loaded.value = true
     another()
@@ -190,7 +193,7 @@ function reasons(cd: Cd): string[] {
     </p>
     <p v-if="restarted" class="notice small">{{ t('Tout a été proposé : on recommence.') }}</p>
 
-    <template v-if="loaded || all.length">
+    <template v-if="loaded || all.length || ready">
       <ul v-if="picks.length" class="picks">
         <li v-for="cd in picks" :key="cd.id" class="card pick">
           <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cover">
@@ -213,7 +216,11 @@ function reasons(cd: Cd): string[] {
           </div>
         </li>
       </ul>
-      <p v-else class="notice">{{ all.length ? t('Rien ne correspond à ces critères.') : t('Ta collection est vide.') }}</p>
+      <p v-else-if="all.length" class="notice">{{ t('Rien ne correspond à ces critères.') }}</p>
+      <div v-else class="card stack">
+        <p>{{ t('Ta collection est vide : scanne quelques objets, et les idées arrivent ici.') }}</p>
+        <RouterLink to="/scan" class="btn btn-primary"><Icon name="scan" /> {{ t('Scanner') }}</RouterLink>
+      </div>
       <button v-if="found.items.length" class="btn btn-primary" @click="another"><Icon name="dice" /> {{ t('Autre chose') }}</button>
     </template>
   </main>

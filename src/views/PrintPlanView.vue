@@ -14,7 +14,7 @@ import { buildSlots } from '../layout/furniture'
 import { settings } from '../services/settings'
 import { withoutBarcode } from '../services/collection'
 import { useRoute } from 'vue-router'
-import { fmtDate, t } from '../i18n'
+import { fmtDate, t, plural } from '../i18n'
 
 // Plan de rangement imprimable : meuble par meuble, rangée par rangée, la liste ordonnée des CD.
 // Il s'appuie sur les emplacements ENREGISTRÉS (dernier rangement appliqué + CD insérés depuis).
@@ -168,7 +168,7 @@ const print = () => window.print()
         <article v-for="r in b.rows" :key="r.slot.id" class="row-block">
           <h3>
             {{ r.slot.label.replace(`${b.furniture.name} · `, '') }}
-            <span class="small muted">· {{ t('{n} objet(s)', { n: r.cds.length }) }}</span>
+            <span class="small muted">· {{ plural(r.cds.length, '{n} objet', '{n} objets') }}</span>
           </h3>
           <ol v-if="r.cds.length" class="list">
             <li v-for="cd in r.cds" :key="cd.id">

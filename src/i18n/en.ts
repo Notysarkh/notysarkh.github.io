@@ -2023,4 +2023,28 @@ export const EN: Record<string, string> = {
   'MyLudo {n}/10': 'MyLudo {n}/10',
   'MyLudo (note moyenne sur 10)': 'MyLudo (average rating out of 10)',
   'Ma note (sur 10)': 'My rating (out of 10)',
+  'Pas dans ta collection': 'Not in your collection',
+  'Aucune de tes fiches n’a ce code-barres. Titre inconnu pour l’instant.': 'None of your items has this barcode. Title unknown for now.',
+  'Ce code n’est pas dans ta collection · recherche d’autres éditions…': "This code isn't in your collection · looking for other editions…",
+  'Ta collection est vide : scanne quelques objets, et les idées arrivent ici.':
+    'Your collection is empty: scan a few items and ideas will show up here.',
+  'Scanne d’abord des {many} : l’appli calculera ensuite la place de chacun dans tes meubles.':
+    'Scan some {many} first: the app will then work out where each one goes in your furniture.',
+  'Les places ne sont pas encore calculées : dans Rangement, touche « Appliquer ».':
+    "Places aren't worked out yet: in Shelving, tap “Apply”.",
+  'Ouvrir Rangement': 'Open Shelving',
+  'Pour un classement plus juste : {n} élément à compléter en ligne (environ {m} min).':
+    'For a more accurate sort: {n} item to complete online (about {m} min).',
+  'Pour un classement plus juste : {n} éléments à compléter en ligne (environ {m} min).':
+    'For a more accurate sort: {n} items to complete online (about {m} min).',
+  '{n} thème regroupé automatiquement': '{n} theme merged automatically',
+  '{n} thèmes regroupés automatiquement': '{n} themes merged automatically',
+  '{n} artiste sur plusieurs rangées': '{n} artist across several rows',
+  '{n} artistes sur plusieurs rangées': '{n} artists across several rows',
+  'Imprimer {n} étiquette / PDF': 'Print {n} label / PDF',
+  'Imprimer {n} étiquettes / PDF': 'Print {n} labels / PDF',
+  '{n} élément non récupéré.': '{n} item not fetched.',
+  '{n} éléments non récupérés.': '{n} items not fetched.',
+  '{n} nom de tri corrigé': '{n} sort name corrected',
+  '{n} noms de tri corrigés': '{n} sort names corrected',
 }

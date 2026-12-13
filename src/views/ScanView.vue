@@ -316,9 +316,6 @@ const missingKey = computed(() =>
         <template v-if="counts.erreurs"> · {{ t('{n} en erreur', { n: counts.erreurs }) }}</template>
       </p>
 
-      <button class="btn btn-primary btn-big" :disabled="!counts.prets || busy" @click="validate">
-        {{ t('✓ Ajouter {n} à ma collection', { n: counts.prets }) }}
-      </button>
       <div class="row">
         <button v-if="counts.introuvables" class="btn btn-small" @click="unknownToReview">
           {{ t('Introuvables → « À vérifier »') }}
@@ -329,12 +326,22 @@ const missingKey = computed(() =>
       <ul class="cd-list">
         <ScanQueueItem v-for="item in queue" :key="item.id" :item="item" :owned-albums="ownedAlbums" />
       </ul>
+      <!-- Collé en bas de l'écran, au-dessus de la barre de navigation : toujours sous le pouce, même avec 20 objets. -->
+      <button class="btn btn-primary btn-big validate-bar" :disabled="!counts.prets || busy" @click="validate">
+        {{ t('✓ Ajouter {n} à ma collection', { n: counts.prets }) }}
+      </button>
     </section>
     <p v-else class="muted small">{{ t('File vide.') }}</p>
   </main>
 </template>
 
 <style scoped>
+.validate-bar {
+  position: sticky;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 8px);
+  z-index: 5;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
+}
 .console-pick {
   gap: 4px;
 }

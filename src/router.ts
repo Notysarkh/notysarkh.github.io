@@ -68,6 +68,16 @@ export const router = createRouter({
   scrollBehavior: (to) => (typeof to.query.ouvrir === 'string' ? { el: `[data-section="${to.query.ouvrir}"]`, top: 64 } : { top: 0 }),
 })
 
+// Fenêtre ouverte (aide « ? ») pendant un changement d'écran, par exemple avec le bouton Retour d'Android :
+// on ferme la fenêtre et on reste sur l'écran, comme dans une appli native. Les boutons de la fenêtre qui
+// mènent ailleurs la ferment d'abord, ils ne sont donc pas bloqués.
+router.beforeEach(() => {
+  const open = typeof document === 'undefined' ? null : document.querySelector<HTMLDialogElement>('dialog[open]')
+  if (!open) return
+  open.close()
+  return false
+})
+
 // Au démarrage, on rouvre directement le dernier univers utilisé (l'accueil reste accessible
 // par le bouton en haut de l'écran). Les réglages sont déjà chargés (main.ts).
 let firstNavigation = true
