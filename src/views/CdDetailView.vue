@@ -13,7 +13,8 @@ import { fmtMinutes } from '../services/tonight'
 import { estimatedValue, money } from '../services/prices'
 import { db } from '../db/database'
 import type { Cd, CdStatus } from '../db/types'
-import { deleteCd, ownersOf, setOwner, shelvedDate, updateCd } from '../services/collection'
+import { deleteCd, ownersOf, restoreCd, setOwner, shelvedDate, updateCd } from '../services/collection'
+import { offerUndo } from '../services/undo'
 import WhereToShelve from '../components/WhereToShelve.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { computePlan } from '../services/classification'
@@ -29,7 +30,7 @@ import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
 import { lendItem, returnItem, sellItem } from '../services/sales'
 import { settings } from '../services/settings'
 
-// Fiche d'un CD : consultation et modification.
+// Fiche d'un objet : lecture d'abord (« Où il est » en haut), formulaire derrière « Modifier ».
 
 /** Jeu de société : « 2 à 4 joueurs · dès 10 ans · Complet · Extension de Catan ». */
 function boardDetails(cd: Cd): string {
@@ -233,10 +234,58 @@ watch(
   },
 )
 
+// --- Lecture / modification ---
+const editing = ref(false)
+const whereOpen = ref(false)
+const loanOpen = ref(false)
+const loanBox = ref<HTMLDetailsElement>()
+function startEdit() {
+  editing.value = true
+}
+function cancelEdit() {
+  if (original.value) edited.value = clone(original.value)
+  editing.value = false
+}
+async function saveAndClose() {
+  await save()
+  editing.value = false
+}
+function openLoan() {
+  loanOpen.value = true
+  requestAnimationFrame(() => loanBox.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+}
+// Autre fiche ouverte : on revient en lecture.
+watch(
+  () => props.id,
+  () => {
+    editing.value = false
+    whereOpen.value = false
+    loanOpen.value = false
+  },
+)
+
+/** Infos utiles en lecture (le formulaire complet reste derrière « Modifier »). */
+const readInfo = computed(() => {
+  const cd = live.value
+  if (!cd) return []
+  const book = mediaOf(cd) === 'livre'
+  const rows: { label: string; value: string | undefined }[] = [
+    { label: book ? t('Éditeur') : t('Label'), value: cd.label },
+    { label: t('Genres'), value: [...cd.genres, ...cd.styles].join(', ') },
+    { label: t('Code-barres'), value: cd.barcode },
+    { label: t('Notes'), value: cd.notes },
+  ]
+  return rows.filter((r): r is { label: string; value: string } => !!r.value?.trim())
+})
+
+/** Supprime sans boîte de confirmation : « Annuler » reste proposé quelques secondes. */
 async function remove() {
-  if (!edited.value) return
-  if (!window.confirm(t('Supprimer « {title} » de ta collection ?', { title: edited.value.title }))) return
+  const before = await db.cds.get(props.id)
+  if (!before) return
   await deleteCd(props.id)
+  offerUndo(t('« {title} » supprimé', { title: before.title }), async () => {
+    await restoreCd(before)
+  })
   await router.push('/collection')
 }
 </script>
@@ -327,10 +376,14 @@ async function remove() {
       </section>
 
       <!-- Meuble rangé sur place : on montre où il est, sans calcul de place. -->
-      <section v-if="live && inFreeShelving(live)" class="card stack free-place">
+      <!-- Rangé (ou noté sur place) : « Où il est » en premier, c'est la question qu'on se pose en ouvrant la fiche. -->
+      <section v-if="live && live.location && (inFreeShelving(live) || live.shelvedAt)" class="card stack free-place">
         <p>
           <strong><Icon name="layers" /> {{ t('Où il est') }}</strong>
-          <span v-if="live.shelvedAt" class="badge badge-ok">{{ t('✓ noté le {date}', { date: shelvedDate(live) }) }}</span>
+          <span v-if="live.shelvedAt && inFreeShelving(live)" class="badge badge-ok">{{
+            t('✓ noté le {date}', { date: shelvedDate(live) })
+          }}</span>
+          <span v-else-if="live.shelvedAt" class="badge badge-ok">{{ t('✓ rangé le {date}', { date: shelvedDate(live) }) }}</span>
         </p>
         <div class="row free-where">
           <LocationMap
@@ -342,9 +395,18 @@ async function remove() {
           />
           <span class="small grow">{{ locationLabel(live) }}</span>
         </div>
-        <RouterLink :to="{ name: 'sur-place', query: { meuble: live.location!.furnitureId } }" class="small">{{
+        <RouterLink v-if="inFreeShelving(live)" :to="{ name: 'sur-place', query: { meuble: live.location!.furnitureId } }" class="small">{{
           t('Rescanner ce niveau')
         }}</RouterLink>
+        <button v-else-if="!whereOpen" class="linkish small" @click="whereOpen = true">{{ t('Revoir sa place') }}</button>
+        <WhereToShelve
+          v-else
+          :cd-id="live.id"
+          :done-label="t('Fermer')"
+          class="embedded"
+          @close="whereOpen = false"
+          @done="whereOpen = false"
+        />
       </section>
       <details v-else-if="live && (live.location || live.noBox || layoutAppliedAtFor(mediaOf(live)))" class="card" :open="!live.shelvedAt">
         <summary>
@@ -355,6 +417,20 @@ async function remove() {
         </summary>
         <WhereToShelve :cd-id="live.id" :done-label="t('Fermer')" class="embedded" />
       </details>
+
+      <!-- Lecture d'abord : le formulaire ne s'ouvre qu'avec « Modifier ». -->
+      <div v-if="!editing" class="row read-actions">
+        <button class="btn grow" @click="startEdit"><Icon name="pencil" /> {{ t('Modifier') }}</button>
+        <button class="btn grow" @click="openLoan"><Icon name="lend" /> {{ live?.loan ? t('Prêt') : t('Prêter') }}</button>
+        <button class="btn btn-danger" :aria-label="t('Supprimer')" :title="t('Supprimer')" @click="remove"><Icon name="trash" /></button>
+      </div>
+
+      <dl v-if="!editing && readInfo.length" class="card read-info">
+        <template v-for="r in readInfo" :key="r.label">
+          <dt>{{ r.label }}</dt>
+          <dd>{{ r.value }}</dd>
+        </template>
+      </dl>
 
       <div v-if="edited.status === 'a_verifier'" class="notice notice-warn stack">
         <span>{{ t('À vérifier : {reasons}', { reasons: edited.confidenceReasons.map((r) => t(r)).join(' · ') }) }}</span>
@@ -373,7 +449,7 @@ async function remove() {
         </div>
       </div>
 
-      <CdForm v-model="edited" />
+      <CdForm v-if="editing" v-model="edited" />
 
       <p class="muted small links">
         <a v-if="edited.mbReleaseId" :href="`https://musicbrainz.org/release/${edited.mbReleaseId}`" target="_blank" rel="noopener">
@@ -428,7 +504,7 @@ async function remove() {
       </p>
 
       <!-- Prêt et vente -->
-      <details v-if="live" class="card" :open="!!live.loan">
+      <details v-if="live" ref="loanBox" class="card" :open="!!live.loan || loanOpen">
         <summary>
           <strong>{{ t('Prêter ou vendre') }}</strong>
           <span v-if="live.owner" class="small muted"> · {{ t('à {name}', { name: live.owner }) }}</span>
@@ -481,16 +557,38 @@ async function remove() {
         </div>
       </details>
 
-      <div class="row">
-        <button class="btn btn-danger" @click="remove">{{ t('Supprimer') }}</button>
+      <div v-if="editing" class="row edit-bar">
+        <button class="btn" @click="cancelEdit">{{ t('Annuler') }}</button>
         <span class="grow"></span>
-        <button class="btn btn-primary" :disabled="!dirty" @click="save()">{{ t('Enregistrer') }}</button>
+        <button class="btn btn-primary" :disabled="!dirty" @click="saveAndClose">{{ t('Enregistrer') }}</button>
       </div>
     </template>
   </main>
 </template>
 
 <style scoped>
+.read-actions {
+  flex-wrap: nowrap;
+}
+.read-info {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+}
+.read-info dt {
+  color: var(--muted);
+}
+.read-info dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.edit-bar {
+  position: sticky;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 8px);
+  z-index: 5;
+}
 .cover-col {
   gap: 6px;
   align-items: center;

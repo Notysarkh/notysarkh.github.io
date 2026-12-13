@@ -9,6 +9,7 @@ import { currentMedia, settings } from './services/settings'
 import { activeWishes } from './services/wishlist'
 import Icon from './components/Icon.vue'
 import HelpDialog from './components/HelpDialog.vue'
+import UndoToast from './components/UndoToast.vue'
 import { enrichJob } from './services/enrichJob'
 import { completion } from './services/classification'
 import { t } from './i18n'
@@ -99,6 +100,7 @@ onBeforeUnmount(() => {
     </button>
   </header>
   <HelpDialog v-if="!onHome" ref="help" />
+  <UndoToast />
 
   <main v-if="notYet" class="page stack">
     <h1><Icon :name="media.icon" /> {{ media.label }}</h1>

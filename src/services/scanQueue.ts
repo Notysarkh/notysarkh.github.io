@@ -3,7 +3,7 @@ import type { Candidate, CdDraft, ScanItem } from '../db/types'
 import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { addCd, findByBarcode } from './collection'
 import { hasDiscogsToken } from './discogs'
-import { enrichCandidate, identifyBarcode } from './identify'
+import { CONFIDENCE_THRESHOLD, enrichCandidate, identifyBarcode } from './identify'
 import { currentMedia, settings } from './settings'
 import { identifyBook, isIsbn } from './books'
 import { identifyFilm, searchFilms, videoSize } from './films'
@@ -363,6 +363,19 @@ export async function removeScan(itemId: string): Promise<void> {
  */
 export function isReady(item: ScanItem): boolean {
   return item.state === 'trouve' && chosenCandidate(item)?.enriched === true
+}
+
+/**
+ * File de scan : l'élément te demande-t-il quelque chose ?
+ * (choisir une fiche, chercher un code inconnu, réessayer, vérifier un résultat douteux, un doublon, la console d'un jeu).
+ * Les autres tiennent sur une ligne et passent après.
+ */
+export function needsAction(item: ScanItem): boolean {
+  if (item.state === 'a_choisir' || item.state === 'introuvable' || item.state === 'erreur') return true
+  if (item.state !== 'trouve' || !isReady(item)) return false
+  const draft = finalDraft(item)
+  if (!draft) return false
+  return draft.confidence < CONFIDENCE_THRESHOLD || item.duplicateOfIds.length > 0 || (draft.media === 'jeu' && !draft.platform)
 }
 
 /** La fiche finale d'un élément (la proposition retenue, ajustée si tu l'as choisie toi-même). */

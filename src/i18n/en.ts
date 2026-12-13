@@ -2089,4 +2089,12 @@ export const EN: Record<string, string> = {
   'Décris tes meubles : l’appli dit où va chacun.': 'Describe your furniture: the app tells you where each item goes.',
   'C’est parti': "Let's go",
   Kallax: 'Kallax',
+  Trouvé: 'Found',
+  Douteux: 'Uncertain',
+  Corriger: 'Correct',
+  '« {title} » supprimé': '“{title}” deleted',
+  'Revoir sa place': 'Check its spot again',
+  Prêt: 'Loan',
+  'À traiter ({n})': 'To handle ({n})',
+  'Trouvés ({n}) · touche pour corriger': 'Found ({n}) · tap to correct',
 }
