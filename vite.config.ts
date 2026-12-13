@@ -210,7 +210,10 @@ export default defineConfig(({ mode }) => ({
             handler: 'CacheFirst',
             options: {
               cacheName: 'pochettes',
-              expiration: { maxEntries: 3000, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              // Stockage plein : ce cache est vidé en premier (les pochettes se rechargent), plutôt que de bloquer
+              // l'enregistrement de la collection ou la mise à jour de l'appli. Les images d'autres sites (réponses
+              // « opaques ») comptent beaucoup plus que leur vraie taille dans le quota de Chrome.
+              expiration: { maxEntries: 3000, maxAgeSeconds: 60 * 60 * 24 * 365, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [0, 200] },
             },
           },

@@ -44,6 +44,16 @@ export function recoverIfUpdated(): boolean {
   return updatePending && reloadOnce()
 }
 
+/**
+ * Fichier préchargé par Vite introuvable (« vite:preloadError ») : même cause qu'un écran introuvable
+ * (version remplacée entre-temps). On recharge une fois ; sinon l'erreur suit son cours (écran d'erreur).
+ */
+export function listenForPreloadErrors(): void {
+  window.addEventListener('vite:preloadError', (event) => {
+    if (reloadOnce()) event.preventDefault()
+  })
+}
+
 /** Pour les tests. */
 export function markUpdatePending(on = true): void {
   updatePending = on

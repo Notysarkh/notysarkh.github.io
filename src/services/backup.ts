@@ -195,12 +195,13 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
   // Suppressions : celles des deux appareils. Un objet supprimé n'est pas recréé, sauf s'il a été modifié après.
   const deletions = mergeDeleted(settings.deletedItems, Array.isArray(data.deleted) ? data.deleted : [])
   const deletedAt = new Map(deletions.map((d) => [d.id, d.at]))
-  const isDeleted = (cd: Cd) => (deletedAt.get(cd.id) ?? 0) >= (cd.updatedAt ?? 0)
+  // (Un objet sans date de modification n'est jamais pris pour un objet supprimé s'il n'est pas dans la liste.)
+  const isDeleted = (cd: Cd) => deletedAt.has(cd.id) && deletedAt.get(cd.id)! >= (cd.updatedAt ?? 0)
   // Ventes : les deux historiques sont fusionnés ; un objet vendu (ici ou là-bas) ne revient pas dans la collection.
   const sales = mergeSales(settings.soldItems, Array.isArray(data.soldItems) ? data.soldItems : [])
   const soldAt = new Map(sales.map((s) => [s.item.id, s.soldAt]))
   /** Vendu après sa dernière modification (sinon : vente annulée depuis, sur un des appareils). */
-  const isSold = (cd: Cd) => (soldAt.get(cd.id) ?? 0) >= (cd.updatedAt ?? 0)
+  const isSold = (cd: Cd) => soldAt.has(cd.id) && soldAt.get(cd.id)! >= (cd.updatedAt ?? 0)
   const adoptLayout = !!data.layoutAppliedAt && (replaceRules || !settings.layoutAppliedAt)
   // Rangements des livres, films et jeux : repris s'ils n'ont pas encore été faits sur cet appareil.
   const adoptOthers = OTHER_LAYOUTS.filter((k) => !!data[k] && (replaceRules || !settings[k]))
