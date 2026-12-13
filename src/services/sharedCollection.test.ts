@@ -10,6 +10,7 @@ import {
   removeReceived,
   saveReceived,
   searchText,
+  shareFile,
   shareFileName,
   shareLink,
   SHARE_APP,
@@ -121,8 +122,14 @@ describe('Partager ma collection', () => {
     expect(await listReceived()).toEqual([])
   })
 
+  it('fait un fichier texte, que le menu de partage d’Android accepte', () => {
+    const f = shareFile(buildShare([], [], 'A', 'test-f', 1))
+    expect(f.type).toBe('text/plain')
+    expect(f.name.endsWith('.txt')).toBe(true)
+  })
+
   it('nomme le fichier et le lien', () => {
-    expect(shareFileName(Date.UTC(2026, 11, 13))).toBe('collection-mediamwa-2026-12-13.json')
+    expect(shareFileName(Date.UTC(2026, 11, 13))).toBe('collection-mediamwa-2026-12-13.txt')
     expect(shareLink({ origin: 'https://exemple.test', pathname: '/' })).toBe('https://exemple.test/#/partage')
   })
 })
