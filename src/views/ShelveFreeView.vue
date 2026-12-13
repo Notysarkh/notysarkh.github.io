@@ -21,6 +21,7 @@ const session = reactive({
 </script>
 
 <script setup lang="ts">
+import { fuzzyFilter } from '../lib/fuzzy'
 import { computed, ref, toRefs, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
@@ -196,9 +197,9 @@ function submitTyped() {
 // « Sans code-barres » : chercher dans la collection.
 const query = ref('')
 const results = computed(() => {
-  const q = normalizeText(query.value)
-  if (q.length < 2) return []
-  return all.value.filter((c) => normalizeText(`${c.title} ${c.artist}`).includes(q)).slice(0, 8)
+  if (normalizeText(query.value).length < 2) return []
+  // Tolérant : majuscules, accents et petites fautes de frappe ; les meilleures ressemblances d'abord.
+  return fuzzyFilter(all.value, query.value, (c) => `${c.title} ${c.artist}`).slice(0, 8)
 })
 function placeFound(picked: Cd) {
   query.value = ''

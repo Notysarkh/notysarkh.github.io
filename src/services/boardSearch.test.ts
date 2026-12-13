@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { boardQuery, groupBoards } from './wikidata'
+import { boardQuery, fuzzyBoardSearchText, groupBoards, searchWikidataBoardGames } from './wikidata'
 import { searchBoardGames } from './boardSearch'
 import { settings } from './settings'
 
@@ -112,5 +112,42 @@ describe('jeux de société sur Wikidata', () => {
     mockWikidata(true)
     const found = await searchBoardGames('Azul', '', {}, 'high')
     expect(found.map((c) => c.key)).toEqual(['societe:Azul'])
+  })
+})
+
+describe('jeux de société : recherche avec une faute de frappe', () => {
+  it('prépare un texte tolérant aux fautes, sans signes spéciaux', () => {
+    expect(fuzzyBoardSearchText('Carcassone')).toBe('Carcassone~ haswbstatement:P2339|P31=Q131436|P31=Q142714|P31=Q3244175')
+    expect(fuzzyBoardSearchText('7 Wonders: Duel"')).toBe('7 Wonders~ Duel~ haswbstatement:P2339|P31=Q131436|P31=Q142714|P31=Q3244175')
+    expect(fuzzyBoardSearchText(' ;; ')).toBe('')
+  })
+
+  it('« Carcassone » : rien en exact, puis Carcassonne trouvé grâce à la recherche avec fautes', async () => {
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        calls.push(url)
+        const u = new URL(url)
+        if (u.searchParams.get('action') === 'wbsearchentities') return new Response(JSON.stringify({ search: [] }), { status: 200 })
+        if (u.searchParams.get('list') === 'search')
+          return new Response(JSON.stringify({ query: { search: [{ title: 'Q7' }, { title: 'Q8' }] } }), { status: 200 })
+        const rows = [
+          { item: uri('Q8'), itemLabel: lit('Carcassonne : Chasseurs et Cueilleurs'), bgg: lit('4390') },
+          { item: uri('Q7'), itemLabel: lit('Carcassonne'), minP: lit('2'), maxP: lit('5'), bgg: lit('822') },
+        ]
+        return new Response(JSON.stringify({ results: { bindings: rows } }), { status: 200 })
+      }),
+    )
+    const found = await searchWikidataBoardGames('Carcassone')
+    expect(found.map((c) => c.draft.title)).toEqual(['Carcassonne', 'Carcassonne : Chasseurs et Cueilleurs'])
+    expect(found[0].draft.bggId).toBe('822')
+    expect(calls.some((c) => new URL(c).searchParams.get('srsearch')?.startsWith('Carcassone~'))).toBe(true)
+  })
+
+  it('titre exact trouvé : pas de recherche avec fautes', async () => {
+    const calls = mockWikidata()
+    await searchWikidataBoardGames('Aventuriers')
+    expect(calls.some((c) => c.includes('list=search'))).toBe(false)
   })
 })
