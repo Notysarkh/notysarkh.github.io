@@ -1,23 +1,14 @@
 # 5. En cours et en attente
 
+## Décidé le 13/12 : « Partager ma collection » (cadeaux)
+
+- Option B retenue, mais **par fichier** (pas dans le lien) : la collection fait environ 2 500 objets, trop pour un lien.
+- Envoi : écran Envies, carte « Partager ma collection ». Réception : page autonome `#/partage`, base à part `mediamwa-partages`.
+- Réponses de l'utilisateur : proches sans l'appli et utilisateurs Mediamwa ; seulement « ne pas offrir ce que j'ai » ; vérification en magasin et à la maison ; tous les univers ; rien à cacher ; envies jointes en idées cadeaux.
+- Lien de secours pour les petits partages : écarté pour l'instant.
+- À vérifier sur un vrai téléphone : envoi par WhatsApp, ouverture du fichier sur Android et sur iPhone, scan réel.
+
 ## Études envoyées, sans réponse de l'utilisateur
-
-### A. Partager sa collection pour éviter les doublons de cadeaux (10/12)
-
-Trois options ont été proposées :
-
-- **A. Liste texte ou PDF** de « ce que j'ai déjà » : environ 1 jour.
-- **B. Lien « Ma collection »** en lecture seule, avec recherche et scan en magasin, où la liste voyage dans le lien : 3 à 4 jours. **C'est la recommandation.**
-- **C. Page en ligne toujours à jour avec « Je l'offre »** : il faut un serveur, 1 à 2 semaines.
-
-Questions posées :
-
-1. Qui reçoit le partage : des proches sans l'appli, ou d'autres utilisateurs de Mediamwa ?
-2. Le besoin est-il seulement de ne pas offrir ce qu'il a déjà, ou aussi d'éviter que deux personnes offrent le même cadeau (seulement possible avec C) ?
-3. Le proche vérifie-t-il en magasin (scan) ou à la maison ?
-4. Combien d'objets partager, et dans quels univers ? (Un lien suffit jusqu'à environ 300 objets.)
-5. Faut-il pouvoir cacher certains objets ?
-6. Faut-il joindre les envies comme « idées cadeaux » ?
 
 ### B. Liens sponsorisés, NAS, jeux de société (10/12)
 

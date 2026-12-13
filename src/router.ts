@@ -46,6 +46,8 @@ export const router = createRouter({
     { path: '/a-propos', name: 'a-propos', component: () => import('./views/AboutView.vue') },
     { path: '/brocante', name: 'brocante', component: () => import('./views/BrocanteView.vue') },
     { path: '/envies', name: 'envies', component: () => import('./views/WishlistView.vue') },
+    // Collection reçue d'un proche (fichier « Partager ma collection ») : page autonome, sans l'appli ni compte.
+    { path: '/partage', name: 'partage', component: () => import('./views/SharedCollectionView.vue') },
     { path: '/statistiques', name: 'statistiques', component: () => import('./views/StatsView.vue') },
     { path: '/ventes', name: 'ventes', component: () => import('./views/SalesView.vue') },
     { path: '/importer', name: 'importer', component: () => import('./views/ImportListView.vue') },
@@ -75,7 +77,19 @@ router.beforeEach((to) => {
   firstNavigation = false
   if (first && to.name === 'accueil' && settings.lastMedia) return { name: 'collection' }
   // Premier passage dans l'univers Jeux vidéo : on choisit d'abord ses consoles.
-  const free = ['accueil', 'consoles', 'reglages', 'brocante', 'envies', 'manques', 'a-propos', 'ce-soir', 'sur-place', 'historique']
+  const free = [
+    'accueil',
+    'consoles',
+    'reglages',
+    'brocante',
+    'envies',
+    'manques',
+    'a-propos',
+    'ce-soir',
+    'sur-place',
+    'historique',
+    'partage',
+  ]
   if (settings.lastMedia === 'jeu' && !settings.platformsSetupDone && !free.includes(String(to.name))) {
     return { name: 'consoles', query: { suite: to.fullPath } }
   }
