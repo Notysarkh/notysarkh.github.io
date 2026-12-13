@@ -115,14 +115,18 @@ export function buildShare(all: Cd[], wishlist: Wish[], from: string, id: string
   }
 }
 
-/** Nom du fichier : « collection-mediamwa-2026-12-13.json ». */
+/**
+ * Nom du fichier : « collection-mediamwa-2026-12-13.txt ».
+ * En .txt (texte simple) et pas en .json : Chrome refuse de partager un .json par le menu de partage d'Android
+ * (seuls quelques types sont permis), et le fichier était alors téléchargé. Le contenu reste du JSON.
+ */
 export function shareFileName(now = Date.now()): string {
-  return `collection-mediamwa-${new Date(now).toISOString().slice(0, 10)}.json`
+  return `collection-mediamwa-${new Date(now).toISOString().slice(0, 10)}.txt`
 }
 
 /** Le fichier prêt à être envoyé. */
 export function shareFile(c: SharedCollection): File {
-  return new File([JSON.stringify(c)], shareFileName(c.at), { type: 'application/json' })
+  return new File([JSON.stringify(c)], shareFileName(c.at), { type: 'text/plain' })
 }
 
 const MEDIA_IDS = new Set<string>(MEDIA.map((m) => m.id))

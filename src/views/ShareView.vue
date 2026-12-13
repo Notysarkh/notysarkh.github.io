@@ -9,6 +9,7 @@ import { saveSetting, settings } from '../services/settings'
 import { shareLists, shareText } from '../services/shareLists'
 import { buildShare, listReceived, sendShare, shareFile, shareLink, shareMessage } from '../services/sharedCollection'
 import { activeWishes } from '../services/wishlist'
+import { buildHouseholdFile, importHousehold, importSummary } from '../services/household'
 
 // « Partager » (onglet de la barre Brocante) : tout ce qui part vers les autres, au même endroit.
 // - Ma collection, pour les cadeaux : fichier pour les proches (page « Collection partagée »).
@@ -54,6 +55,41 @@ async function copyLink(e: Event) {
   } catch {
     // Presse-papiers refusé : on sélectionne le texte pour une copie à la main.
     ;((e.currentTarget as HTMLElement).previousElementSibling as HTMLInputElement | null)?.select()
+  }
+}
+
+// --- Mon foyer : la même collection sur plusieurs téléphones (conjoint, colocataires) ---
+const homeBusy = ref(false)
+const homeStatus = ref<{ text: string; cls: string } | null>(null)
+const homeInput = ref<HTMLInputElement>()
+async function sendHousehold() {
+  homeBusy.value = true
+  homeStatus.value = null
+  try {
+    const file = await buildHouseholdFile()
+    const how = await sendShare(
+      file,
+      t('Ma collection Mediamwa pour notre foyer. Dans Mediamwa : Brocante > Partager > « Recevoir du foyer », ou Partager > Mediamwa.'),
+    )
+    if (how === 'telecharge') homeStatus.value = { text: t('Fichier « {name} » téléchargé.', { name: file.name }), cls: 'notice-ok' }
+    else if (how === 'partage') homeStatus.value = { text: t('Collection envoyée.'), cls: 'notice-ok' }
+  } finally {
+    homeBusy.value = false
+  }
+}
+async function receiveHousehold(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  homeBusy.value = true
+  homeStatus.value = null
+  try {
+    homeStatus.value = { text: importSummary(await importHousehold(await file.text(), file.name)), cls: 'notice-ok' }
+  } catch (err) {
+    homeStatus.value = { text: err instanceof Error ? t(err.message) : t('Import impossible.'), cls: 'notice-danger' }
+  } finally {
+    homeBusy.value = false
   }
 }
 
@@ -125,6 +161,28 @@ async function shareListsText() {
         </span>
       </div>
       <p v-if="giftStatus" class="small notice notice-ok" role="status">{{ giftStatus }}</p>
+    </section>
+
+    <section class="card stack">
+      <h2><Icon name="home" /> {{ t('Mon foyer') }}</h2>
+      <p class="small muted">
+        {{
+          t(
+            'La même collection sur plusieurs téléphones (conjoint, colocataires). Envoie la tienne, l’autre la reçoit : tout est fusionné, rangement et meubles compris. Faites-le dans les deux sens.',
+          )
+        }}
+      </p>
+      <div class="row">
+        <button class="btn btn-primary grow" :disabled="homeBusy" @click="sendHousehold">
+          <Icon name="upload" /> {{ t('Envoyer au foyer') }}
+        </button>
+        <button class="btn grow" :disabled="homeBusy" @click="homeInput?.click()">
+          <Icon name="file-up" /> {{ t('Recevoir du foyer') }}
+        </button>
+      </div>
+      <input ref="homeInput" type="file" hidden data-testid="home-file" @change="receiveHousehold" />
+      <p class="small muted">{{ t('Chaque fiche peut dire à qui est l’objet (« À qui », dans « Prêter ou vendre »).') }}</p>
+      <p v-if="homeStatus" class="small notice" :class="homeStatus.cls" role="status">{{ homeStatus.text }}</p>
     </section>
 
     <section class="card stack">

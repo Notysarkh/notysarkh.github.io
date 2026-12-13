@@ -5,6 +5,7 @@ import { Throttle, throttledJson, throttledText, type Priority } from '../lib/th
 import { frenchFirst } from '../lib/region'
 import { googleBookByIsbn, isKeylessQuota, searchGoogleBooks } from './googleBooks'
 import { settings } from './settings'
+import { fuzzyTerms } from '../lib/fuzzy'
 
 // Livres et BD (v2, étape B) : identification par ISBN et recherche par titre / auteur.
 //
@@ -605,6 +606,27 @@ async function searchOpenLibrary(title: string, author: string): Promise<Candida
   return (data.docs ?? []).map((d) => ({ key: `ol:${d.key}`, draft: bookDraftFromOlDoc(d), enriched: true }))
 }
 
+/** Open Library « avec fautes » : chaque mot de 4 lettres ou plus accepte jusqu'à 2 lettres de différence. */
+export function fuzzyOpenLibraryQuery(title: string, author: string): string {
+  const field = (name: string, text: string) => {
+    const words = fuzzyTerms(text)
+    return words.length ? `${name}:(${words.join(' AND ')})` : ''
+  }
+  return [field('title', title), field('author', author)].filter(Boolean).join(' AND ')
+}
+
+async function fuzzyOpenLibrary(title: string, author: string): Promise<Candidate[]> {
+  const q = fuzzyOpenLibraryQuery(title, author)
+  if (!q) return []
+  const params = new URLSearchParams({
+    limit: '15',
+    fields: 'key,title,subtitle,author_name,first_publish_year,publisher,number_of_pages_median,cover_i,subject,isbn',
+    q,
+  })
+  const data = await throttledJson<{ docs?: OlDoc[] }>(olThrottle, `https://openlibrary.org/search.json?${params}`, {}, 'high')
+  return (data.docs ?? []).map((d) => ({ key: `ol:${d.key}`, draft: bookDraftFromOlDoc(d), enriched: true }))
+}
+
 async function searchBnfBooks(title: string, author: string): Promise<Candidate[]> {
   const parts = [title.trim() && `bib.title all ${cql(title)}`, author.trim() && `bib.author all ${cql(author)}`].filter(Boolean)
   if (!parts.length) return []
@@ -632,6 +654,10 @@ export async function searchBooks(title: string, author: string): Promise<Candid
   ])
   if ([bnf, google, ol].every((r) => r.status === 'rejected')) throw new Error('Aucune base de livres ne répond pour le moment.')
   const ok = (r: PromiseSettledResult<Candidate[]>) => (r.status === 'fulfilled' ? r.value : [])
+  if (![bnf, google, ol].some((r) => ok(r).length)) {
+    // Rien avec l'orthographe exacte : on retente sur Open Library en acceptant des fautes (« Harry Poter »).
+    return fuzzyOpenLibrary(title, author).catch(() => [])
+  }
   const fromGoogle = ok(google)
   const wanted = normalizeText(title)
   // Le titre exact d'abord (« Le Petit Prince » avant « Le Petit Prince pour les bébés »), puis les titres qui commencent pareil.
