@@ -77,7 +77,7 @@ async function reset() {
         <progress :value="shelvedCount" :max="located.length || 1"></progress>
         <template v-if="!layoutAppliedAtFor(media)">
           <p class="notice notice-warn small">
-            {{ t('Les places ne sont pas encore calculées : dans Rangement, touche « Appliquer ».') }}
+            {{ t('Les places ne sont pas encore calculées : dans Rangement, touche « Calculer les places ».') }}
           </p>
           <RouterLink class="btn btn-primary" to="/rangement"><Icon name="box" /> {{ t('Ouvrir Rangement') }}</RouterLink>
         </template>

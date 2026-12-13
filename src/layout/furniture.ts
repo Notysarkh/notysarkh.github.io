@@ -234,6 +234,30 @@ export function defaultFurniture(): Furniture[] {
 }
 
 /**
+ * Nouveau meuble d'après un modèle, avec un nom unique (« Billy », « Billy 2 »…).
+ * Ajouté depuis un univers autre que la musique, il lui est attribué (modifiable ensuite).
+ */
+export function newFurniture(model: FurnitureModel, id: string, existing: Furniture[], media: MediaKind): Furniture {
+  const f = furnitureFromModel(model, id)
+  let name = model.name
+  for (let k = 2; existing.some((x) => x.name === name); k++) name = `${model.name} ${k}`
+  f.name = name
+  if (media !== 'cd') f.media = media
+  return f
+}
+
+/**
+ * Meubles au premier démarrage de la v2 (revue UX du 13/12/2026) : un profil NEUF (aucun meuble enregistré,
+ * aucun objet) commence sans meuble, et l'écran Rangement l'invite à décrire le sien. Avant, il recevait
+ * les meubles de l'auteur de l'appli (meuble CD, Billy…). Un profil existant garde exactement ses meubles,
+ * avec ceux des autres univers ajoutés comme avant.
+ */
+export function furnitureAtV2(list: Furniture[], storedBefore: boolean, hasItems: boolean): Furniture[] {
+  if (!storedBefore && !hasItems) return []
+  return addV2Furniture(list)
+}
+
+/**
  * v2, étape E : les meubles des autres univers, ajoutés une seule fois à tes meubles existants.
  * Identifiants FIXES : l'emplacement d'un objet contient l'identifiant de son meuble, et le téléphone
  * et le PC font chacun cet ajout avant d'échanger leurs sauvegardes.

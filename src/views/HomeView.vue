@@ -18,6 +18,13 @@ import { isOne, plural, t } from '../i18n'
 // À compléter, Partager, Statistiques). Les Réglages sont en haut à droite.
 
 const router = useRouter()
+/** Nombre d'objets, -1 tant que la base n'est pas lue (pour ne pas montrer la bienvenue à tort). */
+const itemCount = useLiveQuery(() => db.cds.count(), -1)
+/** Premier lancement : carte de bienvenue, tant que la collection est vide et qu'elle n'a pas été fermée. */
+const showWelcome = computed(() => !settings.welcomeDone && itemCount.value === 0)
+function closeWelcome() {
+  void saveSetting('welcomeDone', 1)
+}
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 
 /** Nombre d'envies en cours (bouton « Mes envies »). */
@@ -69,6 +76,17 @@ async function open(media: MediaKind) {
       </div>
       <RouterLink to="/reglages" class="gear" :aria-label="t('Réglages')"><Icon name="settings" /></RouterLink>
     </header>
+
+    <section v-if="showWelcome" class="welcome" :aria-label="t('Bienvenue')">
+      <strong class="welcome-title">{{ t('Bienvenue !') }}</strong>
+      <p>{{ t('Sans compte ni serveur : ta collection reste sur ce téléphone.') }}</p>
+      <ol>
+        <li>{{ t('Choisis un univers ci-dessous.') }}</li>
+        <li>{{ t('Scanne tes objets : code-barres, titre ou photo.') }}</li>
+        <li>{{ t('Décris tes meubles : l’appli dit où va chacun.') }}</li>
+      </ol>
+      <button type="button" class="btn btn-small welcome-ok" @click="closeWelcome">{{ t('C’est parti') }}</button>
+    </section>
 
     <div class="tiles">
       <button
@@ -202,6 +220,31 @@ async function open(media: MediaKind) {
 }
 .tile.soon .tile-icon {
   opacity: 0.6;
+}
+/* Premier lancement : la carte de bienvenue, sombre pour se détacher des tuiles. */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: var(--primary);
+  color: var(--on-primary, #fff);
+}
+.welcome-title {
+  font-size: 1.1rem;
+}
+.welcome p,
+.welcome ol {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.welcome ol {
+  padding-left: 20px;
+  line-height: 1.6;
+}
+.welcome-ok {
+  align-self: flex-end;
 }
 /* Réglages : en haut à droite de l'accueil (ils ont quitté la barre du bas). */
 .top {

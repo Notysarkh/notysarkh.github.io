@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { buildPlan } from '../classification/engine'
 import { defaultGameRules, defaultRules } from '../classification/themes'
 import type { Cd } from '../db/types'
-import { addV2Furniture, buildSlots, defaultFurniture, furnitureFor, furnitureWarnings } from './furniture'
+import {
+  addV2Furniture,
+  buildSlots,
+  defaultFurniture,
+  furnitureAtV2,
+  furnitureFor,
+  furnitureWarnings,
+  MODELS,
+  newFurniture,
+} from './furniture'
 import { packLayout } from './packer'
 
 // v2, étape E : meubles partagés entre univers.
@@ -152,5 +161,24 @@ describe('meubles de la v2', () => {
   it('pas d’alerte « boîtier CD » sur un meuble à livres', () => {
     const books = addV2Furniture(myFurniture()).find((f) => f.id === 'billy-livres-1')!
     expect(furnitureWarnings(books)).toEqual([])
+  })
+})
+
+describe('meubles d’un profil neuf (revue UX du 13/12/2026)', () => {
+  it('profil neuf, sans meuble enregistré ni objet : aucun meuble', () => {
+    expect(furnitureAtV2(defaultFurniture(), false, false)).toEqual([])
+  })
+  it('profil existant (meubles enregistrés, ou objets déjà scannés) : meubles gardés, ceux des autres univers ajoutés', () => {
+    expect(furnitureAtV2(defaultFurniture(), true, false).map((f) => f.id)).toEqual(addV2Furniture(defaultFurniture()).map((f) => f.id))
+    expect(furnitureAtV2(defaultFurniture(), false, true).length).toBe(6)
+  })
+  it('nouveau meuble d’après un modèle : nom unique, attribué à l’univers en cours', () => {
+    const billy = MODELS.find((m) => m.key === 'billy-80')!
+    const first = newFurniture(billy, 'TEST-1', [], 'livre')
+    expect(first.name).toBe('Billy')
+    expect(first.media).toBe('livre')
+    const second = newFurniture(billy, 'TEST-2', [first], 'cd')
+    expect(second.name).toBe('Billy 2')
+    expect(second.media).toBeUndefined()
   })
 })
