@@ -7,12 +7,15 @@ import type { Cd } from '../db/types'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { saveSetting, settings } from '../services/settings'
 import { activeWishes } from '../services/wishlist'
+import { householdStatus, syncAge } from '../services/household'
 import Icon from '../components/Icon.vue'
 import InstallHint from '../components/InstallHint.vue'
-import { isOne, t } from '../i18n'
+import type { IconName } from '../lib/icons'
+import { isOne, plural, t } from '../i18n'
 
-// Accueil de Mediamwa : on choisit l'univers (CD, livres, films, jeux).
-// Chaque univers a sa collection, son scanner, son classement et son rangement.
+// Accueil de Mediamwa, premier onglet de la barre du bas (revue UX du 13/12/2026, option B) :
+// on y choisit l'univers, et on y trouve tout ce qui n'a pas son onglet (Ce soir, Envies, Historique,
+// À compléter, Partager, Statistiques). Les Réglages sont en haut à droite.
 
 const router = useRouter()
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
@@ -28,6 +31,29 @@ const stats = computed(() => {
   return s
 })
 
+/** Petit texte à droite de « Partager » : où en est la synchro du foyer (rien si le foyer n'a jamais servi). */
+const home = computed(() => householdStatus(all.value, settings))
+const shareNote = computed(() => {
+  if (!home.value.lastSync) return ''
+  if (home.value.pending) return plural(home.value.pending, '{n} changement à envoyer', '{n} changements à envoyer')
+  return t('synchro {when}', { when: syncAge(home.value.lastSync) })
+})
+
+interface Shortcut {
+  to: string
+  icon: IconName
+  label: string
+  hint?: string
+}
+const shortcuts = computed<Shortcut[]>(() => [
+  { to: '/ce-soir', icon: 'moon', label: t('Ce soir ?'), hint: t('Que lire, voir, écouter ou jouer') },
+  { to: '/envies', icon: 'star', label: t('Envies'), hint: t('Ce que tu cherches') },
+  { to: '/a-completer', icon: 'puzzle', label: t('À compléter'), hint: t('Les numéros qui manquent dans tes séries') },
+  { to: '/historique', icon: 'history', label: t('Historique'), hint: t('Ce que tu as vu, lu, écouté, joué') },
+  { to: '/partager', icon: 'share', label: t('Partager'), hint: t('Cadeaux, foyer, échanges') },
+  { to: '/statistiques', icon: 'chart', label: t('Statistiques'), hint: t('Valeur, thèmes, décennies') },
+])
+
 async function open(media: MediaKind) {
   await saveSetting('lastMedia', media)
   await router.push('/collection')
@@ -36,9 +62,12 @@ async function open(media: MediaKind) {
 
 <template>
   <main class="page stack home">
-    <header>
-      <h1 class="brand"><Icon name="disc" class="logo" />Mediamwa</h1>
-      <p class="tagline">{{ t('Ta collection, rangée comme il faut.') }}</p>
+    <header class="row top">
+      <div class="grow">
+        <h1 class="brand"><Icon name="disc" class="logo" />Mediamwa</h1>
+        <p class="tagline">{{ t('Ta collection, rangée comme il faut.') }}</p>
+      </div>
+      <RouterLink to="/reglages" class="gear" :aria-label="t('Réglages')"><Icon name="settings" /></RouterLink>
     </header>
 
     <div class="tiles">
@@ -60,28 +89,18 @@ async function open(media: MediaKind) {
       </button>
     </div>
 
-    <RouterLink to="/brocante" class="brocante">
-      <Icon name="bag" class="brocante-icon" />
-      <span>
-        <strong>{{ t('Brocante') }}</strong>
-        <small>{{ t('Vérifie en un scan si tu l’as déjà') }}</small>
-      </span>
-    </RouterLink>
-    <RouterLink to="/ce-soir" class="tonight">
-      <Icon name="moon" class="tonight-icon" />
-      <span>
-        <strong>{{ t('Ce soir ?') }}</strong>
-        <small>{{ t('Que lire, voir, écouter ou jouer') }}</small>
-      </span>
-      <Icon name="chevron-right" class="tonight-go" />
-    </RouterLink>
-    <nav class="shortcuts" :aria-label="t('Raccourcis')">
-      <RouterLink to="/envies" class="btn shortcut"
-        ><Icon name="star" />{{ t('Envies') }}<template v-if="wishCount"> ({{ wishCount }})</template></RouterLink
-      >
-      <RouterLink to="/historique" class="btn shortcut"><Icon name="history" />{{ t('Historique') }}</RouterLink>
-      <RouterLink to="/a-completer" class="btn shortcut"><Icon name="puzzle" />{{ t('À compléter') }}</RouterLink>
-      <RouterLink to="/reglages" class="btn shortcut"><Icon name="settings" />{{ t('Réglages') }}</RouterLink>
+    <h2 class="group-title">{{ t('Raccourcis') }}</h2>
+    <nav class="stack-tight" :aria-label="t('Raccourcis')">
+      <RouterLink v-for="r in shortcuts" :key="r.to" :to="r.to" class="entry">
+        <Icon :name="r.icon" class="entry-icon" />
+        <span class="grow text">
+          <strong>{{ r.label }}</strong>
+          <small v-if="r.hint">{{ r.hint }}</small>
+          <small v-if="r.to === '/partager' && shareNote" class="note" :class="{ due: home.pending }">{{ shareNote }}</small>
+        </span>
+        <span v-if="r.to === '/envies' && wishCount" class="count">{{ wishCount }}</span>
+        <Icon name="chevron-right" class="go" />
+      </RouterLink>
     </nav>
     <InstallHint />
   </main>
@@ -184,91 +203,79 @@ async function open(media: MediaKind) {
 .tile.soon .tile-icon {
   opacity: 0.6;
 }
-/* Brocante : grande carte dorée sur toute la largeur, puis 4 raccourcis (2 × 2 sur téléphone, sur une ligne au-delà). */
-.brocante {
-  display: flex;
+/* Réglages : en haut à droite de l'accueil (ils ont quitté la barre du bas). */
+.top {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.gear {
+  display: inline-flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  border-radius: 22px;
-  background: var(--accent);
-  color: var(--on-accent);
-  text-decoration: none;
-  box-shadow: 0 4px 14px rgba(232, 176, 75, 0.35);
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 1.35rem;
 }
-.brocante:active {
-  transform: scale(0.98);
-}
-.brocante-icon {
-  font-size: 1.4rem;
-}
-.brocante span {
-  display: flex;
-  flex-direction: column;
-}
-.brocante strong {
-  font-size: 1.1rem;
-}
-.brocante small {
-  font-size: 0.85rem;
-  opacity: 0.85;
-}
-.tonight {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  border-radius: 22px;
-  background: var(--surface);
+.gear:hover,
+.gear:focus-visible {
+  background: var(--surface-2);
   color: var(--text);
-  text-decoration: none;
-  box-shadow: var(--shadow);
 }
-.tonight:active {
-  transform: scale(0.98);
+.group-title {
+  margin: 6px 4px -4px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
 }
-.tonight-icon {
-  font-size: 1.4rem;
-  color: var(--accent);
-}
-.tonight span {
+.entry {
   display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-.tonight strong {
-  font-size: 1.05rem;
-}
-.tonight small {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.tonight-go {
-  color: var(--muted);
-}
-.shortcuts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-@media (min-width: 480px) {
-  .shortcuts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-.shortcut {
-  flex-direction: column;
-  gap: 4px;
-  min-height: 72px;
-  padding: 10px 4px;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 16px;
   border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow);
-  font-size: 0.85rem;
-  text-align: center;
-  white-space: nowrap;
+  color: var(--text);
+  text-decoration: none;
 }
-.shortcut .lucide {
-  font-size: 1.2rem;
+.entry:active {
+  transform: scale(0.98);
+}
+.entry-icon {
+  font-size: 1.3rem;
+  flex-shrink: 0;
+  color: var(--accent-text);
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.text small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.go {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.count {
+  background: var(--danger, #c62828);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 1px 8px;
+}
+.text small.note {
+  font-weight: 600;
+  color: var(--ok, #2e7d32);
+}
+.text small.note.due {
+  color: var(--warn);
 }
 </style>

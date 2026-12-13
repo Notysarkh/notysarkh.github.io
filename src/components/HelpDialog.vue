@@ -118,6 +118,13 @@ defineExpose({ open })
             ><strong>{{ t('Brocante') }}</strong> {{ t('Un scan suffit pour savoir si tu l’as déjà, et combien il vaut.') }}</span
           >
         </li>
+        <li>
+          <Icon name="home" />
+          <span
+            ><strong>{{ t('Accueil') }}</strong>
+            {{ t('Changer d’univers, et aussi Ce soir ?, envies, historique, statistiques, partage avec tes proches, réglages.') }}</span
+          >
+        </li>
       </ol>
 
       <h3><Icon name="key" /> {{ t('Les clés : facultatives, mais utiles') }}</h3>

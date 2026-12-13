@@ -2047,4 +2047,21 @@ export const EN: Record<string, string> = {
   '{n} éléments non récupérés.': '{n} items not fetched.',
   '{n} nom de tri corrigé': '{n} sort name corrected',
   '{n} noms de tri corrigés': '{n} sort names corrected',
+  'Ce que tu as vu, lu, écouté, joué': "What you've watched, read, heard, played",
+  'Valeur, thèmes, décennies': 'Value, themes, decades',
+  'Ce que tu cherches': "What you're looking for",
+  'Les numéros qui manquent dans tes séries': 'The missing numbers in your series',
+  'Cadeaux, foyer, échanges': 'Gifts, household, swaps',
+  'synchro {when}': 'synced {when}',
+  '{n} changement à envoyer': '{n} change to send',
+  '{n} changements à envoyer': '{n} changes to send',
+  'Dernière synchro : {when}': 'Last sync: {when}',
+  'Pas encore de synchro avec ton foyer.': 'No sync with your household yet.',
+  'aujourd’hui': 'today',
+  hier: 'yesterday',
+  'il y a {n} jours': '{n} days ago',
+  'Changer d’univers, et aussi Ce soir ?, envies, historique, statistiques, partage avec tes proches, réglages.':
+    'Switch universe, plus Tonight?, wishlist, history, stats, sharing with your family, settings.',
+  'Ma collection Mediamwa pour notre foyer. Dans Mediamwa : Accueil > Partager > « Recevoir du foyer », ou Partager > Mediamwa.':
+    'My Mediamwa collection for our household. In Mediamwa: Home > Share > “Receive from household”, or Share > Mediamwa.',
 }
