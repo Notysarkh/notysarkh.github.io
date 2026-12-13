@@ -58,3 +58,11 @@ describe('avis extérieur unique (tri)', () => {
     expect(externalScore({})).toBeUndefined()
   })
 })
+
+describe('note MyLudo', () => {
+  it('s’affiche sur 10 et compte pour le tri (×10)', () => {
+    const cd = { scores: { myludo: 7.4 }, title: 'Jeu', media: 'societe' as const }
+    expect(scoreChips(cd)).toEqual([{ key: 'myludo', short: 'MyLudo', source: 'MyLudo (note moyenne sur 10)', text: '7,4' }])
+    expect(externalScore(cd)).toBe(74)
+  })
+})

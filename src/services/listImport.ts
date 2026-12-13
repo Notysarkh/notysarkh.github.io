@@ -1,5 +1,5 @@
 import { BOARD_BOX } from '../lib/boardGames'
-import type { CdDraft, GameCondition, GameRegion, Platform, PlayStatus } from '../db/types'
+import type { BoardCondition, CdDraft, GameCondition, GameRegion, Platform, PlayStatus } from '../db/types'
 import { digitsOnly } from '../lib/barcode'
 import { parseCsv } from '../lib/csv'
 import { platformFromText, PLATFORMS } from '../lib/platforms'
@@ -37,6 +37,16 @@ export type ListField =
   | 'playersMax'
   | 'duration'
   | 'minAge'
+  | 'players'
+  | 'expansion'
+  | 'boardCondition'
+  | 'dimensions'
+  | 'designer'
+  | 'genres'
+  | 'themes'
+  | 'mechanics'
+  | 'myludoScore'
+  | 'myRating'
 
 /** Les champs proposés, dans l'ordre de l'écran, avec les noms de colonnes qu'on reconnaît (sans accents). */
 /** `games` : jeux vidéo seulement ; `board` : jeux de société seulement. */
@@ -73,7 +83,12 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
     games: true,
     names: ['console', 'console name', 'console-name', 'plateforme', 'platform', 'systeme', 'system', 'support', 'machine'],
   },
-  { field: 'year', label: 'Année', names: ['annee', 'year', 'sortie', 'release year', 'date de sortie', 'release date'] },
+  {
+    field: 'year',
+    label: 'Année',
+    // « Édition » : année d'édition dans l'export MyLudo.
+    names: ['annee', 'year', 'sortie', 'release year', 'date de sortie', 'release date', 'edition'],
+  },
   { field: 'barcode', label: 'Code-barres', names: ['code barres', 'code-barres', 'codebarre', 'barcode', 'ean', 'upc', 'isbn', 'gtin'] },
   {
     field: 'condition',
@@ -90,9 +105,25 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
   {
     field: 'value',
     label: 'Ma valeur',
-    names: ['valeur', 'value', 'cote', 'estimation', 'market value', 'current value', 'price', 'prix', 'loose price', 'cib price'],
+    names: [
+      'valeur',
+      'prix indicatif',
+      'value',
+      'cote',
+      'estimation',
+      'market value',
+      'current value',
+      'price',
+      'prix',
+      'loose price',
+      'cib price',
+    ],
   },
-  { field: 'date', label: "Date d'achat", names: ['date d achat', 'achete le', 'date', 'purchase date', 'date added', 'acquired'] },
+  {
+    field: 'date',
+    label: "Date d'achat",
+    names: ['date d achat', 'date d acquisition', 'achete le', 'date', 'purchase date', 'date added', 'acquired'],
+  },
   { field: 'place', label: "Lieu d'achat", names: ['lieu', 'lieu d achat', 'ou', 'magasin', 'shop', 'store', 'where', 'source'] },
   {
     field: 'playStatus',
@@ -102,11 +133,26 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
   },
   { field: 'quantity', label: 'Quantité', names: ['quantite', 'quantity', 'qty', 'qte', 'nombre', 'exemplaires', 'count'] },
   { field: 'notes', label: 'Notes', names: ['notes', 'note', 'remarque', 'remarques', 'commentaire', 'comments', 'comment'] },
-  // Jeux de société : noms français, anglais et ceux de l'export de collection BoardGameGeek.
+  // Jeux de société : noms français, anglais et ceux des exports de collection BoardGameGeek et MyLudo.
+  { field: 'players', label: 'Joueurs (ex. 2-4)', board: true, names: ['joueur s', 'joueurs', 'nombre de joueurs', 'players'] },
   { field: 'playersMin', label: 'Joueurs min', board: true, names: ['joueurs min', 'min joueurs', 'minplayers', 'min players'] },
   { field: 'playersMax', label: 'Joueurs max', board: true, names: ['joueurs max', 'max joueurs', 'maxplayers', 'max players'] },
   { field: 'duration', label: 'Durée (min)', board: true, names: ['duree', 'duree min', 'playingtime', 'playing time', 'temps de jeu'] },
-  { field: 'minAge', label: 'Âge minimum', board: true, names: ['age', 'age minimum', 'age min', 'minage', 'min age'] },
+  { field: 'minAge', label: 'Âge minimum', board: true, names: ['age', 'age s', 'ages', 'age minimum', 'age min', 'minage', 'min age'] },
+  { field: 'expansion', label: 'Jeu de base ou extension', board: true, names: ['type', 'extension', 'expansion', 'itemtype'] },
+  { field: 'boardCondition', label: 'État', board: true, names: ['etat', 'condition', 'state'] },
+  { field: 'dimensions', label: 'Dimensions (cm)', board: true, names: ['dimensions', 'taille', 'size'] },
+  { field: 'designer', label: 'Auteur du jeu', board: true, names: ['auteur s', 'auteurs', 'designer', 'designers'] },
+  { field: 'genres', label: 'Catégories', board: true, names: ['categorie s', 'categories', 'categorie', 'category'] },
+  { field: 'themes', label: 'Thèmes', board: true, names: ['theme s', 'themes', 'theme'] },
+  {
+    field: 'myludoScore',
+    label: 'Note MyLudo (sur 10)',
+    board: true,
+    names: ['note moyenne', 'note myludo', 'note myludo sur 10', 'note ajustee'],
+  },
+  { field: 'myRating', label: 'Ma note (sur 10)', board: true, names: ['note personnelle', 'ma note', 'my rating'] },
+  { field: 'mechanics', label: 'Mécanismes', board: true, names: ['mecanisme s', 'mecanismes', 'mechanics', 'mechanism'] },
 ]
 
 /** Ce champ existe-t-il dans cet univers ? */
@@ -329,6 +375,48 @@ function baseDraft(media: MediaKind, title: string, creator: string | undefined,
   }
 }
 
+/** Joueurs « 3 — 20 », « 2-4 », « 2 à 5 », « 2 », « 2+ » → min et max. */
+export function playersCell(v: string): { playersMin?: number; playersMax?: number } {
+  const n = (v.match(/\d+/g) ?? []).map(Number).filter((x) => x > 0 && x < 100)
+  if (!n.length) return {}
+  if (n.length === 1) return /\+/.test(v) ? { playersMin: n[0] } : { playersMin: n[0], playersMax: n[0] }
+  return { playersMin: Math.min(n[0], n[1]), playersMax: Math.max(n[0], n[1]) }
+}
+
+/** « expansion », « extension » → extension ; « basegame », « jeu de base » → jeu de base. */
+export function expansionCell(v: string): boolean | undefined {
+  const s = normalizeText(v)
+  if (!s) return undefined
+  if (/expansion|extension|\bext\b|add ?on/.test(s)) return true
+  if (/base|standalone|\bjeu\b/.test(s)) return false
+  return undefined
+}
+
+/** État d'un jeu de société, en français ou en anglais. */
+export function boardConditionCell(v: string): BoardCondition | undefined {
+  const s = normalizeText(v)
+  if (!s) return undefined
+  if (/incomplet|manque|incomplete|missing/.test(s)) return 'incomplet'
+  if (/abime|use|damaged|worn|mauvais/.test(s)) return 'abime'
+  if (/neuf|blister|new|sealed/.test(s)) return 'neuf'
+  if (/complet|complete|bon|good|tres bon/.test(s)) return 'complet'
+  return undefined
+}
+
+/** Dimensions « 10x21x6 » (cm) → face de la boîte (les deux plus grandes) et épaisseur (la plus petite). */
+export function dimensionsCell(v: string): { widthCm: number; heightCm: number; thicknessMm: number } | undefined {
+  const n = (v.replace(/,/g, '.').match(/\d+(\.\d+)?/g) ?? []).map(Number).filter((x) => x > 0 && x < 200)
+  if (n.length !== 3) return undefined
+  const [a, b, c] = [...n].sort((x, y) => y - x)
+  return { widthCm: a, heightCm: b, thicknessMm: Math.round(c * 10) }
+}
+
+/** Export MyLudo : reconnu à ses colonnes, pour choisir tout seul l'univers « Jeux de société ». */
+export function looksLikeBoardGameExport(headers: string[]): boolean {
+  const hs = headers.map(norm)
+  return (hs.includes('joueur s') && hs.includes('mecanisme s')) || (hs.includes('objectname') && hs.includes('minplayers'))
+}
+
 /** Transforme les lignes du tableau en fiches (sans rien enregistrer). Les lignes sans titre sont ignorées. */
 export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKind): ListRow[] {
   const cell = (row: string[], f: ListField) => (mapping[f] !== undefined ? (row[mapping[f]!] ?? '').replace(/^="(.*)"$/, '$1').trim() : '')
@@ -362,8 +450,35 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
         const v = Number.parseInt(cell(row, f), 10)
         return Number.isFinite(v) && v > 0 ? v : undefined
       }
-      const info = { playersMin: n('playersMin'), playersMax: n('playersMax'), durationMin: n('duration'), minAge: n('minAge') }
+      const range = playersCell(cell(row, 'players'))
+      const info = {
+        playersMin: n('playersMin') ?? range.playersMin,
+        playersMax: n('playersMax') ?? range.playersMax,
+        durationMin: n('duration'),
+        minAge: n('minAge'),
+      }
       for (const [k, v] of Object.entries(info)) if (v) Object.assign(draft, { [k]: v })
+      const expansion = expansionCell(cell(row, 'expansion'))
+      if (expansion) draft.isExpansion = true
+      const condition = boardConditionCell(cell(row, 'boardCondition'))
+      if (condition) draft.boardCondition = condition
+      const dims = dimensionsCell(cell(row, 'dimensions'))
+      if (dims) Object.assign(draft, dims)
+      // Catégories, thèmes et mécanismes : servent au classement (Ambiance, Coopératifs…).
+      const list = (f: ListField) =>
+        cell(row, f)
+          .split(/[,;|]/)
+          .map((x) => x.trim())
+          .filter(Boolean)
+      draft.genres = [...new Set([...list('genres'), ...list('themes'), ...list('mechanics')])]
+      // Note moyenne MyLudo, sur 10 (« 5,1 ») : rangée avec les avis extérieurs. 0 = pas de note.
+      const score = Number(cell(row, 'myludoScore').replace(',', '.'))
+      if (score > 0 && score <= 10) draft.scores = { myludo: Math.round(score * 10) / 10 }
+      // Note personnelle sur 10 → « Ma note » sur 100 ; 0 = pas notée (MyLudo met 0 par défaut).
+      const mine = Number(cell(row, 'myRating').replace(',', '.'))
+      if (mine > 0 && mine <= 10) draft.rating = Math.round(mine * 10)
+      const designer = cell(row, 'designer')
+      if (designer) draft.notes = `Auteur : ${designer}`
     }
     const paid = moneyCell(cell(row, 'paid'))
     const date = dateCell(cell(row, 'date'))
@@ -373,7 +488,7 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
     const value = moneyCell(cell(row, 'value'))
     if (value != null) draft.myValue = value
     const notes = cell(row, 'notes')
-    if (notes) draft.notes = notes
+    if (notes) draft.notes = draft.notes ? `${draft.notes}\n${notes}` : notes
     const q = Math.round(Number(cell(row, 'quantity').replace(',', '.')))
     out.push({ line: i + 1, draft, quantity: q >= 1 && q <= 50 ? q : 1 })
   })
@@ -401,7 +516,24 @@ export function mergeFound(mine: CdDraft, found: CdDraft | undefined): CdDraft {
     myValue: mine.myValue,
     notes: mine.notes,
     noBox: mine.noBox,
+    rating: mine.rating,
     ...(mine.year ? { year: mine.year } : {}),
+    ...(mine.genres.length ? { genres: mine.genres } : {}),
+    // Jeux de société : ce que dit ta liste (joueurs, durée, boîte…) l'emporte sur la recherche en ligne.
+    ...(mine.media === 'societe'
+      ? {
+          playersMin: mine.playersMin,
+          playersMax: mine.playersMax,
+          durationMin: mine.durationMin,
+          minAge: mine.minAge,
+          isExpansion: mine.isExpansion,
+          boardCondition: mine.boardCondition,
+          widthCm: mine.widthCm,
+          heightCm: mine.heightCm,
+          thicknessMm: mine.thicknessMm,
+          ...(mine.scores ? { scores: { ...found.scores, ...mine.scores } } : {}),
+        }
+      : {}),
     ...(mine.barcode
       ? { barcode: mine.barcode, noBarcode: undefined }
       : { barcode: found.barcode, noBarcode: found.barcode ? undefined : true }),

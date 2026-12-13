@@ -61,7 +61,13 @@ export const loved = (cd: Cd): boolean => (cd.rating ?? 0) >= 70 || enjoyCount(c
 export function knownRating(cd: Cd): number | undefined {
   if (cd.rating != null) return cd.rating
   const s = cd.scores ?? {}
-  const v = [s.metacritic, s.imdb != null ? s.imdb * 10 : undefined, s.rottenTomatoes, s.musicbrainz].filter((x): x is number => x != null)
+  const v = [
+    s.metacritic,
+    s.imdb != null ? s.imdb * 10 : undefined,
+    s.rottenTomatoes,
+    s.musicbrainz,
+    s.myludo != null ? s.myludo * 10 : undefined,
+  ].filter((x): x is number => x != null)
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined
 }
 
@@ -298,6 +304,7 @@ export function reasonsFor(cd: Cd, now = Date.now()): string[] {
   else if (cd.scores?.imdb != null) r.push(t('IMDb {n}/10', { n: cd.scores.imdb }))
   else if (cd.scores?.metacritic != null) r.push(t('Metacritic {n}', { n: cd.scores.metacritic }))
   else if (cd.scores?.musicbrainz != null) r.push(t('MusicBrainz {n}/100', { n: Math.round(cd.scores.musicbrainz) }))
+  else if (cd.scores?.myludo != null && cd.scores.myludo >= 7) r.push(t('MyLudo {n}/10', { n: String(cd.scores.myludo).replace('.', ',') }))
   if (cd.playStatus === 'en_cours') r.push(t('Partie en cours'))
   const times = enjoymentsOf(cd, now)
   const lastTime = times[times.length - 1]

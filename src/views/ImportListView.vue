@@ -26,6 +26,7 @@ import {
   LIST_FIELDS,
   fieldIn,
   guessMapping,
+  looksLikeBoardGameExport,
   mergeFound,
   readTable,
   rowsToDrafts,
@@ -81,6 +82,8 @@ function load(text: string) {
     return
   }
   table.value = tbl
+  // Export MyLudo ou BoardGameGeek : c'est forcément l'univers Jeux de société.
+  if (looksLikeBoardGameExport(tbl.headers)) media.value = 'societe'
   mapping.value = guessMapping(tbl.headers, media.value)
 }
 async function onFile(e: Event) {
