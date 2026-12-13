@@ -50,15 +50,14 @@ interface Shortcut {
   to: string
   icon: IconName
   label: string
-  hint?: string
 }
 const shortcuts = computed<Shortcut[]>(() => [
-  { to: '/ce-soir', icon: 'moon', label: t('Ce soir ?'), hint: t('Que lire, voir, écouter ou jouer') },
-  { to: '/envies', icon: 'star', label: t('Envies'), hint: t('Ce que tu cherches') },
-  { to: '/a-completer', icon: 'puzzle', label: t('À compléter'), hint: t('Les numéros qui manquent dans tes séries') },
-  { to: '/historique', icon: 'history', label: t('Historique'), hint: t('Ce que tu as vu, lu, écouté, joué') },
-  { to: '/partager', icon: 'share', label: t('Partager'), hint: t('Cadeaux, foyer, échanges') },
-  { to: '/statistiques', icon: 'chart', label: t('Statistiques'), hint: t('Valeur, thèmes, décennies') },
+  { to: '/ce-soir', icon: 'moon', label: t('Ce soir ?') },
+  { to: '/envies', icon: 'star', label: t('Envies') },
+  { to: '/a-completer', icon: 'puzzle', label: t('À compléter') },
+  { to: '/historique', icon: 'history', label: t('Historique') },
+  { to: '/partager', icon: 'share', label: t('Partager') },
+  { to: '/statistiques', icon: 'chart', label: t('Statistiques') },
 ])
 
 async function open(media: MediaKind) {
@@ -108,16 +107,15 @@ async function open(media: MediaKind) {
     </div>
 
     <h2 class="group-title">{{ t('Raccourcis') }}</h2>
-    <nav class="stack-tight" :aria-label="t('Raccourcis')">
+    <!-- 6 raccourcis en 3 lignes de 2 (demande du 13/12/2026), sans sous-texte. -->
+    <nav class="shortcuts" :aria-label="t('Raccourcis')">
       <RouterLink v-for="r in shortcuts" :key="r.to" :to="r.to" class="entry">
         <Icon :name="r.icon" class="entry-icon" />
-        <span class="grow text">
+        <span class="text">
           <strong>{{ r.label }}</strong>
-          <small v-if="r.hint">{{ r.hint }}</small>
           <small v-if="r.to === '/partager' && shareNote" class="note" :class="{ due: home.pending }">{{ shareNote }}</small>
         </span>
         <span v-if="r.to === '/envies' && wishCount" class="count">{{ wishCount }}</span>
-        <Icon name="chevron-right" class="go" />
       </RouterLink>
     </nav>
     <InstallHint />
@@ -273,12 +271,18 @@ async function open(media: MediaKind) {
   letter-spacing: 0.05em;
   color: var(--muted);
 }
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
 .entry {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 60px;
-  padding: 10px 16px;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 14px;
   border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow);
@@ -302,11 +306,8 @@ async function open(media: MediaKind) {
   color: var(--muted);
   font-size: 0.8125rem;
 }
-.go {
-  color: var(--muted);
-  flex-shrink: 0;
-}
 .count {
+  margin-left: auto;
   background: var(--danger, #c62828);
   color: #fff;
   border-radius: 999px;
