@@ -16,11 +16,84 @@
         document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#12151d' : '#f5f2ea')
       } catch (e) {}
     </script>
-    <meta name="description" content="Scan, identify and shelve your music, books, movies and games. Scanne, identifie et range tes disques, livres, films et jeux." />
+    <meta
+      name="description"
+      content="Scan, identify and shelve your music, books, movies and games. Scanne, identifie et range tes disques, livres, films et jeux."
+    />
     <title>Mediamwa</title>
   </head>
   <body>
     <div id="app"></div>
+    <script>
+      // Filet de sécurité (13/12/2026) : si l'appli ne s'affiche pas au bout de 10 s, on montre l'erreur (au lieu d'un
+      // écran blanc) et deux boutons. « Réparer » vide seulement les fichiers de l'appli gardés par le navigateur
+      // (service worker et caches) : la collection (IndexedDB) n'est jamais touchée.
+      ;(function () {
+        var errs = []
+        addEventListener(
+          'error',
+          function (e) {
+            var src = e.target && e.target !== window && (e.target.src || e.target.href)
+            errs.push(
+              src ? 'Fichier introuvable : ' + src : (e.message || 'Erreur') + (e.filename ? ' (' + e.filename + ':' + e.lineno + ')' : ''),
+            )
+          },
+          true,
+        )
+        addEventListener('unhandledrejection', function (e) {
+          var r = e.reason
+          errs.push(String((r && (r.stack || r.message)) || r))
+        })
+        function repair() {
+          var jobs = []
+          if (navigator.serviceWorker)
+            jobs.push(
+              navigator.serviceWorker.getRegistrations().then(function (rs) {
+                return Promise.all(
+                  rs.map(function (r) {
+                    return r.unregister()
+                  }),
+                )
+              }),
+            )
+          if (window.caches)
+            jobs.push(
+              caches.keys().then(function (ks) {
+                return Promise.all(
+                  ks.map(function (k) {
+                    return caches.delete(k)
+                  }),
+                )
+              }),
+            )
+          Promise.all(jobs).then(
+            function () {
+              location.reload()
+            },
+            function () {
+              location.reload()
+            },
+          )
+        }
+        setTimeout(function () {
+          var app = document.getElementById('app')
+          if (!app || app.children.length) return
+          app.innerHTML =
+            '<main style="padding:24px;font-family:system-ui,sans-serif;max-width:560px;margin:auto">' +
+            '<h1 style="font-size:1.3rem">Mediamwa ne démarre pas</h1>' +
+            '<p>Ta collection est intacte. Essaie « Réparer », puis envoie une capture de cet écran.</p>' +
+            '<p><button id="mm-repair" style="padding:10px 16px;margin-right:8px">Réparer</button>' +
+            '<button id="mm-reload" style="padding:10px 16px">Recharger</button></p>' +
+            '<pre id="mm-errs" style="white-space:pre-wrap;font-size:12px;background:#0001;padding:8px"></pre></main>'
+          document.getElementById('mm-errs').textContent =
+            (errs.length ? errs : ['Aucune erreur relevée.']).join('\n').slice(0, 3000) + '\n' + navigator.userAgent
+          document.getElementById('mm-repair').onclick = repair
+          document.getElementById('mm-reload').onclick = function () {
+            location.reload()
+          }
+        }, 10000)
+      })()
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
