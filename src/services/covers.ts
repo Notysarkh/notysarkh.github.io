@@ -114,6 +114,8 @@ async function byBarcode(cd: Cd, media: MediaKind): Promise<string[]> {
 
 /** Adresses trouvées par le titre (et l'artiste / auteur), avec les garde-fous de coverMatch. */
 async function byTitle(cd: Cd, media: MediaKind): Promise<string[]> {
+  // Jeux de société : aucune base ne fournit d'images libres (Wikidata n'a pas les boîtes).
+  if (media === 'societe') return []
   const creator = knownCreator(cd.artist) ? cd.artist : undefined
   const cands = await searchItems({ title: cd.title, creator, platform: cd.platform, confidence: 'haute' }, media)
   return coverMatches(cands, cd).flatMap((c) => c.draft.coverUrls)

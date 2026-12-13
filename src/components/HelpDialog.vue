@@ -44,7 +44,7 @@ const GUIDE: Record<MediaKind, { free: string; keys: KeyInfo[] }> = {
     keys: [{ key: 'rawgKey', name: 'RAWG (gratuit)', gives: 'Jaquettes, recherche par titre plus précise, notes Metacritic.' }],
   },
   societe: {
-    free: 'Sans clé : saisie à la main (titre, éditeur, joueurs, durée, âge). Aucune base gratuite ne reconnaît les jeux de société.',
+    free: 'Sans clé : Wikidata trouve les jeux connus par leur titre (français ou anglais), avec joueurs, durée et âge quand ils y sont ; les autres se saisissent à la main.',
     keys: [],
   },
 }

@@ -291,6 +291,8 @@ export interface Cd {
   boardCondition?: BoardCondition
   /** Largeur de la boîte (cm), le côté posé à plat s'il est couché. */
   widthCm?: number
+  /** Identifiant BoardGameGeek (lu sur Wikidata) : lien vers sa page. */
+  bggId?: string
 
   // --- Tous les univers ---
   /** Prêté : à qui, et depuis quand. */

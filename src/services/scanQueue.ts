@@ -13,7 +13,8 @@ import type { MusicFormat, Platform, VideoFormat } from '../db/types'
 import { musicSize } from '../lib/musicFormats'
 import type { MediaKind } from '../lib/media'
 import { t } from '../i18n'
-import { boardCandidate, boardDraft } from '../lib/boardGames'
+import { boardDraft } from '../lib/boardGames'
+import { searchBoardGames } from './boardSearch'
 
 // La file d'attente du scan en rafale.
 //
@@ -204,7 +205,7 @@ async function candidatesFromProductName(item: ScanItem): Promise<{ hint?: strin
   if (!title) return { candidates: [] }
   const found = await (
     item.media === 'societe'
-      ? Promise.resolve([boardCandidate(title)])
+      ? searchBoardGames(title, '', {}, 'normal')
       : item.media === 'jeu'
         ? searchGames(title, item.platform)
         : searchFilms(title)

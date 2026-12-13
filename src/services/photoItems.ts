@@ -11,7 +11,8 @@ import { withSupport } from './scanQueue'
 import { settings } from './settings'
 import type { SeenItem } from './vision'
 import { t } from '../i18n'
-import { boardCandidate, boardDraft } from '../lib/boardGames'
+import { boardDraft } from '../lib/boardGames'
+import { searchBoardGames } from './boardSearch'
 
 // Objets lus sur une photo → fiches, dans les 4 univers. Chaque objet lu est cherché dans les bases de son univers
 // (jeux : RAWG + BnF ; livres : BnF + Open Library ; musique : MusicBrainz + Discogs ; films : TMDB + BnF),
@@ -91,7 +92,7 @@ export async function searchItems(seen: SeenItem, media: MediaKind): Promise<Can
   }
   if (media === 'video') return searchFilms(seen.title)
   // Jeux de société : aucune base à interroger, la lecture de la boîte fait la fiche.
-  if (media === 'societe') return [boardCandidate(seen.title, seen.creator, seen.board)]
+  if (media === 'societe') return searchBoardGames(seen.title, seen.creator, seen.board)
   if (media === 'livre') {
     const found = await searchBooks(seen.title, seen.creator ?? '')
     // L'auteur lu a pu être mal écrit : on réessaie avec le titre seul.
