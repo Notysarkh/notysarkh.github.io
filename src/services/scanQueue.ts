@@ -45,7 +45,7 @@ export async function addScan(raw: string, media: MediaKind = currentMedia(), pl
         await db.transaction('rw', db.cds, db.scans, async () => {
           const right = (p?: { slotId: string; position: number }) => !!p && p.slotId === old.slotId && p.position > old.position
           for (const c of await db.cds.filter((c) => right(c.location)).toArray())
-            await db.cds.update(c.id, { location: { ...c.location!, position: c.location!.position - 1 } })
+            await db.cds.update(c.id, { location: { ...c.location!, position: c.location!.position - 1 }, updatedAt: Date.now() })
           for (const s of await db.scans.filter((s) => s.id !== already.id && right(s.placeAt)).toArray())
             await db.scans.update(s.id, { placeAt: { ...s.placeAt!, position: s.placeAt!.position - 1 } })
         })
@@ -169,7 +169,7 @@ async function processItem(item: ScanItem): Promise<void> {
 async function addFromScan(item: ScanItem, draft: CdDraft): Promise<string> {
   return db.transaction('rw', db.cds, db.scans, async () => {
     const id = await addCd(draft)
-    if (item.placeAt) await db.cds.update(id, { location: { ...item.placeAt }, shelvedAt: Date.now() })
+    if (item.placeAt) await db.cds.update(id, { location: { ...item.placeAt }, shelvedAt: Date.now(), updatedAt: Date.now() })
     await db.scans.delete(item.id)
     return id
   })
