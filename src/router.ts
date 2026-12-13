@@ -46,6 +46,8 @@ export const router = createRouter({
     { path: '/a-propos', name: 'a-propos', component: () => import('./views/AboutView.vue') },
     { path: '/brocante', name: 'brocante', component: () => import('./views/BrocanteView.vue') },
     { path: '/envies', name: 'envies', component: () => import('./views/WishlistView.vue') },
+    // Partager (onglet de la barre Brocante) : ma collection pour les cadeaux, mes listes pour les échanges.
+    { path: '/partager', name: 'partager', component: () => import('./views/ShareView.vue') },
     // Collection reçue d'un proche (fichier « Partager ma collection ») : page autonome, sans l'appli ni compte.
     { path: '/partage', name: 'partage', component: () => import('./views/SharedCollectionView.vue') },
     { path: '/statistiques', name: 'statistiques', component: () => import('./views/StatsView.vue') },
@@ -90,6 +92,7 @@ router.beforeEach((to) => {
     'sur-place',
     'historique',
     'partage',
+    'partager',
   ]
   if (settings.lastMedia === 'jeu' && !settings.platformsSetupDone && !free.includes(String(to.name))) {
     return { name: 'consoles', query: { suite: to.fullPath } }
