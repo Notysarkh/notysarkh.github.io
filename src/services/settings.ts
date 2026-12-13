@@ -93,6 +93,11 @@ export interface Settings {
   wishlist: Wish[]
   /** Objets vendus (sortis de la collection), du plus récent au plus ancien. */
   soldItems: SoldItem[]
+  /**
+   * Objets supprimés (identifiant + date) : la suppression est transmise aux autres téléphones du foyer
+   * par la synchro (sinon l'objet reviendrait au prochain échange).
+   */
+  deletedItems: { id: string; at: number }[]
   /** Valeur de la collection mois par mois, par univers. */
   valueHistory: ValuePoint[]
   /** Manques : nombre total de tomes / saisons / films indiqué pour une série (clé : « livre:asterix »). */
@@ -158,6 +163,7 @@ const DEFAULTS: Settings = {
   backupSnoozedUntil: 0,
   wishlist: [],
   soldItems: [],
+  deletedItems: [],
   valueHistory: [],
   seriesTotals: {},
   platformsSetupDone: 0,

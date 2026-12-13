@@ -2012,4 +2012,20 @@ export const EN: Record<string, string> = {
     "Can't find the file? In WhatsApp, long-press the file, then Share > Save to Files (or Download), and try again.",
   'Tu as l’appli Mediamwa ? Appuie longuement sur le fichier dans WhatsApp, puis Partager > Mediamwa.':
     'Got the Mediamwa app? Long-press the file in WhatsApp, then Share > Mediamwa.',
+  '{n} objet supprimé sur l’autre appareil retiré.': '{n} item deleted on the other device removed.',
+  '{n} objets supprimés sur l’autre appareil retirés.': '{n} items deleted on the other device removed.',
+  'à {name}': "{name}'s",
+  'À qui (foyer, facultatif)': 'Whose (household, optional)',
+  Commun: 'Shared',
+  'Ma collection Mediamwa pour notre foyer. Dans Mediamwa : Brocante > Partager > « Recevoir du foyer », ou Partager > Mediamwa.':
+    'My Mediamwa collection for our household. In Mediamwa: Flea market > Share > "Receive from household", or Share > Mediamwa.',
+  'Mon foyer': 'My household',
+  'La même collection sur plusieurs téléphones (conjoint, colocataires). Envoie la tienne, l’autre la reçoit : tout est fusionné, rangement et meubles compris. Faites-le dans les deux sens.':
+    'One collection across several phones (partner, flatmates). Send yours, the other person receives it: everything is merged, including shelving and furniture. Do it both ways.',
+  'Envoyer au foyer': 'Send to household',
+  'Recevoir du foyer': 'Receive from household',
+  'Chaque fiche peut dire à qui est l’objet (« À qui », dans « Prêter ou vendre »).':
+    'Each item can say whose it is ("Whose", under "Lend or sell").',
+  'C’est la collection d’un membre de ton foyer. La fusionner avec la tienne ?':
+    "This is a household member's collection. Merge it with yours?",
 }

@@ -7,6 +7,7 @@ import { db, requestPersistentStorage } from '../db/database'
 import type { CdFormat } from '../db/types'
 import { DEFAULT_THICKNESS, FORMAT_LABELS } from '../lib/formats'
 import { exportBackupNow, importBackup, shareOrDownload } from '../services/backup'
+import { importSummary } from '../services/household'
 import { buildCsv } from '../services/csvExport'
 import { testToken } from '../services/discogs'
 import { testTmdbKey } from '../services/tmdb'
@@ -95,20 +96,7 @@ async function importData(event: Event) {
   try {
     const r = await importBackup(file, replaceRules.value)
     backupMessage.value = {
-      text:
-        t('Import terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s).', {
-          added: r.added,
-          updated: r.updated,
-          unchanged: r.unchanged,
-        }) +
-        (r.sold
-          ? ' ' + plural(r.sold, '{n} objet vendu sur l’autre appareil retiré.', '{n} objets vendus sur l’autre appareil retirés.')
-          : '') +
-        (r.layoutAdopted
-          ? ' ' + t('Rangement, meubles et thèmes de l’autre appareil repris.')
-          : r.rulesReplaced
-            ? ' ' + t('Thèmes, règles et meubles remplacés.')
-            : ''),
+      text: importSummary(r),
       cls: 'notice-ok',
     }
   } catch (e) {
