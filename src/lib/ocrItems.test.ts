@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanOcrTitle, platformFromSerial, spinePlatforms, spineTitles, titleFromCover, titlesFromSpines } from './ocrItems'
+import { cleanOcrTitle, platformFromSerial, spinePlatforms, spineTitles, tmMisread, titleFromCover, titlesFromSpines } from './ocrItems'
 
 // Lecture sans clé : lignes lues par ML Kit sur de vraies photos (rangée de jeux Switch, couverture), 13/12/2026.
 
@@ -79,26 +79,31 @@ describe('pile couchée (photo du 14/12/2026)', () => {
         { text: 'Super Mari0 Odysey', block: 2, pass: 0 },
       ]),
     ).toEqual([
-      { title: 'Super Mario Odyssey', pass: 2, top: undefined, bottom: undefined },
-      { title: 'ASTRO BOT', pass: 3, top: undefined, bottom: undefined },
+      { title: 'Super Mario Odyssey', pass: 2, box: undefined },
+      { title: 'ASTRO BOT', pass: 3, box: undefined },
     ])
   })
 
-  it('cherche la console tranche par tranche : le jeu PS5 du dessus ne change pas les jeux Switch', () => {
+  it('cherche la console tranche par tranche, sur la photo d’origine (pile du 14/12/2026)', () => {
+    // Cadres sur la photo : le jeu PS5 en haut (bande y 170-360), lu à 90° ; son numéro PPSA lu à 0°.
     const lines = [
-      // Le jeu PS5 posé à l'envers (lu tourné d'un demi-tour) : son logo est sur sa tranche.
-      { text: 'PS5', block: 0, pass: 3, top: 10, bottom: 40 },
-      { text: 'Crash Bandicoot N. Sane Trilogy', block: 1, pass: 3, top: 12, bottom: 38 },
-      // Les jeux Switch, lus droits : rien sur la console dans leur bande.
-      { text: 'Super Mario Odyssey', block: 2, pass: 2, top: 50, bottom: 80 },
-      { text: 'ARMS', block: 3, pass: 2, top: 90, bottom: 120 },
-      // Un « PS5 » lu dans un autre sens, à la même hauteur : ce n'est pas la même tranche.
-      { text: 'PS5', block: 4, pass: 1, top: 50, bottom: 80 },
+      { text: 'O8668', block: 0, pass: 0, box: { left: 200, top: 210, right: 230, bottom: 290 } },
+      { text: 'PPSA', block: 1, pass: 0, box: { left: 240, top: 215, right: 270, bottom: 275 } },
+      { text: 'JUST DANCE 2019', block: 2, pass: 0, box: { left: 680, top: 350, right: 980, bottom: 400 } },
+      { text: 'ARMST™', block: 3, pass: 0, box: { left: 800, top: 1300, right: 920, bottom: 1340 } },
+      { text: 'FINAL FANTASY VII REBIRTH', block: 4, pass: 1, box: { left: 490, top: 240, right: 1140, bottom: 300 } },
     ]
     const titles = spineTitles(lines)
-    expect(titles.map((t) => t.title)).toEqual(['Crash Bandicoot N. Sane Trilogy', 'Super Mario Odyssey', 'ARMS'])
-    expect(spinePlatforms(lines, titles, 'switch')).toEqual(['ps5', 'switch', 'switch'])
-    expect(spinePlatforms(lines, titles)).toEqual(['ps5', undefined, undefined])
+    expect(titles.map((t) => t.title)).toEqual(['JUST DANCE 2019', 'ARMST', 'FINAL FANTASY VII REBIRTH'])
+    expect(titles[1].retry).toBe('ARMS')
+    expect(spinePlatforms(lines, titles, 'switch')).toEqual(['switch', 'switch', 'ps5'])
+    expect(spinePlatforms(lines, titles)).toEqual([undefined, undefined, 'ps5'])
+  })
+
+  it('relit le ™ pris pour une lettre', () => {
+    expect(tmMisread('ARMST™')).toBe('ARMS')
+    expect(tmMisread('The Legend of ZeldaM: Breath of the Wild')).toBe('The Legend of Zelda: Breath of the Wild')
+    expect(tmMisread('Super Mario Odyssey™')).toBe('Super Mario Odyssey™')
   })
 
   it('reconnaît la console d’après le numéro de produit', () => {

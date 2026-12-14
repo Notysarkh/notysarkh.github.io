@@ -34,6 +34,8 @@ export interface SeenItem {
   creator?: string
   /** Jeux : la console. */
   platform?: Platform
+  /** Lecture sans clé : autre titre à chercher si celui-ci ne donne rien (™ lu comme une lettre). */
+  retry?: string
   /** Films et musique : le support reconnu (Blu-ray, DVD, vinyle…). */
   support?: VideoFormat | MusicFormat
   /** Jeux de société : joueurs, durée, âge, jeu de base d'une extension (lus sur la boîte). */

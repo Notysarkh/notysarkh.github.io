@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { ref } from 'vue'
 import type { Platform } from '../db/types'
-import { isNotTitle, spinePlatforms, spineTitles, titleFromCover, type OcrTextLine } from '../lib/ocrItems'
+import { isNotTitle, spinePlatforms, spineTitles, titleFromCover, type OcrBox, type OcrTextLine } from '../lib/ocrItems'
 import type { MediaKind } from '../lib/media'
 import { platformFromText } from '../lib/platforms'
 import type { SeenItem } from './vision'
@@ -47,34 +47,35 @@ function rotated(work: HTMLCanvasElement, degrees: number): string {
   return canvas.toDataURL('image/jpeg', 0.9).split(',')[1]
 }
 
-interface Box {
-  left: number
-  top: number
-  right: number
-  bottom: number
-}
-
-/**
- * Masque sur l'image de travail une ligne déjà lue (repérée sur l'image tournée de « degrees ») :
- * la lecture suivante ne voit plus que le texte pas encore lu.
- */
-function mask(work: HTMLCanvasElement, box: Box, degrees: number) {
-  const pad = (box.bottom - box.top) * 0.2
+/** Coins d'un cadre lu sur l'image tournée de « degrees », ramenés sur l'image de travail (rotation inverse). */
+function toWork(work: HTMLCanvasElement, box: OcrBox, degrees: number, pad = 0): number[][] {
   const swap = degrees % 180 !== 0
   const rw = swap ? work.height : work.width
   const rh = swap ? work.width : work.height
   const a = (-degrees * Math.PI) / 180
-  const corners = [
+  return [
     [box.left - pad, box.top - pad],
     [box.right + pad, box.top - pad],
     [box.right + pad, box.bottom + pad],
     [box.left - pad, box.bottom + pad],
   ].map(([x, y]) => {
-    // Du repère de l'image tournée vers celui de l'image de travail (rotation inverse autour du centre).
     const dx = x - rw / 2
     const dy = y - rh / 2
     return [dx * Math.cos(a) - dy * Math.sin(a) + work.width / 2, dx * Math.sin(a) + dy * Math.cos(a) + work.height / 2]
   })
+}
+
+/** Cadre d'une ligne sur la photo d'origine. */
+function workBox(work: HTMLCanvasElement, box: OcrBox, degrees: number): OcrBox {
+  const corners = toWork(work, box, degrees)
+  const xs = corners.map((c) => c[0])
+  const ys = corners.map((c) => c[1])
+  return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }
+}
+
+/** Masque sur l'image de travail une ligne déjà lue : la lecture suivante ne voit plus que le texte pas encore lu. */
+function mask(work: HTMLCanvasElement, box: OcrBox, degrees: number) {
+  const corners = toWork(work, box, degrees, (box.bottom - box.top) * 0.2)
   const ctx = work.getContext('2d')!
   ctx.fillStyle = '#808080'
   ctx.beginPath()
@@ -104,7 +105,7 @@ async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<OcrTextLine[]
       for (const b of result.blocks) {
         for (const line of b.lines) {
           const box = line.boundingBox
-          lines.push({ text: line.text, block, pass, top: box?.top, bottom: box?.bottom })
+          lines.push({ text: line.text, block, pass, ...(box ? { box: workBox(work, box, degrees) } : {}) })
           if (box) mask(work, box, degrees)
         }
         block++
@@ -139,8 +140,8 @@ export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mod
   const titles = spineTitles(lines)
   // Tranches : la console est cherchée tranche par tranche, jamais sur toute la photo.
   const platforms = media === 'jeu' ? spinePlatforms(lines, titles, hint) : []
-  return titles.map(({ title }, i) => {
+  return titles.map(({ title, retry }, i) => {
     const platform = platforms[i]
-    return { title, confidence: 'moyenne' as const, ...(platform ? { platform } : {}) }
+    return { title, confidence: 'moyenne' as const, ...(platform ? { platform } : {}), ...(retry ? { retry } : {}) }
   })
 }

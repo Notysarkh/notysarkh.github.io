@@ -13,17 +13,24 @@ export interface OcrTextLine {
   block?: number
   /** Sens de lecture (0 = photo droite, 1, 2, 3 = tournée d'un, deux, trois quarts de tour). */
   pass?: number
-  /** Haut et bas de la ligne sur l'image tournée : une tranche est une bande horizontale. */
-  top?: number
-  bottom?: number
+  /** Cadre de la ligne sur la photo d'origine (pas tournée). */
+  box?: OcrBox
+}
+
+export interface OcrBox {
+  left: number
+  top: number
+  right: number
+  bottom: number
 }
 
 /** Un titre lu sur une tranche, avec son sens de lecture et sa bande sur l'image (pour trouver sa console). */
 export interface SpineTitle {
   title: string
   pass?: number
-  top?: number
-  bottom?: number
+  box?: OcrBox
+  /** Autre lecture à chercher si le titre ne donne rien (« ARMST™ » → « ARMS », « ZeldaM: » → « Zelda: »). */
+  retry?: string
 }
 
 /** Début des numéros de produit imprimés sur les tranches (PPSA 01234…) : la console, jamais un titre. */
@@ -169,7 +176,7 @@ function sameTitle(a: string, b: string): boolean {
  * Chaque titre garde le sens de lecture où il a été trouvé.
  */
 export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
-  const titles: { text: string; block?: number; pass?: number; top?: number; bottom?: number }[] = []
+  const titles: { text: string; raw: string; block?: number; pass?: number; box?: OcrBox }[] = []
   for (const line of lines) {
     if (isNotTitle(line.text)) continue
     const text = cleanOcrTitle(line.text)
@@ -177,9 +184,9 @@ export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
     const sameBlock = last && line.block !== undefined && last.block === line.block
     if (last && sameBlock && (CONTINUES.test(last.text) || /^[a-zà-ÿ]/.test(text))) {
       last.text = `${last.text} ${text}`
-      if (line.top !== undefined) last.top = Math.min(last.top ?? line.top, line.top)
-      if (line.bottom !== undefined) last.bottom = Math.max(last.bottom ?? line.bottom, line.bottom)
-    } else titles.push({ text, block: line.block, pass: line.pass, top: line.top, bottom: line.bottom })
+      last.raw = `${last.raw} ${line.text}`
+      last.box = union(last.box, line.box)
+    } else titles.push({ text, raw: line.text, block: line.block, pass: line.pass, box: line.box })
   }
   // Sans doublon : le même titre relu dans un autre sens, parfois avec une lettre de différence.
   const kept: SpineTitle[] = []
@@ -190,16 +197,42 @@ export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
     // On garde la lecture la plus longue (la plus complète).
     if (twin) {
       if (title.length > twin.title.length) twin.title = title
-    } else kept.push({ title, pass: t.pass, top: t.top, bottom: t.bottom })
+    } else {
+      const retry = cleanOcrTitle(tmMisread(t.raw))
+      kept.push({ title, pass: t.pass, box: t.box, ...(retry !== title ? { retry } : {}) })
+    }
   }
   return kept
 }
 
-/** Deux lignes sur la même tranche : même sens de lecture, et leurs bandes se recouvrent au moins de moitié. */
-function sameSpine(a: OcrTextLine | SpineTitle, b: OcrTextLine): boolean {
-  if (a.pass !== b.pass || a.top === undefined || a.bottom === undefined || b.top === undefined || b.bottom === undefined) return false
-  const overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
-  const smaller = Math.min(a.bottom - a.top, b.bottom - b.top)
+/** Le ™ lu comme une lettre collée au mot (« ARMST™ », « ZeldaM: ») : la lecture sans cette lettre. */
+export function tmMisread(raw: string): string {
+  return raw.replace(/([A-Za-zÀ-ÿ]{3,})[TM]™/g, '$1').replace(/([a-zà-ÿ]{3,})M(?=[\s:]|$)/g, '$1')
+}
+
+function union(a: OcrBox | undefined, b: OcrBox | undefined): OcrBox | undefined {
+  if (!a || !b) return a ?? b
+  return {
+    left: Math.min(a.left, b.left),
+    top: Math.min(a.top, b.top),
+    right: Math.max(a.right, b.right),
+    bottom: Math.max(a.bottom, b.bottom),
+  }
+}
+
+/**
+ * Une mention (« PS5 », « PPSA 08668 ») est sur la tranche d'un titre : la tranche est la bande qui suit le titre
+ * (horizontale pour un titre plus large que haut, verticale sinon), et la mention la recouvre au moins de moitié.
+ * Les cadres sont sur la photo d'origine : peu importe le sens où chaque ligne a été lue.
+ */
+function sameSpine(title: SpineTitle, mark: OcrTextLine): boolean {
+  const a = title.box
+  const b = mark.box
+  if (!a || !b) return false
+  const horizontal = a.right - a.left >= a.bottom - a.top
+  const [a0, a1, b0, b1] = horizontal ? [a.top, a.bottom, b.top, b.bottom] : [a.left, a.right, b.left, b.right]
+  const overlap = Math.min(a1, b1) - Math.max(a0, b0)
+  const smaller = Math.min(a1 - a0, b1 - b0)
   return smaller > 0 && overlap >= smaller / 2
 }
 

@@ -95,6 +95,7 @@ async function onPhoto(dataUrl: string) {
     // Recherche de chaque objet, l'un après l'autre (les bases en ligne limitent le rythme).
     for (const row of fresh) {
       const r = await resolveSeenItem(row.seen, m)
+      row.seen = r.seen
       row.candidates = r.candidates
       row.chosen = r.chosen
       row.error = r.error

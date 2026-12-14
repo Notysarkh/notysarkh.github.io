@@ -106,7 +106,13 @@ export async function searchItems(seen: SeenItem, media: MediaKind): Promise<Can
 /** Cherche un objet lu sur la photo. */
 export async function resolveSeenItem(seen: SeenItem, media: MediaKind): Promise<PhotoItem> {
   try {
-    const candidates = (await searchItems(seen, media)).slice(0, 8)
+    let candidates = (await searchItems(seen, media)).slice(0, 8)
+    // Lecture sans clé : « ARMST™ » ne donne rien, « ARMS » oui. On garde alors le titre corrigé.
+    if (!candidates.length && seen.retry) {
+      const fixed = { ...seen, title: seen.retry, retry: undefined }
+      candidates = (await searchItems(fixed, media)).slice(0, 8)
+      if (candidates.length) seen = fixed
+    }
     return { seen, candidates, chosen: bestCandidate(candidates, seen) }
   } catch (e) {
     return { seen, candidates: [], error: e instanceof Error ? e.message : 'Recherche impossible.' }
