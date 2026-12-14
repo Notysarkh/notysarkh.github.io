@@ -13,6 +13,8 @@ export interface OcrTextLine {
   block?: number
   /** Sens de lecture (0 = photo droite, 1, 2, 3 = tournée d'un, deux, trois quarts de tour). */
   pass?: number
+  /** Lu par le modèle japonais (ML Kit) : titres en kana / kanji. */
+  script?: 'ja'
   /** Cadre de la ligne sur la photo d'origine (pas tournée). */
   box?: OcrBox
 }
@@ -115,7 +117,17 @@ const NOT_TITLES = [
   'glenat',
   'delcourt',
   'kana',
+  // Éditeurs vus sur des tranches
+  'koei tecmo',
+  '505 games',
+  'marvelous',
+  'nis america',
+  'spike chunsoft',
 ]
+/** Classification d'âge (« CERO », souvent lu « GERO ») : jamais un titre. */
+const RATINGS = /^([cg]ero|esrb|usk|pegi)( [a-z0-9]{1,2})?$/
+/** Code de produit imprimé sur la tranche (« RL015-J1 », lu « RLO15-J1 ») ou numéro (« CUSA 01234 »). */
+const PRODUCT_CODE = /^[A-Z]{2,5}[0-9OIl]{2,6}-[A-Z0-9]{1,3}$|^[A-Z]{4}[\s-]?\d{5}$/
 /** Mots qui signalent un éditeur ou une mention légale, même mal lus autour. */
 const PUBLISHER_WORDS = /\b(company|entertainment|interactive|studios|records|editions)\b/
 const LEGAL_WORDS = /\b(pegi|www|http|https|licensed)\b|\b(com|fr|info|org)$/
@@ -164,6 +176,7 @@ export function isNotTitle(line: string): boolean {
   // Moins de 3 lettres ou chiffres (PEGI « 12 », traits, reflets) : pas un titre.
   if (key.replace(/\s/g, '').length < 3 || /^\d+$/.test(key.replace(/\s/g, ''))) return true
   const words = key.split(' ')
+  if (RATINGS.test(key) || PRODUCT_CODE.test(line.trim())) return true
   // Numéro de produit (« PPSA o8668 », « CUSA 12345 ») : il dit la console, pas le titre.
   if (SERIALS[words[0]]) return true
   const letters = key.replace(/[^a-z]/g, '').length
@@ -173,12 +186,15 @@ export function isNotTitle(line: string): boolean {
   if (letters < 4 && !/\d/.test(key)) return true
   // Charabia d'un texte lu à l'envers : aucun mot d'au moins 3 lettres avec une voyelle.
   if (!words.some((w) => /^[a-z]{3,}$/.test(w) && /[aeiouy]/.test(w)) && letters >= 4 && !/\d/.test(key)) return true
+  // Charabia (« DaRN DNNNUNN ») : presque pas de voyelles.
+  if (letters >= 6 && key.replace(/[^aeiouy]/g, '').length / letters < 0.2) return true
   if (LEGAL_WORDS.test(key)) return true
   if (PUBLISHER_WORDS.test(key) && words.length <= 5) return true
   // « Gintendo », « lintendo », « SQUARG ENIX » : une ou deux lettres mal lues.
   const close = (text: string, n: string) => {
     const allowed = n.length >= 8 ? 2 : n.length >= 5 ? 1 : 0
-    return editDistance(text, n, allowed) <= allowed
+    // Comparé sans espaces : « SE5GAMES » est « 505 Games ».
+    return editDistance(text.replace(/\s/g, ''), n.replace(/\s/g, ''), allowed) <= allowed
   }
   if (NOT_TITLES.some((n) => close(key, n))) return true
   // « SWITCH ID0 » : une console suivie d'un mot illisible.
@@ -189,6 +205,8 @@ export function isNotTitle(line: string): boolean {
 export function cleanOcrTitle(text: string): string {
   return (
     text
+      // ™ lu « "m » après un guillemet : « destinée"m » → « destinée ».
+      .replace(/["”]\s?[mM]\b/g, '')
       .replace(/["“”™®©]/g, '')
       // ™ lu en lettres, collé au mot : « HeroesTM » → « Heroes ».
       .replace(/([a-zà-ÿ]{2,})TM\b/g, '$1')
@@ -230,10 +248,16 @@ export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
     const console = prefix ? { ...(prefix.platform ? { platform: prefix.platform } : {}), family: prefix.family } : undefined
     const last = titles.at(-1)
     const sameBlock = last && line.block !== undefined && last.block === line.block
-    if (!prefix && last && sameBlock && (CONTINUES.test(last.text) || /^[a-zà-ÿ]/.test(text))) {
-      last.text = `${last.text} ${text}`
-      last.raw = `${last.raw} ${raw}`
-      last.box = union(last.box, line.box)
+    // Même titre sur deux lignes : même bloc et suite évidente, ou même tranche sur la photo
+    // (« Eiyuden Chronicle: Hundred » + « Heroes », « DRAGON QUEST XI S… » + « Édition ultime »).
+    const continued = last && sameBlock && (CONTINUES.test(last.text) || /^[a-zà-ÿ]/.test(text)) ? last : undefined
+    const host = prefix
+      ? undefined
+      : (continued ?? titles.find((t) => t.pass === line.pass && t.box && sameSpine({ title: '', box: t.box }, line)))
+    if (host) {
+      host.text = `${host.text} ${text}`
+      host.raw = `${host.raw} ${raw}`
+      host.box = union(host.box, line.box)
     } else titles.push({ text, raw, block: line.block, pass: line.pass, box: line.box, ...(console ? { console } : {}) })
   }
   // Sans doublon : le même titre relu dans un autre sens, parfois avec une lettre de différence.
@@ -265,7 +289,11 @@ export function lineConsole(text: string): Platform | undefined {
 
 /** Le ™ lu comme une lettre collée au mot (« ARMST™ », « ZeldaM: ») : la lecture sans cette lettre. */
 export function tmMisread(raw: string): string {
-  return raw.replace(/([A-Za-zÀ-ÿ]{3,})[TM]™/g, '$1').replace(/([a-zà-ÿ]{3,})M(?=[\s:]|$)/g, '$1')
+  // « ® » lu « O » collé au mot en capitales (« OCEANO », « QUESTO ») : seulement pour le 2e essai de recherche.
+  return raw
+    .replace(/([A-Za-zÀ-ÿ]{3,})[TM]™/g, '$1')
+    .replace(/([a-zà-ÿ]{3,})M(?=[\s:]|$)/g, '$1')
+    .replace(/\b([A-Z0]{3,}[A-Z])O\b/g, '$1')
 }
 
 function union(a: OcrBox | undefined, b: OcrBox | undefined): OcrBox | undefined {
@@ -329,6 +357,30 @@ export function isRedSpine(rgba: ArrayLike<number>): boolean {
     if (max === r && max > 90 && (max - min) / max > 0.45 && g - b < 40 && b - g < 60) red++
   }
   return total > 0 && red / total > 0.33
+}
+
+/** Kana et kanji (pleine et demi-chasse). */
+const CJK = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/g
+
+/**
+ * Titres japonais (« ゼノブレイドクロス ディフィニティブエディション », « 幻想水滸伝 I&II HDリマスター ») :
+ * les lignes avec au moins 2 kana ou kanji, recollées quand elles sont sur la même tranche.
+ */
+export function cjkTitles(lines: OcrTextLine[]): SpineTitle[] {
+  const titles: SpineTitle[] = []
+  for (const line of lines) {
+    if ((line.text.match(CJK) ?? []).length < 2) continue
+    const text = line.text
+      .replace(/["“”™®©]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    const host = titles.find((t) => t.box && sameSpine(t, line))
+    if (host) {
+      host.title = `${host.title} ${text}`
+      host.box = union(host.box, line.box)
+    } else titles.push({ title: text, pass: line.pass, box: line.box })
+  }
+  return titles
 }
 
 /** Titres seuls d'une rangée vue par la tranche. */

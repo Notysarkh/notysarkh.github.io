@@ -118,7 +118,9 @@ export async function resolveSeenItem(seen: SeenItem, media: MediaKind): Promise
         candidates = other
       }
     }
-    return { seen, candidates, chosen: bestCandidate(candidates, seen) }
+    // Titre japonais lu sans clé : rien à comparer en lettres latines, on propose le premier résultat (à vérifier).
+    const fallback = !key(seen.title) && seen.retry === undefined && candidates.length ? candidates[0] : undefined
+    return { seen, candidates, chosen: bestCandidate(candidates, seen) ?? fallback }
   } catch (e) {
     return { seen, candidates: [], error: e instanceof Error ? e.message : 'Recherche impossible.' }
   }

@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { ref } from 'vue'
 import type { Platform } from '../db/types'
 import {
+  cjkTitles,
   isNotTitle,
   isRedSpine,
   lineConsole,
@@ -98,7 +99,7 @@ function mask(work: HTMLCanvasElement, box: OcrBox, degrees: number) {
  * lecture, on masque ce qui a été lu, puis on tourne l'image : le texte restant devient le sens majoritaire.
  */
 async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<{ lines: OcrTextLine[]; photo: HTMLCanvasElement }> {
-  const [{ TextRecognition }, { Filesystem, Directory }] = await Promise.all([
+  const [{ TextRecognition, Script }, { Filesystem, Directory }] = await Promise.all([
     import('@capacitor-mlkit/text-recognition'),
     import('@capacitor/filesystem'),
   ])
@@ -127,6 +128,24 @@ async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<{ lines: OcrT
       await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {})
     }
   }
+  // Dernier passage avec le modèle japonais, sur ce qui n'a pas été lu (le texte latin est masqué) :
+  // les titres en kana / kanji, que le modèle latin ne sait pas lire.
+  const path = 'ocr-ja.jpg'
+  const { uri } = await Filesystem.writeFile({ path, data: rotated(work, 0), directory: Directory.Cache })
+  try {
+    const result = await TextRecognition.processImage({ path: uri, script: Script.Japanese })
+    for (const b of result.blocks) {
+      for (const line of b.lines) {
+        const box = line.boundingBox
+        lines.push({ text: line.text, block, pass: anglesOf(mode).length, script: 'ja', ...(box ? { box: workBox(work, box, 0) } : {}) })
+      }
+      block++
+    }
+  } catch {
+    // Modèle japonais indisponible : on garde la lecture latine.
+  } finally {
+    await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {})
+  }
   return { lines, photo }
 }
 
@@ -141,16 +160,20 @@ export const lastOcrText = ref('')
  * l'OCR ne sépare pas titre et auteur, chaque titre est à vérifier avant l'ajout.
  */
 export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mode: OcrMode, hint?: Platform): Promise<SeenItem[]> {
-  const { lines, photo } = await mlKitLines(dataUrl, mode)
-  lastOcrText.value = lines.map((l) => `${isNotTitle(l.text) ? '✗' : '✓'} [${anglesOf(mode)[l.pass ?? 0]}°] ${l.text}`).join('\n')
+  const { lines: all, photo } = await mlKitLines(dataUrl, mode)
+  const lines = all.filter((l) => l.script !== 'ja')
+  const japanese = cjkTitles(all.filter((l) => l.script === 'ja'))
+  lastOcrText.value = all
+    .map((l) => (l.script === 'ja' ? `日 ${l.text}` : `${isNotTitle(l.text) ? '✗' : '✓'} [${anglesOf(mode)[l.pass ?? 0]}°] ${l.text}`))
+    .join('\n')
   if (mode === 'face') {
-    const title = titleFromCover(lines)
+    const title = titleFromCover(lines) || japanese[0]?.title
     if (!title) return []
     // Couverture : un seul objet, la console peut être n'importe où sur la jaquette.
     const platform = media === 'jeu' ? (lines.map((l) => lineConsole(l.text)).find(Boolean) ?? hint) : undefined
     return [{ title, confidence: 'moyenne', ...(platform ? { platform } : {}) }]
   }
-  const titles = spineTitles(lines)
+  const titles = [...spineTitles(lines), ...japanese]
   if (media === 'jeu') {
     const ctx = photo.getContext('2d')!
     for (const t of titles) {
