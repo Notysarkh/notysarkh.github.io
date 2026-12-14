@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { ref } from 'vue'
 import type { Platform } from '../db/types'
-import { isNotTitle, spinePlatforms, spineTitles, titleFromCover, type OcrBox, type OcrTextLine } from '../lib/ocrItems'
+import { isNotTitle, isRedSpine, spinePlatforms, spineTitles, titleFromCover, type OcrBox, type OcrTextLine } from '../lib/ocrItems'
 import type { MediaKind } from '../lib/media'
 import { platformFromText } from '../lib/platforms'
 import type { SeenItem } from './vision'
@@ -89,12 +89,17 @@ function mask(work: HTMLCanvasElement, box: OcrBox, degrees: number) {
  * ML Kit lit surtout le texte du sens majoritaire : une boîte à l'envers sur une pile lui échappe. Après chaque
  * lecture, on masque ce qui a été lu, puis on tourne l'image : le texte restant devient le sens majoritaire.
  */
-async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<OcrTextLine[]> {
+async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<{ lines: OcrTextLine[]; photo: HTMLCanvasElement }> {
   const [{ TextRecognition }, { Filesystem, Directory }] = await Promise.all([
     import('@capacitor-mlkit/text-recognition'),
     import('@capacitor/filesystem'),
   ])
   const work = await loadCanvas(dataUrl, 1568)
+  // Copie intacte (avant masquage) : pour regarder la couleur des tranches.
+  const photo = document.createElement('canvas')
+  photo.width = work.width
+  photo.height = work.height
+  photo.getContext('2d')!.drawImage(work, 0, 0)
   const lines: OcrTextLine[] = []
   let block = 0
   for (const [pass, degrees] of anglesOf(mode).entries()) {
@@ -114,7 +119,7 @@ async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<OcrTextLine[]
       await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => {})
     }
   }
-  return lines
+  return { lines, photo }
 }
 
 /** Sens de lecture essayés : la couverture droite ; les tranches debout, couchées et à l'envers. */
@@ -128,7 +133,7 @@ export const lastOcrText = ref('')
  * l'OCR ne sépare pas titre et auteur, chaque titre est à vérifier avant l'ajout.
  */
 export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mode: OcrMode, hint?: Platform): Promise<SeenItem[]> {
-  const lines = await mlKitLines(dataUrl, mode)
+  const { lines, photo } = await mlKitLines(dataUrl, mode)
   lastOcrText.value = lines.map((l) => `${isNotTitle(l.text) ? '✗' : '✓'} [${anglesOf(mode)[l.pass ?? 0]}°] ${l.text}`).join('\n')
   if (mode === 'face') {
     const title = titleFromCover(lines)
@@ -138,6 +143,15 @@ export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mod
     return [{ title, confidence: 'moyenne', ...(platform ? { platform } : {}) }]
   }
   const titles = spineTitles(lines)
+  if (media === 'jeu') {
+    const ctx = photo.getContext('2d')!
+    for (const t of titles) {
+      if (!t.box) continue
+      const w = Math.max(1, Math.round(t.box.right - t.box.left))
+      const h = Math.max(1, Math.round(t.box.bottom - t.box.top))
+      t.red = isRedSpine(ctx.getImageData(Math.round(t.box.left), Math.round(t.box.top), w, h).data)
+    }
+  }
   // Tranches : la console est cherchée tranche par tranche, jamais sur toute la photo.
   const platforms = media === 'jeu' ? spinePlatforms(lines, titles, hint) : []
   return titles.map(({ title, retry }, i) => {

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { cleanOcrTitle, platformFromSerial, spinePlatforms, spineTitles, tmMisread, titleFromCover, titlesFromSpines } from './ocrItems'
+import {
+  cleanOcrTitle,
+  isRedSpine,
+  platformFromSerial,
+  spinePlatforms,
+  spineTitles,
+  tmMisread,
+  titleFromCover,
+  titlesFromSpines,
+} from './ocrItems'
 
 // Lecture sans clé : lignes lues par ML Kit sur de vraies photos (rangée de jeux Switch, couverture), 13/12/2026.
 
@@ -98,6 +107,19 @@ describe('pile couchée (photo du 14/12/2026)', () => {
     expect(titles[1].retry).toBe('ARMS')
     expect(spinePlatforms(lines, titles, 'switch')).toEqual(['switch', 'switch', 'ps5'])
     expect(spinePlatforms(lines, titles)).toEqual([undefined, undefined, 'ps5'])
+    // Sans console choisie : la tranche rouge ou le logo Nintendo suffit.
+    titles[0].red = true
+    const withLogo = [...lines, { text: 'Nintendo)', block: 9, pass: 0, box: { left: 1400, top: 1310, right: 1540, bottom: 1345 } }]
+    expect(spinePlatforms(withLogo, titles)).toEqual(['switch', 'switch', 'ps5'])
+  })
+
+  it('reconnaît une tranche rouge (Switch)', () => {
+    const px = (r: number, g: number, b: number, n: number) => Array.from({ length: n }, () => [r, g, b, 255]).flat()
+    // Rouge Switch avec du texte blanc.
+    expect(isRedSpine([...px(220, 40, 40, 70), ...px(250, 250, 250, 30)])).toBe(true)
+    // Blanc et bleu (PS5), bois.
+    expect(isRedSpine([...px(240, 240, 240, 70), ...px(20, 60, 160, 30)])).toBe(false)
+    expect(isRedSpine(px(160, 100, 50, 100))).toBe(false)
   })
 
   it('relit le ™ pris pour une lettre', () => {

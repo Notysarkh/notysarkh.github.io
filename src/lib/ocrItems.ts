@@ -29,6 +29,8 @@ export interface SpineTitle {
   title: string
   pass?: number
   box?: OcrBox
+  /** Tranche rouge autour du titre (la couleur des boîtes Switch). */
+  red?: boolean
   /** Autre lecture à chercher si le titre ne donne rien (« ARMST™ » → « ARMS », « ZeldaM: » → « Zelda: »). */
   retry?: string
 }
@@ -244,10 +246,29 @@ export function spinePlatforms(lines: OcrTextLine[], titles: SpineTitle[], hint?
   const marks = lines
     .map((line) => ({ line, platform: platformFromText(line.text) ?? platformFromSerial(line.text) }))
     .filter((m) => m.platform)
+  // Logo « Nintendo » (souvent mal lu : « Nintendo) », « Ninterndo ») sur la tranche.
+  const nintendo = lines.filter((l) => editDistance(normalizeText(l.text).replace(/\s/g, ''), 'nintendo', 2) <= 2)
   return titles.map((t) => {
     const found = new Set(marks.filter((m) => sameSpine(t, m.line)).map((m) => m.platform))
-    return found.size === 1 ? [...found][0] : hint
+    if (found.size === 1) return [...found][0]
+    // Les tranches Switch n'écrivent pas la console : boîte rouge, ou logo Nintendo, c'est une Switch.
+    if (found.size === 0 && (t.red || nintendo.some((l) => sameSpine(t, l)))) return 'switch'
+    return hint
   })
+}
+
+/** Part des pixels rouge vif (boîte Switch) parmi des pixels RGBA : au-delà d'un tiers, la tranche est rouge. */
+export function isRedSpine(rgba: ArrayLike<number>): boolean {
+  let red = 0
+  let total = 0
+  for (let i = 0; i + 3 < rgba.length; i += 4) {
+    const [r, g, b] = [rgba[i], rgba[i + 1], rgba[i + 2]]
+    const max = Math.max(r, g, b)
+    const min = Math.min(r, g, b)
+    total++
+    if (max === r && max > 90 && (max - min) / max > 0.45 && g - b < 40 && b - g < 60) red++
+  }
+  return total > 0 && red / total > 0.33
 }
 
 /** Titres seuls d'une rangée vue par la tranche. */
