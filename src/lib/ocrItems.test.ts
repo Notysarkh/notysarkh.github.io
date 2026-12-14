@@ -129,6 +129,7 @@ describe('pile couchée (photo du 14/12/2026)', () => {
     expect(tmMisread('ARMST™')).toBe('ARMS')
     expect(tmMisread('The Legend of ZeldaM: Breath of the Wild')).toBe('The Legend of Zelda: Breath of the Wild')
     expect(tmMisread('Super Mario Odyssey™')).toBe('Super Mario Odyssey™')
+    expect(tmMisread('Xenoblade Chroniclesi: Definitive Edition')).toBe('Xenoblade Chronicles: Definitive Edition')
   })
 
   it('reconnaît la console d’après le numéro de produit', () => {
@@ -210,15 +211,15 @@ describe('rangée Switch debout (photo du 14/12/2026)', () => {
     { text: 'FINAL FANTASY XI THE ZODIAC AGE', block: 0, pass: 0, box: at(120, 680, 1360) },
     { text: 'SQUARE ENIX', block: 1, pass: 0, box: at(120, 1600, 1850) },
     { text: 'CERO', block: 2, pass: 0, box: at(450, 1640, 1680) },
-    { text: 'RLO15-J1', block: 3, pass: 0, box: at(670, 1620, 1650) },
+    { text: 'RLO15-J1|', block: 3, pass: 0, box: at(670, 1620, 1650) },
     { text: 'GERO', block: 4, pass: 0, box: at(670, 1640, 1680) },
     { text: 'Eiyuden Chronicle: Hundred', block: 5, pass: 0, box: at(780, 700, 1150) },
     { text: 'Heroes', block: 6, pass: 0, box: at(782, 1160, 1300) },
     { text: 'SE5GAMES', block: 7, pass: 0, box: at(780, 1640, 1820) },
     { text: 'DRAGON QUEST VII', block: 8, pass: 0, box: at(1100, 700, 1000) },
     { text: 'REIMAGINED', block: 9, pass: 0, box: at(1100, 1010, 1290) },
-    { text: 'DRAGON QUESTO XI S: Les Combattants de la destinée"m', block: 10, pass: 0, box: at(1190, 540, 1460) },
-    { text: 'Édition ultime', block: 11, pass: 0, box: at(1215, 1050, 1110) },
+    { text: 'Édition ultime', block: 10, pass: 0, box: at(1215, 1050, 1110) },
+    { text: 'DRAGON QUESTO XI S: Les Combattants de la destinée"m', block: 11, pass: 0, box: at(1190, 540, 1460) },
     { text: 'STAR 0CEANO THE SECOND STORY R™', block: 12, pass: 0, box: at(230, 670, 1380) },
     { text: 'DaRN DNNNUNN', block: 13, pass: 1 },
   ]
@@ -246,7 +247,12 @@ describe('rangée Switch debout (photo du 14/12/2026)', () => {
       { text: '幻想水滸伝 I&II HDリマスター', block: 2, pass: 4, script: 'ja' as const, box: at(670, 380, 1100) },
       { text: 'C', block: 3, pass: 4, script: 'ja' as const },
     ]
-    expect(cjkTitles(ja).map((t) => t.title)).toEqual(['ゼノブレイドクロス ディフィニティブエディション', '幻想水滸伝 I&II HDリマスター'])
+    ja.push({ text: 'ーゼノブレ', block: 4, pass: 4, script: 'ja' as const, box: at(1500, 300, 500) })
+    expect(cjkTitles(ja).map((t) => t.title)).toEqual([
+      'ゼノブレイドクロス ディフィニティブエディション',
+      '幻想水滸伝 I&II HDリマスター',
+      'ゼノブレ',
+    ])
   })
 })
 

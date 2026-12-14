@@ -174,6 +174,7 @@ export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mod
     return [{ title, confidence: 'moyenne', ...(platform ? { platform } : {}) }]
   }
   const titles = [...spineTitles(lines), ...japanese]
+  lastOcrText.value += `\n\n→ ${titles.map((t) => t.title).join('\n→ ')}`
   if (media === 'jeu') {
     const ctx = photo.getContext('2d')!
     for (const t of titles) {

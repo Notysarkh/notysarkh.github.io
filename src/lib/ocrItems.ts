@@ -132,6 +132,9 @@ const PRODUCT_CODE = /^[A-Z]{2,5}[0-9OIl]{2,6}-[A-Z0-9]{1,3}$|^[A-Z]{4}[\s-]?\d{
 const PUBLISHER_WORDS = /\b(company|entertainment|interactive|studios|records|editions)\b/
 const LEGAL_WORDS = /\b(pegi|www|http|https|licensed)\b|\b(com|fr|info|org)$/
 
+/** Mention d'édition, qui suit toujours le titre. */
+const EDITION = /^(é|e)dition\b|^(deluxe|remastered|definitive|complete|goty|game of the year)\b/i
+
 /** Mots qui ne terminent jamais un titre : la ligne suivante en est la suite. */
 const CONTINUES = /\b(of|the|and|de|du|des|la|le|les|et|a|an|in|on|to|for)$|[:\-–&,+]$/i
 
@@ -176,7 +179,7 @@ export function isNotTitle(line: string): boolean {
   // Moins de 3 lettres ou chiffres (PEGI « 12 », traits, reflets) : pas un titre.
   if (key.replace(/\s/g, '').length < 3 || /^\d+$/.test(key.replace(/\s/g, ''))) return true
   const words = key.split(' ')
-  if (RATINGS.test(key) || PRODUCT_CODE.test(line.trim())) return true
+  if (RATINGS.test(key) || PRODUCT_CODE.test(line.replace(/^[\s|.,;:]+|[\s|.,;:]+$/g, ''))) return true
   // Numéro de produit (« PPSA o8668 », « CUSA 12345 ») : il dit la console, pas le titre.
   if (SERIALS[words[0]]) return true
   const letters = key.replace(/[^a-z]/g, '').length
@@ -255,8 +258,10 @@ export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
       ? undefined
       : (continued ?? titles.find((t) => t.pass === line.pass && t.box && sameSpine({ title: '', box: t.box }, line)))
     if (host) {
-      host.text = `${host.text} ${text}`
-      host.raw = `${host.raw} ${raw}`
+      // « Édition ultime » lu avant le titre de sa tranche : la mention d'édition va à la fin.
+      const before = EDITION.test(host.text) && !EDITION.test(text)
+      host.text = before ? `${text} ${host.text}` : `${host.text} ${text}`
+      host.raw = before ? `${raw} ${host.raw}` : `${host.raw} ${raw}`
       host.box = union(host.box, line.box)
     } else titles.push({ text, raw, block: line.block, pass: line.pass, box: line.box, ...(console ? { console } : {}) })
   }
@@ -290,10 +295,14 @@ export function lineConsole(text: string): Platform | undefined {
 /** Le ™ lu comme une lettre collée au mot (« ARMST™ », « ZeldaM: ») : la lecture sans cette lettre. */
 export function tmMisread(raw: string): string {
   // « ® » lu « O » collé au mot en capitales (« OCEANO », « QUESTO ») : seulement pour le 2e essai de recherche.
-  return raw
-    .replace(/([A-Za-zÀ-ÿ]{3,})[TM]™/g, '$1')
-    .replace(/([a-zà-ÿ]{3,})M(?=[\s:]|$)/g, '$1')
-    .replace(/\b([A-Z0]{3,}[A-Z])O\b/g, '$1')
+  return (
+    raw
+      .replace(/([A-Za-zÀ-ÿ]{3,})[TM]™/g, '$1')
+      .replace(/([a-zà-ÿ]{3,})M(?=[\s:]|$)/g, '$1')
+      .replace(/\b([A-Z0]{3,}[A-Z])O\b/g, '$1')
+      // « Chroniclesi: » : ™ lu « i » avant les deux-points.
+      .replace(/([a-z]{3,})i(?=:)/g, '$1')
+  )
 }
 
 function union(a: OcrBox | undefined, b: OcrBox | undefined): OcrBox | undefined {
@@ -369,9 +378,11 @@ const CJK = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/g
 export function cjkTitles(lines: OcrTextLine[]): SpineTitle[] {
   const titles: SpineTitle[] = []
   for (const line of lines) {
-    if ((line.text.match(CJK) ?? []).length < 2) continue
+    // Au moins 3 kana ou kanji ; « ー » en tête est un trait de la tranche.
+    if ((line.text.match(CJK) ?? []).length < 3) continue
     const text = line.text
       .replace(/["“”™®©]/g, '')
+      .replace(/^[ー\s|]+/, '')
       .replace(/\s+/g, ' ')
       .trim()
     const host = titles.find((t) => t.box && sameSpine(t, line))
