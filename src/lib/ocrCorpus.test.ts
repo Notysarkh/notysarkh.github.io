@@ -73,6 +73,27 @@ const KEEP: string[] = [
   '0ZHeavenly Sword',
   'PSB. DEAD SPACE,I59IER',
   'COAHERNE',
+  // Rangée PSP debout
+  'PJP DISSIDIA° 012[duodecim]" FINAL FANTASY',
+  'DISSIDIA FINAL FANTASY i',
+  'FINAL FANTASY IV et LES ANNÉES SUIVANTES O',
+  'FINAL FANTASYo IV TheComplete Collection',
+  'PP CRISIS CORE. -FINAL FANTASY. VII- 91',
+  'PP VALKYRIE PROFILE® LENNETH',
+  'PJP Valkyria Chronicles" II',
+  'PIP WipEout- Pure',
+  'FINAL FANTASY. XX-2',
+  'PS3. FINAL FANTASYo XIlI',
+  'DRIV3R',
+  'NBA 2K22',
+  // Pile PS2 couchée (20 jeux)
+  'PlayStation.2 Gran Turismoo 4',
+  'Play5tation.2 Gran Turismoe3 A-spec',
+  'PlayStation.2 Kessen II"',
+  'PlayStation.2 Soulcalibur"I',
+  'a PlayStation.2 Grand Theft Auto : Vice City',
+  'ICOTM',
+  'Shadow of the Colossus',
 ]
 
 const DROP: string[] = [
@@ -159,6 +180,30 @@ const DROP: string[] = [
   'RAR',
   '783',
   'O1880',
+  // Rangée PSP debout
+  'Essentials',
+  'PSP',
+  'DƏds-e',
+  '890-R-IY-',
+  'L916E2-22B1J23E',
+  '"ER2229aRI',
+  'Platinum',
+  'T820',
+  '007',
+  'BLE',
+  'CU66503',
+  "MD'",
+  'D01/P',
+  'CES',
+  // Pile PS2 couchée (20 jeux)
+  '6Z909',
+  'L9019',
+  'B350021',
+  '3 DISQUES',
+  'o202',
+  'T21652',
+  'PA',
+  '11',
 ]
 
 describe('corpus des photos de test', () => {
@@ -210,6 +255,31 @@ describe('corpus des photos de test', () => {
       { text: 'FIFA B', block: 2, pass: 0, box: { left: 1560, top: 1440, right: 1620, bottom: 1640 } },
     ]
     expect(titlesFromSpines(lines)).toEqual(['Gran Turismo. 5', 'RED DEAD REDEN TIDN', 'FIFA B'])
+  })
+
+  it('garde deux boîtes du même jeu et deux jeux de la même série', () => {
+    const band = (top: number) => ({ left: 640, top, right: 1150, bottom: top + 50 })
+    const lines = [
+      { text: 'PlayStation.2 DYNASTY WARRIORS 2"', block: 0, pass: 0, box: band(760) },
+      { text: 'PlayStation.2 Dynasty Warriors" 5', block: 1, pass: 0, box: band(855) },
+      { text: 'PlayStation.2 Kessen II"', block: 2, pass: 0, box: band(950) },
+      { text: 'PlayStation.2 Kessen II', block: 3, pass: 0, box: band(1050) },
+      { text: 'a PlayStation.2 Grand Theft Auto : Vice City', block: 4, pass: 0, box: band(1600) },
+    ]
+    expect(titlesFromSpines(lines)).toEqual([
+      'DYNASTY WARRIORS 2',
+      'Dynasty Warriors 5',
+      'Kessen II',
+      'Kessen II',
+      'Grand Theft Auto : Vice City',
+    ])
+  })
+
+  it('retire le logo PSP mal lu et le ® lu « o »', () => {
+    const lines = ['PJP Valkyria Chronicles" II', 'PIP WipEout- Pure', 'PS3. FINAL FANTASYo XIlI', 'DISSIDIA FINAL FANTASY i'].map(
+      (text, block) => ({ text, block }),
+    )
+    expect(titlesFromSpines(lines)).toEqual(['Valkyria Chronicles II', 'WipEout- Pure', 'FINAL FANTASY XIlI', 'DISSIDIA FINAL FANTASY'])
   })
 
   it('retire le logo PS3 collé au titre', () => {

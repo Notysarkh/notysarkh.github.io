@@ -153,7 +153,7 @@ const PUBLISHER_WORDS = /\b(company|entertainment|interactive|studios|records|ed
 const LEGAL_WORDS = /\b(pegi|www|http|https|licensed)\b|\b(com|fr|info|org)$/
 
 /** « 2 DISCS », « 3 DISCs » : nombre de disques sur la tranche. */
-const DISCS = /\b\d\s*discs?\b/gi
+const DISCS = /\b\d\s*(discs?|disques?|disks?|discos?|dischi)\b/gi
 
 /**
  * Deux lignes du même titre sur une tranche : même bande, même sens d'écriture, même taille de texte (à 2× près),
@@ -207,6 +207,9 @@ function looksLikePlayStation(word: string): boolean {
  */
 export function consolePrefix(text: string): { platform?: Platform; family: 'playstation'; rest: string } | undefined {
   // Logo « PS3 » collé au titre, souvent mal lu (« PSB. », « 2S3. ») : la console, puis le titre.
+  // Logo « PSP » mal lu (« PJP », « PIP », « PP ») collé au titre.
+  const psp = /^\s*P[SJI5l1]?P[.:,]?\s+(?=\S{2})/.exec(text)
+  if (psp) return { platform: 'psp', family: 'playstation', rest: text.slice(psp[0].length) }
   const logo = /^\s*[P2][S5][1-5B][.:,]?\s+(?=\S{2})/i.exec(text)
   if (logo) {
     const n = logo[0]
@@ -216,7 +219,7 @@ export function consolePrefix(text: string): { platform?: Platform; family: 'pla
       .toUpperCase()
     return { platform: `ps${n === 'B' ? 3 : n}` as Platform, family: 'playstation', rest: text.slice(logo[0].length) }
   }
-  const m = /^[^\p{L}\d$]*([\p{L}5$0]+)[\s.:·,'"?]*(\S(?=\s|$)|\d(?=\p{L}))?\s*/u.exec(text)
+  const m = /^[^\p{L}\d$]*(?:[\p{L}\d][^\p{L}\d]+(?=[Pp]))?([\p{L}5$0]+)[\s.:·,'"?]*(\S(?=\s|$)|\d(?=\p{L}))?\s*/u.exec(text)
   if (!m || !looksLikePlayStation(m[1])) return undefined
   const n = m[2] && /^[1-5]$/.test(m[2]) ? Number(m[2]) : undefined
   const platform = n ? (`ps${n}` as Platform) : undefined
@@ -245,14 +248,22 @@ export function isNotTitle(raw: string): boolean {
   if (letters < 4 && !/\d/.test(key)) return true
   // Charabia d'un texte lu à l'envers : aucun mot d'au moins 3 lettres avec une voyelle.
   if (!words.some((w) => /^[a-z]{3,}$/.test(w) && /[aeiouy]/.test(w)) && letters >= 4 && !/\d/.test(key)) return true
+  // Codes, barres et numéros lus comme du texte (« CU66503 », « L916E2-22B1J23E », « 890-R-IY ») : aucun vrai mot, et
+  // un mot mêlant lettres et chiffres, ou au moins 3 chiffres sans sigle en capitales (« NBA 2K22 » reste un titre).
+  const realWord = words.some((w) => /^[a-z]{3,}$/.test(w) && /[aeiouy]/.test(w))
+  const mixed = words.some((w) => /[a-z]/.test(w) && /\d/.test(w) && w.length >= 3)
+  const acronym = /\b[A-Z]{3,}\b/.test(line)
+  if (!realWord && (mixed || (key.replace(/\D/g, '').length >= 3 && !acronym))) {
+    // « DRIV3R » : un 3 pour un E, c'est un mot.
+    const asWord = (w: string) => w.replace(/3/g, 'e')
+    if (!words.some((w) => /^[a-z]{4,}$/.test(asWord(w)) && /[aeiouy]/.test(asWord(w)))) return true
+  }
   // Mot court seul, à la casse bizarre ou tout en minuscules (« osIN », « NomoN », « ontis ») : texte à l'envers mal lu.
   const single = line.trim().split(/\s+/)
   if (single.length === 1 && letters <= 5 && !/^([A-ZÀ-Ý0-9]+|[A-ZÀ-Ý][a-zà-ÿ0-9]+)$/.test(single[0].replace(/[^\p{L}\d]/gu, '')))
     return true
   // Morceau de « PlayStation » (« Staion ») seul sur sa ligne.
   if (words.length === 1 && words[0].length >= 5 && fitDistance(words[0], 'playstation') <= 1) return true
-  // Japonais lu en lettres (« K--) PR2KL-5 ») : aucun vrai mot, et un mot mêlant lettres et chiffres.
-  if (!words.some((w) => /^[a-z]{3,}$/.test(w) && /[aeiouy]/.test(w)) && words.some((w) => /[a-z]{2,}\d|\d[a-z]{2,}/.test(w))) return true
   // Charabia (« DaRN DNNNUNN ») : presque pas de voyelles.
   if (letters >= 6 && key.replace(/[^aeiouy]/g, '').length / letters < 0.2) return true
   if (LEGAL_WORDS.test(key)) return true
@@ -275,7 +286,10 @@ export function cleanOcrTitle(text: string): string {
       .replace(DISCS, '')
       // ™ lu « "m » après un guillemet : « destinée"m » → « destinée ».
       .replace(/["”]\s?[mM]\b/g, '')
-      .replace(/["“”™®©]/g, '')
+      .replace(/["“”™®©°]/g, '')
+      // ® lu « o » collé à un mot en capitales (« FANTASYo ») ; lettre minuscule seule en fin (« FANTASY i »).
+      .replace(/([A-Z]{3,})o\b/g, '$1')
+      .replace(/([A-Z]{3,}) [a-z]$/, '$1')
       // ™ lu en lettres, collé au mot : « HeroesTM » → « Heroes ».
       .replace(/([a-zà-ÿ]{2,})TM\b/g, '$1')
       // Espace manquant devant une initiale : « BANDICOOTN.SANE » → « BANDICOOT N.SANE ».
@@ -351,7 +365,10 @@ export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
   for (const t of titles) {
     const title = cleanOcrTitle(t.text)
     if (!normalizeText(title)) continue
-    const twin = kept.find((k) => sameTitle(k.title, title))
+    // Positions connues : un doublon est le même endroit relu ; ailleurs, c'est une 2e boîte (« Kessen II » ×2) ou un
+    // autre jeu de la série (« DYNASTY WARRIORS 2 » et « 5 »).
+    const overlap = (a?: OcrBox, b?: OcrBox) => !a || !b || (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+    const twin = kept.find((k) => overlap(k.box, t.box) && sameTitle(k.title, title))
     // On garde la lecture la plus longue (la plus complète).
     if (twin) {
       if (title.length > twin.title.length) twin.title = title
