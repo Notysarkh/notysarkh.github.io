@@ -114,6 +114,16 @@ const KEEP: string[] = [
   'õkami"',
   'AE PlayStation.2 Soulcalibur" ||',
   'PlayStation.2 Kengo": Master of Bushido',
+  // Pile PS1 couchée à l'envers (photo 10)
+  'THEME PARKTM WORLD',
+  'GRAN TURISMO 2"',
+  'STAR 0CEANTH THE SECOND STORY',
+  'TENCHU" 2',
+  'FINAL FANTASY, ORIGINS',
+  'VAGRANT STORY"',
+  'PlayStation FINAL FANTASY° VIL',
+  'METAL GEAR SOLID',
+  'Castlevania: Lords of Shadow',
 ]
 
 const DROP: string[] = [
@@ -244,6 +254,24 @@ const DROP: string[] = [
   '9It4421',
   '00510/P',
   'SLE',
+  // Pile PS1 couchée à l'envers (photo 10)
+  'L6F09',
+  '4 DISCS',
+  '2 DISCs',
+  'ges8829 SLES-02081',
+  'S3TS',
+  'ST1S',
+  'SH1S',
+  'SELLS',
+  'RLES',
+  'STOS10',
+  '606rc01',
+  'saton',
+  'on02',
+  'PNay Station',
+  'PuYStatioh',
+  'Playśtatlon',
+  'r984500',
 ]
 
 describe('corpus des photos de test', () => {
@@ -410,6 +438,19 @@ describe('corpus des photos de test', () => {
       block,
     }))
     expect(titlesFromSpines(lines)).toEqual(['õkami', 'Soulcalibur II', 'God of War'])
+  })
+
+  it('pile PS1 : ™ collé en capitales, VIL lu VII, deux boîtes du même jeu', () => {
+    const band = (top: number) => ({ left: 300, top, right: 1400, bottom: top + 70 })
+    const lines = [
+      { text: 'THEME PARKTM WORLD', block: 0, pass: 0, box: band(380) },
+      { text: 'FINAL FANTASY° VII', block: 1, pass: 0, box: band(1150) },
+      { text: 'PlayStation FINAL FANTASY° VIL', block: 2, pass: 0, box: band(1280) },
+      { text: 'S3TS', block: 3, pass: 0, box: band(1500) },
+    ]
+    expect(titlesFromSpines(lines)).toEqual(['THEME PARK WORLD', 'FINAL FANTASY VII', 'FINAL FANTASY VII'])
+    expect(ocrVariants('STAR OCEANTH THE SECOND STORY', 'STAR OCEANTH THE SECOND STORY')).toContain('STAR OCEAN THE SECOND STORY')
+    expect(ocrVariants('FINAL FANTASY, ORIGINS', 'FINAL FANTASY, ORIGINS')).toContain('FINAL FANTASY ORIGINS')
   })
 
   it('propose les bonnes variantes de lecture', () => {

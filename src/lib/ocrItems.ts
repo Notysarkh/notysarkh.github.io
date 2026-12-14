@@ -237,6 +237,12 @@ export function consolePrefix(text: string): { platform?: Platform; family: 'pla
   return { ...(best.platform ? { platform: best.platform } : {}), family: best.family, rest: best.rest }
 }
 
+function looksLikeUpsideSerial(word: string): boolean {
+  if (!/^[A-Z0-9]{4,5}$/.test(word) || !/^[SBU]/.test(word) || !word.endsWith('S')) return false
+  const allowed = /\d/.test(word) || word.length === 5 ? 2 : 1
+  return ['SLES', 'SCES', 'SLUS', 'SCUS', 'BLES', 'BCES', 'BLUS', 'ULES', 'UCES'].some((p) => editDistance(word, p, allowed) <= allowed)
+}
+
 export function isNotTitle(raw: string): boolean {
   // Code produit dans la ligne (« SOUARESOFT SLPS 00400~~1 ») : on juge le reste. « 2 DISCS » n'est jamais un titre.
   const line = stripSerials(raw).replace(DISCS, '').trim()
@@ -272,6 +278,8 @@ export function isNotTitle(raw: string): boolean {
   // Mot court seul, à la casse bizarre ou tout en minuscules (« osIN », « NomoN », « ontis ») : texte à l'envers mal lu.
   const single = line.trim().split(/\s+/)
   if (single.length === 1 && nearSerialPrefix(single[0])) return true
+  // « SLES » lu à l'envers ou de travers (« S3TS », « SELLS », « ST1S ») : un seul mot en capitales, proche d'un préfixe.
+  if (single.length === 1 && looksLikeUpsideSerial(single[0])) return true
   // « ōkami » : une lettre accentuée ou à macron, c'est un vrai mot, pas du texte à l'envers.
   const accented = /[à-ÿĀ-ž]/i.test(single[0]) && letters >= 4
   if (
@@ -317,6 +325,9 @@ export function cleanOcrTitle(text: string): string {
       .replace(/([A-Z]{3,}) [a-z]$/, '$1')
       // ™ lu en lettres, collé au mot : « HeroesTM » → « Heroes ».
       .replace(/([a-zà-ÿ]{2,})TM\b/g, '$1')
+      .replace(/([A-Z]{3,})TM\b/g, '$1')
+      // « VIL » en fin de titre : le dernier I lu « L » (« FINAL FANTASY VIL » → « FINAL FANTASY VII »).
+      .replace(/\b([IVX]*[IVX])[Ll|]$/, '$1I')
       // Espace manquant devant une initiale : « BANDICOOTN.SANE » → « BANDICOOT N.SANE ».
       .replace(/([A-Z]{4,})([A-Z])\.(?=[A-Z])/g, '$1 $2.')
       // Point à la place d'une espace devant un numéro : « Final Fantasy.X » → « Final Fantasy X ».
@@ -446,6 +457,9 @@ export function ocrVariants(raw: string, title: string): string[] {
   if (/[A-Z]{3,}[a-z]$/.test(title)) out.push(title.replace(/([A-Z]{3,})([a-z])$/, '$1 $2'))
   // ™ lu « M » au bout d'un mot en capitales (« LA VÉRITÉM ! »).
   if (/[A-ZÀ-Ý]{4,}M(?=\s*[!?]?$)/.test(title)) out.push(title.replace(/([A-ZÀ-Ý]{4,})M(?=\s*[!?]?$)/, '$1'))
+  // ™ lu « TH » collé au mot (« STAR OCEANTH ») ; ® lu « , » entre deux mots en capitales (« FANTASY, ORIGINS »).
+  if (/[A-Z]{4,}TH\b/.test(title)) out.push(title.replace(/([A-Z]{4,})TH\b/, '$1'))
+  if (/[A-Z]{3,}, [A-Z]{3,}/.test(title)) out.push(title.replace(/([A-Z]{3,}), (?=[A-Z]{3,})/, '$1 '))
   const words = title.split(' ')
   const roman = words.findIndex((w) => ROMAN.test(w.replace(/[:.,]$/, '')))
   if (roman >= 0) {
