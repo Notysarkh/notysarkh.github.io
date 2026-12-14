@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findSerials } from './consoleSerials'
-import { checkSerials, isNotTitle, ocrVariants, titlesFromSpines } from './ocrItems'
+import { checkSerials, consolePrefix, isNotTitle, ocrVariants, titlesFromSpines } from './ocrItems'
 
 // Corpus de non-régression : les lignes réellement lues par ML Kit sur les photos de test (13-14/12/2026),
 // avec le verdict attendu (true = c'est un titre). Chaque nouvelle photo de test s'ajoute ici : une règle qui
@@ -94,6 +94,22 @@ const KEEP: string[] = [
   'a PlayStation.2 Grand Theft Auto : Vice City',
   'ICOTM',
   'Shadow of the Colossus',
+  // Pile PS2 couchée (21 jeux, ICO et Shadow of the Colossus debout)
+  'Play5tation.2DiEp sosor KINGDOM HEARTS',
+  'PlayS tation.2 Final Fantasy.X',
+  'PlayStation.? DIRGE of CERBERUS -FINAL FANTASYO VI -!',
+  'PlayS ta tion.2 Armored Core: Last Raven',
+  'Armored Core:° Nexus',
+  // Rangée PS3 debout (photo 8)
+  'PSB. inFamous 2',
+  'HDARKNESS II',
+  "PSB CAL'DUTY WORD AT WAR",
+  'Metal Gear Solid®4 :Guns of the Patriots',
+  'SOUTH PARK" : LE BÂTON DE LA VÉRITÉM !',
+  'TALES OF GRACESf',
+  'PS3 Armored Core° V',
+  'PSB3. ARMORED CORE: VERDICT DAY',
+  'DARK SOULS',
 ]
 
 const DROP: string[] = [
@@ -204,6 +220,19 @@ const DROP: string[] = [
   'T21652',
   'PA',
   '11',
+  // Pile PS2 couchée (21 jeux)
+  '2 DISCS',
+  'sLES',
+  'S3819',
+  'SCES',
+  '82003',
+  // Rangée PS3 debout (photo 8)
+  'PS3.',
+  'PSB.',
+  'PlayStation 3',
+  'yStatior',
+  'Netwark',
+  'F59',
 ]
 
 describe('corpus des photos de test', () => {
@@ -271,7 +300,7 @@ describe('corpus des photos de test', () => {
       'Dynasty Warriors 5',
       'Kessen II',
       'Kessen II',
-      'Grand Theft Auto : Vice City',
+      'Grand Theft Auto: Vice City',
     ])
   })
 
@@ -311,6 +340,57 @@ describe('corpus des photos de test', () => {
       { code: 'BLES01676', box: { left: 1950, top: 1105, right: 2010, bottom: 1180 }, title: 'FIFA 13', platform: 'ps3' as const },
     ]
     expect(checkSerials(titles, read, lookup).map((s) => s.title)).toEqual(["Fist of the North Star: Ken's Rage", 'FIFA 13'])
+  })
+
+  it('retire « PlayStation » coupé par des espaces ou collé au titre', () => {
+    const lines = [
+      'Play5tation.2DiEp sosor KINGDOM HEARTS',
+      'PlayS tation.2 Final Fantasy.X',
+      'PlayStation.? DIRGE of CERBERUS -FINAL FANTASYO VI -!',
+      'PlayS ta tion.2 Armored Core: Last Raven',
+      '2 DISCS',
+    ].map((text, block) => ({ text, block }))
+    expect(titlesFromSpines(lines)).toEqual([
+      'DiEp sosor KINGDOM HEARTS',
+      'Final Fantasy X',
+      'DIRGE of CERBERUS -FINAL FANTASYO VI',
+      'Armored Core: Last Raven',
+    ])
+    expect(consolePrefix('PlayS ta tion.2 Armored Core: Last Raven')?.platform).toBe('ps2')
+    expect(ocrVariants('DiEp sosor KINGDOM HEARTS', 'DiEp sosor KINGDOM HEARTS')).toContain('KINGDOM HEARTS')
+  })
+
+  it('associe un préfixe en minuscules et un numéro dont le 5 est lu « S »', () => {
+    const lines = [
+      { text: 'sLES', box: { left: 100, top: 100, right: 140, bottom: 160 } },
+      { text: 'S3819', box: { left: 100, top: 170, right: 140, bottom: 250 } },
+    ]
+    expect(findSerials(lines).map((s) => s.code)).toEqual(['SLES53819'])
+  })
+
+  it('rangée PS3 : logo PS3 mal lu, ® collé, Armored Core 4 et V gardés tous les deux', () => {
+    const lines = [
+      'PSB. inFamous 2',
+      'Metal Gear Solid®4 :Guns of the Patriots',
+      'ARMORED CORE 4',
+      'PS3 Armored Core° V',
+      'PSB3. ARMORED CORE: VERDICT DAY',
+      'DARK SOULS',
+      'Netwark',
+    ].map((text, block) => ({ text, block }))
+    expect(titlesFromSpines(lines)).toEqual([
+      'inFamous 2',
+      'Metal Gear Solid 4: Guns of the Patriots',
+      'ARMORED CORE 4',
+      'Armored Core V',
+      'ARMORED CORE: VERDICT DAY',
+      'DARK SOULS',
+    ])
+    expect(ocrVariants('HDARKNESS II', 'HDARKNESS II')).toContain('DARKNESS II')
+    expect(ocrVariants('TALES OF GRACESf', 'TALES OF GRACESf')).toContain('TALES OF GRACES f')
+    expect(ocrVariants('SOUTH PARK : LE BÂTON DE LA VÉRITÉM !', 'SOUTH PARK: LE BÂTON DE LA VÉRITÉM !')).toContain(
+      'SOUTH PARK: LE BÂTON DE LA VÉRITÉ !',
+    )
   })
 
   it('propose les bonnes variantes de lecture', () => {

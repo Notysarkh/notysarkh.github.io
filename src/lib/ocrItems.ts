@@ -210,7 +210,7 @@ export function consolePrefix(text: string): { platform?: Platform; family: 'pla
   // Logo « PSP » mal lu (« PJP », « PIP », « PP ») collé au titre.
   const psp = /^\s*P[SJI5l1]?P[.:,]?\s+(?=\S{2})/.exec(text)
   if (psp) return { platform: 'psp', family: 'playstation', rest: text.slice(psp[0].length) }
-  const logo = /^\s*[P2][S5][1-5B][.:,]?\s+(?=\S{2})/i.exec(text)
+  const logo = /^\s*[P2][S5]B?[1-5B][.:,]?\s+(?=\S{2})/i.exec(text)
   if (logo) {
     const n = logo[0]
       .trim()
@@ -219,11 +219,22 @@ export function consolePrefix(text: string): { platform?: Platform; family: 'pla
       .toUpperCase()
     return { platform: `ps${n === 'B' ? 3 : n}` as Platform, family: 'playstation', rest: text.slice(logo[0].length) }
   }
-  const m = /^[^\p{L}\d$]*(?:[\p{L}\d][^\p{L}\d]+(?=[Pp]))?([\p{L}5$0]+)[\s.:·,'"?]*(\S(?=\s|$)|\d(?=\p{L}))?\s*/u.exec(text)
-  if (!m || !looksLikePlayStation(m[1])) return undefined
-  const n = m[2] && /^[1-5]$/.test(m[2]) ? Number(m[2]) : undefined
-  const platform = n ? (`ps${n}` as Platform) : undefined
-  return { ...(platform ? { platform } : {}), family: 'playstation', rest: text.slice(m[0].length) }
+  const fuzzy = (t: string) => {
+    const m = /^[^\p{L}\d$]*(?:[\p{L}\d][^\p{L}\d]+(?=[Pp]))?([\p{L}5$0]+)[\s.:·,'"?]*(\S(?=\s|$)|\d(?=\p{L}))?\s*/u.exec(t)
+    if (!m || !looksLikePlayStation(m[1])) return undefined
+    const n = m[2] && /^[1-5]$/.test(m[2]) ? Number(m[2]) : undefined
+    const platform = n ? (`ps${n}` as Platform) : undefined
+    return { ...(platform ? { platform } : {}), family: 'playstation' as const, rest: t.slice(m[0].length), size: m[1].length }
+  }
+  // « PlayS tation.2 », « PlayS ta tion.2 » : le mot coupé par des espaces. On essaie aussi en recollant les morceaux,
+  // et on garde la lecture qui donne la console, sinon le mot le plus long.
+  const tries = [text, text.replace(/\s+/, ''), text.replace(/\s+/, '').replace(/\s+/, '')]
+  const best = tries
+    .map(fuzzy)
+    .filter((r) => r !== undefined)
+    .sort((a, b) => Number(!!b.platform) - Number(!!a.platform) || b.size - a.size)[0]
+  if (!best) return undefined
+  return { ...(best.platform ? { platform: best.platform } : {}), family: best.family, rest: best.rest }
 }
 
 export function isNotTitle(raw: string): boolean {
@@ -286,7 +297,11 @@ export function cleanOcrTitle(text: string): string {
       .replace(DISCS, '')
       // ™ lu « "m » après un guillemet : « destinée"m » → « destinée ».
       .replace(/["”]\s?[mM]\b/g, '')
+      // ® collé entre un mot et un chiffre : « Solid®4 » → « Solid 4 ».
+      .replace(/(?<=\p{L})[™®](?=\d)/gu, ' ')
       .replace(/["“”™®©°]/g, '')
+      // « Solid 4 :Guns » → « Solid 4: Guns ».
+      .replace(/\s+:\s*(?=\S)/g, ': ')
       // ® lu « o » collé à un mot en capitales (« FANTASYo ») ; lettre minuscule seule en fin (« FANTASY i »).
       .replace(/([A-Z]{3,})o\b/g, '$1')
       .replace(/([A-Z]{3,}) [a-z]$/, '$1')
@@ -294,9 +309,13 @@ export function cleanOcrTitle(text: string): string {
       .replace(/([a-zà-ÿ]{2,})TM\b/g, '$1')
       // Espace manquant devant une initiale : « BANDICOOTN.SANE » → « BANDICOOT N.SANE ».
       .replace(/([A-Z]{4,})([A-Z])\.(?=[A-Z])/g, '$1 $2.')
+      // Point à la place d'une espace devant un numéro : « Final Fantasy.X » → « Final Fantasy X ».
+      .replace(/([a-z]{2,})\.(?=(?:[IVX]+|\d+)\b)/g, '$1 ')
       // Un zéro collé à des lettres est un O (« 0CTOPATH », « STAR 0CEAN ») ; « 2019 » ou « 8 » restent des nombres.
       .replace(/0(?=[A-Za-zÀ-ÿ])|(?<=[A-Za-zÀ-ÿ])0/g, (_, at: number, all: string) => (/[a-zà-ÿ]/.test(all[at - 1] ?? '') ? 'o' : 'O'))
       .replace(/\s+/g, ' ')
+      // Reste d'un tiret de fin lu avec un reflet (« FANTASY VII -! ») : pas un « ! » de titre (« Buzz! » reste).
+      .replace(/\s[-–]+\s?[!?]+$/, '')
       .replace(/^[\s\-–:.,;|)(]+|[\s\-–:.,;|)(]+$/g, '')
       .trim()
   )
@@ -325,6 +344,13 @@ function sameTitle(a: string, b: string): boolean {
   const y = normalizeText(b).replace(/\s/g, '')
   if (!x || !y) return false
   if (x === y) return true
+  // « ARMORED CORE 4 » et « Armored Core V » : numéros différents, deux jeux différents.
+  const numbers = (t: string) =>
+    normalizeText(t)
+      .split(' ')
+      .filter((w) => /^(\d+|[ivx]{1,4})$/.test(w))
+      .join(' ')
+  if (numbers(a) !== numbers(b)) return false
   const [short, long] = x.length <= y.length ? [x, y] : [y, x]
   if (short.length >= 6 && long.includes(short)) return true
   const allowed = short.length >= 10 ? 2 : short.length >= 6 ? 1 : 0
@@ -400,6 +426,16 @@ const ROMAN = /^(I{1,3}|IV|VI{0,3}|IX|XI{0,3})$/
  */
 export function ocrVariants(raw: string, title: string): string[] {
   const out: string[] = [cleanOcrTitle(tmMisread(raw))]
+  // Logo lu comme du texte devant un titre en capitales (« DiEp sosor KINGDOM HEARTS ») : le titre seul.
+  const caps = /^(.+?)\s((?:[A-Z][A-Z0-9'&.:-]+(?:\s|$)){2,}.*)$/.exec(title)
+  if (caps && /[a-z]/.test(caps[1]) && !/\b[A-Z]{3,}\b/.test(caps[1])) out.push(caps[2].trim())
+  // Lettre parasite collée devant un mot en capitales (« HDARKNESS II », reste du « THE » en petit).
+  const lead = /^[A-Z]([A-Z]{5,})\b(.*)$/.exec(title)
+  if (lead) out.push(lead[1] + lead[2])
+  // Petite lettre collée à la fin d'un mot en capitales : « TALES OF GRACESf » → « TALES OF GRACES f ».
+  if (/[A-Z]{3,}[a-z]$/.test(title)) out.push(title.replace(/([A-Z]{3,})([a-z])$/, '$1 $2'))
+  // ™ lu « M » au bout d'un mot en capitales (« LA VÉRITÉM ! »).
+  if (/[A-ZÀ-Ý]{4,}M(?=\s*[!?]?$)/.test(title)) out.push(title.replace(/([A-ZÀ-Ý]{4,})M(?=\s*[!?]?$)/, '$1'))
   const words = title.split(' ')
   const roman = words.findIndex((w) => ROMAN.test(w.replace(/[:.,]$/, '')))
   if (roman >= 0) {
