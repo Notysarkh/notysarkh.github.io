@@ -1,0 +1,131 @@
+import type { Platform } from '../db/types'
+import type { OcrBox, OcrTextLine } from './ocrItems'
+
+// Codes produit imprimés sur les tranches Sony (SLES 02688, BLES-01016, ULES 01505, SLPS 02364~5…).
+// Lus sur la photo, ils donnent le titre exact (base libretro / Redump), la console et la région,
+// même quand le titre est en japonais ou illisible.
+
+/** Préfixe → console. Les préfixes S*** servent à la PS1 et à la PS2 : le numéro tranche (voir platformOfCode). */
+const PREFIXES: Record<string, Platform> = {
+  SLES: 'ps1',
+  SCES: 'ps1',
+  SLUS: 'ps1',
+  SCUS: 'ps1',
+  SLPS: 'ps1',
+  SLPM: 'ps1',
+  SCPS: 'ps1',
+  SCED: 'ps1',
+  SLKA: 'ps2',
+  SCAJ: 'ps2',
+  SCKA: 'ps2',
+  BLES: 'ps3',
+  BCES: 'ps3',
+  BLUS: 'ps3',
+  BCUS: 'ps3',
+  BLJM: 'ps3',
+  BCJS: 'ps3',
+  BLJS: 'ps3',
+  BCAS: 'ps3',
+  BLAS: 'ps3',
+  BCKS: 'ps3',
+  ULES: 'psp',
+  UCES: 'psp',
+  ULUS: 'psp',
+  UCUS: 'psp',
+  ULJM: 'psp',
+  ULJS: 'psp',
+  UCJS: 'psp',
+  ULAS: 'psp',
+  UCAS: 'psp',
+  PCSB: 'vita',
+  PCSE: 'vita',
+  PCSF: 'vita',
+  PCSG: 'vita',
+  PCSH: 'vita',
+  CUSA: 'ps4',
+  PLAS: 'ps4',
+  PPSA: 'ps5',
+  ECAS: 'ps5',
+  ELAS: 'ps5',
+}
+
+export interface SerialMark {
+  /** « SLES02688 » : préfixe et 5 chiffres, sans tiret. */
+  code: string
+  box?: OcrBox
+}
+
+/** Console d'un code produit, sans base : PS1 et PS2 se partagent les préfixes S***, le numéro les sépare. */
+export function platformOfCode(code: string): Platform | undefined {
+  const prefix = code.slice(0, 4)
+  const p = PREFIXES[prefix]
+  if (p !== 'ps1') return p
+  const n = Number(code.slice(4))
+  if (prefix === 'SLPM') return n >= 80000 ? 'ps1' : n >= 60000 ? 'ps2' : 'ps1'
+  return n >= 20000 ? 'ps2' : 'ps1'
+}
+
+/** Chiffres lus avec des lettres qui leur ressemblent (« RLO15 », « 0I388 »). */
+const digits = (s: string) =>
+  s
+    .replace(/[Oo]/g, '0')
+    .replace(/[IlL|]/g, '1')
+    .replace(/[Ss]/g, '5')
+    .replace(/B/g, '8')
+
+const FULL = /\b([A-Z]{4})\s*[-_.]?\s*([0-9OIl]{5})(?![0-9])/
+const PREFIX_ONLY = /^\(?([A-Z]{4})[-\s]?$/
+const NUMBER_ONLY = /^\(?([0-9OIl]{5})(?![0-9])/
+
+const centre = (b: OcrBox) => [(b.left + b.right) / 2, (b.top + b.bottom) / 2]
+
+/**
+ * Codes produit lus sur la photo : sur une ligne (« SLES-02966 », « SLPS 02364~5 »), ou en deux lignes
+ * l'une au-dessus de l'autre (« BLES » puis « 01016 ») : on associe alors le préfixe au numéro le plus proche.
+ */
+export function findSerials(lines: OcrTextLine[]): SerialMark[] {
+  const found: SerialMark[] = []
+  const prefixes: { prefix: string; box: OcrBox }[] = []
+  const numbers: { n: string; box: OcrBox; used?: boolean }[] = []
+  for (const line of lines) {
+    const text = line.text.trim()
+    const full = FULL.exec(text.toUpperCase().replace(/^\(/, ''))
+    if (full && PREFIXES[full[1]]) {
+      found.push({ code: full[1] + digits(full[2]), box: line.box })
+      continue
+    }
+    const pre = PREFIX_ONLY.exec(text.toUpperCase())
+    if (pre && PREFIXES[pre[1]] && line.box) {
+      prefixes.push({ prefix: pre[1], box: line.box })
+      continue
+    }
+    const num = NUMBER_ONLY.exec(text)
+    if (num && line.box) numbers.push({ n: digits(num[1]), box: line.box })
+  }
+  for (const { prefix, box } of prefixes) {
+    const [x, y] = centre(box)
+    const size = Math.max(box.right - box.left, box.bottom - box.top)
+    const near = numbers
+      .filter((n) => !n.used)
+      .map((n) => ({ n, d: Math.hypot(centre(n.box)[0] - x, centre(n.box)[1] - y) }))
+      .filter((c) => c.d <= size * 2.5)
+      .sort((a, b) => a.d - b.d)[0]
+    if (!near) continue
+    near.n.used = true
+    found.push({
+      code: prefix + near.n.n,
+      box: {
+        left: Math.min(box.left, near.n.box.left),
+        top: Math.min(box.top, near.n.box.top),
+        right: Math.max(box.right, near.n.box.right),
+        bottom: Math.max(box.bottom, near.n.box.bottom),
+      },
+    })
+  }
+  return found.filter((s, i) => found.findIndex((o) => o.code === s.code) === i)
+}
+
+/** Est-ce le préfixe d'un code produit (ligne à écarter des titres) ? */
+export function isSerialPrefix(word: string): boolean {
+  return !!PREFIXES[word.toUpperCase()]
+}

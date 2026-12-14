@@ -1,7 +1,11 @@
 import { Capacitor } from '@capacitor/core'
 import { ref } from 'vue'
 import type { Platform } from '../db/types'
+import { findSerials } from '../lib/consoleSerials'
+import { lookupSerial } from './sonySerials'
 import {
+  mergeSerials,
+  type KnownSerial,
   isNotTitle,
   isRedSpine,
   lineConsole,
@@ -144,6 +148,9 @@ export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mod
   const { lines, photo } = await mlKitLines(dataUrl, mode)
   lastOcrText.value = lines.map((l) => `${isNotTitle(l.text) ? '✗' : '✓'} [${anglesOf(mode)[l.pass ?? 0]}°] ${l.text}`).join('\n')
   if (mode === 'face') {
+    // Code produit lu sur la jaquette : titre exact.
+    const [serial] = media === 'jeu' ? await knownSerials(lines) : []
+    if (serial) return [{ title: serial.title, confidence: 'haute', platform: serial.platform }]
     const title = titleFromCover(lines)
     if (!title) return []
     // Couverture : un seul objet, la console peut être n'importe où sur la jaquette.
@@ -163,8 +170,28 @@ export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mod
   }
   // Tranches : la console est cherchée tranche par tranche, jamais sur toute la photo.
   const platforms = media === 'jeu' ? spinePlatforms(lines, titles, hint) : []
-  return titles.map(({ title, retries }, i) => {
-    const platform = platforms[i]
-    return { title, confidence: 'moyenne' as const, ...(platform ? { platform } : {}), ...(retries ? { retries } : {}) }
+  // Codes produit Sony lus (SLES 02688…) : titre exact et console, même pour un titre japonais ou illisible.
+  const known = media === 'jeu' ? await knownSerials(lines) : []
+  const items = mergeSerials(titles, known)
+  if (known.length) lastOcrText.value += `\n\n# ${known.map((k) => `${k.code} = ${k.title}`).join('\n# ')}`
+  return items.map((item) => {
+    const read = item.index !== undefined ? titles[item.index] : undefined
+    const platform = item.platform ?? (item.index !== undefined ? platforms[item.index] : undefined)
+    return {
+      title: item.title,
+      confidence: item.fromSerial ? ('haute' as const) : ('moyenne' as const),
+      ...(platform ? { platform } : {}),
+      ...(!item.fromSerial && read?.retries ? { retries: read.retries } : {}),
+    }
   })
+}
+
+/** Codes produit lus sur la photo et trouvés dans la base Sony. */
+async function knownSerials(lines: OcrTextLine[]): Promise<KnownSerial[]> {
+  const out: KnownSerial[] = []
+  for (const s of findSerials(lines)) {
+    const hit = await lookupSerial(s.code)
+    if (hit) out.push({ ...s, ...hit })
+  }
+  return out
 }

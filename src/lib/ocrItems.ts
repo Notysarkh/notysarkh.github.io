@@ -1,5 +1,6 @@
 import { editDistance } from './fuzzy'
 import type { Platform } from '../db/types'
+import { findSerials, isSerialPrefix, platformOfCode } from './consoleSerials'
 import { platformFromText } from './platforms'
 import { normalizeText } from './text'
 
@@ -50,9 +51,13 @@ const SERIALS: Record<string, Platform> = {
   hac: 'switch',
 }
 
-/** Console d'après un numéro de produit lu (« PPSA o8668 » → PS5). */
+/** Console d'après un numéro de produit lu (« PPSA o8668 » → PS5, « SLES 50114 » → PS2, « BLES » → PS3). */
 export function platformFromSerial(line: string): Platform | undefined {
-  return SERIALS[normalizeText(line).split(' ')[0]]
+  const code = findSerials([{ text: line }])[0]
+  if (code) return platformOfCode(code.code)
+  const first = normalizeText(line).split(' ')[0]
+  // Préfixe seul : PS1 ou PS2 pour S*** (le numéro manque), sinon la console du préfixe.
+  return SERIALS[first] ?? (isSerialPrefix(first) && !first.startsWith('s') ? platformOfCode(`${first.toUpperCase()}00000`) : undefined)
 }
 
 /** Éditeurs, labels, consoles et mentions qui ne sont jamais des titres (comparés avec une faute de lecture permise). */
@@ -179,7 +184,7 @@ export function isNotTitle(line: string): boolean {
   const words = key.split(' ')
   if (RATINGS.test(key) || PRODUCT_CODE.test(line.replace(/^[\s|.,;:]+|[\s|.,;:]+$/g, ''))) return true
   // Numéro de produit (« PPSA o8668 », « CUSA 12345 ») : il dit la console, pas le titre.
-  if (SERIALS[words[0]]) return true
+  if (SERIALS[words[0]] || isSerialPrefix(words[0])) return true
   const letters = key.replace(/[^a-z]/g, '').length
   // Reste d'un numéro de produit (« o8668 ») : surtout des chiffres, au plus une lettre.
   if (letters <= 1 && key.replace(/\D/g, '').length >= 3) return true
@@ -361,7 +366,7 @@ function union(a: OcrBox | undefined, b: OcrBox | undefined): OcrBox | undefined
  * (horizontale pour un titre plus large que haut, verticale sinon), et la mention la recouvre au moins de moitié.
  * Les cadres sont sur la photo d'origine : peu importe le sens où chaque ligne a été lue.
  */
-function sameSpine(title: SpineTitle, mark: OcrTextLine): boolean {
+export function sameSpine(title: SpineTitle, mark: OcrTextLine): boolean {
   const a = title.box
   const b = mark.box
   if (!a || !b) return false
@@ -425,4 +430,49 @@ export function titleFromCover(lines: OcrTextLine[]): string {
       .slice(0, 12)
       .join(' '),
   )
+}
+
+/** Un code produit lu, avec ce que la base en dit (titre exact, console). */
+export interface KnownSerial {
+  code: string
+  box?: OcrBox
+  title: string
+  platform: Platform
+}
+
+/** Les mots d'un titre (sans « the », « of »…) : pour rapprocher un titre lu du titre de la base. */
+const titleWords = (t: string) =>
+  normalizeText(t)
+    .split(' ')
+    .filter((w) => w.length > 2 && !['the', 'and', 'les', 'des'].includes(w))
+
+/**
+ * Titres lus + codes produit reconnus : le code donne le titre exact et la console. Il remplace le titre lu sur la
+ * même tranche (ou qui lui ressemble) ; un code sans titre lu (titre japonais, illisible) devient un objet à part.
+ */
+export function mergeSerials(
+  titles: SpineTitle[],
+  serials: KnownSerial[],
+): { title: string; platform?: Platform; fromSerial?: string; index?: number }[] {
+  const claimed = new Map<number, KnownSerial>()
+  const extra: KnownSerial[] = []
+  for (const s of serials) {
+    const words = titleWords(s.title)
+    const close = (t: SpineTitle) => {
+      const read = titleWords(t.title)
+      return read.length > 0 && read.filter((w) => words.some((x) => editDistance(w, x, 1) <= 1)).length / read.length >= 0.5
+    }
+    const free = titles.map((t, i) => ({ t, i })).filter(({ i }) => !claimed.has(i))
+    const onSpine = s.box ? free.find(({ t }) => t.box && sameSpine(t, { text: '', box: s.box })) : undefined
+    const match = onSpine ?? free.find(({ t }) => close(t))
+    if (match) claimed.set(match.i, s)
+    else extra.push(s)
+  }
+  return [
+    ...titles.map((t, i) => {
+      const s = claimed.get(i)
+      return s ? { title: s.title, platform: s.platform, fromSerial: s.code, index: i } : { title: t.title, index: i }
+    }),
+    ...extra.map((s) => ({ title: s.title, platform: s.platform, fromSerial: s.code })),
+  ]
 }
