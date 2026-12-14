@@ -29,6 +29,8 @@ export interface SpineTitle {
   title: string
   pass?: number
   box?: OcrBox
+  /** Console écrite devant le titre sur la même ligne (« PlayStation 2 Freedom Fighters ») ; family seule si le numéro manque. */
+  console?: { platform?: Platform; family: 'playstation' }
   /** Tranche rouge autour du titre (la couleur des boîtes Switch). */
   red?: boolean
   /** Autre lecture à chercher si le titre ne donne rien (« ARMST™ » → « ARMS », « ZeldaM: » → « Zelda: »). */
@@ -121,7 +123,43 @@ const LEGAL_WORDS = /\b(pegi|www|http|https|licensed)\b|\b(com|fr|info|org)$/
 /** Mots qui ne terminent jamais un titre : la ligne suivante en est la suite. */
 const CONTINUES = /\b(of|the|and|de|du|des|la|le|les|et|a|an|in|on|to|for)$|[:\-–&,+]$/i
 
+/** Distance de « pattern » au morceau de « target » qui lui ressemble le plus (« aystatio » tient dans « playstation »). */
+export function fitDistance(pattern: string, target: string): number {
+  let prev = Array.from({ length: target.length + 1 }, () => 0)
+  for (let i = 1; i <= pattern.length; i++) {
+    const cur = [i]
+    for (let j = 1; j <= target.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (pattern[i - 1] === target[j - 1] ? 0 : 1))
+    }
+    prev = cur
+  }
+  return Math.min(...prev)
+}
+
+/** Un mot lu ressemble-t-il à « PlayStation » (ou à un morceau assez long) malgré les fautes de lecture ? */
+function looksLikePlayStation(word: string): boolean {
+  const w = word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[5$]/g, 's').replace(/0/g, 'o').replace(/1/g, 'l')
+  if (w.length < 5 || !/stat|tati|ation|play|ayst/.test(w)) return false
+  const allowed = w.length >= 9 ? 3 : w.length >= 7 ? 2 : 1
+  return fitDistance(w, 'playstation') <= allowed && (w.length >= 7 || 'playstation'.includes(w))
+}
+
+/**
+ * Console écrite en tête de ligne, collée au titre et souvent mal lue (« Paystation2Prince of Persia »,
+ * « Play5tation.2 Guitar Hero », « PlayStatlon. Theme Park World ») : la console et le reste de la ligne.
+ */
+export function consolePrefix(text: string): { platform?: Platform; family: 'playstation'; rest: string } | undefined {
+  const m = /^[^\p{L}\d$]*([\p{L}5$0]+)[\s.:·,'"?]*(\S(?=\s|$)|\d(?=\p{L}))?\s*/u.exec(text)
+  if (!m || !looksLikePlayStation(m[1])) return undefined
+  const n = m[2] && /^[1-5]$/.test(m[2]) ? Number(m[2]) : undefined
+  const platform = n ? (`ps${n}` as Platform) : undefined
+  return { ...(platform ? { platform } : {}), family: 'playstation', rest: text.slice(m[0].length) }
+}
+
 export function isNotTitle(line: string): boolean {
+  // Seulement la console (« aystatio », « PlayStation.2 ») : pas un titre.
+  const prefix = consolePrefix(line)
+  if (prefix && normalizeText(prefix.rest).replace(/\s/g, '').length < 3) return true
   const key = normalizeText(line)
   // Moins de 3 lettres ou chiffres (PEGI « 12 », traits, reflets) : pas un titre.
   if (key.replace(/\s/g, '').length < 3 || /^\d+$/.test(key.replace(/\s/g, ''))) return true
@@ -152,6 +190,8 @@ export function cleanOcrTitle(text: string): string {
   return (
     text
       .replace(/["“”™®©]/g, '')
+      // ™ lu en lettres, collé au mot : « HeroesTM » → « Heroes ».
+      .replace(/([a-zà-ÿ]{2,})TM\b/g, '$1')
       // Espace manquant devant une initiale : « BANDICOOTN.SANE » → « BANDICOOT N.SANE ».
       .replace(/([A-Z]{4,})([A-Z])\.(?=[A-Z])/g, '$1 $2.')
       // Un zéro collé à des lettres est un O (« 0CTOPATH », « STAR 0CEAN ») ; « 2019 » ou « 8 » restent des nombres.
@@ -180,17 +220,21 @@ function sameTitle(a: string, b: string): boolean {
  * Chaque titre garde le sens de lecture où il a été trouvé.
  */
 export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
-  const titles: { text: string; raw: string; block?: number; pass?: number; box?: OcrBox }[] = []
+  const titles: { text: string; raw: string; block?: number; pass?: number; box?: OcrBox; console?: SpineTitle['console'] }[] = []
   for (const line of lines) {
     if (isNotTitle(line.text)) continue
-    const text = cleanOcrTitle(line.text)
+    // « PlayStation 2 Freedom Fighters » : la console part du titre, elle sert à la console du jeu.
+    const prefix = consolePrefix(line.text)
+    const raw = prefix ? prefix.rest : line.text
+    const text = cleanOcrTitle(raw)
+    const console = prefix ? { ...(prefix.platform ? { platform: prefix.platform } : {}), family: prefix.family } : undefined
     const last = titles.at(-1)
     const sameBlock = last && line.block !== undefined && last.block === line.block
-    if (last && sameBlock && (CONTINUES.test(last.text) || /^[a-zà-ÿ]/.test(text))) {
+    if (!prefix && last && sameBlock && (CONTINUES.test(last.text) || /^[a-zà-ÿ]/.test(text))) {
       last.text = `${last.text} ${text}`
-      last.raw = `${last.raw} ${line.text}`
+      last.raw = `${last.raw} ${raw}`
       last.box = union(last.box, line.box)
-    } else titles.push({ text, raw: line.text, block: line.block, pass: line.pass, box: line.box })
+    } else titles.push({ text, raw, block: line.block, pass: line.pass, box: line.box, ...(console ? { console } : {}) })
   }
   // Sans doublon : le même titre relu dans un autre sens, parfois avec une lettre de différence.
   const kept: SpineTitle[] = []
@@ -203,10 +247,20 @@ export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
       if (title.length > twin.title.length) twin.title = title
     } else {
       const retry = cleanOcrTitle(tmMisread(t.raw))
-      kept.push({ title, pass: t.pass, box: t.box, ...(retry !== title ? { retry } : {}) })
+      kept.push({ title, pass: t.pass, box: t.box, ...(t.console ? { console: t.console } : {}), ...(retry !== title ? { retry } : {}) })
     }
   }
   return kept
+}
+
+/**
+ * Console lue sur une ligne : « PlayStation 2 » même mal lu, sinon le nom écrit (« Xbox One »), sinon le numéro de produit.
+ * « PlayStation.2 » mal lu n'est jamais pris pour la PS1 : sans numéro lisible, pas de console.
+ */
+export function lineConsole(text: string): Platform | undefined {
+  const prefix = consolePrefix(text)
+  if (prefix) return prefix.platform
+  return platformFromText(text) ?? platformFromSerial(text)
 }
 
 /** Le ™ lu comme une lettre collée au mot (« ARMST™ », « ZeldaM: ») : la lecture sans cette lettre. */
@@ -245,12 +299,16 @@ function sameSpine(title: SpineTitle, mark: OcrTextLine): boolean {
  * un jeu PS5 sur une pile de jeux Switch ne change pas les autres. Rien sur la tranche : la console choisie (hint).
  */
 export function spinePlatforms(lines: OcrTextLine[], titles: SpineTitle[], hint?: Platform): (Platform | undefined)[] {
-  const marks = lines
-    .map((line) => ({ line, platform: platformFromText(line.text) ?? platformFromSerial(line.text) }))
-    .filter((m) => m.platform)
+  const marks = lines.map((line) => ({ line, platform: lineConsole(line.text) })).filter((m) => m.platform)
   // Logo « Nintendo » (souvent mal lu : « Nintendo) », « Ninterndo ») sur la tranche.
   const nintendo = lines.filter((l) => editDistance(normalizeText(l.text).replace(/\s/g, ''), 'nintendo', 2) <= 2)
+  // Console écrite sans numéro lisible (« PlayStation.? ») : celle de la même famille la plus lue sur la photo.
+  const counts = new Map<Platform, number>()
+  for (const t of titles) if (t.console?.platform) counts.set(t.console.platform, (counts.get(t.console.platform) ?? 0) + 1)
+  const usual = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0]
   return titles.map((t) => {
+    if (t.console?.platform) return t.console.platform
+    if (t.console) return usual ?? (hint && /^ps\d$/.test(hint) ? hint : undefined)
     const found = new Set(marks.filter((m) => sameSpine(t, m.line)).map((m) => m.platform))
     if (found.size === 1) return [...found][0]
     // Les tranches Switch n'écrivent pas la console : boîte rouge, ou logo Nintendo, c'est une Switch.

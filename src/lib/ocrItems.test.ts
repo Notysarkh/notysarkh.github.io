@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   cleanOcrTitle,
+  consolePrefix,
+  lineConsole,
   isRedSpine,
   platformFromSerial,
   spinePlatforms,
@@ -140,6 +142,63 @@ describe('pile couchée (photo du 14/12/2026)', () => {
     expect(cleanOcrTitle('JUST DANCE 2019')).toBe('JUST DANCE 2019')
     expect(cleanOcrTitle('FIFA 20')).toBe('FIFA 20')
     expect(cleanOcrTitle('CRASH BANDICOOTN.SANE TRILOGY')).toBe('CRASH BANDICOOT N.SANE TRILOGY')
+  })
+})
+
+describe('pile PS2 (photo du 14/12/2026) : console collée au titre', () => {
+  const read = [
+    'PlayStation2 Sphinx and the Cursed Mummy',
+    'PlayStation 2 Freedom Fighters',
+    'Playśtation.2 Rune Viking Warlord',
+    'PlayStatlon. Theme Park World',
+    'PlayStation.? Devil May Cry',
+    'Playstation 2 Hamster HeroesTM',
+    'PayStation:2 Harry Potter" wK Zwerkbal',
+    'Paystation2 Hitman 2:Silent Assassin',
+    'SLation e Disney·Pixar Cars',
+    'Play5tation.2 Guitar Hero',
+    'aystatio',
+    "Paystotlon2 Tom Clancy's Ghost Recon",
+    'Playstacion2Tekken 4',
+    'PMaystation2 Final Fantasy. X-2',
+    'Midnight Club I',
+  ]
+  const lines = read.map((text, block) => ({ text, block, pass: 0 }))
+
+  it('retire la console du titre, même mal lue', () => {
+    expect(titlesFromSpines(lines)).toEqual([
+      'Sphinx and the Cursed Mummy',
+      'Freedom Fighters',
+      'Rune Viking Warlord',
+      'Theme Park World',
+      'Devil May Cry',
+      'Hamster Heroes',
+      'Harry Potter wK Zwerkbal',
+      'Hitman 2:Silent Assassin',
+      'Disney·Pixar Cars',
+      'Guitar Hero',
+      "Tom Clancy's Ghost Recon",
+      'Tekken 4',
+      'Final Fantasy. X-2',
+      'Midnight Club I',
+    ])
+  })
+
+  it('donne PS2, et PS2 aussi quand le numéro est illisible (la console la plus lue)', () => {
+    const titles = spineTitles(lines)
+    const platforms = spinePlatforms(lines, titles)
+    expect(platforms.slice(0, 13)).toEqual(Array(13).fill('ps2'))
+    // Rien d'écrit devant : pas de console devinée.
+    expect(platforms[13]).toBeUndefined()
+  })
+
+  it('ne prend pas un vrai titre pour la console', () => {
+    expect(consolePrefix('Space Station Silicon Valley')).toBeUndefined()
+    expect(consolePrefix('Nation Red')).toBeUndefined()
+    expect(consolePrefix('Population: One')).toBeUndefined()
+    // « PlayStation.2 » seul n'est pas la PS1.
+    expect(lineConsole('PlayStation.2')).toBe('ps2')
+    expect(lineConsole('PlayStatlon.')).toBeUndefined()
   })
 })
 

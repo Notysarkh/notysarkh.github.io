@@ -1,9 +1,17 @@
 import { Capacitor } from '@capacitor/core'
 import { ref } from 'vue'
 import type { Platform } from '../db/types'
-import { isNotTitle, isRedSpine, spinePlatforms, spineTitles, titleFromCover, type OcrBox, type OcrTextLine } from '../lib/ocrItems'
+import {
+  isNotTitle,
+  isRedSpine,
+  lineConsole,
+  spinePlatforms,
+  spineTitles,
+  titleFromCover,
+  type OcrBox,
+  type OcrTextLine,
+} from '../lib/ocrItems'
 import type { MediaKind } from '../lib/media'
-import { platformFromText } from '../lib/platforms'
 import type { SeenItem } from './vision'
 
 // Lecture SANS CLÉ, dans l'appli Android (Capacitor) : ML Kit de Google lit le texte de la photo sur le téléphone
@@ -139,7 +147,7 @@ export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mod
     const title = titleFromCover(lines)
     if (!title) return []
     // Couverture : un seul objet, la console peut être n'importe où sur la jaquette.
-    const platform = media === 'jeu' ? (lines.map((l) => platformFromText(l.text)).find(Boolean) ?? hint) : undefined
+    const platform = media === 'jeu' ? (lines.map((l) => lineConsole(l.text)).find(Boolean) ?? hint) : undefined
     return [{ title, confidence: 'moyenne', ...(platform ? { platform } : {}) }]
   }
   const titles = spineTitles(lines)
