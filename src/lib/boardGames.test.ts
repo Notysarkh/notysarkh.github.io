@@ -5,7 +5,8 @@ import { defaultBoardRules } from '../classification/themes'
 import { candidates, type TonightFilters } from '../services/tonight'
 import { guessMapping, rowsToDrafts } from '../services/listImport'
 import { titleFromProductName } from '../services/products'
-import { boardDraft, boardInfoText, parseBoardInfo, playableWith, playersText } from './boardGames'
+import { boardDraft, boardInfoText, boardSearchLink, parseBoardInfo, playableWith, playersText } from './boardGames'
+import { lang } from '../i18n'
 
 // Jeux de société (13/12/2026) : lecture de la boîte, textes, classement, « Ce soir ? », import d'une liste.
 
@@ -90,5 +91,19 @@ describe('jeux de société', () => {
 
   it('nettoie un nom de produit (code-barres) pour en garder le titre', () => {
     expect(titleFromProductName('Dixit - Jeu de société - Version française', 'societe')).toBe('Dixit')
+  })
+})
+
+describe('boardSearchLink', () => {
+  it('ouvre Wikiludo en français et BoardGameGeek en anglais', () => {
+    lang.current = 'fr'
+    expect(boardSearchLink(' Les Aventuriers du Rail ').url).toBe(
+      'https://wikiludo.bibenligne.fr/opac/catalog/search?allfields%5B%5D=Les+Aventuriers+du+Rail',
+    )
+    lang.current = 'en'
+    const en = boardSearchLink('Dixit')
+    expect(en.url).toBe('https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=Dixit')
+    expect(en.label).toBe('Search on BoardGameGeek ↗')
+    lang.current = 'fr'
   })
 })

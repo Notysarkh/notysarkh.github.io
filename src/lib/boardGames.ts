@@ -1,9 +1,28 @@
-import { labels, t } from '../i18n'
+import { labels, lang, t } from '../i18n'
 import type { BoardCondition, Candidate, Cd, CdDraft } from '../db/types'
 
 // Jeux de société (13/12/2026) : pas de base en ligne gratuite appelable depuis le navigateur
 // (BoardGameGeek exige depuis fin 2025 une application enregistrée et un jeton). Les fiches sont donc saisies à la main,
 // ou lues sur la boîte par Claude (titre, éditeur, joueurs, durée, âge, extension).
+
+/**
+ * Lien de recherche externe pour un jeu de société (14/12/2026), selon la langue de l'appli :
+ * en français, Wikiludo (base des ludothèques françaises, consultation libre) ; en anglais, BoardGameGeek.
+ * Simple lien qui ouvre le site : aucune donnée n'est récupérée (pas d'API ouverte ni de licence de réutilisation).
+ */
+export function boardSearchLink(title: string): { label: string; url: string } {
+  const q = title.trim()
+  if (lang.current === 'en') {
+    return {
+      label: t('Chercher sur BoardGameGeek ↗'),
+      url: `https://boardgamegeek.com/geeksearch.php?${new URLSearchParams({ action: 'search', objecttype: 'boardgame', q })}`,
+    }
+  }
+  return {
+    label: t('Chercher sur Wikiludo ↗'),
+    url: `https://wikiludo.bibenligne.fr/opac/catalog/search?${new URLSearchParams({ 'allfields[]': q })}`,
+  }
+}
 
 export const BOARD_CONDITION_LABELS: Record<BoardCondition, string> = labels({
   neuf: 'Neuf sous blister',

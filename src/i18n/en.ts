@@ -1982,6 +1982,8 @@ export const EN: Record<string, string> = {
   'Sur Wikidata (base libre, sans clé) : joueurs, durée et âge quand ils y sont. Pas trouvé ? Saisis-le à la main.':
     'On Wikidata (free database, no key): players, play time and age when available. Not found? Enter it by hand.',
   'Voir sur BoardGameGeek': 'See on BoardGameGeek',
+  'Chercher sur Wikiludo ↗': 'Search on Wikiludo ↗',
+  'Chercher sur BoardGameGeek ↗': 'Search on BoardGameGeek ↗',
   BoardGameGeek: 'BoardGameGeek',
   Saisie: 'Typed in',
   'Sans clé : Wikidata trouve les jeux connus par leur titre (français ou anglais), avec joueurs, durée et âge quand ils y sont ; les autres se saisissent à la main.':
