@@ -91,7 +91,7 @@ describe('pile couchée (photo du 14/12/2026)', () => {
       ]),
     ).toEqual([
       { title: 'Super Mario Odyssey', pass: 2, box: undefined },
-      { title: 'ASTRO BOT', pass: 3, box: undefined, retry: 'ASTR BOT' },
+      { title: 'ASTRO BOT', pass: 3, box: undefined, retries: ['ASTR BOT'] },
     ])
   })
 
@@ -106,7 +106,7 @@ describe('pile couchée (photo du 14/12/2026)', () => {
     ]
     const titles = spineTitles(lines)
     expect(titles.map((t) => t.title)).toEqual(['JUST DANCE 2019', 'ARMST', 'FINAL FANTASY VII REBIRTH'])
-    expect(titles[1].retry).toBe('ARMS')
+    expect(titles[1].retries?.[0]).toBe('ARMS')
     expect(spinePlatforms(lines, titles, 'switch')).toEqual(['switch', 'switch', 'ps5'])
     expect(spinePlatforms(lines, titles)).toEqual([undefined, undefined, 'ps5'])
     // Sans console choisie : la tranche rouge ou le logo Nintendo suffit.
@@ -235,8 +235,8 @@ describe('rangée Switch debout (photo du 14/12/2026)', () => {
 
   it('cherche aussi sans le ® lu « O »', () => {
     const titles = spineTitles(lines)
-    expect(titles[4].retry).toBe('STAR OCEAN THE SECOND STORY R')
-    expect(titles[3].retry).toBe('DRAGON QUEST XI S: Les Combattants de la destinée Édition ultime')
+    expect(titles[4].retries?.[0]).toBe('STAR OCEAN THE SECOND STORY R')
+    expect(titles[3].retries?.[0]).toBe('DRAGON QUEST XI S: Les Combattants de la destinée Édition ultime')
   })
 })
 

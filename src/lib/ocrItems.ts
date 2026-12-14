@@ -34,7 +34,7 @@ export interface SpineTitle {
   /** Tranche rouge autour du titre (la couleur des boîtes Switch). */
   red?: boolean
   /** Autre lecture à chercher si le titre ne donne rien (« ARMST™ » → « ARMS », « ZeldaM: » → « Zelda: »). */
-  retry?: string
+  retries?: string[]
 }
 
 /** Début des numéros de produit imprimés sur les tranches (PPSA 01234…) : la console, jamais un titre. */
@@ -221,6 +221,23 @@ export function cleanOcrTitle(text: string): string {
   )
 }
 
+/**
+ * Logos d'éditeur ou de console : la même courte ligne lue sur au moins 3 tranches (« Nintendo », « SQUARE ENIX »,
+ * « KONAMI »…), même avec une lettre mal lue. Marche pour un éditeur absent de la liste : deux jeux n'ont jamais le même titre.
+ */
+function repeatedLines(lines: OcrTextLine[]): Set<OcrTextLine> {
+  const keys = lines.map((l) => normalizeText(l.text).replace(/\s/g, ''))
+  const out = new Set<OcrTextLine>()
+  keys.forEach((k, i) => {
+    // Un logo est court et sans chiffre (« Just Dance 2019 » et « 2020 » sont deux jeux, pas un logo).
+    if (k.length < 3 || k.length > 20 || /\d/.test(k) || lines[i].text.trim().split(/\s+/).length > 3) return
+    const allowed = k.length >= 8 ? 2 : k.length >= 5 ? 1 : 0
+    const twins = keys.filter((o) => editDistance(k, o, allowed) <= allowed).length
+    if (twins >= 3) out.add(lines[i])
+  })
+  return out
+}
+
 /** Deux lectures du même titre (même sens ou un autre) : identiques à une ou deux lettres près, ou l'une dans l'autre. */
 function sameTitle(a: string, b: string): boolean {
   const x = normalizeText(a).replace(/\s/g, '')
@@ -240,8 +257,9 @@ function sameTitle(a: string, b: string): boolean {
  */
 export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
   const titles: { text: string; raw: string; block?: number; pass?: number; box?: OcrBox; console?: SpineTitle['console'] }[] = []
+  const logos = repeatedLines(lines)
   for (const line of lines) {
-    if (isNotTitle(line.text)) continue
+    if (isNotTitle(line.text) || logos.has(line)) continue
     // « PlayStation 2 Freedom Fighters » : la console part du titre, elle sert à la console du jeu.
     const prefix = consolePrefix(line.text)
     const raw = prefix ? prefix.rest : line.text
@@ -273,8 +291,8 @@ export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
     if (twin) {
       if (title.length > twin.title.length) twin.title = title
     } else {
-      const retry = cleanOcrTitle(tmMisread(t.raw))
-      kept.push({ title, pass: t.pass, box: t.box, ...(t.console ? { console: t.console } : {}), ...(retry !== title ? { retry } : {}) })
+      const retries = ocrVariants(t.raw, title)
+      kept.push({ title, pass: t.pass, box: t.box, ...(t.console ? { console: t.console } : {}), ...(retries.length ? { retries } : {}) })
     }
   }
   return kept
@@ -288,6 +306,31 @@ export function lineConsole(text: string): Platform | undefined {
   const prefix = consolePrefix(text)
   if (prefix) return prefix.platform
   return platformFromText(text) ?? platformFromSerial(text)
+}
+
+const ROMAN = /^(I{1,3}|IV|VI{0,3}|IX|XI{0,3})$/
+
+/**
+ * Autres lectures plausibles d'un titre, à chercher si le titre lu ne trouve rien d'identique (3 au plus) :
+ * ™ ou ® lus comme une lettre (« ARMST™ », « OCEANO »), chiffre romain avec un I perdu ou en trop
+ * (« FINAL FANTASY XI » pour XII), dernière lettre parasite (« STORY RH » pour « STORY R™ »).
+ * La recherche ne garde une variante que si elle trouve un titre identique : une variante fausse ne coûte qu'une recherche.
+ */
+export function ocrVariants(raw: string, title: string): string[] {
+  const out: string[] = [cleanOcrTitle(tmMisread(raw))]
+  const words = title.split(' ')
+  const roman = words.findIndex((w) => ROMAN.test(w.replace(/[:.,]$/, '')))
+  if (roman >= 0) {
+    const w = words[roman]
+    const end = /[:.,]$/.test(w) ? w.slice(-1) : ''
+    const core = end ? w.slice(0, -1) : w
+    const swap = (to: string) => [...words.slice(0, roman), to + end, ...words.slice(roman + 1)].join(' ')
+    if (core.endsWith('I') && core.length <= 3) out.push(swap(`${core}I`))
+    if (core.length > 1 && core.endsWith('I')) out.push(swap(core.slice(0, -1)))
+  }
+  const last = words.at(-1) ?? ''
+  if (/^[A-Z]{2}$/.test(last) && words.length > 1) out.push([...words.slice(0, -1), last[0]].join(' '))
+  return [...new Set(out)].filter((v) => v && v !== title).slice(0, 3)
 }
 
 /** Le ™ lu comme une lettre collée au mot (« ARMST™ », « ZeldaM: ») : la lecture sans cette lettre. */

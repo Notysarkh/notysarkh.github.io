@@ -163,8 +163,8 @@ export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mod
   }
   // Tranches : la console est cherchée tranche par tranche, jamais sur toute la photo.
   const platforms = media === 'jeu' ? spinePlatforms(lines, titles, hint) : []
-  return titles.map(({ title, retry }, i) => {
+  return titles.map(({ title, retries }, i) => {
     const platform = platforms[i]
-    return { title, confidence: 'moyenne' as const, ...(platform ? { platform } : {}), ...(retry ? { retry } : {}) }
+    return { title, confidence: 'moyenne' as const, ...(platform ? { platform } : {}), ...(retries ? { retries } : {}) }
   })
 }
