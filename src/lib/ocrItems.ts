@@ -1,6 +1,6 @@
 import { editDistance } from './fuzzy'
 import type { Platform } from '../db/types'
-import { findSerials, isSerialPrefix, platformOfCode, stripSerials } from './consoleSerials'
+import { findSerials, isSerialPrefix, nearSerialPrefix, platformOfCode, stripSerials } from './consoleSerials'
 import { platformFromText } from './platforms'
 import { normalizeText } from './text'
 
@@ -271,7 +271,15 @@ export function isNotTitle(raw: string): boolean {
   }
   // Mot court seul, à la casse bizarre ou tout en minuscules (« osIN », « NomoN », « ontis ») : texte à l'envers mal lu.
   const single = line.trim().split(/\s+/)
-  if (single.length === 1 && letters <= 5 && !/^([A-ZÀ-Ý0-9]+|[A-ZÀ-Ý][a-zà-ÿ0-9]+)$/.test(single[0].replace(/[^\p{L}\d]/gu, '')))
+  if (single.length === 1 && nearSerialPrefix(single[0])) return true
+  // « ōkami » : une lettre accentuée ou à macron, c'est un vrai mot, pas du texte à l'envers.
+  const accented = /[à-ÿĀ-ž]/i.test(single[0]) && letters >= 4
+  if (
+    single.length === 1 &&
+    letters <= 5 &&
+    !accented &&
+    !/^([A-ZÀ-Ý0-9]+|[A-ZÀ-Ý][a-zà-ÿ0-9]+)$/.test(single[0].replace(/[^\p{L}\d]/gu, ''))
+  )
     return true
   // Morceau de « PlayStation » (« Staion ») seul sur sa ligne.
   if (words.length === 1 && words[0].length >= 5 && fitDistance(words[0], 'playstation') <= 1) return true
@@ -295,6 +303,8 @@ export function cleanOcrTitle(text: string): string {
   return (
     stripSerials(text)
       .replace(DISCS, '')
+      // « II » lu comme deux barres : « Soulcalibur ||» → « Soulcalibur II ».
+      .replace(/(?<=\s)(?:\|[|Il1]{1,2}|[Il1]\|[|Il1]?)(?=\s*$)/, (m) => 'I'.repeat(m.length))
       // ™ lu « "m » après un guillemet : « destinée"m » → « destinée ».
       .replace(/["”]\s?[mM]\b/g, '')
       // ® collé entre un mot et un chiffre : « Solid®4 » → « Solid 4 ».

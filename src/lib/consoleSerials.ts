@@ -141,3 +141,9 @@ export function stripSerials(text: string): string {
 export function isSerialPrefix(word: string): boolean {
   return !!PREFIXES[word.toUpperCase()]
 }
+
+/** Préfixe de code mal lu (« SGES » pour SCES, « SLFS » pour SLES) : 4 capitales, une seule lettre de différence. */
+export function nearSerialPrefix(word: string): boolean {
+  if (!/^[A-Z]{2}(ES|US|PS|PM|JM|JS)$/.test(word)) return false
+  return Object.keys(PREFIXES).some((p) => [...p].filter((c, i) => c !== word[i]).length <= 1)
+}

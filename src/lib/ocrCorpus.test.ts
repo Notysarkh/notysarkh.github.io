@@ -110,6 +110,10 @@ const KEEP: string[] = [
   'PS3 Armored Core° V',
   'PSB3. ARMORED CORE: VERDICT DAY',
   'DARK SOULS',
+  // Rangée PS2 debout (photo 9)
+  'õkami"',
+  'AE PlayStation.2 Soulcalibur" ||',
+  'PlayStation.2 Kengo": Master of Bushido',
 ]
 
 const DROP: string[] = [
@@ -233,6 +237,13 @@ const DROP: string[] = [
   'yStatior',
   'Netwark',
   'F59',
+  // Rangée PS2 debout (photo 9)
+  'SGES',
+  'Som',
+  'Network',
+  '9It4421',
+  '00510/P',
+  'SLE',
 ]
 
 describe('corpus des photos de test', () => {
@@ -391,6 +402,14 @@ describe('corpus des photos de test', () => {
     expect(ocrVariants('SOUTH PARK : LE BÂTON DE LA VÉRITÉM !', 'SOUTH PARK: LE BÂTON DE LA VÉRITÉM !')).toContain(
       'SOUTH PARK: LE BÂTON DE LA VÉRITÉ !',
     )
+  })
+
+  it('rangée PS2 : ōkami gardé, « || » lu II, préfixe de code mal lu écarté', () => {
+    const lines = ['õkami"', 'AE PlayStation.2 Soulcalibur" ||', 'PlayStation.2 God of War"', 'SGES'].map((text, block) => ({
+      text,
+      block,
+    }))
+    expect(titlesFromSpines(lines)).toEqual(['õkami', 'Soulcalibur II', 'God of War'])
   })
 
   it('propose les bonnes variantes de lecture', () => {
