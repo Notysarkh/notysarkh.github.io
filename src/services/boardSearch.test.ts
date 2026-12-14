@@ -1,6 +1,14 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { boardQuery, fuzzyBoardSearchText, groupBoards, searchWikidataBoardGames } from './wikidata'
+import {
+  boardQuery,
+  commonsThumb,
+  enwikiImagesParams,
+  fuzzyBoardSearchText,
+  groupBoards,
+  readEnwikiImages,
+  searchWikidataBoardGames,
+} from './wikidata'
 import { searchBoardGames } from './boardSearch'
 import { settings } from './settings'
 
@@ -149,5 +157,81 @@ describe('jeux de société : recherche avec une faute de frappe', () => {
     const calls = mockWikidata()
     await searchWikidataBoardGames('Aventuriers')
     expect(calls.some((c) => c.includes('list=search'))).toBe(false)
+  })
+})
+
+// Images (14/12/2026) : réponses simulées (Wikipedia n'était pas joignable pendant le développement).
+describe('jeux de société : images', () => {
+  it('miniature Commons à partir de l’adresse donnée par Wikidata', () => {
+    expect(commonsThumb('http://commons.wikimedia.org/wiki/Special:FilePath/Azul%20game.jpg')).toBe(
+      'https://commons.wikimedia.org/wiki/Special:FilePath/Azul%20game.jpg?width=400',
+    )
+    expect(commonsThumb(undefined)).toBeUndefined()
+    expect(commonsThumb('https://ailleurs.example/x.jpg')).toBeUndefined()
+  })
+
+  it('demande les images non libres aussi (la boîte), 50 articles au plus, appelable depuis le navigateur', () => {
+    const p = enwikiImagesParams(Array.from({ length: 60 }, (_, i) => `Jeu ${i}`))
+    expect(p.get('pilicense')).toBe('any')
+    expect(p.get('origin')).toBe('*')
+    expect(p.get('titles')!.split('|')).toHaveLength(50)
+  })
+
+  it('suit les titres normalisés et les redirections', () => {
+    const m = readEnwikiImages(['Ticket_to_Ride_(board_game)', 'Azul (board game)', 'Inconnu'], {
+      query: {
+        normalized: [{ from: 'Ticket_to_Ride_(board_game)', to: 'Ticket to Ride (board game)' }],
+        redirects: [{ from: 'Azul (board game)', to: 'Azul (game)' }],
+        pages: [
+          { title: 'Ticket to Ride (board game)', thumbnail: { source: 'https://upload.wikimedia.org/ttr.jpg' } },
+          { title: 'Azul (game)', thumbnail: { source: 'https://upload.wikimedia.org/azul.png' } },
+          { title: 'Inconnu' },
+        ],
+      },
+    })
+    expect(m.get('Ticket_to_Ride_(board_game)')).toBe('https://upload.wikimedia.org/ttr.jpg')
+    expect(m.get('Azul (board game)')).toBe('https://upload.wikimedia.org/azul.png')
+    expect(m.has('Inconnu')).toBe(false)
+  })
+
+  it('la boîte (Wikipedia anglaise) d’abord, puis l’image Commons ; Wikipedia injoignable : la recherche marche quand même', async () => {
+    const rows = [
+      {
+        item: uri('Q1'),
+        itemLabel: lit('Les Aventuriers du Rail'),
+        enTitle: lit('Ticket to Ride (board game)'),
+        image: lit('http://commons.wikimedia.org/wiki/Special:FilePath/TTR.jpg'),
+      },
+      { item: uri('Q2'), itemLabel: lit('Twilight Imperium'), bgg: lit('233078') },
+    ]
+    const run = async (wikipediaDown: boolean) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          const u = new URL(url)
+          if (u.hostname === 'en.wikipedia.org') {
+            if (wikipediaDown) return new Response('', { status: 503 })
+            return new Response(
+              JSON.stringify({
+                query: { pages: [{ title: 'Ticket to Ride (board game)', thumbnail: { source: 'https://upload.wikimedia.org/box.jpg' } }] },
+              }),
+              { status: 200 },
+            )
+          }
+          if (u.searchParams.get('action') === 'wbsearchentities')
+            return new Response(JSON.stringify({ search: [{ id: 'Q1' }, { id: 'Q2' }] }), { status: 200 })
+          return new Response(JSON.stringify({ results: { bindings: rows } }), { status: 200 })
+        }),
+      )
+      return searchWikidataBoardGames('aventuriers')
+    }
+    const ok = await run(false)
+    expect(ok[0].draft.coverUrls).toEqual([
+      'https://upload.wikimedia.org/box.jpg',
+      'https://commons.wikimedia.org/wiki/Special:FilePath/TTR.jpg?width=400',
+    ])
+    expect(ok[1].draft.coverUrls).toEqual([])
+    const down = await run(true)
+    expect(down[0].draft.coverUrls).toEqual(['https://commons.wikimedia.org/wiki/Special:FilePath/TTR.jpg?width=400'])
   })
 })
