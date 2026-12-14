@@ -2,9 +2,11 @@ import { Capacitor } from '@capacitor/core'
 import { ref } from 'vue'
 import type { Platform } from '../db/types'
 import { findSerials } from '../lib/consoleSerials'
-import { lookupSerial } from './sonySerials'
+import { serialBase } from './sonySerials'
 import {
+  checkSerials,
   mergeSerials,
+  type SpineTitle,
   type KnownSerial,
   isNotTitle,
   isRedSpine,
@@ -171,8 +173,9 @@ export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mod
   // Tranches : la console est cherchée tranche par tranche, jamais sur toute la photo.
   const platforms = media === 'jeu' ? spinePlatforms(lines, titles, hint) : []
   // Codes produit Sony lus (SLES 02688…) : titre exact et console, même pour un titre japonais ou illisible.
-  const known = media === 'jeu' ? await knownSerials(lines) : []
+  const known = media === 'jeu' ? await knownSerials(lines, titles) : []
   const items = mergeSerials(titles, known)
+  lastOcrText.value += `\n\n= ${items.map((i) => (i.fromSerial ? `${i.title} (${i.fromSerial})` : i.title)).join('\n= ')}`
   if (known.length) lastOcrText.value += `\n\n# ${known.map((k) => `${k.code} = ${k.title}`).join('\n# ')}`
   return items.map((item) => {
     const read = item.index !== undefined ? titles[item.index] : undefined
@@ -186,12 +189,15 @@ export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mod
   })
 }
 
-/** Codes produit lus sur la photo et trouvés dans la base Sony. */
-async function knownSerials(lines: OcrTextLine[]): Promise<KnownSerial[]> {
+/** Codes produit lus sur la photo, trouvés dans la base Sony et vérifiés avec le titre lu sur leur tranche. */
+async function knownSerials(lines: OcrTextLine[], titles: SpineTitle[] = []): Promise<KnownSerial[]> {
+  const read = findSerials(lines)
+  if (!read.length) return []
+  const lookup = await serialBase()
   const out: KnownSerial[] = []
-  for (const s of findSerials(lines)) {
-    const hit = await lookupSerial(s.code)
+  for (const s of read) {
+    const hit = lookup(s.code)
     if (hit) out.push({ ...s, ...hit })
   }
-  return out
+  return checkSerials(titles, out, lookup)
 }

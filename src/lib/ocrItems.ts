@@ -127,6 +127,9 @@ const NOT_TITLES = [
   'essentials',
   'psp essentials',
   'squaresoft',
+  'move',
+  'network',
+  'playstation move',
   'ntsc',
   'ntsc j',
   'namco',
@@ -184,6 +187,16 @@ function looksLikePlayStation(word: string): boolean {
  * « Play5tation.2 Guitar Hero », « PlayStatlon. Theme Park World ») : la console et le reste de la ligne.
  */
 export function consolePrefix(text: string): { platform?: Platform; family: 'playstation'; rest: string } | undefined {
+  // Logo « PS3 » collé au titre, souvent mal lu (« PSB. », « 2S3. ») : la console, puis le titre.
+  const logo = /^\s*[P2][S5][1-5B][.:,]?\s+(?=\S{2})/i.exec(text)
+  if (logo) {
+    const n = logo[0]
+      .trim()
+      .replace(/[.:,]$/, '')
+      .slice(-1)
+      .toUpperCase()
+    return { platform: `ps${n === 'B' ? 3 : n}` as Platform, family: 'playstation', rest: text.slice(logo[0].length) }
+  }
   const m = /^[^\p{L}\d$]*([\p{L}5$0]+)[\s.:·,'"?]*(\S(?=\s|$)|\d(?=\p{L}))?\s*/u.exec(text)
   if (!m || !looksLikePlayStation(m[1])) return undefined
   const n = m[2] && /^[1-5]$/.test(m[2]) ? Number(m[2]) : undefined
@@ -213,6 +226,8 @@ export function isNotTitle(raw: string): boolean {
   if (letters < 4 && !/\d/.test(key)) return true
   // Charabia d'un texte lu à l'envers : aucun mot d'au moins 3 lettres avec une voyelle.
   if (!words.some((w) => /^[a-z]{3,}$/.test(w) && /[aeiouy]/.test(w)) && letters >= 4 && !/\d/.test(key)) return true
+  // Morceau de « PlayStation » (« Staion ») seul sur sa ligne.
+  if (words.length === 1 && words[0].length >= 5 && fitDistance(words[0], 'playstation') <= 1) return true
   // Japonais lu en lettres (« K--) PR2KL-5 ») : aucun vrai mot, et un mot mêlant lettres et chiffres.
   if (!words.some((w) => /^[a-z]{3,}$/.test(w) && /[aeiouy]/.test(w)) && words.some((w) => /[a-z]{2,}\d|\d[a-z]{2,}/.test(w))) return true
   // Charabia (« DaRN DNNNUNN ») : presque pas de voyelles.
@@ -454,6 +469,46 @@ export function titleFromCover(lines: OcrTextLine[]): string {
       .slice(0, 12)
       .join(' '),
   )
+}
+
+/** Titre lisible : au moins 2 vrais mots (4 lettres et plus, avec une voyelle). Du japonais lu en lettres ne l'est pas. */
+function readable(title: string): boolean {
+  return (
+    normalizeText(title)
+      .split(' ')
+      .filter((w) => /^[a-z]{4,}$/.test(w) && /[aeiouy]/.test(w)).length >= 2
+  )
+}
+
+/** Le titre lu et celui de la base ont-ils au moins un mot en commun (à une lettre près) ? */
+function shareWord(read: string, known: string): boolean {
+  const k = titleWords(known)
+  return titleWords(read).some((w) => w.length >= 4 && k.some((x) => editDistance(w, x, 1) <= 1))
+}
+
+/**
+ * Vérifie chaque code lu avec le titre lu sur sa tranche : « BLUS 30504 » lu « 30604 » donne NASCAR sur la tranche de
+ * « FIST OF THE NORTH STAR » : on cherche alors le code à un chiffre près qui colle au titre (Ken's Rage), sinon on
+ * oublie le code. Un titre illisible (japonais) ne contredit rien : le code est gardé.
+ */
+export function checkSerials(
+  titles: SpineTitle[],
+  serials: KnownSerial[],
+  lookup: (code: string) => { title: string; platform: Platform } | undefined,
+): KnownSerial[] {
+  return serials.flatMap((s) => {
+    const read = s.box ? titles.filter((t) => t.box && sameSpine(t, { text: '', box: s.box })).map((t) => t.title) : []
+    const legible = read.filter(readable)
+    if (!legible.length || legible.some((t) => shareWord(t, s.title))) return [s]
+    for (let i = 4; i < s.code.length; i++) {
+      for (let d = 0; d <= 9; d++) {
+        const code = s.code.slice(0, i) + d + s.code.slice(i + 1)
+        const hit = code !== s.code ? lookup(code) : undefined
+        if (hit && legible.some((t) => shareWord(t, hit.title))) return [{ ...s, code, ...hit }]
+      }
+    }
+    return []
+  })
 }
 
 /** Un code produit lu, avec ce que la base en dit (titre exact, console). */

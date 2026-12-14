@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findSerials } from './consoleSerials'
-import { isNotTitle, ocrVariants, titlesFromSpines } from './ocrItems'
+import { checkSerials, isNotTitle, ocrVariants, titlesFromSpines } from './ocrItems'
 
 // Corpus de non-régression : les lignes réellement lues par ML Kit sur les photos de test (13-14/12/2026),
 // avec le verdict attendu (true = c'est un titre). Chaque nouvelle photo de test s'ajoute ici : une règle qui
@@ -48,6 +48,15 @@ const KEEP: string[] = [
   'Xenogears',
   'FINAL FANTASY VII',
   'STAR OCEAN THE SECOND STORY',
+  // Pile PS3 couchée
+  'The Glder Serolls IV',
+  'OBLIVION',
+  'RAYMAN® ORIGINS',
+  'PSB. STAR OCEAN® THE LAST HOPE®: INTERNATIONAL',
+  "PS3 FIST OF THE NORTH STAR:ENP'S RAGE",
+  'FIFA 3',
+  'PS3. RED DEAD REDENPTIDN',
+  '2S3. ZONE OF THE ENDERS',
 ]
 
 const DROP: string[] = [
@@ -105,6 +114,23 @@ const DROP: string[] = [
   'PlayOnline',
   'PlayStation.2',
   'PAL',
+  // Pile PS3 couchée
+  'PS3.',
+  'PB.',
+  'PS3',
+  'VTO58',
+  '01386/E',
+  'BLES',
+  'D680',
+  'PlayStationa',
+  'Move',
+  'A',
+  'SPORTS',
+  'Network',
+  'Notwork',
+  '1109683',
+  'BLUS',
+  'Staion-',
 ]
 
 describe('corpus des photos de test', () => {
@@ -147,6 +173,37 @@ describe('corpus des photos de test', () => {
       // Deux boîtes de Star Ocean (anglaise et japonaise) : deux exemplaires.
       'SLPM86105',
     ])
+  })
+
+  it('retire le logo PS3 collé au titre', () => {
+    const lines = ['2S3. ZONE OF THE ENDERS', 'PSB. STAR OCEAN® THE LAST HOPE®: INTERNATIONAL', 'PS3. RED DEAD REDENPTIDN'].map(
+      (text, block) => ({ text, block }),
+    )
+    expect(titlesFromSpines(lines)).toEqual(['ZONE OF THE ENDERS', 'STAR OCEAN THE LAST HOPE: INTERNATIONAL', 'RED DEAD REDENPTIDN'])
+  })
+
+  it('corrige un code mal lu avec le titre de sa tranche (BLUS 30504 lu 30604)', () => {
+    const base: Record<string, [string, 'ps3']> = {
+      BLUS30604: ['NASCAR 2011: The Game', 'ps3'],
+      BLUS30504: ["Fist of the North Star: Ken's Rage", 'ps3'],
+      BLES01676: ['FIFA 13', 'ps3'],
+    }
+    const lookup = (c: string) => (base[c] ? { title: base[c][0], platform: base[c][1] } : undefined)
+    const band = (top: number) => ({ left: 300, top, right: 1900, bottom: top + 60 })
+    const titles = [
+      { title: "FIST OF THE NORTH STAR:ENP'S RAGE", box: band(940) },
+      { title: 'FIFA 3', box: band(1110) },
+    ]
+    const read = [
+      {
+        code: 'BLUS30604',
+        box: { left: 1950, top: 935, right: 2010, bottom: 1010 },
+        title: 'NASCAR 2011: The Game',
+        platform: 'ps3' as const,
+      },
+      { code: 'BLES01676', box: { left: 1950, top: 1105, right: 2010, bottom: 1180 }, title: 'FIFA 13', platform: 'ps3' as const },
+    ]
+    expect(checkSerials(titles, read, lookup).map((s) => s.title)).toEqual(["Fist of the North Star: Ken's Rage", 'FIFA 13'])
   })
 
   it('propose les bonnes variantes de lecture', () => {
