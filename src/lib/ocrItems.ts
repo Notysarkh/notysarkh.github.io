@@ -13,8 +13,6 @@ export interface OcrTextLine {
   block?: number
   /** Sens de lecture (0 = photo droite, 1, 2, 3 = tournée d'un, deux, trois quarts de tour). */
   pass?: number
-  /** Lu par le modèle japonais (ML Kit) : titres en kana / kanji. */
-  script?: 'ja'
   /** Cadre de la ligne sur la photo d'origine (pas tournée). */
   box?: OcrBox
 }
@@ -366,32 +364,6 @@ export function isRedSpine(rgba: ArrayLike<number>): boolean {
     if (max === r && max > 90 && (max - min) / max > 0.45 && g - b < 40 && b - g < 60) red++
   }
   return total > 0 && red / total > 0.33
-}
-
-/** Kana et kanji (pleine et demi-chasse). */
-const CJK = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/g
-
-/**
- * Titres japonais (« ゼノブレイドクロス ディフィニティブエディション », « 幻想水滸伝 I&II HDリマスター ») :
- * les lignes avec au moins 2 kana ou kanji, recollées quand elles sont sur la même tranche.
- */
-export function cjkTitles(lines: OcrTextLine[]): SpineTitle[] {
-  const titles: SpineTitle[] = []
-  for (const line of lines) {
-    // Au moins 3 kana ou kanji ; « ー » en tête est un trait de la tranche.
-    if ((line.text.match(CJK) ?? []).length < 3) continue
-    const text = line.text
-      .replace(/["“”™®©]/g, '')
-      .replace(/^[ー\s|]+/, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-    const host = titles.find((t) => t.box && sameSpine(t, line))
-    if (host) {
-      host.title = `${host.title} ${text}`
-      host.box = union(host.box, line.box)
-    } else titles.push({ title: text, pass: line.pass, box: line.box })
-  }
-  return titles
 }
 
 /** Titres seuls d'une rangée vue par la tranche. */

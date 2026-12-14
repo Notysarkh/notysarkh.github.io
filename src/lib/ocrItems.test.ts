@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cjkTitles,
   cleanOcrTitle,
   consolePrefix,
   lineConsole,
@@ -238,21 +237,6 @@ describe('rangée Switch debout (photo du 14/12/2026)', () => {
     const titles = spineTitles(lines)
     expect(titles[4].retry).toBe('STAR OCEAN THE SECOND STORY R')
     expect(titles[3].retry).toBe('DRAGON QUEST XI S: Les Combattants de la destinée Édition ultime')
-  })
-
-  it('garde les titres japonais, recollés par tranche', () => {
-    const ja = [
-      { text: 'ゼノブレイドクロス', block: 0, pass: 4, script: 'ja' as const, box: at(450, 300, 900) },
-      { text: 'ディフィニティブエディション', block: 1, pass: 4, script: 'ja' as const, box: at(455, 320, 1250) },
-      { text: '幻想水滸伝 I&II HDリマスター', block: 2, pass: 4, script: 'ja' as const, box: at(670, 380, 1100) },
-      { text: 'C', block: 3, pass: 4, script: 'ja' as const },
-    ]
-    ja.push({ text: 'ーゼノブレ', block: 4, pass: 4, script: 'ja' as const, box: at(1500, 300, 500) })
-    expect(cjkTitles(ja).map((t) => t.title)).toEqual([
-      'ゼノブレイドクロス ディフィニティブエディション',
-      '幻想水滸伝 I&II HDリマスター',
-      'ゼノブレ',
-    ])
   })
 })
 
