@@ -17,50 +17,95 @@ export function canReadWithoutKey(): boolean {
   return Capacitor.isNativePlatform()
 }
 
-/** Tourne une image (data URL) d'un quart de tour ou plus, en la réduisant à maxSide. */
-function rotate(dataUrl: string, degrees: number, maxSide: number): Promise<string> {
+/** Charge la photo dans un canevas, réduite à maxSide (c'est l'image de travail, qu'on masque au fil des lectures). */
+function loadCanvas(dataUrl: string, maxSide: number): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
     const img = new Image()
     img.onload = () => {
       const scale = Math.min(1, maxSide / Math.max(img.width, img.height))
-      const w = Math.round(img.width * scale)
-      const h = Math.round(img.height * scale)
       const canvas = document.createElement('canvas')
-      const swap = degrees % 180 !== 0
-      canvas.width = swap ? h : w
-      canvas.height = swap ? w : h
-      const ctx = canvas.getContext('2d')!
-      ctx.translate(canvas.width / 2, canvas.height / 2)
-      ctx.rotate((degrees * Math.PI) / 180)
-      ctx.drawImage(img, -w / 2, -h / 2, w, h)
-      resolve(canvas.toDataURL('image/jpeg', 0.9))
+      canvas.width = Math.round(img.width * scale)
+      canvas.height = Math.round(img.height * scale)
+      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+      resolve(canvas)
     }
     img.onerror = () => reject(new Error('Photo illisible.'))
     img.src = dataUrl
   })
 }
 
+/** L'image de travail tournée d'un quart de tour ou plus, en JPEG (base64 sans en-tête). */
+function rotated(work: HTMLCanvasElement, degrees: number): string {
+  const canvas = document.createElement('canvas')
+  const swap = degrees % 180 !== 0
+  canvas.width = swap ? work.height : work.width
+  canvas.height = swap ? work.width : work.height
+  const ctx = canvas.getContext('2d')!
+  ctx.translate(canvas.width / 2, canvas.height / 2)
+  ctx.rotate((degrees * Math.PI) / 180)
+  ctx.drawImage(work, -work.width / 2, -work.height / 2)
+  return canvas.toDataURL('image/jpeg', 0.9).split(',')[1]
+}
+
+interface Box {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
 /**
- * Lignes lues par ML Kit (avec leur bloc et leur sens), dans un sens (couverture) ou les quatre (tranches) :
- * rangée debout (tranches verticales), pile couchée (tranches horizontales), boîte posée à l'envers.
+ * Masque sur l'image de travail une ligne déjà lue (repérée sur l'image tournée de « degrees ») :
+ * la lecture suivante ne voit plus que le texte pas encore lu.
+ */
+function mask(work: HTMLCanvasElement, box: Box, degrees: number) {
+  const pad = (box.bottom - box.top) * 0.2
+  const swap = degrees % 180 !== 0
+  const rw = swap ? work.height : work.width
+  const rh = swap ? work.width : work.height
+  const a = (-degrees * Math.PI) / 180
+  const corners = [
+    [box.left - pad, box.top - pad],
+    [box.right + pad, box.top - pad],
+    [box.right + pad, box.bottom + pad],
+    [box.left - pad, box.bottom + pad],
+  ].map(([x, y]) => {
+    // Du repère de l'image tournée vers celui de l'image de travail (rotation inverse autour du centre).
+    const dx = x - rw / 2
+    const dy = y - rh / 2
+    return [dx * Math.cos(a) - dy * Math.sin(a) + work.width / 2, dx * Math.sin(a) + dy * Math.cos(a) + work.height / 2]
+  })
+  const ctx = work.getContext('2d')!
+  ctx.fillStyle = '#808080'
+  ctx.beginPath()
+  corners.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+  ctx.closePath()
+  ctx.fill()
+}
+
+/**
+ * Lignes lues par ML Kit (avec leur bloc et leur sens), dans un sens (couverture) ou les quatre (tranches).
+ * ML Kit lit surtout le texte du sens majoritaire : une boîte à l'envers sur une pile lui échappe. Après chaque
+ * lecture, on masque ce qui a été lu, puis on tourne l'image : le texte restant devient le sens majoritaire.
  */
 async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<OcrTextLine[]> {
   const [{ TextRecognition }, { Filesystem, Directory }] = await Promise.all([
     import('@capacitor-mlkit/text-recognition'),
     import('@capacitor/filesystem'),
   ])
+  const work = await loadCanvas(dataUrl, 1568)
   const lines: OcrTextLine[] = []
   let block = 0
-  const angles = anglesOf(mode)
-  for (const [pass, degrees] of angles.entries()) {
-    const image = await rotate(dataUrl, degrees, 1568)
+  for (const [pass, degrees] of anglesOf(mode).entries()) {
     const path = `ocr-${degrees}.jpg`
-    const { uri } = await Filesystem.writeFile({ path, data: image.split(',')[1], directory: Directory.Cache })
+    const { uri } = await Filesystem.writeFile({ path, data: rotated(work, degrees), directory: Directory.Cache })
     try {
       const result = await TextRecognition.processImage({ path: uri })
       for (const b of result.blocks) {
         for (const line of b.lines) {
-          lines.push({ text: line.text, block, pass, top: line.boundingBox?.top, bottom: line.boundingBox?.bottom })
+          const box = line.boundingBox
+          lines.push({ text: line.text, block, pass, top: box?.top, bottom: box?.bottom })
+          if (box) mask(work, box, degrees)
         }
         block++
       }
@@ -72,7 +117,7 @@ async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<OcrTextLine[]
 }
 
 /** Sens de lecture essayés : la couverture droite ; les tranches debout, couchées et à l'envers. */
-const anglesOf = (mode: OcrMode) => (mode === 'face' ? [0] : [90, 270, 0, 180])
+const anglesOf = (mode: OcrMode) => (mode === 'face' ? [0] : [0, 90, 180, 270])
 
 /** Essai : tout le texte lu par ML Kit sur la dernière photo (✓ gardé, ✗ écarté), avec le sens de lecture. */
 export const lastOcrText = ref('')
