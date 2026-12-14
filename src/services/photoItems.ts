@@ -107,11 +107,16 @@ export async function searchItems(seen: SeenItem, media: MediaKind): Promise<Can
 export async function resolveSeenItem(seen: SeenItem, media: MediaKind): Promise<PhotoItem> {
   try {
     let candidates = (await searchItems(seen, media)).slice(0, 8)
-    // Lecture sans clé : « ARMST™ » ne donne rien, « ARMS » oui. On garde alors le titre corrigé.
-    if (!candidates.length && seen.retry) {
+    // Lecture sans clé : « ARMST™ » ou « ZeldaM: » ne donne rien d'exact, « ARMS » ou « Zelda: » oui.
+    // On garde le titre corrigé s'il trouve mieux : un titre identique, ou quelque chose là où il n'y avait rien.
+    const exactly = (cands: Candidate[], title: string) => cands.some((c) => key(c.draft.title) === key(title))
+    if (seen.retry && !exactly(candidates, seen.title)) {
       const fixed = { ...seen, title: seen.retry, retry: undefined }
-      candidates = (await searchItems(fixed, media)).slice(0, 8)
-      if (candidates.length) seen = fixed
+      const other = (await searchItems(fixed, media)).slice(0, 8)
+      if (exactly(other, fixed.title) || (!candidates.length && other.length)) {
+        seen = fixed
+        candidates = other
+      }
     }
     return { seen, candidates, chosen: bestCandidate(candidates, seen) }
   } catch (e) {

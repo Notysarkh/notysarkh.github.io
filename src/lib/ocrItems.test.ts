@@ -51,7 +51,7 @@ describe('titlesFromSpines', () => {
       'STAR OCEAN THE SECOND STORY R',
       'Outer Wilds: Archaeologist Edition',
       "Pokémon Let's Go, Eevee!",
-      'CRASH BANDICOOTN.SANE TRILOGY',
+      'CRASH BANDICOOT N.SANE TRILOGY',
       'JUST DANCE 2019',
     ])
   })
@@ -139,6 +139,7 @@ describe('pile couchée (photo du 14/12/2026)', () => {
     expect(cleanOcrTitle('Star 0cean')).toBe('Star Ocean')
     expect(cleanOcrTitle('JUST DANCE 2019')).toBe('JUST DANCE 2019')
     expect(cleanOcrTitle('FIFA 20')).toBe('FIFA 20')
+    expect(cleanOcrTitle('CRASH BANDICOOTN.SANE TRILOGY')).toBe('CRASH BANDICOOT N.SANE TRILOGY')
   })
 })
 

@@ -152,6 +152,8 @@ export function cleanOcrTitle(text: string): string {
   return (
     text
       .replace(/["“”™®©]/g, '')
+      // Espace manquant devant une initiale : « BANDICOOTN.SANE » → « BANDICOOT N.SANE ».
+      .replace(/([A-Z]{4,})([A-Z])\.(?=[A-Z])/g, '$1 $2.')
       // Un zéro collé à des lettres est un O (« 0CTOPATH », « STAR 0CEAN ») ; « 2019 » ou « 8 » restent des nombres.
       .replace(/0(?=[A-Za-zÀ-ÿ])|(?<=[A-Za-zÀ-ÿ])0/g, (_, at: number, all: string) => (/[a-zà-ÿ]/.test(all[at - 1] ?? '') ? 'o' : 'O'))
       .replace(/\s+/g, ' ')
