@@ -319,6 +319,7 @@ export async function useSearchResult(
   platform?: Platform,
   support?: VideoFormat | MusicFormat,
   reason = 'Code-barres inconnu : choisi par toi après une recherche par titre',
+  boxPhoto?: string,
 ): Promise<void> {
   const item = await db.scans.get(itemId)
   if (!item) return
@@ -334,6 +335,8 @@ export async function useSearchResult(
     status: 'identifie' as const,
     confidence: Math.max(d.confidence, 85),
     confidenceReasons: [reason],
+    // Photo de la boîte (jeu de société lu en photo) : gardée comme image seulement si aucune n'a été trouvée.
+    ...(boxPhoto && !d.coverUrls.length && !d.coverPhoto ? { coverPhoto: boxPhoto } : {}),
   }
   const key = `titre:${c.key}`
   await db.scans.update(itemId, {

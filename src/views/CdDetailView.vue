@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BOARD_CONDITION_LABELS, boardInfoText } from '../lib/boardGames'
+import { BOARD_CONDITION_LABELS, boardInfoText, boardSearchLink } from '../lib/boardGames'
 import Icon from '../components/Icon.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -23,7 +23,7 @@ import LocationMap from '../components/LocationMap.vue'
 import { layoutAppliedAtFor } from '../services/settings'
 import { artistKey, groupKeyOf } from '../classification/engine'
 import { mediaOf } from '../lib/media'
-import { shown, fmtDate, plural, t } from '../i18n'
+import { lang, shown, fmtDate, plural, t } from '../i18n'
 import { currencySymbol } from '../lib/region'
 import { toNumber } from '../lib/formInput'
 import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
@@ -323,6 +323,9 @@ async function remove() {
             <a :href="`https://boardgamegeek.com/boardgame/${encodeURIComponent(live.bggId)}`" target="_blank" rel="noopener">{{
               t('Voir sur BoardGameGeek')
             }}</a>
+          </p>
+          <p v-if="live && mediaOf(live) === 'societe' && !(live.bggId && lang.current === 'en')" class="small">
+            <a :href="boardSearchLink(live.title).url" target="_blank" rel="noopener">{{ boardSearchLink(live.title).label }}</a>
           </p>
           <p v-if="live?.missingPieces" class="small">{{ t('Manque : {what}', { what: live.missingPieces }) }}</p>
           <p v-if="live?.loan" class="small loan">

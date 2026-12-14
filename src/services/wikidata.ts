@@ -251,7 +251,7 @@ export function boardQuery(ids: string[], lang: 'fr' | 'en' = 'fr'): string {
     .filter((x) => /^Q\d+$/.test(x))
     .map((x) => `wd:${x}`)
     .join(' ')
-  return `SELECT ?item ?itemLabel ?date ?minP ?maxP ?age ?dur ?unit ?publisherLabel ?designerLabel ?bgg WHERE {
+  return `SELECT ?item ?itemLabel ?date ?minP ?maxP ?age ?dur ?unit ?publisherLabel ?designerLabel ?bgg ?image ?enTitle WHERE {
   VALUES ?item { ${values} }
   { ?item wdt:P2339 ?bgg } UNION { ?item wdt:P31/wdt:P279* wd:Q131436 } UNION { ?item wdt:P31/wdt:P279* wd:Q142714 } UNION { ?item wdt:P31/wdt:P279* wd:Q3244175 }
   OPTIONAL { ?item wdt:P577 ?date }
@@ -261,6 +261,8 @@ export function boardQuery(ids: string[], lang: 'fr' | 'en' = 'fr'): string {
   OPTIONAL { ?item p:P2047/psv:P2047 [ wikibase:quantityAmount ?dur; wikibase:quantityUnit ?unit ] }
   OPTIONAL { ?item wdt:P123 ?publisher }
   OPTIONAL { ?item wdt:P287 ?designer }
+  OPTIONAL { ?item wdt:P18 ?image }
+  OPTIONAL { ?enArticle schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?enTitle }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "${lang === 'en' ? 'en,fr,mul' : 'fr,en,mul'}". }
 }`
 }
@@ -277,6 +279,8 @@ interface BoardRow {
   publisherLabel?: { value: string }
   designerLabel?: { value: string }
   bgg?: { value: string }
+  image?: { value: string }
+  enTitle?: { value: string }
 }
 
 export interface WdBoard {
@@ -290,6 +294,10 @@ export interface WdBoard {
   publishers: string[]
   designers: string[]
   bggId?: string
+  /** Image libre de Wikimedia Commons (P18 : souvent une photo du jeu, parfois la boîte). */
+  image?: string
+  /** Titre de l'article de la Wikipedia anglaise (son image d'en-tête est en général la boîte). */
+  enTitle?: string
 }
 
 const posInt = (v?: { value: string }) => {
@@ -320,6 +328,8 @@ export function groupBoards(rows: BoardRow[]): Map<string, WdBoard> {
     d.minAge ??= posInt(r.age)
     d.durationMin ??= minutes(r)
     d.bggId ??= r.bgg?.value
+    d.image ??= r.image?.value
+    d.enTitle ??= r.enTitle?.value
     add(d.publishers, r.publisherLabel)
     add(d.designers, r.designerLabel)
     out.set(id, d)
@@ -328,7 +338,7 @@ export function groupBoards(rows: BoardRow[]): Map<string, WdBoard> {
 }
 
 /** Fiche d'un jeu de société trouvé sur Wikidata. */
-export function boardDraftFromWikidata(hit: Hit, d: WdBoard): CdDraft {
+export function boardDraftFromWikidata(hit: Hit, d: WdBoard, boxImage?: string): CdDraft {
   const publisher = d.publishers[0]
   return {
     media: 'societe',
@@ -347,7 +357,7 @@ export function boardDraftFromWikidata(hit: Hit, d: WdBoard): CdDraft {
     ...(d.durationMin ? { durationMin: d.durationMin } : {}),
     ...(d.designers.length ? { notes: `Auteur : ${d.designers.join(', ')}` } : {}),
     ...(d.bggId ? { bggId: d.bggId } : {}),
-    coverUrls: [],
+    coverUrls: [boxImage, commonsThumb(d.image)].filter((u): u is string => !!u),
     isCompilation: false,
     status: 'identifie',
     confidence: 85,
@@ -385,9 +395,79 @@ async function boardCandidates(hits: Hit[], lang: 'fr' | 'en', priority: Priorit
   })
   const data = await throttledJson<{ results?: { bindings?: BoardRow[] } }>(throttle, `${SPARQL}?${params}`, {}, priority, 0)
   const info = groupBoards(data.results?.bindings ?? [])
-  return hits
-    .filter((h) => info.has(h.id))
-    .map((h) => ({ key: `wd:${h.id}`, draft: boardDraftFromWikidata(h, info.get(h.id)!), enriched: true }))
+  const kept = hits.filter((h) => info.has(h.id))
+  // Image de l'article Wikipedia anglais : sans elle, la fiche garde l'image Commons, ou rien.
+  const boxes = await enwikiImages(
+    kept.map((h) => info.get(h.id)!.enTitle).filter((x): x is string => !!x),
+    priority,
+  ).catch(() => new Map<string, string>())
+  return kept.map((h) => {
+    const d = info.get(h.id)!
+    return { key: `wd:${h.id}`, draft: boardDraftFromWikidata(h, d, d.enTitle ? boxes.get(d.enTitle) : undefined), enriched: true }
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Images des jeux de société (14/12/2026).
+// La Wikipedia anglaise montre la boîte en tête de l'article des jeux connus (image « non libre », que la Wikipedia
+// française n'a pas) : l'API « pageimages » la donne avec pilicense=any (par défaut : images libres seulement).
+// Sinon, l'image libre de Wikidata (P18, Wikimedia Commons). Pour un jeu inconnu des deux : rien (la photo de la boîte).
+// ---------------------------------------------------------------------------
+
+const ENWIKI = 'https://en.wikipedia.org/w/api.php'
+
+/** Miniature (400 px) d'un fichier Commons donné par Wikidata (http://commons.wikimedia.org/wiki/Special:FilePath/…). */
+export function commonsThumb(url?: string): string | undefined {
+  const file = url?.match(/Special:FilePath\/(.+)$/)?.[1]
+  if (!file) return undefined
+  return `https://commons.wikimedia.org/wiki/Special:FilePath/${file}?width=400`
+}
+
+/** Paramètres de la demande d'images d'en-tête (au plus 50 articles par demande). */
+export function enwikiImagesParams(titles: string[]): URLSearchParams {
+  return new URLSearchParams({
+    action: 'query',
+    prop: 'pageimages',
+    titles: titles.slice(0, 50).join('|'),
+    pithumbsize: '400',
+    pilicense: 'any',
+    redirects: '1',
+    format: 'json',
+    formatversion: '2',
+    origin: '*',
+  })
+}
+
+interface PageImagesAnswer {
+  query?: {
+    normalized?: { from: string; to: string }[]
+    redirects?: { from: string; to: string }[]
+    pages?: { title: string; thumbnail?: { source: string } }[]
+  }
+}
+
+/** Titre demandé → adresse de l'image (en suivant les titres normalisés et les redirections). */
+export function readEnwikiImages(titles: string[], data: PageImagesAnswer): Map<string, string> {
+  const q = data.query ?? {}
+  const byTitle = new Map((q.pages ?? []).filter((p) => p.thumbnail?.source).map((p) => [p.title, p.thumbnail!.source]))
+  const follow = (t: string) => {
+    let x = t
+    for (const step of [q.normalized ?? [], q.redirects ?? []]) x = step.find((s) => s.from === x)?.to ?? x
+    return x
+  }
+  const out = new Map<string, string>()
+  for (const t of titles) {
+    const img = byTitle.get(follow(t))
+    if (img) out.set(t, img)
+  }
+  return out
+}
+
+async function enwikiImages(titles: string[], priority: Priority): Promise<Map<string, string>> {
+  const unique = [...new Set(titles)]
+  if (!unique.length) return new Map()
+  const data = await throttledJson<PageImagesAnswer>(throttle, `${ENWIKI}?${enwikiImagesParams(unique)}`, {}, priority, 0)
+  return readEnwikiImages(unique, data)
 }
 
 /**
