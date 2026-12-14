@@ -214,7 +214,13 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
           @update:model-value="saveSetting('scanPlatform', $event ?? '')"
         />
       </label>
-      <PhotoCapture :has-photo="!!photo" hd :label="rows.length ? t('Photo suivante') : t('Prendre la photo')" @photo="onPhoto" />
+      <PhotoCapture
+        :has-photo="!!photo"
+        hd
+        :max-size="local ? 3072 : undefined"
+        :label="rows.length ? t('Photo suivante') : t('Prendre la photo')"
+        @photo="onPhoto"
+      />
       <p v-if="reading" class="notice small">{{ t('Lecture de la photo…') }}</p>
       <p v-if="error" class="notice notice-warn small">{{ error }}</p>
       <p v-if="added" class="notice notice-ok small">

@@ -57,6 +57,22 @@ const KEEP: string[] = [
   'FIFA 3',
   'PS3. RED DEAD REDENPTIDN',
   '2S3. ZONE OF THE ENDERS',
+  // Pile PS3 couchée à l'envers
+  'HD Remaster',
+  'PS3. FINAL FANTASY. X/X-2',
+  'FINAL EANTAST X2',
+  'IGHTNING RTUBNS',
+  'AREALM REBORN.',
+  'PERSONAs',
+  'RESONANCEAFATE',
+  'Ratchet & Clank: A Crack in Time',
+  'TOMB',
+  'Gran Turismo. 5',
+  'BAYONETTA"',
+  'gRand thert autoY',
+  '0ZHeavenly Sword',
+  'PSB. DEAD SPACE,I59IER',
+  'COAHERNE',
 ]
 
 const DROP: string[] = [
@@ -131,6 +147,18 @@ const DROP: string[] = [
   '1109683',
   'BLUS',
   'Staion-',
+  // Pile PS3 couchée à l'envers
+  'EA',
+  'PSB',
+  'sO0',
+  'osIN',
+  'LO0ZL',
+  'ontis',
+  'NomoN.',
+  '9z910',
+  'RAR',
+  '783',
+  'O1880',
 ]
 
 describe('corpus des photos de test', () => {
@@ -175,6 +203,15 @@ describe('corpus des photos de test', () => {
     ])
   })
 
+  it('ne mélange pas une tranche couchée et une tranche debout voisine', () => {
+    const lines = [
+      { text: 'Gran Turismo. 5', block: 0, pass: 0, box: { left: 760, top: 1310, right: 1110, bottom: 1360 } },
+      { text: 'RED DEAD REDEN TIDN', block: 1, pass: 0, box: { left: 1450, top: 1270, right: 1510, bottom: 1800 } },
+      { text: 'FIFA B', block: 2, pass: 0, box: { left: 1560, top: 1440, right: 1620, bottom: 1640 } },
+    ]
+    expect(titlesFromSpines(lines)).toEqual(['Gran Turismo. 5', 'RED DEAD REDEN TIDN', 'FIFA B'])
+  })
+
   it('retire le logo PS3 collé au titre', () => {
     const lines = ['2S3. ZONE OF THE ENDERS', 'PSB. STAR OCEAN® THE LAST HOPE®: INTERNATIONAL', 'PS3. RED DEAD REDENPTIDN'].map(
       (text, block) => ({ text, block }),
@@ -211,5 +248,6 @@ describe('corpus des photos de test', () => {
     expect(ocrVariants('STAR 0CEAN THE SECOND STORY RH', 'STAR OCEAN THE SECOND STORY RH')).toContain('STAR OCEAN THE SECOND STORY R')
     expect(ocrVariants('ARMST™', 'ARMST')).toContain('ARMS')
     expect(ocrVariants('Super Mario Odyssey', 'Super Mario Odyssey')).toEqual([])
+    expect(ocrVariants('0ZHeavenly Sword', 'OZHeavenly Sword')).toContain('Heavenly Sword')
   })
 })

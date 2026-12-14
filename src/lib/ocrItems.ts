@@ -155,6 +155,25 @@ const LEGAL_WORDS = /\b(pegi|www|http|https|licensed)\b|\b(com|fr|info|org)$/
 /** « 2 DISCS », « 3 DISCs » : nombre de disques sur la tranche. */
 const DISCS = /\b\d\s*discs?\b/gi
 
+/**
+ * Deux lignes du même titre sur une tranche : même bande, même sens d'écriture, même taille de texte (à 2× près),
+ * et proches. Un titre écrit en travers d'une autre tranche (pile couchée à côté d'une rangée debout) n'en fait pas partie.
+ */
+function sameLineOfSpine(a: OcrBox, b: OcrBox | undefined): boolean {
+  if (!b) return false
+  const aw = a.right - a.left
+  const ah = a.bottom - a.top
+  const bw = b.right - b.left
+  const bh = b.bottom - b.top
+  const horizontal = aw >= ah
+  if (horizontal !== bw >= bh && Math.max(bw, bh) > 2 * Math.min(bw, bh)) return false
+  const [ac, bc] = horizontal ? [ah, bh] : [aw, bw]
+  if (bc > 2 * ac || ac > 2 * bc) return false
+  const gap = horizontal ? Math.max(a.left, b.left) - Math.min(a.right, b.right) : Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom)
+  if (gap > 4 * ac) return false
+  return sameSpine({ title: '', box: a }, { text: '', box: b })
+}
+
 /** Mention d'édition, qui suit toujours le titre. */
 const EDITION = /^(é|e)dition\b|^(deluxe|remastered|definitive|complete|goty|game of the year)\b/i
 
@@ -226,6 +245,10 @@ export function isNotTitle(raw: string): boolean {
   if (letters < 4 && !/\d/.test(key)) return true
   // Charabia d'un texte lu à l'envers : aucun mot d'au moins 3 lettres avec une voyelle.
   if (!words.some((w) => /^[a-z]{3,}$/.test(w) && /[aeiouy]/.test(w)) && letters >= 4 && !/\d/.test(key)) return true
+  // Mot court seul, à la casse bizarre ou tout en minuscules (« osIN », « NomoN », « ontis ») : texte à l'envers mal lu.
+  const single = line.trim().split(/\s+/)
+  if (single.length === 1 && letters <= 5 && !/^([A-ZÀ-Ý0-9]+|[A-ZÀ-Ý][a-zà-ÿ0-9]+)$/.test(single[0].replace(/[^\p{L}\d]/gu, '')))
+    return true
   // Morceau de « PlayStation » (« Staion ») seul sur sa ligne.
   if (words.length === 1 && words[0].length >= 5 && fitDistance(words[0], 'playstation') <= 1) return true
   // Japonais lu en lettres (« K--) PR2KL-5 ») : aucun vrai mot, et un mot mêlant lettres et chiffres.
@@ -314,9 +337,7 @@ export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
     // Même titre sur deux lignes : même bloc et suite évidente, ou même tranche sur la photo
     // (« Eiyuden Chronicle: Hundred » + « Heroes », « DRAGON QUEST XI S… » + « Édition ultime »).
     const continued = last && sameBlock && (CONTINUES.test(last.text) || /^[a-zà-ÿ]/.test(text)) ? last : undefined
-    const host = prefix
-      ? undefined
-      : (continued ?? titles.find((t) => t.pass === line.pass && t.box && sameSpine({ title: '', box: t.box }, line)))
+    const host = prefix ? undefined : (continued ?? titles.find((t) => t.pass === line.pass && t.box && sameLineOfSpine(t.box, line.box)))
     if (host) {
       // « Édition ultime » lu avant le titre de sa tranche : la mention d'édition va à la fin.
       const before = EDITION.test(host.text) && !EDITION.test(text)
@@ -372,6 +393,9 @@ export function ocrVariants(raw: string, title: string): string[] {
     if (core.endsWith('I') && core.length <= 3) out.push(swap(`${core}I`))
     if (core.length > 1 && core.endsWith('I')) out.push(swap(core.slice(0, -1)))
   }
+  // Lettres parasites collées devant le titre (« OZHeavenly Sword »).
+  const glued = /^[A-Z0-9]{1,2}(?=[A-Z][a-z])/.exec(title)
+  if (glued) out.push(title.slice(glued[0].length))
   const last = words.at(-1) ?? ''
   if (/^[A-Z]{2}$/.test(last) && words.length > 1) out.push([...words.slice(0, -1), last[0]].join(' '))
   return [...new Set(out)].filter((v) => v && v !== title).slice(0, 3)

@@ -108,7 +108,8 @@ async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<{ lines: OcrT
     import('@capacitor-mlkit/text-recognition'),
     import('@capacitor/filesystem'),
   ])
-  const work = await loadCanvas(dataUrl, 1568)
+  // Grande image : les petits codes produit (SLES 01234) restent lisibles.
+  const work = await loadCanvas(dataUrl, 3072)
   // Copie intacte (avant masquage) : pour regarder la couleur des tranches.
   const photo = document.createElement('canvas')
   photo.width = work.width
