@@ -22,7 +22,7 @@ import {
 import { searchBooks } from '../services/books'
 import { searchFilms } from '../services/films'
 import { searchGames } from '../services/games'
-import { boardInfoText } from '../lib/boardGames'
+import { boardInfoText, boardSearchLink } from '../lib/boardGames'
 import { searchBoardGames } from '../services/boardSearch'
 import { searchByText } from '../services/identify'
 import { settings } from '../services/settings'
@@ -300,6 +300,9 @@ const otherEdition = computed(
         </label>
         <p v-if="searchError" class="notice notice-danger small">{{ searchError }}</p>
         <p v-if="results && !results.length" class="small muted">{{ t('Aucun résultat : moins de mots ?') }}</p>
+        <p v-if="media === 'societe' && results && query.trim()" class="small">
+          <a :href="boardSearchLink(query).url" target="_blank" rel="noopener">{{ boardSearchLink(query).label }}</a>
+        </p>
         <SourceCredits v-if="results?.length" :keys="results.map((c) => c.key)" />
         <div v-if="results?.length" class="choices">
           <button v-for="c in results.slice(0, 8)" :key="c.key" type="button" class="choice" :disabled="!!picking" @click="pick(c)">
