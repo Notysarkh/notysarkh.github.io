@@ -1,6 +1,6 @@
 import { editDistance } from './fuzzy'
 import type { Platform } from '../db/types'
-import { findSerials, isSerialPrefix, platformOfCode } from './consoleSerials'
+import { findSerials, isSerialPrefix, platformOfCode, stripSerials } from './consoleSerials'
 import { platformFromText } from './platforms'
 import { normalizeText } from './text'
 
@@ -120,6 +120,20 @@ const NOT_TITLES = [
   'glenat',
   'delcourt',
   'kana',
+  // Mentions des tranches PlayStation / PSP
+  'playstation network',
+  'umd',
+  'platinum',
+  'essentials',
+  'psp essentials',
+  'squaresoft',
+  'ntsc',
+  'ntsc j',
+  'namco',
+  'playonline',
+  'square',
+  'enix',
+  '2k sports',
   // Éditeurs vus sur des tranches
   'koei tecmo',
   '505 games',
@@ -134,6 +148,9 @@ const PRODUCT_CODE = /^[A-Z]{2,5}[0-9OIl]{2,6}-[A-Z0-9]{1,3}$|^[A-Z]{4}[\s-]?\d{
 /** Mots qui signalent un éditeur ou une mention légale, même mal lus autour. */
 const PUBLISHER_WORDS = /\b(company|entertainment|interactive|studios|records|editions)\b/
 const LEGAL_WORDS = /\b(pegi|www|http|https|licensed)\b|\b(com|fr|info|org)$/
+
+/** « 2 DISCS », « 3 DISCs » : nombre de disques sur la tranche. */
+const DISCS = /\b\d\s*discs?\b/gi
 
 /** Mention d'édition, qui suit toujours le titre. */
 const EDITION = /^(é|e)dition\b|^(deluxe|remastered|definitive|complete|goty|game of the year)\b/i
@@ -174,11 +191,15 @@ export function consolePrefix(text: string): { platform?: Platform; family: 'pla
   return { ...(platform ? { platform } : {}), family: 'playstation', rest: text.slice(m[0].length) }
 }
 
-export function isNotTitle(line: string): boolean {
+export function isNotTitle(raw: string): boolean {
+  // Code produit dans la ligne (« SOUARESOFT SLPS 00400~~1 ») : on juge le reste. « 2 DISCS » n'est jamais un titre.
+  const line = stripSerials(raw).replace(DISCS, '').trim()
+  if (!line) return true
   // Seulement la console (« aystatio », « PlayStation.2 ») : pas un titre.
   const prefix = consolePrefix(line)
   if (prefix && normalizeText(prefix.rest).replace(/\s/g, '').length < 3) return true
-  const key = normalizeText(line)
+  // « Playstacion2Tekken 4 » : on juge le titre, sans la console collée devant.
+  const key = normalizeText(prefix ? prefix.rest : line)
   // Moins de 3 lettres ou chiffres (PEGI « 12 », traits, reflets) : pas un titre.
   if (key.replace(/\s/g, '').length < 3 || /^\d+$/.test(key.replace(/\s/g, ''))) return true
   const words = key.split(' ')
@@ -192,6 +213,8 @@ export function isNotTitle(line: string): boolean {
   if (letters < 4 && !/\d/.test(key)) return true
   // Charabia d'un texte lu à l'envers : aucun mot d'au moins 3 lettres avec une voyelle.
   if (!words.some((w) => /^[a-z]{3,}$/.test(w) && /[aeiouy]/.test(w)) && letters >= 4 && !/\d/.test(key)) return true
+  // Japonais lu en lettres (« K--) PR2KL-5 ») : aucun vrai mot, et un mot mêlant lettres et chiffres.
+  if (!words.some((w) => /^[a-z]{3,}$/.test(w) && /[aeiouy]/.test(w)) && words.some((w) => /[a-z]{2,}\d|\d[a-z]{2,}/.test(w))) return true
   // Charabia (« DaRN DNNNUNN ») : presque pas de voyelles.
   if (letters >= 6 && key.replace(/[^aeiouy]/g, '').length / letters < 0.2) return true
   if (LEGAL_WORDS.test(key)) return true
@@ -210,7 +233,8 @@ export function isNotTitle(line: string): boolean {
 /** Nettoie un titre lu : guillemets parasites (« Mario Kart" 8 »), ™ ®, espaces. */
 export function cleanOcrTitle(text: string): string {
   return (
-    text
+    stripSerials(text)
+      .replace(DISCS, '')
       // ™ lu « "m » après un guillemet : « destinée"m » → « destinée ».
       .replace(/["”]\s?[mM]\b/g, '')
       .replace(/["“”™®©]/g, '')
@@ -455,6 +479,7 @@ export function mergeSerials(
   serials: KnownSerial[],
 ): { title: string; platform?: Platform; fromSerial?: string; index?: number }[] {
   const claimed = new Map<number, KnownSerial>()
+  const absorbed = new Set<number>()
   const extra: KnownSerial[] = []
   for (const s of serials) {
     const words = titleWords(s.title)
@@ -464,14 +489,20 @@ export function mergeSerials(
     }
     const free = titles.map((t, i) => ({ t, i })).filter(({ i }) => !claimed.has(i))
     const onSpine = s.box ? free.find(({ t }) => t.box && sameSpine(t, { text: '', box: s.box })) : undefined
-    const match = onSpine ?? free.find(({ t }) => close(t))
-    if (match) claimed.set(match.i, s)
-    else extra.push(s)
+    // Sans position (code lu seul) : le titre qui lui ressemble. Avec position : seulement sa tranche, car un code
+    // ailleurs sur la photo est un autre exemplaire (« Xenogears » + « ゼノギアス », deux boîtes du même jeu).
+    const match = s.box ? onSpine : free.find(({ t }) => close(t))
+    if (match) {
+      claimed.set(match.i, s)
+      // Le reste lu sur cette tranche (japonais lu en lettres, sous-titre, mentions) est absorbé par le code.
+      if (s.box) for (const { t, i } of free) if (i !== match.i && t.box && sameSpine(t, { text: '', box: s.box })) absorbed.add(i)
+    } else extra.push(s)
   }
   return [
-    ...titles.map((t, i) => {
+    ...titles.flatMap((t, i) => {
+      if (absorbed.has(i)) return []
       const s = claimed.get(i)
-      return s ? { title: s.title, platform: s.platform, fromSerial: s.code, index: i } : { title: t.title, index: i }
+      return [s ? { title: s.title, platform: s.platform, fromSerial: s.code, index: i } : { title: t.title, index: i }]
     }),
     ...extra.map((s) => ({ title: s.title, platform: s.platform, fromSerial: s.code })),
   ]

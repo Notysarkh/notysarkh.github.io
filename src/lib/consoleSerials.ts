@@ -73,9 +73,10 @@ const digits = (s: string) =>
     .replace(/[Ss]/g, '5')
     .replace(/B/g, '8')
 
-const FULL = /\b([A-Z]{4})\s*[-_.]?\s*([0-9OIl]{5})(?![0-9])/
+// 5 chiffres ; un 6e chiffre est le n° de disque mal lu (« SLPS 01160~1 » lu « 011601 »).
+const FULL = /\b([A-Z]{4})\s*[-_.]?\s*([0-9OIl]{5})/
 const PREFIX_ONLY = /^\(?([A-Z]{4})[-\s]?$/
-const NUMBER_ONLY = /^\(?([0-9OIl]{5})(?![0-9])/
+const NUMBER_ONLY = /^\(?([0-9OIl]{5})/
 
 const centre = (b: OcrBox) => [(b.left + b.right) / 2, (b.top + b.bottom) / 2]
 
@@ -122,7 +123,17 @@ export function findSerials(lines: OcrTextLine[]): SerialMark[] {
       },
     })
   }
-  return found.filter((s, i) => found.findIndex((o) => o.code === s.code) === i)
+  // Même code lu deux fois au même endroit : un seul. Ailleurs sur la photo : un 2e exemplaire du même jeu.
+  const overlap = (a?: OcrBox, b?: OcrBox) => !a || !b || (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+  return found.filter((s, i) => found.findIndex((o) => o.code === s.code && overlap(o.box, s.box)) === i)
+}
+
+/** Retire les codes produit d'une ligne (« SOUARESOFT SLPS 00400~~1 » → « SOUARESOFT »). */
+export function stripSerials(text: string): string {
+  return text
+    .replace(/\(?\b([A-Z]{4})\s*[-_.]?\s*[0-9OIl]{5}[0-9~\-–/A-Z]*\)?/g, (m, prefix: string) => (PREFIXES[prefix] ? '' : m))
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 /** Est-ce le préfixe d'un code produit (ligne à écarter des titres) ? */

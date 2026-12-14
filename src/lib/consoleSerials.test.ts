@@ -46,6 +46,8 @@ describe('codes produit Sony', () => {
     const titles = [
       { title: 'GRAN TURISMO 2', box: box(300, 200, 1100, 250) },
       { title: 'TENCHU 2', box: box(600, 480, 1000, 540) },
+      // Japonais lu en lettres sur la tranche de Gran Turismo 2 : absorbé par le code.
+      { title: 'HARYà', box: box(1150, 205, 1250, 245) },
     ]
     const serials = [
       { code: 'SCES02380', box: box(330, 195, 360, 260), title: 'Gran Turismo 2', platform: 'ps1' as const },

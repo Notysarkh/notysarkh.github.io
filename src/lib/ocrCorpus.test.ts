@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { findSerials } from './consoleSerials'
 import { isNotTitle, ocrVariants, titlesFromSpines } from './ocrItems'
 
 // Corpus de non-régression : les lignes réellement lues par ML Kit sur les photos de test (13-14/12/2026),
@@ -41,6 +42,12 @@ const KEEP: string[] = [
   'Midnight Club I',
   'Paystation2Prince of Persia the Sands ot Time',
   'PMaystation2 Final Fantasy. X-2',
+  // Rangée PS1 japonaise
+  'CHRONO CROSS',
+  'TOBAL No.1',
+  'Xenogears',
+  'FINAL FANTASY VII',
+  'STAR OCEAN THE SECOND STORY',
 ]
 
 const DROP: string[] = [
@@ -75,6 +82,29 @@ const DROP: string[] = [
   'aystatio',
   'PlayStation.2',
   'PS5',
+  // Rangée PS1 japonaise : codes produit, mentions, japonais lu en lettres
+  'Playstation',
+  'SLPS 02364-5',
+  'SCPS 18002',
+  'Play5tat',
+  'SOUARESOFT SLPS 00400~~1',
+  'Plavstation',
+  '2 DISCs',
+  '3 DISCS',
+  'PlayStation AK',
+  'SLPS 011601',
+  'SOUARESOFT',
+  'SLPS 00700--2',
+  '(SLPM 86105-7)',
+  'PlayStation K--) PR2KL-5-',
+  'SLPM 861057',
+  // Rangée PS2 couchée (mentions)
+  'NTSC J',
+  'NTSC',
+  'namco',
+  'PlayOnline',
+  'PlayStation.2',
+  'PAL',
 ]
 
 describe('corpus des photos de test', () => {
@@ -89,6 +119,34 @@ describe('corpus des photos de test', () => {
       }),
     )
     expect(titlesFromSpines(lines)).toEqual(['Persona 5 Royal', 'Persona 4 Golden', 'Persona 3 Reload'])
+  })
+
+  it('lit les codes produit de la rangée PS1 japonaise', () => {
+    const read = [
+      'SLPS 02364-5',
+      'SCPS 18002',
+      'SLPS 01750',
+      'SOUARESOFT SLPS 00400~~1',
+      'SCPS 10020',
+      'SLPS 011601',
+      'SLPS 00700--2',
+      '(SLPM 86105-7)',
+      'SLPM 861057',
+    ]
+    expect(
+      findSerials(read.map((text, i) => ({ text, box: { left: i * 100, top: 0, right: i * 100 + 40, bottom: 300 } }))).map((s) => s.code),
+    ).toEqual([
+      'SLPS02364',
+      'SCPS18002',
+      'SLPS01750',
+      'SLPS00400',
+      'SCPS10020',
+      'SLPS01160',
+      'SLPS00700',
+      'SLPM86105',
+      // Deux boîtes de Star Ocean (anglaise et japonaise) : deux exemplaires.
+      'SLPM86105',
+    ])
   })
 
   it('propose les bonnes variantes de lecture', () => {
