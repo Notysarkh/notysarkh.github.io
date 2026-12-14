@@ -129,6 +129,8 @@ async function searchTitle() {
 }
 /** Jeu au code-barres inconnu : Claude lit la jaquette, puis la recherche se lance avec le titre lu. */
 const readingPhoto = ref(false)
+/** Photo de la boîte d'un jeu de société : image de la fiche si aucune n'est trouvée en ligne. */
+const boxPhoto = ref<string>()
 async function readCover(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
@@ -144,6 +146,7 @@ async function readCover(event: Event) {
     query.value = g.title
     // Jeu de société : ce qui est lu sur la boîte fait la fiche (joueurs, durée, âge compris).
     if (m === 'societe') {
+      boxPhoto.value = await photoToThumbnail(file, 320)
       if (g.creator) who.value = g.creator
       searching.value = true
       try {
@@ -173,6 +176,8 @@ async function pick(c: Candidate) {
       c,
       searchPlatform.value,
       hasSupport.value ? (searchSupport.value as VideoFormat | MusicFormat) : undefined,
+      undefined,
+      media.value === 'societe' ? boxPhoto.value : undefined,
     )
     results.value = null
   } finally {

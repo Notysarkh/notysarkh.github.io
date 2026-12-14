@@ -1,9 +1,9 @@
 import { labels, lang, t } from '../i18n'
 import type { BoardCondition, Candidate, Cd, CdDraft } from '../db/types'
 
-// Jeux de société (13/12/2026) : pas de base en ligne gratuite appelable depuis le navigateur
-// (BoardGameGeek exige depuis fin 2025 une application enregistrée et un jeton). Les fiches sont donc saisies à la main,
-// ou lues sur la boîte par Claude (titre, éditeur, joueurs, durée, âge, extension).
+// Jeux de société (13/12/2026) : BoardGameGeek exige depuis fin 2025 une application enregistrée et un jeton.
+// Les fiches viennent de Wikidata (titre, joueurs, durée, âge, éditeur ; image de la Wikipedia anglaise depuis le
+// 14/12/2026), sont saisies à la main, ou lues sur la boîte par Claude (dont la photo devient l'image si besoin).
 
 /**
  * Lien de recherche externe pour un jeu de société (14/12/2026), selon la langue de l'appli :
