@@ -1,5 +1,6 @@
 import { editDistance } from './fuzzy'
 import type { Platform } from '../db/types'
+import { platformFromText } from './platforms'
 import { normalizeText } from './text'
 
 // Lecture sans clé : des lignes de texte lues sur une photo (OCR) → des titres à chercher.
@@ -12,12 +13,17 @@ export interface OcrTextLine {
   block?: number
   /** Sens de lecture (0 = photo droite, 1, 2, 3 = tournée d'un, deux, trois quarts de tour). */
   pass?: number
+  /** Haut et bas de la ligne sur l'image tournée : une tranche est une bande horizontale. */
+  top?: number
+  bottom?: number
 }
 
-/** Un titre lu sur une tranche, avec le sens de lecture où il a été trouvé (pour la console). */
+/** Un titre lu sur une tranche, avec son sens de lecture et sa bande sur l'image (pour trouver sa console). */
 export interface SpineTitle {
   title: string
   pass?: number
+  top?: number
+  bottom?: number
 }
 
 /** Début des numéros de produit imprimés sur les tranches (PPSA 01234…) : la console, jamais un titre. */
@@ -63,6 +69,13 @@ const NOT_TITLES = [
   'playstation 3',
   'playstation 4',
   'playstation 5',
+  'ps2',
+  'ps3',
+  'ps4',
+  'ps5',
+  'ps vita',
+  'psp',
+  'xbox series x',
   'xbox',
   'xbox one',
   'xbox 360',
@@ -154,14 +167,17 @@ function sameTitle(a: string, b: string): boolean {
  * Chaque titre garde le sens de lecture où il a été trouvé.
  */
 export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
-  const titles: { text: string; block?: number; pass?: number }[] = []
+  const titles: { text: string; block?: number; pass?: number; top?: number; bottom?: number }[] = []
   for (const line of lines) {
     if (isNotTitle(line.text)) continue
     const text = cleanOcrTitle(line.text)
     const last = titles.at(-1)
     const sameBlock = last && line.block !== undefined && last.block === line.block
-    if (last && sameBlock && (CONTINUES.test(last.text) || /^[a-zà-ÿ]/.test(text))) last.text = `${last.text} ${text}`
-    else titles.push({ text, block: line.block, pass: line.pass })
+    if (last && sameBlock && (CONTINUES.test(last.text) || /^[a-zà-ÿ]/.test(text))) {
+      last.text = `${last.text} ${text}`
+      if (line.top !== undefined) last.top = Math.min(last.top ?? line.top, line.top)
+      if (line.bottom !== undefined) last.bottom = Math.max(last.bottom ?? line.bottom, line.bottom)
+    } else titles.push({ text, block: line.block, pass: line.pass, top: line.top, bottom: line.bottom })
   }
   // Sans doublon : le même titre relu dans un autre sens, parfois avec une lettre de différence.
   const kept: SpineTitle[] = []
@@ -172,9 +188,31 @@ export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
     // On garde la lecture la plus longue (la plus complète).
     if (twin) {
       if (title.length > twin.title.length) twin.title = title
-    } else kept.push({ title, pass: t.pass })
+    } else kept.push({ title, pass: t.pass, top: t.top, bottom: t.bottom })
   }
   return kept
+}
+
+/** Deux lignes sur la même tranche : même sens de lecture, et leurs bandes se recouvrent au moins de moitié. */
+function sameSpine(a: OcrTextLine | SpineTitle, b: OcrTextLine): boolean {
+  if (a.pass !== b.pass || a.top === undefined || a.bottom === undefined || b.top === undefined || b.bottom === undefined) return false
+  const overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+  const smaller = Math.min(a.bottom - a.top, b.bottom - b.top)
+  return smaller > 0 && overlap >= smaller / 2
+}
+
+/**
+ * Console de chaque titre, cherchée sur SA tranche (« PS5 », « PPSA 08668 » dans la même bande) :
+ * un jeu PS5 sur une pile de jeux Switch ne change pas les autres. Rien sur la tranche : la console choisie (hint).
+ */
+export function spinePlatforms(lines: OcrTextLine[], titles: SpineTitle[], hint?: Platform): (Platform | undefined)[] {
+  const marks = lines
+    .map((line) => ({ line, platform: platformFromText(line.text) ?? platformFromSerial(line.text) }))
+    .filter((m) => m.platform)
+  return titles.map((t) => {
+    const found = new Set(marks.filter((m) => sameSpine(t, m.line)).map((m) => m.platform))
+    return found.size === 1 ? [...found][0] : hint
+  })
 }
 
 /** Titres seuls d'une rangée vue par la tranche. */

@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import type { Platform } from '../db/types'
-import { platformFromSerial, spineTitles, titleFromCover, type OcrTextLine } from '../lib/ocrItems'
+import { spinePlatforms, spineTitles, titleFromCover, type OcrTextLine } from '../lib/ocrItems'
 import type { MediaKind } from '../lib/media'
 import { platformFromText } from '../lib/platforms'
 import type { SeenItem } from './vision'
@@ -58,7 +58,9 @@ async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<OcrTextLine[]
     try {
       const result = await TextRecognition.processImage({ path: uri })
       for (const b of result.blocks) {
-        for (const line of b.lines) lines.push({ text: line.text, block, pass })
+        for (const line of b.lines) {
+          lines.push({ text: line.text, block, pass, top: line.boundingBox?.top, bottom: line.boundingBox?.bottom })
+        }
         block++
       }
     } finally {
@@ -74,24 +76,18 @@ async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<OcrTextLine[]
  */
 export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mode: OcrMode, hint?: Platform): Promise<SeenItem[]> {
   const lines = await mlKitLines(dataUrl, mode)
-  const found = (pass?: number) => [
-    ...new Set(
-      lines
-        .filter((l) => pass === undefined || l.pass === pass)
-        .map((l) => platformFromText(l.text) ?? platformFromSerial(l.text))
-        .filter((p): p is Platform => !!p),
-    ),
-  ]
-  // Console par sens de lecture : le jeu PS5 posé à l'envers sur une pile de jeux Switch est lu dans un autre sens.
-  const fallback = hint ?? found()[0]
-  const platformOf = (pass?: number): Platform | undefined => {
-    if (media !== 'jeu') return undefined
-    const here = found(pass)
-    return here.length === 1 ? here[0] : fallback
+  if (mode === 'face') {
+    const title = titleFromCover(lines)
+    if (!title) return []
+    // Couverture : un seul objet, la console peut être n'importe où sur la jaquette.
+    const platform = media === 'jeu' ? (lines.map((l) => platformFromText(l.text)).find(Boolean) ?? hint) : undefined
+    return [{ title, confidence: 'moyenne', ...(platform ? { platform } : {}) }]
   }
-  const items = mode === 'face' ? [{ title: titleFromCover(lines), pass: 0 }].filter((t) => t.title) : spineTitles(lines)
-  return items.map(({ title, pass }) => {
-    const platform = platformOf(pass)
+  const titles = spineTitles(lines)
+  // Tranches : la console est cherchée tranche par tranche, jamais sur toute la photo.
+  const platforms = media === 'jeu' ? spinePlatforms(lines, titles, hint) : []
+  return titles.map(({ title }, i) => {
+    const platform = platforms[i]
     return { title, confidence: 'moyenne' as const, ...(platform ? { platform } : {}) }
   })
 }

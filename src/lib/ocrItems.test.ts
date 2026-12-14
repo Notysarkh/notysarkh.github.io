@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanOcrTitle, platformFromSerial, spineTitles, titleFromCover, titlesFromSpines } from './ocrItems'
+import { cleanOcrTitle, platformFromSerial, spinePlatforms, spineTitles, titleFromCover, titlesFromSpines } from './ocrItems'
 
 // Lecture sans clé : lignes lues par ML Kit sur de vraies photos (rangée de jeux Switch, couverture), 13/12/2026.
 
@@ -78,9 +78,26 @@ describe('pile couchée (photo du 14/12/2026)', () => {
         { text: 'Super Mari0 Odysey', block: 2, pass: 0 },
       ]),
     ).toEqual([
-      { title: 'Super Mario Odyssey', pass: 2 },
-      { title: 'ASTRO BOT', pass: 3 },
+      { title: 'Super Mario Odyssey', pass: 2, top: undefined, bottom: undefined },
+      { title: 'ASTRO BOT', pass: 3, top: undefined, bottom: undefined },
     ])
+  })
+
+  it('cherche la console tranche par tranche : le jeu PS5 du dessus ne change pas les jeux Switch', () => {
+    const lines = [
+      // Le jeu PS5 posé à l'envers (lu tourné d'un demi-tour) : son logo est sur sa tranche.
+      { text: 'PS5', block: 0, pass: 3, top: 10, bottom: 40 },
+      { text: 'Crash Bandicoot N. Sane Trilogy', block: 1, pass: 3, top: 12, bottom: 38 },
+      // Les jeux Switch, lus droits : rien sur la console dans leur bande.
+      { text: 'Super Mario Odyssey', block: 2, pass: 2, top: 50, bottom: 80 },
+      { text: 'ARMS', block: 3, pass: 2, top: 90, bottom: 120 },
+      // Un « PS5 » lu dans un autre sens, à la même hauteur : ce n'est pas la même tranche.
+      { text: 'PS5', block: 4, pass: 1, top: 50, bottom: 80 },
+    ]
+    const titles = spineTitles(lines)
+    expect(titles.map((t) => t.title)).toEqual(['Crash Bandicoot N. Sane Trilogy', 'Super Mario Odyssey', 'ARMS'])
+    expect(spinePlatforms(lines, titles, 'switch')).toEqual(['ps5', 'switch', 'switch'])
+    expect(spinePlatforms(lines, titles)).toEqual(['ps5', undefined, undefined])
   })
 
   it('reconnaît la console d’après le numéro de produit', () => {
