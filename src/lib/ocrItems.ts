@@ -1,4 +1,5 @@
 import { editDistance } from './fuzzy'
+import type { Platform } from '../db/types'
 import { normalizeText } from './text'
 
 // Lecture sans clé : des lignes de texte lues sur une photo (OCR) → des titres à chercher.
@@ -9,6 +10,32 @@ export interface OcrTextLine {
   text: string
   /** Bloc de texte (paragraphe) donné par l'OCR : deux lignes d'un même titre sont dans le même bloc. */
   block?: number
+  /** Sens de lecture (0 = photo droite, 1, 2, 3 = tournée d'un, deux, trois quarts de tour). */
+  pass?: number
+}
+
+/** Un titre lu sur une tranche, avec le sens de lecture où il a été trouvé (pour la console). */
+export interface SpineTitle {
+  title: string
+  pass?: number
+}
+
+/** Début des numéros de produit imprimés sur les tranches (PPSA 01234…) : la console, jamais un titre. */
+const SERIALS: Record<string, Platform> = {
+  ppsa: 'ps5',
+  ecas: 'ps5',
+  elas: 'ps5',
+  cusa: 'ps4',
+  plas: 'ps4',
+  bles: 'ps3',
+  bces: 'ps3',
+  blus: 'ps3',
+  hac: 'switch',
+}
+
+/** Console d'après un numéro de produit lu (« PPSA o8668 » → PS5). */
+export function platformFromSerial(line: string): Platform | undefined {
+  return SERIALS[normalizeText(line).split(' ')[0]]
 }
 
 /** Éditeurs, labels, consoles et mentions qui ne sont jamais des titres (comparés avec une faute de lecture permise). */
@@ -77,6 +104,13 @@ function isNotTitle(line: string): boolean {
   // Moins de 3 lettres ou chiffres (PEGI « 12 », traits, reflets) : pas un titre.
   if (key.replace(/\s/g, '').length < 3 || /^\d+$/.test(key.replace(/\s/g, ''))) return true
   const words = key.split(' ')
+  // Numéro de produit (« PPSA o8668 », « CUSA 12345 ») : il dit la console, pas le titre.
+  if (SERIALS[words[0]]) return true
+  // Fragments lus de travers (« SSe ») : moins de 4 lettres et aucun chiffre.
+  const letters = key.replace(/[^a-z]/g, '').length
+  if (letters < 4 && !/\d/.test(key)) return true
+  // Charabia d'un texte lu à l'envers : aucun mot d'au moins 3 lettres avec une voyelle.
+  if (!words.some((w) => /^[a-z]{3,}$/.test(w) && /[aeiouy]/.test(w)) && letters >= 4 && !/\d/.test(key)) return true
   if (LEGAL_WORDS.test(key)) return true
   if (PUBLISHER_WORDS.test(key) && words.length <= 5) return true
   // « Gintendo », « lintendo », « SQUARG ENIX » : une ou deux lettres mal lues.
@@ -91,37 +125,61 @@ function isNotTitle(line: string): boolean {
 
 /** Nettoie un titre lu : guillemets parasites (« Mario Kart" 8 »), ™ ®, espaces. */
 export function cleanOcrTitle(text: string): string {
-  return text
-    .replace(/["“”™®©]/g, '')
-    .replace(/\s+/g, ' ')
-    .replace(/^[\s\-–:.,;|)(]+|[\s\-–:.,;|)(]+$/g, '')
-    .trim()
+  return (
+    text
+      .replace(/["“”™®©]/g, '')
+      // Un zéro collé à des lettres est un O (« 0CTOPATH », « STAR 0CEAN ») ; « 2019 » ou « 8 » restent des nombres.
+      .replace(/0(?=[A-Za-zÀ-ÿ])|(?<=[A-Za-zÀ-ÿ])0/g, (_, at: number, all: string) => (/[a-zà-ÿ]/.test(all[at - 1] ?? '') ? 'o' : 'O'))
+      .replace(/\s+/g, ' ')
+      .replace(/^[\s\-–:.,;|)(]+|[\s\-–:.,;|)(]+$/g, '')
+      .trim()
+  )
+}
+
+/** Deux lectures du même titre (même sens ou un autre) : identiques à une ou deux lettres près, ou l'une dans l'autre. */
+function sameTitle(a: string, b: string): boolean {
+  const x = normalizeText(a).replace(/\s/g, '')
+  const y = normalizeText(b).replace(/\s/g, '')
+  if (!x || !y) return false
+  if (x === y) return true
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x]
+  if (short.length >= 6 && long.includes(short)) return true
+  const allowed = short.length >= 10 ? 2 : short.length >= 6 ? 1 : 0
+  return allowed > 0 && editDistance(x, y, allowed) <= allowed
 }
 
 /**
  * Titres d'une rangée vue par la tranche : une ligne = un titre, sauf si elle continue la précédente (même bloc,
  * et la précédente finit par « of », « de », « : »… ou la suivante commence par une minuscule).
+ * Chaque titre garde le sens de lecture où il a été trouvé.
  */
-export function titlesFromSpines(lines: OcrTextLine[]): string[] {
-  const titles: { text: string; block?: number }[] = []
+export function spineTitles(lines: OcrTextLine[]): SpineTitle[] {
+  const titles: { text: string; block?: number; pass?: number }[] = []
   for (const line of lines) {
     if (isNotTitle(line.text)) continue
     const text = cleanOcrTitle(line.text)
     const last = titles.at(-1)
     const sameBlock = last && line.block !== undefined && last.block === line.block
     if (last && sameBlock && (CONTINUES.test(last.text) || /^[a-zà-ÿ]/.test(text))) last.text = `${last.text} ${text}`
-    else titles.push({ text, block: line.block })
+    else titles.push({ text, block: line.block, pass: line.pass })
   }
-  // Sans doublon (le même titre lu dans les deux sens de lecture).
-  const seen = new Set<string>()
-  return titles
-    .map((t) => cleanOcrTitle(t.text))
-    .filter((t) => {
-      const key = normalizeText(t)
-      if (!key || seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
+  // Sans doublon : le même titre relu dans un autre sens, parfois avec une lettre de différence.
+  const kept: SpineTitle[] = []
+  for (const t of titles) {
+    const title = cleanOcrTitle(t.text)
+    if (!normalizeText(title)) continue
+    const twin = kept.find((k) => sameTitle(k.title, title))
+    // On garde la lecture la plus longue (la plus complète).
+    if (twin) {
+      if (title.length > twin.title.length) twin.title = title
+    } else kept.push({ title, pass: t.pass })
+  }
+  return kept
+}
+
+/** Titres seuls d'une rangée vue par la tranche. */
+export function titlesFromSpines(lines: OcrTextLine[]): string[] {
+  return spineTitles(lines).map((t) => t.title)
 }
 
 /** Titre d'une couverture : les lignes restantes, dans l'ordre, en une seule (« Xenoblade Chronicles Definitive Edition »). */
