@@ -590,7 +590,7 @@ function shareWord(read: string, known: string): boolean {
 /**
  * Vérifie chaque code lu avec le titre lu sur sa tranche : « BLUS 30504 » lu « 30604 » donne NASCAR sur la tranche de
  * « FIST OF THE NORTH STAR » : on cherche alors le code à un chiffre près qui colle au titre (Ken's Rage), sinon on
- * oublie le code. Un titre illisible (japonais) ne contredit rien : le code est gardé.
+ * garde le code lu : le code du jeu passe avant le titre lu (règle de l'utilisateur). Un titre illisible (japonais) ne contredit rien : le code est gardé.
  */
 export function checkSerials(
   titles: SpineTitle[],
@@ -608,7 +608,8 @@ export function checkSerials(
         if (hit && legible.some((t) => shareWord(t, hit.title))) return [{ ...s, code, ...hit }]
       }
     }
-    return []
+    // Règle de l'utilisateur : le code du jeu est la base fiable. Sans réparation possible, on garde le code lu.
+    return [s]
   })
 }
 

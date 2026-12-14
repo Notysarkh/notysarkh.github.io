@@ -453,6 +453,16 @@ describe('corpus des photos de test', () => {
     expect(ocrVariants('FINAL FANTASY, ORIGINS', 'FINAL FANTASY, ORIGINS')).toContain('FINAL FANTASY ORIGINS')
   })
 
+  it('garde le code du jeu quand il contredit le titre lu, sans réparation possible', () => {
+    const lookup = (c: string) => (c === 'SCES50491' ? { title: 'Final Fantasy X', platform: 'ps2' as const } : undefined)
+    const box = { left: 100, top: 100, right: 160, bottom: 900 }
+    const titles = [{ title: 'Primal', box }]
+    const read = [
+      { code: 'SCES50491', box: { left: 100, top: 950, right: 160, bottom: 1000 }, title: 'Final Fantasy X', platform: 'ps2' as const },
+    ]
+    expect(checkSerials(titles, read, lookup).map((s) => s.title)).toEqual(['Final Fantasy X'])
+  })
+
   it('propose les bonnes variantes de lecture', () => {
     expect(ocrVariants('FINAL FANTASY XI THE ZODIAC AGE', 'FINAL FANTASY XI THE ZODIAC AGE')).toContain('FINAL FANTASY XII THE ZODIAC AGE')
     expect(ocrVariants('STAR 0CEAN THE SECOND STORY RH', 'STAR OCEAN THE SECOND STORY RH')).toContain('STAR OCEAN THE SECOND STORY R')
