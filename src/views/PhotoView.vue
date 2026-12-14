@@ -17,7 +17,7 @@ import { addCd } from '../services/collection'
 import { alreadyOwnedItem, draftForPhotoItem, resolveSeenItem, sameItem, type PhotoItem } from '../services/photoItems'
 import { saveSetting, settings } from '../services/settings'
 import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
-import { canReadWithoutKey, readItemsWithoutKey, type OcrMode } from '../services/mlkitOcr'
+import { canReadWithoutKey, lastOcrText, readItemsWithoutKey, type OcrMode } from '../services/mlkitOcr'
 import { isOne, plural, t } from '../i18n'
 
 // Identification par photo, dans tous les univers : une couverture / jaquette / pochette, ou une rangée vue par la
@@ -198,6 +198,10 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
             {{ t('Couverture ou jaquette') }}
           </button>
         </div>
+        <details v-if="lastOcrText">
+          <summary class="small">{{ t('Texte lu par le téléphone (essai)') }}</summary>
+          <textarea class="ocr-text" readonly :value="lastOcrText" rows="12"></textarea>
+        </details>
       </template>
       <label v-if="isGame" class="stack">
         <span class="small"
@@ -287,6 +291,11 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
 </template>
 
 <style scoped>
+.ocr-text {
+  width: 100%;
+  font-family: monospace;
+  font-size: 0.8rem;
+}
 .list {
   gap: 6px;
 }

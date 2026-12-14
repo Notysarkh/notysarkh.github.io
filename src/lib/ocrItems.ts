@@ -112,15 +112,17 @@ const LEGAL_WORDS = /\b(pegi|www|http|https|licensed)\b|\b(com|fr|info|org)$/
 /** Mots qui ne terminent jamais un titre : la ligne suivante en est la suite. */
 const CONTINUES = /\b(of|the|and|de|du|des|la|le|les|et|a|an|in|on|to|for)$|[:\-–&,+]$/i
 
-function isNotTitle(line: string): boolean {
+export function isNotTitle(line: string): boolean {
   const key = normalizeText(line)
   // Moins de 3 lettres ou chiffres (PEGI « 12 », traits, reflets) : pas un titre.
   if (key.replace(/\s/g, '').length < 3 || /^\d+$/.test(key.replace(/\s/g, ''))) return true
   const words = key.split(' ')
   // Numéro de produit (« PPSA o8668 », « CUSA 12345 ») : il dit la console, pas le titre.
   if (SERIALS[words[0]]) return true
-  // Fragments lus de travers (« SSe ») : moins de 4 lettres et aucun chiffre.
   const letters = key.replace(/[^a-z]/g, '').length
+  // Reste d'un numéro de produit (« o8668 ») : surtout des chiffres, au plus une lettre.
+  if (letters <= 1 && key.replace(/\D/g, '').length >= 3) return true
+  // Fragments lus de travers (« SSe ») : moins de 4 lettres et aucun chiffre.
   if (letters < 4 && !/\d/.test(key)) return true
   // Charabia d'un texte lu à l'envers : aucun mot d'au moins 3 lettres avec une voyelle.
   if (!words.some((w) => /^[a-z]{3,}$/.test(w) && /[aeiouy]/.test(w)) && letters >= 4 && !/\d/.test(key)) return true

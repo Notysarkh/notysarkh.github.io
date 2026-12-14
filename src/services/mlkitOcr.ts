@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
+import { ref } from 'vue'
 import type { Platform } from '../db/types'
-import { spinePlatforms, spineTitles, titleFromCover, type OcrTextLine } from '../lib/ocrItems'
+import { isNotTitle, spinePlatforms, spineTitles, titleFromCover, type OcrTextLine } from '../lib/ocrItems'
 import type { MediaKind } from '../lib/media'
 import { platformFromText } from '../lib/platforms'
 import type { SeenItem } from './vision'
@@ -50,7 +51,7 @@ async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<OcrTextLine[]
   ])
   const lines: OcrTextLine[] = []
   let block = 0
-  const angles = mode === 'face' ? [0] : [90, 270, 0, 180]
+  const angles = anglesOf(mode)
   for (const [pass, degrees] of angles.entries()) {
     const image = await rotate(dataUrl, degrees, 1568)
     const path = `ocr-${degrees}.jpg`
@@ -70,12 +71,19 @@ async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<OcrTextLine[]
   return lines
 }
 
+/** Sens de lecture essayés : la couverture droite ; les tranches debout, couchées et à l'envers. */
+const anglesOf = (mode: OcrMode) => (mode === 'face' ? [0] : [90, 270, 0, 180])
+
+/** Essai : tout le texte lu par ML Kit sur la dernière photo (✓ gardé, ✗ écarté), avec le sens de lecture. */
+export const lastOcrText = ref('')
+
 /**
  * « Par photo » sans clé : les objets d'une photo, lus par ML Kit. La confiance est « moyenne » :
  * l'OCR ne sépare pas titre et auteur, chaque titre est à vérifier avant l'ajout.
  */
 export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mode: OcrMode, hint?: Platform): Promise<SeenItem[]> {
   const lines = await mlKitLines(dataUrl, mode)
+  lastOcrText.value = lines.map((l) => `${isNotTitle(l.text) ? '✗' : '✓'} [${anglesOf(mode)[l.pass ?? 0]}°] ${l.text}`).join('\n')
   if (mode === 'face') {
     const title = titleFromCover(lines)
     if (!title) return []

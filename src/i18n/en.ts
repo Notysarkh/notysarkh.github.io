@@ -2017,6 +2017,7 @@ export const EN: Record<string, string> = {
     'Each item can say whose it is ("Whose", under "Lend or sell").',
   'C’est la collection d’un membre de ton foyer. La fusionner avec la tienne ?':
     "This is a household member's collection. Merge it with yours?",
+  'Texte lu par le téléphone (essai)': 'Text read by the phone (trial)',
   'Type de photo': 'Type of photo',
   'Rangée vue par la tranche': 'Row seen from the spines',
   'Couverture ou jaquette': 'Cover or sleeve',

@@ -63,6 +63,7 @@ describe('pile couchée (photo du 14/12/2026)', () => {
       { text: 'PPSA', block: 0, pass: 0 },
       { text: 'SSe', block: 1, pass: 0 },
       { text: 'PPSA o8668', block: 2, pass: 1 },
+      { text: 'o8668', block: 6, pass: 1 },
       { text: 'wwrn', block: 3, pass: 1 },
       { text: 'Crash Bandicoot N. Sane Trilogy', block: 4, pass: 2 },
       { text: 'ASTRO BOT', block: 5, pass: 3 },
