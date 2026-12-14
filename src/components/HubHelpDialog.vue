@@ -1,0 +1,214 @@
+<script setup lang="ts">
+import Icon from './Icon.vue'
+import { ref } from 'vue'
+import { t } from '../i18n'
+
+// L'aide des écrans de la Brocante (Brocante, Envies, À compléter), ouverte par le bouton « ? » du bandeau.
+// Même présentation que le tuto d'un univers (HelpDialog), mais propre à l'écran affiché.
+
+defineProps<{ screen: 'brocante' | 'envies' | 'manques' }>()
+
+const dialog = ref<HTMLDialogElement>()
+function open() {
+  dialog.value?.showModal()
+}
+function close() {
+  dialog.value?.close()
+}
+/** Un appui en dehors de la fenêtre (sur le fond grisé) la ferme. */
+function onBackdrop(e: MouseEvent) {
+  if (e.target === dialog.value) close()
+}
+defineExpose({ open })
+</script>
+
+<template>
+  <dialog ref="dialog" class="help" :aria-label="t('Aide de cet écran')" @click="onBackdrop">
+    <div class="stack inner">
+      <div class="row head">
+        <h2 v-if="screen === 'brocante'" class="grow"><Icon name="bag" /> {{ t('Brocante : mode d’emploi') }}</h2>
+        <h2 v-else-if="screen === 'envies'" class="grow"><Icon name="star" /> {{ t('Envies : mode d’emploi') }}</h2>
+        <h2 v-else class="grow"><Icon name="puzzle" /> {{ t('À compléter : mode d’emploi') }}</h2>
+        <button type="button" class="btn btn-small close" :aria-label="t('Fermer')" @click="close"><Icon name="close" /></button>
+      </div>
+
+      <ol v-if="screen === 'brocante'" class="steps">
+        <li>
+          <Icon name="scan" />
+          <span
+            ><strong>{{ t('Scanne avant d’acheter') }}</strong>
+            {{ t('Vise le code-barres (ou tape-le) : l’appli te dit tout de suite si tu l’as déjà. Tous les univers à la fois.') }}</span
+          >
+        </li>
+        <li>
+          <Icon name="search" />
+          <span
+            ><strong>{{ t('Pas de code-barres ?') }}</strong>
+            {{ t('Cherche par titre, ou prends en photo une pochette ou toute une rangée de tranches (clé Anthropic).') }}</span
+          >
+        </li>
+        <li>
+          <Icon name="star" />
+          <span
+            ><strong>{{ t('Les bonnes surprises') }}</strong>
+            {{ t('L’appli te prévient quand l’objet est dans tes envies, ou quand il complète une de tes séries.') }}</span
+          >
+        </li>
+        <li>
+          <Icon name="euro" />
+          <span
+            ><strong>{{ t('Le bon prix') }}</strong>
+            {{
+              t(
+                'Pour les disques, la cote Discogs s’affiche (avec ton jeton Discogs). « Calculer un lot » dit si un prix pour plusieurs objets est une bonne affaire.',
+              )
+            }}</span
+          >
+        </li>
+        <li>
+          <Icon name="cart" />
+          <span
+            ><strong>{{ t('Je l’achète') }}</strong>
+            {{
+              t(
+                'Rien n’entre dans ta collection sans toi : touche « Je l’achète », note le prix payé, et la fiche est créée. Sinon, « À mes envies » le garde pour plus tard.',
+              )
+            }}</span
+          >
+        </li>
+      </ol>
+
+      <ol v-else-if="screen === 'envies'" class="steps">
+        <li>
+          <Icon name="search" />
+          <span
+            ><strong>{{ t('Ajoute ce que tu cherches') }}</strong>
+            {{ t('Choisis l’univers, tape le titre, puis touche le bon résultat. Pas trouvé ? Ajoute-le tel quel.') }}</span
+          >
+        </li>
+        <li>
+          <Icon name="euro" />
+          <span
+            ><strong>{{ t('Fixe ton prix max') }}</strong>
+            {{ t('Facultatif : le prix au-delà duquel tu n’achètes pas. Une note sert à préciser l’édition voulue.') }}</span
+          >
+        </li>
+        <li>
+          <Icon name="bag" />
+          <span
+            ><strong>{{ t('En brocante') }}</strong>
+            {{ t('Quand tu scannes une de tes envies, l’appli te prévient avec ton prix max. Achetée, elle quitte la liste.') }}</span
+          >
+        </li>
+        <li>
+          <Icon name="gift" />
+          <span
+            ><strong>{{ t('Idées cadeaux') }}</strong>
+            {{ t('Quand tu partages ta collection (Accueil, Partager), tes envies partent avec, comme idées de cadeaux.') }}</span
+          >
+        </li>
+      </ol>
+
+      <ol v-else class="steps">
+        <li>
+          <Icon name="puzzle" />
+          <span
+            ><strong>{{ t('Les trous de tes séries') }}</strong>
+            {{ t('L’appli repère les numéros qui manquent : tomes de BD, films d’une saga, saisons d’une série TV.') }}</span
+          >
+        </li>
+        <li>
+          <Icon name="pencil" />
+          <span
+            ><strong>{{ t('Pour qu’une série apparaisse') }}</strong>
+            {{ t('Sur les fiches, remplis « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films).') }}</span
+          >
+        </li>
+        <li>
+          <Icon name="layers" />
+          <span
+            ><strong>{{ t('Indique le total') }}</strong>
+            {{ t('Sans total, l’appli ne voit que les trous avant ton dernier numéro. Avec, elle voit aussi ceux de la fin.') }}</span
+          >
+        </li>
+        <li>
+          <Icon name="bag" />
+          <span
+            ><strong>{{ t('En brocante') }}</strong>
+            {{ t('Un objet qui complète une de tes séries est signalé au scan. Consulte cette liste avant de partir.') }}</span
+          >
+        </li>
+      </ol>
+
+      <p class="small muted">
+        {{ t('Brocante, Envies et À compléter couvrent tous tes univers à la fois.') }}
+      </p>
+      <button type="button" class="btn" @click="close">{{ t('Fermer') }}</button>
+    </div>
+  </dialog>
+</template>
+
+<style scoped>
+.help {
+  width: min(92vw, 30rem);
+  max-height: 88vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .help {
+    max-height: 94vh;
+    width: min(92vw, 36rem);
+  }
+}
+.help::backdrop {
+  background: rgba(10, 14, 24, 0.55);
+}
+.inner {
+  padding: 18px 18px 16px;
+}
+.head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.close {
+  min-width: 40px;
+  padding: 0;
+}
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.steps li {
+  font-size: 0.92rem;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.4;
+}
+.steps strong {
+  display: block;
+}
+.steps li > :first-child {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent-text);
+}
+</style>

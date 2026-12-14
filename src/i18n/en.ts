@@ -2124,4 +2124,48 @@ export const EN: Record<string, string> = {
     '“Read the box” recognises the game from a photo of its front, even when its barcode is unknown.',
   '({n} sur 6, facultatives)': '({n} of 6, optional)',
   'Ta collection est vide : scanne d’abord quelques objets.': 'Your collection is empty: scan a few items first.',
+  // Aide des écrans Brocante, Envies, À compléter (HubHelpDialog)
+  'Aide de cet écran': 'Help for this screen',
+  'Brocante : mode d’emploi': 'Flea market: how it works',
+  'Envies : mode d’emploi': 'Wishlist: how it works',
+  'À compléter : mode d’emploi': 'To complete: how it works',
+  'Scanne avant d’acheter': 'Scan before you buy',
+  'Vise le code-barres (ou tape-le) : l’appli te dit tout de suite si tu l’as déjà. Tous les univers à la fois.':
+    'Point at the barcode (or type it in): the app tells you straight away whether you already own it. All universes at once.',
+  'Pas de code-barres ?': 'No barcode?',
+  'Cherche par titre, ou prends en photo une pochette ou toute une rangée de tranches (clé Anthropic).':
+    'Search by title, or take a photo of a cover or a whole row of spines (Anthropic key).',
+  'Les bonnes surprises': 'Good surprises',
+  'L’appli te prévient quand l’objet est dans tes envies, ou quand il complète une de tes séries.':
+    'The app tells you when the item is on your wishlist, or when it completes one of your series.',
+  'Le bon prix': 'The right price',
+  'Pour les disques, la cote Discogs s’affiche (avec ton jeton Discogs). « Calculer un lot » dit si un prix pour plusieurs objets est une bonne affaire.':
+    'For records, the Discogs price is shown (with your Discogs token). “Work out a bundle” tells you whether one price for several items is a good deal.',
+  'Rien n’entre dans ta collection sans toi : touche « Je l’achète », note le prix payé, et la fiche est créée. Sinon, « À mes envies » le garde pour plus tard.':
+    'Nothing goes into your collection without you: tap “I’m buying it”, note the price paid, and the item is created. Otherwise, “To my wishlist” keeps it for later.',
+  'Ajoute ce que tu cherches': 'Add what you’re looking for',
+  'Choisis l’univers, tape le titre, puis touche le bon résultat. Pas trouvé ? Ajoute-le tel quel.':
+    'Pick the universe, type the title, then tap the right result. Not found? Add it as typed.',
+  'Fixe ton prix max': 'Set your max price',
+  'Facultatif : le prix au-delà duquel tu n’achètes pas. Une note sert à préciser l’édition voulue.':
+    'Optional: the price above which you won’t buy. A note can say which edition you want.',
+  'En brocante': 'At the flea market',
+  'Quand tu scannes une de tes envies, l’appli te prévient avec ton prix max. Achetée, elle quitte la liste.':
+    'When you scan something on your wishlist, the app tells you, with your max price. Once bought, it leaves the list.',
+  'Idées cadeaux': 'Gift ideas',
+  'Quand tu partages ta collection (Accueil, Partager), tes envies partent avec, comme idées de cadeaux.':
+    'When you share your collection (Home, Share), your wishlist goes with it, as gift ideas.',
+  'Les trous de tes séries': 'Gaps in your series',
+  'L’appli repère les numéros qui manquent : tomes de BD, films d’une saga, saisons d’une série TV.':
+    'The app spots the missing numbers: comic volumes, films in a saga, seasons of a TV series.',
+  'Pour qu’une série apparaisse': 'To make a series show up',
+  'Sur les fiches, remplis « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films).':
+    'On the items, fill in "Series" and "Volume" (books) or "Saga or TV series" and "No." (movies).',
+  'Indique le total': 'Enter the total',
+  'Sans total, l’appli ne voit que les trous avant ton dernier numéro. Avec, elle voit aussi ceux de la fin.':
+    'Without a total, the app only sees gaps before your last number. With it, it also sees the ones at the end.',
+  'Un objet qui complète une de tes séries est signalé au scan. Consulte cette liste avant de partir.':
+    'An item that completes one of your series is flagged when you scan it. Check this list before you go.',
+  'Brocante, Envies et À compléter couvrent tous tes univers à la fois.':
+    'Flea market, Wishlist and To complete cover all your universes at once.',
 }
