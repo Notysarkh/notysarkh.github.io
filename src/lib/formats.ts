@@ -61,8 +61,9 @@ export function formatFromMusicBrainz(packaging: string | null | undefined, disc
  */
 export function formatFromDiscogs(descriptions: string[] | undefined, discCount: number): CdFormat {
   const d = (descriptions ?? []).join(' ').toLowerCase()
-  if (d.includes('box set')) return 'coffret'
-  if (d.includes('digipak') || d.includes('digibook')) return 'digipak'
+  // L'export CSV de Discogs abrège : « Dig » (digipak), « Box » (coffret).
+  if (d.includes('box set') || /(^| )box( |$)/.test(d)) return 'coffret'
+  if (d.includes('digipak') || d.includes('digibook') || /(^| )dig( |$)/.test(d)) return 'digipak'
   if (d.includes('slim')) return 'slim'
   if (d.includes('card') || d.includes('sleeve')) return 'carton'
   if (discCount >= 3) return 'coffret'

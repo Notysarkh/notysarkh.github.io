@@ -1,13 +1,11 @@
 import type { Cd, CdDraft } from '../db/types'
 import { canonicalBarcode, digitsOnly, isValidGtin } from '../lib/barcode'
-import { formatFromDiscogs } from '../lib/formats'
-import { musicFormatFromText, musicSize } from '../lib/musicFormats'
 import { cleanDiscogsArtist, guessSortName } from '../lib/sortName'
 import { normalizeText, yearFrom } from '../lib/text'
 import { t } from '../i18n'
 import type { DgCollectionRelease, DgRelease } from './discogs'
+import { discogsFormatFields } from './discogsFormat'
 import { dateCell, readTable } from './listImport'
-import { settings } from './settings'
 
 // Importer sa collection Discogs : le fichier « Export » de Discogs (Collection → Exporter, un CSV)
 // est reconnu tel quel. Colonnes : Catalog#, Artist, Title, Label, Format, Rating, Released, release_id,
@@ -130,10 +128,6 @@ const grade = (s: string) => s.match(/\(([^)]+)\)\s*$/)?.[1] ?? s
 
 /** Fiche CD à partir d'une ligne de l'export (sans rien enregistrer). */
 export function draftFromDiscogsItem(item: DiscogsItem): CdDraft {
-  const qty = Math.max(1, Number(item.format.match(/^(\d+)\s*x/i)?.[1] ?? 1))
-  const descriptions = item.format.split(',').map((s) => s.trim().replace(/^\d+\s*x\s*/i, ''))
-  const musicFormat = musicFormatFromText(item.format)
-  const format = formatFromDiscogs(descriptions, qty)
   const cleaned = cleanDiscogsArtist(item.artist)
   const isCompilation = /^various$/i.test(cleaned)
   const artist = isCompilation ? 'Various Artists' : cleaned || 'Artiste inconnu'
@@ -158,11 +152,7 @@ export function draftFromDiscogsItem(item: DiscogsItem): CdDraft {
     catalogNumber: item.catno,
     genres: item.genres ?? [],
     styles: item.styles ?? [],
-    format,
-    discCount: qty,
-    thicknessMm: settings.thickness[format],
-    ...(musicFormat ? { musicFormat } : {}),
-    ...(musicSize(musicFormat, qty) ?? {}),
+    ...discogsFormatFields(item.format),
     coverUrls: item.cover ? [item.cover] : [],
     isCompilation,
     ...(item.masterId ? { discogsMasterId: item.masterId } : {}),

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import mbRubberSoul from './__fixtures__/mb-barcode-077774644020.json'
-import { identifyBarcode } from './identify'
+import { catnoKey, identifyBarcode, identifyByCatalog } from './identify'
 import { settings } from './settings'
 
 // Tests de l'identification, sans réseau : on simule les réponses de MusicBrainz et Discogs.
@@ -116,5 +116,42 @@ describe('identification par code-barres', () => {
     const r = await identifyBarcode('5099902987125')
     expect(r.state).toBe('introuvable')
     expect(r.candidates).toHaveLength(0)
+  })
+})
+
+// Listes de disques importées : recherche par numéro de catalogue (données inventées).
+describe('identifyByCatalog', () => {
+  const release = (id: string, title: string, catno: string, artist = 'Groupe Test') => ({
+    id,
+    title,
+    status: 'Official',
+    date: '2006-01-23',
+    country: 'GB',
+    'artist-credit': [{ name: artist, artist: { id: 'a1', name: artist, 'sort-name': artist } }],
+    'release-group': { id: `rg-${id}` },
+    'label-info': [{ 'catalog-number': catno, label: { name: 'Label Test' } }],
+    media: [{ format: 'CD', 'track-count': 12 }],
+  })
+
+  it('normalise un numéro de catalogue', () => {
+    expect(catnoKey('XL CD 318')).toBe(catnoKey('XLCD318'))
+    expect(catnoKey('548 895-2')).toBe('5488952')
+  })
+
+  it('retient l’édition au même numéro et au titre proche', async () => {
+    mockFetch({
+      mb: {
+        releases: [release('r1', 'Autre album', 'WIGCD162'), release('r2', 'Album Test', 'WIG CD 162')],
+        'first-release-date': '2006-01-23',
+        genres: [{ name: 'indie rock', count: 5 }],
+      },
+    })
+    const c = await identifyByCatalog(['WIGCD162'], 'Groupe Test', 'Album Test')
+    expect(c?.draft).toMatchObject({ mbReleaseId: 'r2', title: 'Album Test', catalogNumber: 'WIG CD 162', year: 2006 })
+  })
+
+  it('ne retient rien si le titre ou l’artiste ne correspondent pas', async () => {
+    mockFetch({ mb: { releases: [release('r1', 'Autre album', 'ABC1'), release('r2', 'Album Test', 'ABC1', 'Quelqu’un')] } })
+    expect(await identifyByCatalog(['ABC1'], 'Groupe Test', 'Album Test')).toBeUndefined()
   })
 })
