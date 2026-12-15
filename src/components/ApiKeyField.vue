@@ -63,10 +63,10 @@ async function save() {
         <li>{{ t('Copie la clé dans le champ ci-dessous, puis touche « Enregistrer et tester ».') }}</li>
       </ol>
     </details>
-    <div class="row">
+    <div class="row key-row">
       <input
         v-model="value"
-        class="grow"
+        class="grow key-input"
         :type="show ? 'text' : 'password'"
         autocomplete="off"
         :placeholder="t('Clé {name}', { name: title })"
@@ -92,6 +92,14 @@ async function save() {
 }
 .head {
   flex-wrap: nowrap;
+}
+/* La clé est longue : le champ prend toute la ligne, les boutons passent dessous. */
+.key-row {
+  flex-wrap: wrap;
+}
+.key-input {
+  flex: 1 1 100%;
+  min-width: 0;
 }
 .guide summary {
   cursor: pointer;

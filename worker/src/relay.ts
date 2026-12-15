@@ -37,7 +37,7 @@ export function parseReadRequest(body: unknown, p: Prompts): ReadRequest | undef
   const image = str(b.image)
   if (!/^[\w-]{8,64}$/.test(device) || !token || token.length > 4096) return undefined
   if (!MEDIA.includes(media)) return undefined
-  if (hint && !(media === 'jeu' && hint in p.platforms)) return undefined
+  if (hint && !(media === 'jeu' && Object.hasOwn(p.platforms, hint))) return undefined
   if (mediaType !== 'image/jpeg' && mediaType !== 'image/png') return undefined
   if (!image || image.length > MAX_IMAGE || !/^[A-Za-z0-9+/]+=*$/.test(image)) return undefined
   return { device, token, media, ...(hint ? { hint } : {}), mediaType, image }

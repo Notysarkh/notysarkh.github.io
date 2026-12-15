@@ -39,7 +39,8 @@ export async function lookupListRow(row: ListRow, media: MediaKind): Promise<CdD
 export async function withListPhoto(draft: CdDraft, photo: SheetImage | string | undefined): Promise<CdDraft> {
   if (!photo || draft.coverPhoto) return draft
   if (typeof photo === 'string') return draft.coverUrls.includes(photo) ? draft : { ...draft, coverUrls: [...draft.coverUrls, photo] }
-  for (const url of draft.coverUrls.slice(0, 3)) if (await imageLoads(url, 6000)) return draft
+  // Une seule pochette en ligne vérifiée, 3 s au plus : sur une longue liste, l'import ne traîne pas.
+  if (draft.coverUrls[0] && (await imageLoads(draft.coverUrls[0], 3000))) return draft
   try {
     const file = new File([photo.bytes as BlobPart], 'photo', { type: photo.type })
     return { ...draft, coverPhoto: await photoToThumbnail(file) }

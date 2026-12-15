@@ -77,6 +77,9 @@ describe('relais du mode démo', () => {
       body({ image: 'A'.repeat(3_000_004) }),
       body({ hint: 'ps2' }), // indice de console hors jeux vidéo
       body({ media: 'jeu', hint: 'console-inconnue' }),
+      // Noms hérités de tout objet JavaScript : pas des consoles.
+      body({ media: 'jeu', hint: '__proto__' }),
+      body({ media: 'jeu', hint: 'toString' }),
     ])
       expect((await send(bad)).status).toBe(400)
     expect(deps.callClaude).not.toHaveBeenCalled()

@@ -67,8 +67,8 @@ const f = FIELDS[props.service]
         {{
           plural(
             demo.items,
-            'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Avec ta propre clé, tu continues pour environ 1 centime les 50 photos.',
-            'Tu as utilisé tes {total} lectures offertes ({n} objets lus). Avec ta propre clé, tu continues pour environ 1 centime les 50 photos.',
+            'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Continue avec ta propre clé :',
+            'Tu as utilisé tes {total} lectures offertes ({n} objets lus). Continue avec ta propre clé :',
             { total: DEMO_SCANS },
           )
         }}

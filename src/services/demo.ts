@@ -92,6 +92,8 @@ export function demoReady(): boolean {
 let answer: ((ok: boolean) => void) | undefined
 
 function askConsent(): Promise<boolean> {
+  // Une demande déjà en attente (jamais répondue) vaut un refus : elle ne doit pas rester bloquée.
+  answer?.(false)
   demo.asking = true
   return new Promise((resolve) => (answer = resolve))
 }
