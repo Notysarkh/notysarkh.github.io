@@ -99,6 +99,11 @@ function askConsent(): Promise<boolean> {
   return new Promise((resolve) => (answer = resolve))
 }
 
+/** Accord pour les lectures offertes : déjà donné, sinon demandé maintenant. */
+export async function ensureDemoConsent(): Promise<boolean> {
+  return demo.consent || askConsent()
+}
+
 export function answerConsent(ok: boolean): void {
   demo.asking = false
   if (ok) {
@@ -234,7 +239,7 @@ const isRaw = (i: unknown): i is RawSeen => {
 
 /** Lit une photo (data URL) avec une lecture offerte. Renvoie les lignes brutes de Claude. */
 export async function readWithDemo(dataUrl: string, media: MediaKind, hint?: Platform): Promise<RawSeen[]> {
-  if (!demo.consent && !(await askConsent())) throw new Error(t('Lecture annulée.'))
+  if (!(await ensureDemoConsent())) throw new Error(t('Lecture annulée.'))
   const started = performance.now()
   const token = await takeToken()
   const tokenMs = Math.round(performance.now() - started)
