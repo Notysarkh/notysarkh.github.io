@@ -299,7 +299,7 @@ async function remove() {
         <div class="stack cover-col">
           <CoverImage :urls="edited.coverUrls" :photo="edited.coverPhoto" :label="edited.title" :size="120" />
           <button v-if="!photoOpen" class="btn btn-small" @click="photoOpen = true">
-            <Icon name="camera" /> {{ edited.coverPhoto ? t('Changer ma photo') : t('Ma photo') }}
+            <Icon name="camera" /> {{ edited.coverPhoto ? t('Changer ma photo') : t('Ajouter ma photo') }}
           </button>
           <button v-if="edited.coverPhoto && !photoOpen && edited.coverUrls.length" class="linkish small" @click="setPhoto(undefined)">
             {{ t('Remettre l’image trouvée') }}
@@ -401,7 +401,7 @@ async function remove() {
         <RouterLink v-if="inFreeShelving(live)" :to="{ name: 'sur-place', query: { meuble: live.location!.furnitureId } }" class="small">{{
           t('Rescanner ce niveau')
         }}</RouterLink>
-        <button v-else-if="!whereOpen" class="linkish small" @click="whereOpen = true">{{ t('Revoir sa place') }}</button>
+        <button v-else-if="!whereOpen" class="linkish small" @click="whereOpen = true">{{ t('Voir où le ranger') }}</button>
         <WhereToShelve
           v-else
           :cd-id="live.id"

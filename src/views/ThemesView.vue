@@ -346,7 +346,9 @@ const SORTS: Record<ThemeSort, string> =
             </div>
             <form class="row add" @submit.prevent="split(th, i)">
               <input v-model="splitName" class="grow" :placeholder="t('Nom du nouveau thème (ex. Punk)')" />
-              <button class="btn btn-small" type="submit" :disabled="!splitName.trim() || !splitTags.length">{{ t('Créer') }}</button>
+              <button class="btn btn-small" type="submit" :disabled="!splitName.trim() || !splitTags.length">
+                {{ t('Créer ce thème') }}
+              </button>
             </form>
           </details>
 

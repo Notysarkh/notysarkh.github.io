@@ -352,15 +352,15 @@ const otherEdition = computed(
       </details>
 
       <div class="row actions">
-        <button v-if="item.state === 'erreur'" class="btn btn-small" @click="retryErrors()">{{ t('Réessayer') }}</button>
+        <button v-if="item.state === 'erreur'" class="btn btn-small" @click="retryErrors()">{{ t('Relancer la recherche') }}</button>
         <RouterLink
           v-if="item.state !== 'en_attente' && item.state !== 'recherche'"
           class="btn btn-small"
           :to="{ name: 'ajouter', query: { code: item.barcode, scan: item.id } }"
         >
-          {{ item.state === 'introuvable' ? t('Recherche complète') : t('Chercher par texte') }}
+          {{ t('Chercher par titre') }}
         </RouterLink>
-        <button class="btn btn-small btn-danger" @click="removeScan(item.id)">{{ t('Retirer') }}</button>
+        <button class="btn btn-small btn-danger" @click="removeScan(item.id)">{{ t('Retirer de la file') }}</button>
       </div>
     </template>
   </li>

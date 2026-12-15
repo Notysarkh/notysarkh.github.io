@@ -277,7 +277,7 @@ const missingKey = computed(() =>
         :placeholder="t('…ou tape le code-barres')"
         :aria-label="t('Code-barres')"
       />
-      <button class="btn" type="submit">{{ t('Ajouter') }}</button>
+      <button class="btn" type="submit">{{ t('Chercher ce code') }}</button>
     </form>
 
     <!-- Les deux autres façons d'ajouter : une photo (un objet ou toute une rangée), ou le titre. -->
@@ -360,9 +360,9 @@ const missingKey = computed(() =>
 
       <div class="row">
         <button v-if="counts.introuvables" class="btn btn-small" @click="unknownToReview">
-          {{ t('Introuvables → « À vérifier »') }}
+          {{ t('Mettre les introuvables « À vérifier »') }}
         </button>
-        <button v-if="counts.erreurs" class="btn btn-small" @click="retryErrors()">{{ t('Réessayer les erreurs') }}</button>
+        <button v-if="counts.erreurs" class="btn btn-small" @click="retryErrors()">{{ t('Relancer les recherches ratées') }}</button>
       </div>
 
       <!-- D'abord ce qui te demande quelque chose, puis les trouvés (une ligne chacun). -->

@@ -270,16 +270,16 @@ defineExpose({ start, stop, snapshot })
     </div>
 
     <button v-if="status === 'idle' || status === 'error'" class="btn btn-primary btn-big" @click="start">
-      <Icon name="camera" /> {{ status === 'error' ? t('Réessayer') : t('Démarrer la caméra') }}
+      <Icon name="camera" /> {{ status === 'error' ? t('Relancer la caméra') : t('Scanner un code-barres') }}
     </button>
     <p v-if="status === 'error'" class="notice notice-danger">{{ errorMessage }}</p>
 
     <div v-if="status === 'running'" class="row controls">
       <span class="muted small grow">{{ t('Place le code-barres dans le cadre.') }}</span>
       <button v-if="torchAvailable" class="btn btn-small" @click="toggleTorch">
-        <Icon name="torch" /> {{ torchOn ? t('Éteindre') : t('Lampe') }}
+        <Icon name="torch" /> {{ torchOn ? t('Éteindre la lampe') : t('Allumer la lampe') }}
       </button>
-      <button class="btn btn-small btn-stop" @click="stop">{{ t('Arrêter') }}</button>
+      <button class="btn btn-small btn-stop" @click="stop">{{ t('Arrêter le scan') }}</button>
     </div>
   </div>
 </template>

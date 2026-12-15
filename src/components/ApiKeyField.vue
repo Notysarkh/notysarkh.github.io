@@ -60,7 +60,7 @@ async function save() {
       <ol>
         <li>{{ t('Ouvre « Obtenir la clé » et crée un compte gratuit (ou connecte-toi).') }}</li>
         <li>{{ step }}</li>
-        <li>{{ t('Copie la clé dans le champ ci-dessous, puis touche « Tester ».') }}</li>
+        <li>{{ t('Copie la clé dans le champ ci-dessous, puis touche « Enregistrer et tester ».') }}</li>
       </ol>
     </details>
     <div class="row">
@@ -75,7 +75,7 @@ async function save() {
       <button class="btn btn-small" type="button" :aria-label="show ? t('Masquer') : t('Afficher')" @click="show = !show">
         <Icon :name="show ? 'eye-off' : 'eye'" />
       </button>
-      <button class="btn btn-small btn-primary" type="button" @click="save">{{ t('Tester') }}</button>
+      <button class="btn btn-small btn-primary" type="button" @click="save">{{ t('Enregistrer et tester') }}</button>
     </div>
     <p v-if="status === 'test'" class="small muted">{{ t('Test…') }}</p>
     <p v-if="status === 'ok'" class="notice notice-ok small">{{ t('Clé valide.') }}</p>

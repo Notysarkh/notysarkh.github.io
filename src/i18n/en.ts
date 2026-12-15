@@ -1052,7 +1052,8 @@ export const EN: Record<string, string> = {
   'Aucune base de jeux ne répond pour le moment.': 'No game database is responding right now.',
   "Comment l'obtenir ?": 'How do I get it?',
   'Ouvre « Obtenir la clé » et crée un compte gratuit (ou connecte-toi).': 'Open "Get the key" and create a free account (or sign in).',
-  'Copie la clé dans le champ ci-dessous, puis touche « Tester ».': 'Copy the key into the field below, then tap "Test".',
+  'Copie la clé dans le champ ci-dessous, puis touche « Enregistrer et tester ».':
+    'Copy the key into the field below, then tap "Save and test".',
   'Films : affiches, sagas, recherche par titre plus précise.': 'Movies: posters, sagas, more precise title search.',
   'Jeux : images, recherche par titre plus précise, Metacritic.': 'Games: pictures, more precise title search, Metacritic.',
   'Crée un projet Google Cloud, active « Books API », puis crée une clé API.':
@@ -2130,8 +2131,8 @@ export const EN: Record<string, string> = {
   'L’appli te prévient quand l’objet est dans tes envies, ou quand il complète une de tes séries.':
     'The app tells you when the item is on your wishlist, or when it completes one of your series.',
   'Le bon prix': 'The right price',
-  'Pour les disques, la cote Discogs s’affiche (avec ton jeton Discogs). « Calculer un lot » dit si un prix pour plusieurs objets est une bonne affaire.':
-    'For records, the Discogs price is shown (with your Discogs token). “Work out a bundle” tells you whether one price for several items is a good deal.',
+  'Pour les disques, la cote Discogs s’affiche (avec ton jeton Discogs). « Acheter un lot » dit si un prix pour plusieurs objets est une bonne affaire.':
+    'For records, the Discogs price is shown (with your Discogs token). “Buy a bundle” tells you whether one price for several items is a good deal.',
   'Rien n’entre dans ta collection sans toi : touche « Je l’achète », note le prix payé, et la fiche est créée. Sinon, « À mes envies » le garde pour plus tard.':
     'Nothing goes into your collection without you: tap “I’m buying it”, note the price paid, and the item is created. Otherwise, “To my wishlist” keeps it for later.',
   'Ajoute ce que tu cherches': 'Add what you’re looking for',
@@ -2286,4 +2287,35 @@ export const EN: Record<string, string> = {
   'protégé contre la copie': 'copy protected',
   'pochette ouvrante': 'gatefold sleeve',
   mono: 'mono',
+  // --- Libellés d’actions clarifiés (15/12) ---
+  'Relancer la caméra': 'Restart the camera',
+  'Scanner un code-barres': 'Scan a barcode',
+  'Éteindre la lampe': 'Turn off the torch',
+  'Allumer la lampe': 'Turn on the torch',
+  'Chercher ce code': 'Look up this code',
+  'Mettre les introuvables « À vérifier »': 'Move not-found items to “To check”',
+  'Relancer les recherches ratées': 'Retry failed lookups',
+  'Relancer la recherche': 'Retry the lookup',
+  'Retirer de la file': 'Remove from the queue',
+  'Ajouter ma photo': 'Add my photo',
+  'Voir où le ranger': 'See where it goes',
+  'Je l’ai déjà ?': 'Do I own it?',
+  'Acheter un lot': 'Buy a bundle',
+  'Vider la liste vérifiée': 'Clear the checked list',
+  'Scanner mes étagères': 'Scan my shelves',
+  'Noter sur ce niveau': 'Add to this shelf',
+  'Remettre le compteur à zéro': 'Reset the counter',
+  'Ranger ceux sans code-barres': 'Shelve those without a barcode',
+  'Imprimer la liste à cocher': 'Print the checklist',
+  '+ Ajouter ce meuble': '+ Add this furniture',
+  'Créer ce thème': 'Create this theme',
+  'Faire une sauvegarde': 'Make a backup',
+  'Restaurer une sauvegarde': 'Restore a backup',
+  'Exporter pour Excel': 'Export for Excel',
+  'Remettre la dépense à zéro': 'Reset the spend',
+  'Remettre les épaisseurs d’origine': 'Restore default thicknesses',
+  'Trouver les pochettes manquantes': 'Find missing covers',
+  'Estimer les autres': 'Value the others',
+  'Enregistrer et tester': 'Save and test',
+  'Compléter mes fiches (environ {n} min)': 'Complete my records (about {n} min)',
 }

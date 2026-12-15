@@ -72,7 +72,7 @@ async function reset() {
       <div class="card stack">
         <div class="row">
           <strong class="grow">{{ t('{done} / {n} {many} rangés', { done: shelvedCount, n: located.length, many: w.many }) }}</strong>
-          <button v-if="shelvedCount" class="btn btn-small" @click="reset">{{ t('Remettre à zéro') }}</button>
+          <button v-if="shelvedCount" class="btn btn-small" @click="reset">{{ t('Remettre le compteur à zéro') }}</button>
         </div>
         <progress :value="shelvedCount" :max="located.length || 1"></progress>
         <template v-if="!layoutAppliedAtFor(media)">
@@ -84,7 +84,7 @@ async function reset() {
         <p v-else class="small muted">
           {{ t('Scanne un {one} de ta pile, pose-le à sa place, puis « Rangé ✓ ».', { one: w.one }) }}
         </p>
-        <RouterLink class="btn btn-small" to="/sans-code"><Icon :name="w.icon" /> {{ t('Sans code-barres : pile triée') }}</RouterLink>
+        <RouterLink class="btn btn-small" to="/sans-code"><Icon :name="w.icon" /> {{ t('Ranger ceux sans code-barres') }}</RouterLink>
       </div>
     </template>
   </section>
