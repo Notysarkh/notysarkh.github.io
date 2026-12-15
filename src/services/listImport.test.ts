@@ -11,6 +11,7 @@ import {
   expansionCell,
   looksLikeBoardGameExport,
   looksLikeMusicList,
+  editionLine,
   guessMapping,
   photoUrlCell,
   mergeFound,
@@ -269,9 +270,8 @@ describe('liste de disques (Catalog#, Format, Photo)', () => {
     expect(looksLikeMusicList(headers)).toBe(true)
     expect(looksLikeMusicList(['Titre', 'Console'])).toBe(false)
     const map = guessMapping(headers, 'cd')
-    expect(map).toMatchObject({ catalogNumber: 0, photo: 1, creator: 2, title: 3, format: 4, value: 5 })
-    // Rien n'est deviné pour les colonnes sans champ dans la fiche.
-    expect(Object.values(map)).not.toContain(6)
+    expect(map).toMatchObject({ catalogNumber: 0, photo: 1, creator: 2, title: 3, format: 4, value: 5, description: 6, perfectFor: 7 })
+    // « Status » (disponible / réservé) : ignoré, choix de l'utilisateur.
     expect(Object.values(map)).not.toContain(8)
     // Numéro de catalogue et format : musique seulement.
     expect(guessMapping(headers, 'livre').catalogNumber).toBeUndefined()
@@ -300,6 +300,15 @@ describe('liste de disques (Catalog#, Format, Photo)', () => {
     expect(c.draft).toMatchObject({ format: 'double', discCount: 2 })
     expect(c.draft.musicFormat).toBeUndefined()
     expect(d.draft).toMatchObject({ format: 'standard', discCount: 1 })
+  })
+
+  it('notes : mentions d’édition, puis description, puis « idéal pour »', () => {
+    const [r, plain] = rowsToDrafts([row('A1', 'CD, Album, RE, RM + DVD, Ltd'), row('A2', 'CD, Album')], guessMapping(headers, 'cd'), 'cd')
+    expect(r.draft.notes?.replace(/[\u00a0\u202f]/g, ' ')).toBe(
+      'Édition : réédition, remaster, édition limitée\nUn texte.\nIdéal pour : Le dimanche',
+    )
+    expect(plain.draft.notes?.replace(/[\u00a0\u202f]/g, ' ')).toBe('Un texte.\nIdéal pour : Le dimanche')
+    expect(editionLine('2xCD, Comp, Dig')).toBeUndefined()
   })
 
   it('garde la photo du classeur, ou une adresse d’image publique', () => {

@@ -13,6 +13,7 @@ import { videoSize } from './films'
 import { gameSize } from './games'
 import { key as titleKey } from './photoItems'
 import { settings } from './settings'
+import { t } from '../i18n'
 
 // Importer une liste tenue ailleurs : tableur Excel / LibreOffice / Google Sheets (enregistré en CSV, ou cellules
 // copiées-collées), export CSV de PriceCharting ou d'une autre appli.
@@ -52,6 +53,8 @@ export type ListField =
   | 'catalogNumber'
   | 'format'
   | 'photo'
+  | 'description'
+  | 'perfectFor'
 
 /** Les champs proposés, dans l'ordre de l'écran, avec les noms de colonnes qu'on reconnaît (sans accents). */
 /** `games` : jeux vidéo seulement ; `board` : jeux de société seulement ; `music` : musique seulement. */
@@ -151,6 +154,13 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
   },
   { field: 'quantity', label: 'Quantité', names: ['quantite', 'quantity', 'qty', 'qte', 'nombre', 'exemplaires', 'count'] },
   { field: 'notes', label: 'Notes', names: ['notes', 'note', 'remarque', 'remarques', 'commentaire', 'comments', 'comment'] },
+  // Pas de champ à part dans la fiche : ces deux colonnes vont dans les notes (choix de l'utilisateur, 15/12).
+  { field: 'description', label: 'Description (dans les notes)', names: ['description', 'descriptif', 'resume', 'summary', 'synopsis'] },
+  {
+    field: 'perfectFor',
+    label: 'Idéal pour (dans les notes)',
+    names: ['perfect for', 'ideal pour', 'parfait pour', 'ideal for', 'great for'],
+  },
   // Jeux de société : noms français, anglais et ceux des exports de collection BoardGameGeek et MyLudo.
   { field: 'players', label: 'Joueurs (ex. 2-4)', board: true, names: ['joueur s', 'joueurs', 'nombre de joueurs', 'players'] },
   { field: 'playersMin', label: 'Joueurs min', board: true, names: ['joueurs min', 'min joueurs', 'minplayers', 'min players'] },
@@ -469,6 +479,46 @@ export function looksLikeBoardGameExport(headers: string[]): boolean {
   return (hs.includes('joueur s') && hs.includes('mecanisme s')) || (hs.includes('objectname') && hs.includes('minplayers'))
 }
 
+/** Mentions d'édition des formats Discogs (abréviations de l'export) → texte de la note « Édition ». */
+const EDITION_WORDS: Record<string, string> = {
+  re: 'réédition',
+  reissue: 'réédition',
+  rm: 'remaster',
+  remastered: 'remaster',
+  rp: 'repressage',
+  repress: 'repressage',
+  ltd: 'édition limitée',
+  limited: 'édition limitée',
+  'limited edition': 'édition limitée',
+  num: 'numérotée',
+  numbered: 'numérotée',
+  dlx: 'édition deluxe',
+  deluxe: 'édition deluxe',
+  'deluxe edition': 'édition deluxe',
+  's/edition': 'édition spéciale',
+  'special edition': 'édition spéciale',
+  enh: 'CD enrichi',
+  enhanced: 'CD enrichi',
+  promo: 'promo',
+  unofficial: 'non officielle',
+  'unofficial release': 'non officielle',
+  'copy prot.': 'protégé contre la copie',
+  'copy protected': 'protégé contre la copie',
+  gat: 'pochette ouvrante',
+  gatefold: 'pochette ouvrante',
+  mono: 'mono',
+}
+
+/** « CD, Album, RE, RM + DVD, Ltd » → « Édition : réédition, remaster, édition limitée » (rien si aucune mention connue). */
+export function editionLine(format: string): string | undefined {
+  const words = format
+    .split(/[,+]/)
+    .map((w) => EDITION_WORDS[w.trim().toLowerCase()])
+    .filter((w): w is string => !!w)
+  const unique = [...new Set(words)].map((w) => t(w))
+  return unique.length ? t('Édition : {list}', { list: unique.join(', ') }) : undefined
+}
+
 /** Liste de disques (export Discogs sans « release_id », liste de vente…) : reconnue à ses colonnes. */
 export function looksLikeMusicList(headers: string[]): boolean {
   const hs = headers.map(norm)
@@ -493,6 +543,7 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
       draft.noBarcode = undefined
     }
     const extra: Pick<ListRow, 'catalogNumbers' | 'listFormat'> = {}
+    let edition: string | undefined
     if (media === 'cd') {
       const cat = catalogCell(cell(row, 'catalogNumber'))
       if (cat.catalogNumbers.length) {
@@ -507,6 +558,7 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
       if (format) {
         Object.assign(draft, discogsFormatFields(format))
         extra.listFormat = true
+        edition = editionLine(format)
       }
     }
     if (media === 'jeu') {
@@ -563,8 +615,16 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
       draft.purchase = { ...(paid != null ? { price: paid } : {}), ...(date ? { date } : {}), ...(place ? { place } : {}) }
     const value = moneyCell(cell(row, 'value'))
     if (value != null) draft.myValue = value
-    const notes = cell(row, 'notes')
-    if (notes) draft.notes = draft.notes ? `${draft.notes}\n${notes}` : notes
+    // Notes : mentions d'édition d'abord, puis description, « idéal pour » et la colonne Notes.
+    const perfect = cell(row, 'perfectFor')
+    const notes = [
+      draft.notes,
+      edition,
+      cell(row, 'description'),
+      perfect && t('Idéal pour : {text}', { text: perfect }),
+      cell(row, 'notes'),
+    ].filter(Boolean)
+    if (notes.length) draft.notes = notes.join('\n')
     const q = Math.round(Number(cell(row, 'quantity').replace(',', '.')))
     const photo = images[i] ?? photoUrlCell(cell(row, 'photo'))
     out.push({ line: i + 1, draft, quantity: q >= 1 && q <= 50 ? q : 1, ...extra, ...(photo ? { photo } : {}) })
