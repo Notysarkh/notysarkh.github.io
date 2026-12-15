@@ -310,6 +310,11 @@ export function isNotTitle(raw: string): boolean {
 }
 
 /** Nettoie un titre lu : guillemets parasites (« Mario Kart" 8 »), ™ ®, espaces. */
+/** Autant de « ( » que de « ) ». */
+function balanced(text: string): boolean {
+  return (text.match(/\(/g) ?? []).length === (text.match(/\)/g) ?? []).length
+}
+
 export function cleanOcrTitle(text: string): string {
   return (
     stripSerials(text)
@@ -332,17 +337,22 @@ export function cleanOcrTitle(text: string): string {
       .replace(/([a-zà-ÿ]{2,})TM\b/g, '$1')
       .replace(/([A-Z]{3,})TM\b/g, '$1')
       // « VIL » en fin de titre : le dernier I lu « L » (« FINAL FANTASY VIL » → « FINAL FANTASY VII »).
-      .replace(/\b([IVX]*[IVX])[Ll|]$/, '$1I')
+      .replace(/\b([IVX]{2,})[L|]$/, '$1I')
       // Espace manquant devant une initiale : « BANDICOOTN.SANE » → « BANDICOOT N.SANE ».
       .replace(/([A-Z]{4,})([A-Z])\.(?=[A-Z])/g, '$1 $2.')
       // Point à la place d'une espace devant un numéro : « Final Fantasy.X » → « Final Fantasy X ».
       .replace(/([a-z]{2,})\.(?=(?:[IVX]+|\d+)\b)/g, '$1 ')
       // Un zéro collé à des lettres est un O (« 0CTOPATH », « STAR 0CEAN ») ; « 2019 » ou « 8 » restent des nombres.
-      .replace(/0(?=[A-Za-zÀ-ÿ])|(?<=[A-Za-zÀ-ÿ])0/g, (_, at: number, all: string) => (/[a-zà-ÿ]/.test(all[at - 1] ?? '') ? 'o' : 'O'))
+      .replace(/(?<!\d)0(?=[A-Za-zÀ-ÿ])|(?<=[A-Za-zÀ-ÿ])0(?!\d)/g, (_, at: number, all: string) =>
+        /[a-zà-ÿ]/.test(all[at - 1] ?? '') ? 'o' : 'O',
+      )
       .replace(/\s+/g, ' ')
       // Reste d'un tiret de fin lu avec un reflet (« FANTASY VII -! ») : pas un « ! » de titre (« Buzz! » reste).
       .replace(/\s[-–]+\s?[!?]+$/, '')
-      .replace(/^[\s\-–:.,;|)(]+|[\s\-–:.,;|)(]+$/g, '')
+      .replace(/^[\s\-–:.,;|]+|[\s\-–:.,;|]+$/g, '')
+      // Parenthèse seule au bord (reflet, bord de boîte) : retirée ; « (Original Soundtrack) » complète reste.
+      .replace(/^[()]+|[()]+$/g, (m: string, _at: number, all: string) => (balanced(all) ? m : ''))
+      .trim()
       .trim()
   )
 }

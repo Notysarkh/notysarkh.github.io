@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findSerials } from './consoleSerials'
-import { checkSerials, consolePrefix, isNotTitle, mergeSerials, ocrVariants, titlesFromSpines } from './ocrItems'
+import { checkSerials, cleanOcrTitle, consolePrefix, isNotTitle, mergeSerials, ocrVariants, titlesFromSpines } from './ocrItems'
 
 // Corpus de non-régression : les lignes réellement lues par ML Kit sur les photos de test (13-14/12/2026),
 // avec le verdict attendu (true = c'est un titre). Chaque nouvelle photo de test s'ajoute ici : une règle qui
@@ -528,6 +528,20 @@ describe('corpus des photos de test', () => {
     expect(ocrVariants('SOUTH PARK: LE BÂTON DE LA VÉRITÉ 9E', 'SOUTH PARK: LE BÂTON DE LA VÉRITÉ 9E')).toContain(
       'SOUTH PARK: LE BÂTON DE LA VÉRITÉ',
     )
+  })
+
+  it('ne déforme pas de vrais titres (cas trouvés avec l’export de la collection, 15/12)', () => {
+    for (const t of [
+      'Clair Obscur: Expedition 33 (Original Soundtrack)',
+      '(What’s the Story) Morning Glory?',
+      "Jazz And '80s",
+      'Cosmic Machine: A Voyage Across French Cosmic & Electronic Avantgarde 70s-80s',
+      "L'anniversaire de Kim Jong-Il",
+      'Elle(s)',
+    ])
+      expect(cleanOcrTitle(t)).toBe(t)
+    expect(cleanOcrTitle('FINAL FANTASY VIL')).toBe('FINAL FANTASY VII')
+    expect(cleanOcrTitle('Sword)')).toBe('Sword')
   })
 
   it('propose les bonnes variantes de lecture', () => {
