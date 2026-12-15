@@ -1,7 +1,9 @@
 import { BOARD_BOX } from '../lib/boardGames'
 import type { BoardCondition, CdDraft, GameCondition, GameRegion, Platform, PlayStatus } from '../db/types'
-import { digitsOnly } from '../lib/barcode'
+import { digitsOnly, isValidGtin } from '../lib/barcode'
 import { parseCsv } from '../lib/csv'
+import type { SheetImage } from '../lib/xlsx'
+import { discogsFormatFields } from './discogsFormat'
 import { platformFromText, PLATFORMS } from '../lib/platforms'
 import type { MediaKind } from '../lib/media'
 import { normalizeText } from '../lib/text'
@@ -11,6 +13,7 @@ import { videoSize } from './films'
 import { gameSize } from './games'
 import { key as titleKey } from './photoItems'
 import { settings } from './settings'
+import { t } from '../i18n'
 
 // Importer une liste tenue ailleurs : tableur Excel / LibreOffice / Google Sheets (enregistré en CSV, ou cellules
 // copiées-collées), export CSV de PriceCharting ou d'une autre appli.
@@ -47,10 +50,15 @@ export type ListField =
   | 'mechanics'
   | 'myludoScore'
   | 'myRating'
+  | 'catalogNumber'
+  | 'format'
+  | 'photo'
+  | 'description'
+  | 'perfectFor'
 
 /** Les champs proposés, dans l'ordre de l'écran, avec les noms de colonnes qu'on reconnaît (sans accents). */
-/** `games` : jeux vidéo seulement ; `board` : jeux de société seulement. */
-export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; board?: boolean; names: string[] }[] = [
+/** `games` : jeux vidéo seulement ; `board` : jeux de société seulement ; `music` : musique seulement. */
+export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; board?: boolean; music?: boolean; names: string[] }[] = [
   {
     field: 'title',
     label: 'Titre',
@@ -90,6 +98,19 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
     names: ['annee', 'year', 'sortie', 'release year', 'date de sortie', 'release date', 'edition'],
   },
   { field: 'barcode', label: 'Code-barres', names: ['code barres', 'code-barres', 'codebarre', 'barcode', 'ean', 'upc', 'isbn', 'gtin'] },
+  {
+    field: 'catalogNumber',
+    label: 'N° de catalogue',
+    music: true,
+    // « Catalog# » : export Discogs et listes de vente de disques.
+    names: ['catalog#', 'catalog', 'catalogue', 'catno', 'cat no', 'cat#', 'n de catalogue', 'numero de catalogue', 'reference', 'ref'],
+  },
+  {
+    field: 'format',
+    label: 'Format (ex. CD, Album, Dig)',
+    music: true,
+    names: ['format', 'formats', 'support', 'media'],
+  },
   {
     field: 'condition',
     label: 'État',
@@ -133,6 +154,13 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
   },
   { field: 'quantity', label: 'Quantité', names: ['quantite', 'quantity', 'qty', 'qte', 'nombre', 'exemplaires', 'count'] },
   { field: 'notes', label: 'Notes', names: ['notes', 'note', 'remarque', 'remarques', 'commentaire', 'comments', 'comment'] },
+  // Pas de champ à part dans la fiche : ces deux colonnes vont dans les notes (choix de l'utilisateur, 15/12).
+  { field: 'description', label: 'Description (dans les notes)', names: ['description', 'descriptif', 'resume', 'summary', 'synopsis'] },
+  {
+    field: 'perfectFor',
+    label: 'Idéal pour (dans les notes)',
+    names: ['perfect for', 'ideal pour', 'parfait pour', 'ideal for', 'great for'],
+  },
   // Jeux de société : noms français, anglais et ceux des exports de collection BoardGameGeek et MyLudo.
   { field: 'players', label: 'Joueurs (ex. 2-4)', board: true, names: ['joueur s', 'joueurs', 'nombre de joueurs', 'players'] },
   { field: 'playersMin', label: 'Joueurs min', board: true, names: ['joueurs min', 'min joueurs', 'minplayers', 'min players'] },
@@ -153,11 +181,14 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
   },
   { field: 'myRating', label: 'Ma note (sur 10)', board: true, names: ['note personnelle', 'ma note', 'my rating'] },
   { field: 'mechanics', label: 'Mécanismes', board: true, names: ['mecanisme s', 'mecanismes', 'mechanics', 'mechanism'] },
+  // Photo de l'objet : image dans la cellule (classeur Excel) ou adresse d'une image. Sert de pochette
+  // seulement si la recherche en ligne n'en trouve aucune.
+  { field: 'photo', label: 'Photo', names: ['photo', 'photos', 'image', 'images', 'picture', 'cover', 'pochette', 'visuel'] },
 ]
 
 /** Ce champ existe-t-il dans cet univers ? */
-export const fieldIn = (f: { games?: boolean; board?: boolean }, media: MediaKind): boolean =>
-  (!f.games || media === 'jeu') && (!f.board || media === 'societe')
+export const fieldIn = (f: { games?: boolean; board?: boolean; music?: boolean }, media: MediaKind): boolean =>
+  (!f.games || media === 'jeu') && (!f.board || media === 'societe') && (!f.music || media === 'cd')
 
 export type Mapping = Partial<Record<ListField, number>>
 
@@ -329,6 +360,37 @@ export interface ListRow {
   line: number
   draft: CdDraft
   quantity: number
+  /** Photo de la ligne : image du classeur, ou adresse d'une image. Pochette de secours. */
+  photo?: SheetImage | string
+  /** Musique : tous les numéros de catalogue de la cellule, pour la recherche en ligne. */
+  catalogNumbers?: string[]
+  /** Musique : le format (boîtier, nombre de disques) vient de la liste et prime sur la recherche. */
+  listFormat?: boolean
+}
+
+/**
+ * Cellule « Catalog# » d'une liste de disques : un ou plusieurs numéros (« 548 895-2, 548 902-2 »). Un numéro
+ * qui est en fait un code-barres valide (12 ou 13 chiffres) est rangé à part.
+ */
+export function catalogCell(v: string): { catalogNumbers: string[]; barcode?: string } {
+  const parts = v
+    .split(/[,;|]\s*/)
+    .map((p) => p.trim())
+    .filter((p) => p && !/^(none|n\/?a|-)$/i.test(p))
+  const catalogNumbers: string[] = []
+  let barcode: string | undefined
+  for (const p of parts) {
+    const d = p.replace(/[\s-]/g, '')
+    if (/^\d{12,13}$/.test(d) && isValidGtin(d)) barcode ??= d
+    else if (!catalogNumbers.includes(p)) catalogNumbers.push(p)
+  }
+  return { catalogNumbers, ...(barcode ? { barcode } : {}) }
+}
+
+/** Adresse web d'une image (pas un lien de partage privé, qu'on ne saurait de toute façon pas ouvrir). */
+export function photoUrlCell(v: string): string | undefined {
+  const url = v.trim().match(/^https?:\/\/\S+$/i)?.[0]
+  return url && !/sharepoint\.com|onedrive\.live\.com|1drv\.ms/i.test(url) ? url : undefined
 }
 
 /** Fiche de base d'un univers (dimensions par défaut du boîtier). */
@@ -417,8 +479,55 @@ export function looksLikeBoardGameExport(headers: string[]): boolean {
   return (hs.includes('joueur s') && hs.includes('mecanisme s')) || (hs.includes('objectname') && hs.includes('minplayers'))
 }
 
+/** Mentions d'édition des formats Discogs (abréviations de l'export) → texte de la note « Édition ». */
+const EDITION_WORDS: Record<string, string> = {
+  re: 'réédition',
+  reissue: 'réédition',
+  rm: 'remaster',
+  remastered: 'remaster',
+  rp: 'repressage',
+  repress: 'repressage',
+  ltd: 'édition limitée',
+  limited: 'édition limitée',
+  'limited edition': 'édition limitée',
+  num: 'numérotée',
+  numbered: 'numérotée',
+  dlx: 'édition deluxe',
+  deluxe: 'édition deluxe',
+  'deluxe edition': 'édition deluxe',
+  's/edition': 'édition spéciale',
+  'special edition': 'édition spéciale',
+  enh: 'CD enrichi',
+  enhanced: 'CD enrichi',
+  promo: 'promo',
+  unofficial: 'non officielle',
+  'unofficial release': 'non officielle',
+  'copy prot.': 'protégé contre la copie',
+  'copy protected': 'protégé contre la copie',
+  gat: 'pochette ouvrante',
+  gatefold: 'pochette ouvrante',
+  mono: 'mono',
+}
+
+/** « CD, Album, RE, RM + DVD, Ltd » → « Édition : réédition, remaster, édition limitée » (rien si aucune mention connue). */
+export function editionLine(format: string): string | undefined {
+  const words = format
+    .split(/[,+]/)
+    .map((w) => EDITION_WORDS[w.trim().toLowerCase()])
+    .filter((w): w is string => !!w)
+  const unique = [...new Set(words)].map((w) => t(w))
+  return unique.length ? t('Édition : {list}', { list: unique.join(', ') }) : undefined
+}
+
+/** Liste de disques (export Discogs sans « release_id », liste de vente…) : reconnue à ses colonnes. */
+export function looksLikeMusicList(headers: string[]): boolean {
+  const hs = headers.map(norm)
+  const has = (...names: string[]) => hs.some((h) => names.includes(h))
+  return has('catalog#', 'catno', 'cat no', 'catalog') && has('artist', 'artiste') && has('format', 'formats')
+}
+
 /** Transforme les lignes du tableau en fiches (sans rien enregistrer). Les lignes sans titre sont ignorées. */
-export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKind): ListRow[] {
+export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKind, images: (SheetImage | undefined)[] = []): ListRow[] {
   const cell = (row: string[], f: ListField) => (mapping[f] !== undefined ? (row[mapping[f]!] ?? '').replace(/^="(.*)"$/, '$1').trim() : '')
   const out: ListRow[] = []
   rows.forEach((row, i) => {
@@ -432,6 +541,25 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
     if (code.length >= 8) {
       draft.barcode = code
       draft.noBarcode = undefined
+    }
+    const extra: Pick<ListRow, 'catalogNumbers' | 'listFormat'> = {}
+    let edition: string | undefined
+    if (media === 'cd') {
+      const cat = catalogCell(cell(row, 'catalogNumber'))
+      if (cat.catalogNumbers.length) {
+        draft.catalogNumber = cat.catalogNumbers[0]
+        extra.catalogNumbers = cat.catalogNumbers
+      }
+      if (cat.barcode && !draft.barcode) {
+        draft.barcode = cat.barcode
+        draft.noBarcode = undefined
+      }
+      const format = cell(row, 'format')
+      if (format) {
+        Object.assign(draft, discogsFormatFields(format))
+        extra.listFormat = true
+        edition = editionLine(format)
+      }
     }
     if (media === 'jeu') {
       const condition = conditionCell(cell(row, 'condition'))
@@ -487,10 +615,19 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
       draft.purchase = { ...(paid != null ? { price: paid } : {}), ...(date ? { date } : {}), ...(place ? { place } : {}) }
     const value = moneyCell(cell(row, 'value'))
     if (value != null) draft.myValue = value
-    const notes = cell(row, 'notes')
-    if (notes) draft.notes = draft.notes ? `${draft.notes}\n${notes}` : notes
+    // Notes : mentions d'édition d'abord, puis description, « idéal pour » et la colonne Notes.
+    const perfect = cell(row, 'perfectFor')
+    const notes = [
+      draft.notes,
+      edition,
+      cell(row, 'description'),
+      perfect && t('Idéal pour : {text}', { text: perfect }),
+      cell(row, 'notes'),
+    ].filter(Boolean)
+    if (notes.length) draft.notes = notes.join('\n')
     const q = Math.round(Number(cell(row, 'quantity').replace(',', '.')))
-    out.push({ line: i + 1, draft, quantity: q >= 1 && q <= 50 ? q : 1 })
+    const photo = images[i] ?? photoUrlCell(cell(row, 'photo'))
+    out.push({ line: i + 1, draft, quantity: q >= 1 && q <= 50 ? q : 1, ...extra, ...(photo ? { photo } : {}) })
   })
   return out
 }
@@ -504,10 +641,22 @@ export function sameKey(d: Pick<CdDraft, 'title' | 'platform' | 'media'>): strin
  * Complète une fiche importée avec ce que la recherche par titre a trouvé (image, année, genres, éditeur…),
  * en gardant tout ce qui vient de ta liste (titre, console, état, prix, notes).
  */
-export function mergeFound(mine: CdDraft, found: CdDraft | undefined): CdDraft {
+export function mergeFound(mine: CdDraft, found: CdDraft | undefined, keepFormat = false): CdDraft {
   if (!found) return mine
   const keep: Partial<CdDraft> = {
     title: mine.title,
+    catalogNumber: mine.catalogNumber ?? found.catalogNumber,
+    // Musique : le format écrit dans la liste (« 2xCD, Dig ») décrit TON exemplaire.
+    ...(keepFormat
+      ? {
+          format: mine.format,
+          discCount: mine.discCount,
+          thicknessMm: mine.thicknessMm,
+          musicFormat: mine.musicFormat,
+          heightCm: mine.heightCm,
+          widthCm: mine.widthCm,
+        }
+      : {}),
     platform: mine.platform ?? found.platform,
     condition: mine.condition,
     region: mine.region,

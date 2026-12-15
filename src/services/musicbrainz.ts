@@ -78,6 +78,14 @@ export async function searchReleasesByBarcode(barcode: string): Promise<MbReleas
   return data.releases ?? []
 }
 
+/** Éditions portant ce numéro de catalogue (« WIGCD162 »), pour cet artiste si on le connaît. */
+export async function searchReleasesByCatno(catno: string, artist?: string, priority: Priority = 'normal'): Promise<MbRelease[]> {
+  const parts = [`catno:${quote(catno.trim())}`]
+  if (artist?.trim()) parts.push(`artist:${quote(artist.trim())}`)
+  const data = await get<{ releases?: MbRelease[] }>('release/', { query: parts.join(' AND '), limit: '25' }, priority)
+  return data.releases ?? []
+}
+
 /** Recherche d'albums par artiste et/ou titre (un résultat par album, pas par édition). */
 export async function searchReleaseGroups(artist: string, title: string): Promise<MbReleaseGroup[]> {
   const parts: string[] = []

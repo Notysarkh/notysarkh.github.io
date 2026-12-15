@@ -23,11 +23,15 @@ import {
 } from '../services/discogs'
 import { draftFromDiscogsItem, itemFromApi, itemsToAdd, mergeRelease, readDiscogsExport, type DiscogsItem } from '../services/discogsImport'
 import { cdsToSend, discogsRating, discogsSearchUrl, notesForDiscogs, type SendPlan } from '../services/discogsSend'
+import { isZip, readXlsx, type SheetImage } from '../lib/xlsx'
+import { lookupListRow, withListPhoto } from '../services/listLookup'
+import { resolveSeenItem } from '../services/photoItems'
 import {
   LIST_FIELDS,
   fieldIn,
   guessMapping,
   looksLikeBoardGameExport,
+  looksLikeMusicList,
   mergeFound,
   readTable,
   rowsToDrafts,
@@ -35,7 +39,6 @@ import {
   type ListField,
   type Mapping,
 } from '../services/listImport'
-import { resolveSeenItem } from '../services/photoItems'
 import { money } from '../services/prices'
 import { currentMedia } from '../services/settings'
 import { HttpError } from '../lib/throttle'
@@ -51,7 +54,8 @@ import { plural, t } from '../i18n'
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const media = ref<MediaKind>(currentMedia())
 const pasted = ref('')
-const table = ref<{ headers: string[]; rows: string[][] } | null>(null)
+/** Le tableau lu ; `images` : photos du classeur Excel, ligne par ligne. */
+const table = ref<{ headers: string[]; rows: string[][]; images?: (SheetImage | undefined)[]; imageColumn?: number } | null>(null)
 const mapping = ref<Mapping>({})
 const error = ref('')
 /** Texte d'un export Mediamwa en attente d'import. */
@@ -82,20 +86,55 @@ function load(text: string) {
     table.value = null
     return
   }
+  useTable(tbl)
+}
+function useTable(tbl: NonNullable<typeof table.value>) {
   table.value = tbl
   // Export MyLudo ou BoardGameGeek : c'est forcément l'univers Jeux de société.
   if (looksLikeBoardGameExport(tbl.headers)) media.value = 'societe'
-  mapping.value = guessMapping(tbl.headers, media.value)
+  // Liste de disques (« Catalog# », « Format »…) : univers Musique.
+  else if (looksLikeMusicList(tbl.headers)) media.value = 'cd'
+  mapping.value = withPhotoColumn(guessMapping(tbl.headers, media.value))
+}
+/** Les photos d'un classeur sont dans une colonne qu'on connaît, même si elle porte un autre nom. */
+function withPhotoColumn(map: Mapping): Mapping {
+  const col = table.value?.imageColumn
+  return col !== undefined && map.photo === undefined && !Object.values(map).includes(col) ? { ...map, photo: col } : map
 }
 async function onFile(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (file) load(await file.text())
+  if (!file) return
+  const buffer = await file.arrayBuffer()
+  if (!isZip(buffer)) {
+    if (/\.xls$/i.test(file.name)) {
+      error.value = t('Ancien format Excel (.xls) : dans Excel, « Enregistrer sous → Classeur Excel (.xlsx) », puis réessaie.')
+      table.value = null
+      return
+    }
+    load(new TextDecoder().decode(buffer))
+    return
+  }
+  error.value = ''
+  ownText.value = ''
+  dgItems.value = null
+  try {
+    const tbl = await readXlsx(buffer)
+    if (!tbl.headers.length || !tbl.rows.length) {
+      error.value = t('Aucune ligne trouvée : la 1re ligne doit contenir le nom des colonnes.')
+      table.value = null
+      return
+    }
+    useTable(tbl)
+  } catch {
+    error.value = t('Ce fichier ne se lit pas comme un classeur Excel (.xlsx).')
+    table.value = null
+  }
 }
 function setMedia(m: MediaKind) {
   media.value = m
-  if (table.value) mapping.value = guessMapping(table.value.headers, m)
+  if (table.value) mapping.value = withPhotoColumn(guessMapping(table.value.headers, m))
 }
 const fields = computed(() => LIST_FIELDS.filter((f) => fieldIn(f, media.value)))
 function setField(f: ListField, v: string) {
@@ -108,7 +147,13 @@ function setField(f: ListField, v: string) {
 // --- Aperçu ---
 const skipOwned = ref(true)
 const enrich = ref(typeof navigator === 'undefined' || navigator.onLine)
-const parsed = computed(() => (table.value ? rowsToDrafts(table.value.rows, mapping.value, media.value) : []))
+const parsed = computed(() =>
+  table.value
+    ? rowsToDrafts(table.value.rows, mapping.value, media.value, mapping.value.photo !== undefined ? table.value.images : [])
+    : [],
+)
+/** Lignes qui ont une photo (pochette de secours). */
+const withPhoto = computed(() => parsed.value.filter((r) => r.photo).length)
 const ownedKeys = computed(() => new Set(all.value.filter((c) => mediaOf(c) === media.value).map(sameKey)))
 const isOwned = (d: Parameters<typeof sameKey>[0]) => ownedKeys.value.has(sameKey(d))
 const toImport = computed(() => parsed.value.filter((r) => !skipOwned.value || !isOwned(r.draft)))
@@ -146,20 +191,13 @@ async function run() {
       if (stop.value) break
       let draft = row.draft
       if (enrich.value && navigator.onLine) {
-        const found = await resolveSeenItem(
-          {
-            title: draft.title,
-            platform: draft.platform,
-            creator: /inconnu/i.test(draft.artist) ? undefined : draft.artist,
-            confidence: 'haute',
-          },
-          media.value,
-        )
-        if (found.chosen) {
-          draft = mergeFound(draft, found.chosen.draft)
+        const found = await lookupListRow(row, media.value).catch(() => undefined)
+        if (found) {
+          draft = mergeFound(draft, found, row.listFormat)
           r.completed++
         }
       }
+      draft = await withListPhoto(draft, row.photo)
       for (let k = 0; k < row.quantity; k++) await addCd(draft)
       r.added += row.quantity
       if (draft.status === 'a_verifier') r.toCheck += row.quantity
@@ -646,11 +684,20 @@ function again() {
           </button>
         </div>
         <label class="btn">
-          <Icon name="file-up" /> {{ t('Choisir un fichier CSV') }}
-          <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" class="sr-only" @change="onFile" />
+          <Icon name="file-up" /> {{ t('Choisir un fichier (Excel ou CSV)') }}
+          <input
+            type="file"
+            accept=".xlsx,.xls,.csv,.tsv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            class="sr-only"
+            @change="onFile"
+          />
         </label>
         <p class="small muted">
-          {{ t('Excel : « Enregistrer sous → CSV », ou copie les cellules et colle-les ici :') }}
+          {{
+            t(
+              'Les photos rangées dans un classeur Excel servent de pochette si rien n’est trouvé en ligne. Ou copie les cellules et colle-les ici :',
+            )
+          }}
         </p>
         <textarea
           v-model="pasted"
@@ -687,6 +734,9 @@ function again() {
         <p class="small">
           {{ plural(parsed.length, '{n} ligne lue', '{n} lignes lues') }}
           <template v-if="ownedCount"> · {{ plural(ownedCount, '{n} déjà dans ta collection', '{n} déjà dans ta collection') }}</template>
+          <template v-if="withPhoto">
+            · {{ plural(withPhoto, '{n} avec photo (pochette de secours)', '{n} avec photo (pochette de secours)') }}</template
+          >
           <template v-if="noPlatform">
             · {{ plural(noPlatform, '{n} sans console reconnue (à vérifier)', '{n} sans console reconnue (à vérifier)') }}</template
           >

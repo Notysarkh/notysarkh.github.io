@@ -452,3 +452,45 @@ export async function searchByText(artist: string, title: string): Promise<TextS
   }
   return { candidates, warnings }
 }
+
+// ---------------------------------------------------------------------------
+// Numéro de catalogue (listes de disques importées : « WIGCD162 », « 548 895-2 »)
+// ---------------------------------------------------------------------------
+
+/** Forme comparable d'un numéro de catalogue : « XL CD 318 » = « XLCD318 », « 548 895-2 » = « 5488952 ». */
+export function catnoKey(s: string): string {
+  return normalizeText(s).replace(/[^a-z0-9]/g, '')
+}
+
+/**
+ * Retrouve un disque par son numéro de catalogue, bien plus sûr qu'un titre seul : MusicBrainz (sans clé),
+ * puis Discogs si le jeton est saisi. On ne garde qu'une édition au même numéro ET au titre proche
+ * (un même numéro peut servir à deux labels). Renvoie la proposition complétée (année d'origine, genres).
+ */
+export async function identifyByCatalog(catnos: string[], artist: string | undefined, title: string): Promise<Candidate | undefined> {
+  const artistOk = (name: string, compilation: boolean) =>
+    !artist || compilation ? true : similarity(name, artist) >= 0.5 || similarity(cleanDiscogsArtist(name), artist) >= 0.5
+  for (const catno of catnos) {
+    const k = catnoKey(catno)
+    if (k.length < 3) continue
+    const releases = await mb.searchReleasesByCatno(catno, artist).catch(() => [] as mb.MbRelease[])
+    const same = releases.filter(
+      (r) => r['label-info']?.some((l) => catnoKey(l['catalog-number'] ?? '') === k) && similarity(r.title, title) >= 0.6,
+    )
+    if (same.length) {
+      const best = pickBestRelease(same)
+      const draft = draftFromMbRelease(best)
+      if (artistOk(draft.artist, draft.isCompilation)) return enrichCandidate(makeCandidate(`mb:${best.id}`, draft))
+    }
+    if (!discogs.hasDiscogsToken()) continue
+    const results = await discogs.searchByCatno(catno, artist).catch(() => [] as discogs.DgSearchResult[])
+    const match = results.find((d) => {
+      const split = discogs.splitDiscogsTitle(d.title)
+      return (
+        catnoKey(d.catno ?? '') === k && similarity(split.title, title) >= 0.6 && artistOk(split.artist, /^various/i.test(split.artist))
+      )
+    })
+    if (match) return enrichCandidate(makeCandidate(`dg:${match.id}`, draftFromDiscogs(match)))
+  }
+  return undefined
+}

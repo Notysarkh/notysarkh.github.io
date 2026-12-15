@@ -4,12 +4,16 @@ import type { CdDraft } from '../db/types'
 import { isOwnExport } from './csvExport'
 import {
   boardConditionCell,
+  catalogCell,
   conditionCell,
   dateCell,
   dimensionsCell,
   expansionCell,
   looksLikeBoardGameExport,
+  looksLikeMusicList,
+  editionLine,
   guessMapping,
+  photoUrlCell,
   mergeFound,
   moneyCell,
   platformCell,
@@ -244,5 +248,86 @@ describe('import de liste : export MyLudo (jeux de société)', () => {
     const found = { ...mine, playersMin: 2, playersMax: 6, genres: ['Party'], widthCm: 30 } as CdDraft
     const merged = mergeFound(mine, found)
     expect(merged).toMatchObject({ playersMin: 3, playersMax: 20, widthCm: 21, genres: mine.genres, scores: { myludo: 5.1 } })
+  })
+})
+
+// Liste de disques d'un collectionneur (colonnes et valeurs inventées, sur le modèle d'une vraie liste de vente).
+describe('liste de disques (Catalog#, Format, Photo)', () => {
+  const headers = ['Catalog#', 'Photo', 'Artist', 'Title', 'Format', 'Price', 'Description', 'Perfect for..', 'Status']
+  const row = (catno: string, format: string) => [
+    catno,
+    '',
+    'Groupe Test',
+    'Album Test',
+    format,
+    '5',
+    'Un texte.',
+    'Le dimanche',
+    'Available',
+  ]
+
+  it('reconnaît une liste de disques et devine les colonnes', () => {
+    expect(looksLikeMusicList(headers)).toBe(true)
+    expect(looksLikeMusicList(['Titre', 'Console'])).toBe(false)
+    const map = guessMapping(headers, 'cd')
+    expect(map).toMatchObject({ catalogNumber: 0, photo: 1, creator: 2, title: 3, format: 4, value: 5, description: 6, perfectFor: 7 })
+    // « Status » (disponible / réservé) : ignoré, choix de l'utilisateur.
+    expect(Object.values(map)).not.toContain(8)
+    // Numéro de catalogue et format : musique seulement.
+    expect(guessMapping(headers, 'livre').catalogNumber).toBeUndefined()
+  })
+
+  it('sépare les numéros de catalogue et met de côté un vrai code-barres', () => {
+    expect(catalogCell('548 895-2')).toEqual({ catalogNumbers: ['548 895-2'] })
+    expect(catalogCell('BUN093CD, BUNO93CD, 5055052813028')).toEqual({ catalogNumbers: ['BUN093CD', 'BUNO93CD'], barcode: '5055052813028' })
+    // 12 chiffres avec espaces (UPC) : code-barres seulement s'il est valide.
+    expect(catalogCell('7243 8 10045 2 4, CDVUS207').barcode).toBe('724381004524')
+    expect(catalogCell('1234 5678 9013').barcode).toBeUndefined()
+    expect(catalogCell('none')).toEqual({ catalogNumbers: [] })
+  })
+
+  it('lit le format à la Discogs : boîtier, nombre de disques', () => {
+    const map = guessMapping(headers, 'cd')
+    const [a, b, c, d] = rowsToDrafts(
+      [row('WIG1', 'CD, Album, Dig'), row('X2', '2xCD, Comp'), row('Y3', 'CD, Album, Dlx + DVD-V'), row('Z4', 'CD, Album')],
+      map,
+      'cd',
+    )
+    expect(a.draft).toMatchObject({ catalogNumber: 'WIG1', format: 'digipak', discCount: 1, myValue: 5, artist: 'Groupe Test' })
+    expect(a.listFormat).toBe(true)
+    expect(a.catalogNumbers).toEqual(['WIG1'])
+    expect(b.draft).toMatchObject({ format: 'double', discCount: 2 })
+    expect(c.draft).toMatchObject({ format: 'double', discCount: 2 })
+    expect(c.draft.musicFormat).toBeUndefined()
+    expect(d.draft).toMatchObject({ format: 'standard', discCount: 1 })
+  })
+
+  it('notes : mentions d’édition, puis description, puis « idéal pour »', () => {
+    const [r, plain] = rowsToDrafts([row('A1', 'CD, Album, RE, RM + DVD, Ltd'), row('A2', 'CD, Album')], guessMapping(headers, 'cd'), 'cd')
+    expect(r.draft.notes?.replace(/[\u00a0\u202f]/g, ' ')).toBe(
+      'Édition : réédition, remaster, édition limitée\nUn texte.\nIdéal pour : Le dimanche',
+    )
+    expect(plain.draft.notes?.replace(/[\u00a0\u202f]/g, ' ')).toBe('Un texte.\nIdéal pour : Le dimanche')
+    expect(editionLine('2xCD, Comp, Dig')).toBeUndefined()
+  })
+
+  it('garde la photo du classeur, ou une adresse d’image publique', () => {
+    const map = guessMapping(headers, 'cd')
+    const img = { bytes: new Uint8Array([1]), type: 'image/jpeg' }
+    const rows = [row('A1', 'CD'), row('A2', 'CD'), row('A3', 'CD')]
+    rows[1][1] = 'https://exemple.invalid/a.jpg'
+    rows[2][1] = 'https://societe-my.sharepoint.com/personal/x/photo.jpg'
+    const out = rowsToDrafts(rows, map, 'cd', [img])
+    expect(out[0].photo).toBe(img)
+    expect(out[1].photo).toBe('https://exemple.invalid/a.jpg')
+    expect(out[2].photo).toBeUndefined()
+    expect(photoUrlCell('pas une adresse')).toBeUndefined()
+  })
+
+  it('complété en ligne : le format et le n° de catalogue de la liste restent', () => {
+    const [r] = rowsToDrafts([row('WIG1', '2xCD, Dig')], guessMapping(headers, 'cd'), 'cd')
+    const found = { ...r.draft, catalogNumber: 'AUTRE', format: 'standard', discCount: 1, thicknessMm: 10.4, coverUrls: ['u'] } as CdDraft
+    expect(mergeFound(r.draft, found, true)).toMatchObject({ catalogNumber: 'WIG1', format: 'digipak', discCount: 2, coverUrls: ['u'] })
+    expect(mergeFound(r.draft, found, false)).toMatchObject({ catalogNumber: 'WIG1', format: 'standard', discCount: 1 })
   })
 })

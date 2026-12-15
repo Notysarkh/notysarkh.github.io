@@ -66,6 +66,14 @@ export async function searchByBarcode(barcode: string): Promise<DgSearchResult[]
   return []
 }
 
+/** Éditions Discogs portant ce numéro de catalogue, pour cet artiste si on le connaît. */
+export async function searchByCatno(catno: string, artist?: string, priority: Priority = 'normal'): Promise<DgSearchResult[]> {
+  const params: Record<string, string> = { catno: catno.trim(), type: 'release', per_page: '25' }
+  if (artist?.trim()) params.artist = artist.trim()
+  const data = await get<{ results?: DgSearchResult[] }>('/database/search', params, priority)
+  return data.results ?? []
+}
+
 /** Recherche d'albums (« masters ») par artiste et titre ; à défaut, d'éditions. */
 export async function searchByText(artist: string, title: string, priority: Priority = 'normal'): Promise<DgSearchResult[]> {
   const params: Record<string, string> = { per_page: '15' }
