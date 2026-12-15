@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import Icon from './Icon.vue'
 import KeyPrompt from './KeyPrompt.vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { currentReader, averageClaudeCostUsd, phoneReaderAvailable, setReader, type PhotoReader } from '../services/photoReader'
 import { hasAnthropicKey } from '../services/vision'
-import { locale, t } from '../i18n'
+import { demo, demoReady } from '../services/demo'
+import { locale, plural, t } from '../i18n'
 
 // Le choix « qui lit les photos » : le téléphone (gratuit, appli Android) ou Claude (plus précis, clé).
 // Les deux options restent toujours visibles : celle qui ne peut pas lire ici explique pourquoi et propose la solution.
@@ -17,6 +18,11 @@ const props = defineProps<{
 }>()
 
 const reader = computed<PhotoReader>(() => currentReader())
+/** Lectures offertes restantes : l'encart de la clé s'ouvre seulement si on le demande. */
+const keyOpen = ref(false)
+function openKey() {
+  keyOpen.value = true
+}
 const phoneOk = phoneReaderAvailable()
 
 /** Coût réel moyen d'une photo sur cet appareil, sinon l'ordre de grandeur. */
@@ -65,6 +71,15 @@ const cost = computed(() => {
           t('Avec ta clé : {cost}.', { cost })
         }}
       </p>
+      <template v-else-if="demoReady() && !keyOpen">
+        <p class="small">
+          <Icon name="new" />
+          {{
+            plural(demo.left, '{n} lecture offerte pour essayer Claude, sans clé.', '{n} lectures offertes pour essayer Claude, sans clé.')
+          }}
+          <button type="button" class="link" @click="openKey">{{ t('J’ai déjà ma clé') }}</button>
+        </p>
+      </template>
       <KeyPrompt v-else service="anthropic" :why="props.why" />
     </template>
   </div>
@@ -79,5 +94,14 @@ const cost = computed(() => {
 }
 .segmented {
   align-self: flex-start;
+}
+.link {
+  font: inherit;
+  color: var(--accent-text);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
 }
 </style>

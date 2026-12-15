@@ -6,6 +6,7 @@ import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { parseBoardInfo, type BoardInfo } from '../lib/boardGames'
 import { addVisionCost } from '../lib/visionCost'
 import { saveSetting, settings } from './settings'
+import { demoReady, readWithDemo } from './demo'
 import { recoverIfUpdated } from './updates'
 import { rawLabels, t } from '../i18n'
 
@@ -24,6 +25,11 @@ export const VISION_MODEL = 'claude-haiku-5-5'
 
 export function hasAnthropicKey(): boolean {
   return !!settings.anthropicKey.trim()
+}
+
+/** Claude peut lire ici : avec la clé de l'utilisateur, ou avec une lecture offerte (mode démo). */
+export function canReadWithClaude(): boolean {
+  return hasAnthropicKey() || demoReady()
 }
 
 /** Un objet lu sur la photo. */
@@ -115,6 +121,56 @@ ${COMMON}`,
   },
 }
 
+/** Indice ajouté à la question pour les jeux vidéo : la console choisie à l'écran. */
+function hintText(media: MediaKind, hint?: Platform): string {
+  return media === 'jeu' && hint
+    ? ` Les jeux photographiés sont probablement sur ${PLATFORMS.find((p) => p.id === hint)?.label} (sauf indice contraire).`
+    : ''
+}
+
+/**
+ * Consignes envoyées au relais du mode démo (dossier worker/) : le relais construit lui-même la demande à Claude,
+ * à partir de ce fichier figé (worker/src/prompts.json, tenu à jour par vision.test.ts).
+ */
+export function promptsForRelay(): {
+  prompts: Record<MediaKind, { system: string; question: string }>
+  platforms: Record<string, string>
+} {
+  const prompts = Object.fromEntries(Object.entries(PROMPTS).map(([m, p]) => [m, { system: p.system, question: p.question }])) as Record<
+    MediaKind,
+    { system: string; question: string }
+  >
+  return { prompts, platforms: Object.fromEntries(KNOWN.map((p) => [p.id, p.label])) }
+}
+
+/** Une ligne brute renvoyée par Claude (sortie structurée), directement ou via le relais. */
+export interface RawSeen {
+  title: string
+  creator: string
+  format: string
+  volume: string
+  confidence: 'haute' | 'moyenne' | 'basse'
+}
+
+/** Lignes brutes → objets lus (titre nettoyé, console, support, infos de boîte, tome). */
+export function toSeenItems(raw: RawSeen[], media: MediaKind, hint?: Platform): SeenItem[] {
+  return raw
+    .filter((g) => g.title.trim())
+    .map((g) => {
+      const volume = Number.parseInt(g.volume, 10)
+      const creator = g.creator.trim()
+      return {
+        title: g.title.trim(),
+        ...(creator ? { creator } : {}),
+        ...(media === 'jeu' ? { platform: platformOf(g.format) ?? hint } : {}),
+        ...(media === 'video' || media === 'cd' ? { support: supportOf(g.format, media) } : {}),
+        ...(media === 'societe' ? { board: parseBoardInfo(g.format) } : {}),
+        ...(Number.isFinite(volume) && volume > 0 ? { volume } : {}),
+        confidence: g.confidence,
+      }
+    })
+}
+
 /** La console renvoyée par Claude : un identifiant connu, sinon lu dans le texte (« PS2 », « Game Boy »…). */
 export function platformOf(value: string): Platform | undefined {
   const v = value.trim().toLowerCase()
@@ -140,6 +196,11 @@ function supportOf(value: string, media: MediaKind): VideoFormat | MusicFormat |
 const PHOTO_NEEDS_INTERNET = 'La lecture de photos a besoin d’internet : vérifie ta connexion, puis réessaie.'
 
 export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint?: Platform): Promise<SeenItem[]> {
+  // Sans clé : lecture offerte (mode démo), par le relais de Mediamwa. Le compteur de dépense n'est pas touché.
+  if (!hasAnthropicKey()) {
+    if (!demoReady()) throw new Error(t('Clé Anthropic à saisir pour lire avec Claude.'))
+    return toSeenItems(await readWithDemo(dataUrl, media, hint), media, hint)
+  }
   // Module téléchargé à la première lecture seulement (pas à l'installation) : hors connexion, message clair.
   const [{ default: Anthropic }, { z }, { zodOutputFormat }] = await Promise.all([
     import('@anthropic-ai/sdk'),
@@ -165,10 +226,6 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
   const prompt = PROMPTS[media]
   const [header, data] = dataUrl.split(',', 2)
   const mediaType = /image\/png/.test(header) ? 'image/png' : 'image/jpeg'
-  const hintText =
-    media === 'jeu' && hint
-      ? ` Les jeux photographiés sont probablement sur ${PLATFORMS.find((p) => p.id === hint)?.label} (sauf indice contraire).`
-      : ''
   const response = await client.messages
     .parse({
       model: VISION_MODEL,
@@ -181,7 +238,7 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
           role: 'user',
           content: [
             { type: 'image', source: { type: 'base64', media_type: mediaType, data } },
-            { type: 'text', text: `${prompt.question}${hintText}` },
+            { type: 'text', text: `${prompt.question}${hintText(media, hint)}` },
           ],
         },
       ],
@@ -197,21 +254,7 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
     throw new Error(t('Trop de {what} sur une seule photo : photographie la rangée en deux fois.', { what: t(prompt.what) }))
   const parsed = response.parsed_output
   if (!parsed) throw new Error("La réponse n'a pas pu être lue : réessaie.")
-  return parsed.items
-    .filter((g) => g.title.trim())
-    .map((g) => {
-      const volume = Number.parseInt(g.volume, 10)
-      const creator = g.creator.trim()
-      return {
-        title: g.title.trim(),
-        ...(creator ? { creator } : {}),
-        ...(media === 'jeu' ? { platform: platformOf(g.format) ?? hint } : {}),
-        ...(media === 'video' || media === 'cd' ? { support: supportOf(g.format, media) } : {}),
-        ...(media === 'societe' ? { board: parseBoardInfo(g.format) } : {}),
-        ...(Number.isFinite(volume) && volume > 0 ? { volume } : {}),
-        confidence: g.confidence,
-      }
-    })
+  return toSeenItems(parsed.items, media, hint)
 }
 
 /** Message clair pour une erreur d'Anthropic (clé refusée, crédit épuisé, trop de demandes, service surchargé). */

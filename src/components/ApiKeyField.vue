@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from './Icon.vue'
+import KeyBenefits, { type KeyService } from './KeyBenefits.vue'
 import { ref } from 'vue'
 import { saveSetting, settings } from '../services/settings'
 import { t } from '../i18n'
@@ -20,6 +21,8 @@ const props = defineProps<{
   onOk?: () => void
   /** L'étape propre à ce service, pour le guide « Comment l'obtenir ? » (déjà traduite). */
   step?: string
+  /** Tableau « Sans clé / Avec la clé » (Réglages). */
+  compare?: KeyService
 }>()
 
 const value = ref(settings[props.name])
@@ -47,6 +50,10 @@ async function save() {
     <p class="small muted">
       {{ use }} <a :href="url" target="_blank" rel="noopener">{{ t('Obtenir la clé ↗') }}</a>
     </p>
+    <details v-if="compare" class="small guide">
+      <summary>{{ t('Sans clé ou avec la clé ?') }}</summary>
+      <KeyBenefits :service="compare" class="benefits" />
+    </details>
     <!-- Guide en 3 étapes, volontairement générique : les pages des services changent souvent. -->
     <details v-if="step" class="small guide">
       <summary>{{ t('Comment l’obtenir ?') }}</summary>
@@ -89,6 +96,9 @@ async function save() {
 .guide summary {
   cursor: pointer;
   color: var(--primary);
+}
+.benefits {
+  margin-top: 6px;
 }
 .guide ol {
   margin: 6px 0 0;

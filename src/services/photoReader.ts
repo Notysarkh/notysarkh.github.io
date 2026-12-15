@@ -1,12 +1,12 @@
 import type { Platform } from '../db/types'
 import type { MediaKind } from '../lib/media'
 import { saveSetting, settings } from './settings'
-import { hasAnthropicKey, readItemsFromPhoto, type SeenItem } from './vision'
+import { canReadWithClaude, readItemsFromPhoto, type SeenItem } from './vision'
 
 // Qui lit les photos ? Deux lecteurs, un seul point d'entrée pour tous les écrans (Scanner, Par photo, Brocante) :
 // - « téléphone » : ML Kit de Google, sur l'appareil (gratuit, sans clé, hors ligne). Seulement dans l'appli Android
 //   native (Capacitor) : elle s'enregistre ici au démarrage avec registerPhoneReader. Sur le web, il n'existe pas.
-// - « claude » : Claude Haiku avec la clé de l'utilisateur (plus précis, payant).
+// - « claude » : Claude Haiku avec la clé de l'utilisateur (plus précis, payant), ou une lecture offerte (mode démo).
 // Une photo peut montrer un seul objet (couverture) ou toute une rangée : les deux lecteurs le trouvent eux-mêmes.
 
 export type PhotoReader = 'telephone' | 'claude'
@@ -36,7 +36,7 @@ export function setReader(reader: PhotoReader): Promise<void> {
 
 /** Ce lecteur peut-il lire maintenant ? (Sinon l'écran l'explique et propose la solution, sans rien cacher.) */
 export function readerReady(reader: PhotoReader = currentReader()): boolean {
-  return reader === 'claude' ? hasAnthropicKey() : phoneReaderAvailable()
+  return reader === 'claude' ? canReadWithClaude() : phoneReaderAvailable()
 }
 
 /** Lit une photo avec le lecteur demandé (par défaut, celui des réglages). */
@@ -50,7 +50,7 @@ export async function readPhoto(
     if (!phoneRead) throw new Error('La lecture sur le téléphone n’existe que dans l’appli Android.')
     return phoneRead(dataUrl, media, hint)
   }
-  if (!hasAnthropicKey()) throw new Error('Clé Anthropic à saisir pour lire avec Claude.')
+  // Sans clé, readItemsFromPhoto passe par une lecture offerte s'il en reste (sinon : message clair).
   return readItemsFromPhoto(dataUrl, media, hint)
 }
 

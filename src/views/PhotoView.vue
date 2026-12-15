@@ -17,7 +17,7 @@ import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { addCd } from '../services/collection'
 import { alreadyOwnedItem, draftForPhotoItem, resolveSeenItem, sameItem, type PhotoItem } from '../services/photoItems'
 import { saveSetting, settings } from '../services/settings'
-import { hasAnthropicKey, type SeenItem } from '../services/vision'
+import { canReadWithClaude, type SeenItem } from '../services/vision'
 import { isDoubtful, mergeReread, readPhoto, readerReady, currentReader, type PhotoReader } from '../services/photoReader'
 import { isOne, plural, t } from '../i18n'
 
@@ -128,7 +128,7 @@ const canReread = computed(() => lastReader.value === 'telephone' && !!photo.val
 const rereadKeyAsked = ref(false)
 
 async function rereadWithClaude() {
-  if (!hasAnthropicKey()) {
+  if (!canReadWithClaude()) {
     rereadKeyAsked.value = true
     return
   }
@@ -234,7 +234,7 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
       {{ t('Relire avec Claude ({n} douteux)', { n: doubtfulCount }) }}
     </button>
     <KeyPrompt
-      v-if="rereadKeyAsked && !hasAnthropicKey()"
+      v-if="rereadKeyAsked && !canReadWithClaude()"
       service="anthropic"
       :why="t('Claude relit la photo et remplace les titres dont le téléphone n’était pas sûr.')"
     />

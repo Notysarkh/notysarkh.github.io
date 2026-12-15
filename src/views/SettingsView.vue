@@ -14,6 +14,7 @@ import { testTmdbKey } from '../services/tmdb'
 import { testRawgKey } from '../services/rawg'
 import { testOmdbKey } from '../services/omdb'
 import { testAnthropicKey } from '../services/vision'
+import { demo, demoConfigured, DEMO_SCANS } from '../services/demo'
 import { testGoogleBooksKey } from '../services/googleBooks'
 import { COUNTRIES, CURRENCIES, currencySymbol, type Country, type Currency } from '../lib/region'
 import ApiKeyField from '../components/ApiKeyField.vue'
@@ -232,6 +233,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <p class="small muted">{{ t('Gratuites sauf Anthropic. Elles restent sur cet appareil, hors sauvegardes.') }}</p>
         <ApiKeyField
           name="discogsToken"
+          compare="discogs"
           title="Discogs"
           :use="
             t('Musique : genres précis, plus de disques reconnus, prix, synchronisation de ta collection Discogs (dans les deux sens).')
@@ -244,6 +246,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <RouterLink to="/importer" class="btn btn-small sync-link"><Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}</RouterLink>
         <ApiKeyField
           name="tmdbKey"
+          compare="tmdb"
           title="TMDB"
           :use="t('Films : affiches, sagas, recherche par titre plus précise.')"
           url="https://www.themoviedb.org/settings/api"
@@ -252,6 +255,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         />
         <ApiKeyField
           name="rawgKey"
+          compare="rawg"
           title="RAWG"
           :use="t('Jeux : images, recherche par titre plus précise, Metacritic.')"
           url="https://rawg.io/apidocs"
@@ -260,6 +264,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         />
         <ApiKeyField
           name="omdbKey"
+          compare="omdb"
           title="OMDb"
           :use="t('Films : Metacritic, IMDb, Rotten Tomatoes (clé à activer par e-mail).')"
           url="https://www.omdbapi.com/apikey.aspx"
@@ -268,6 +273,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         />
         <ApiKeyField
           name="googleBooksKey"
+          compare="googleBooks"
           title="Google Books"
           :use="t('Livres américains et anglais (marche sans clé, mais souvent saturé).')"
           url="https://console.cloud.google.com/apis/library/books.googleapis.com"
@@ -276,12 +282,16 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         />
         <ApiKeyField
           name="anthropicKey"
+          compare="anthropic"
           title="Anthropic"
           :use="t('Reconnaissance par photo (payant, moins d’un centime la photo ; photos envoyées à Anthropic).')"
           url="https://console.anthropic.com/settings/keys"
           :test="testAnthropicKey"
           :step="t('Ajoute un peu de crédit (payant, moins d’un centime par photo), puis crée une clé API.')"
         />
+        <p v-if="!settings.anthropicKey.trim() && demoConfigured()" class="small muted">
+          {{ t('Lectures offertes sur cet appareil : {left} sur {n}.', { left: demo.left, n: DEMO_SCANS }) }}
+        </p>
         <!-- Dépense estimée des lectures de photos (d'après les jetons comptés par Anthropic), propre à l'appareil. -->
         <div v-if="settings.anthropicKey.trim()" class="stack spend">
           <p v-if="settings.visionSpend.photos" class="small">

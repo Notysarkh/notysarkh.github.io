@@ -30,7 +30,7 @@ import { platformLabel } from '../lib/platforms'
 import CoverImage from './CoverImage.vue'
 import KeyPrompt from './KeyPrompt.vue'
 import PlatformSelect from './PlatformSelect.vue'
-import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
+import { canReadWithClaude, readItemsFromPhoto } from '../services/vision'
 import { photoToThumbnail } from '../lib/image'
 import { sourceLabel } from '../lib/sources'
 import SourceCredits from './SourceCredits.vue'
@@ -291,15 +291,15 @@ const otherEdition = computed(
             <Icon name="search" /> {{ searching ? t('Recherche…') : t('Chercher') }}
           </button>
         </div>
-        <button v-if="!hasAnthropicKey()" type="button" class="btn btn-small photo-btn" @click="keyAsked = true">
+        <button v-if="!canReadWithClaude()" type="button" class="btn btn-small photo-btn" @click="keyAsked = true">
           <Icon name="camera" /> {{ photoLabel }}
         </button>
         <KeyPrompt
-          v-if="keyAsked && !hasAnthropicKey()"
+          v-if="keyAsked && !canReadWithClaude()"
           service="anthropic"
           :why="t('La photo de la pochette ou de la boîte suffit à retrouver la fiche quand le code est inconnu.')"
         />
-        <label v-if="hasAnthropicKey()" class="btn btn-small photo-btn">
+        <label v-if="canReadWithClaude()" class="btn btn-small photo-btn">
           <Icon name="camera" /> {{ readingPhoto ? t('Lecture de la photo…') : photoLabel }}
           <input type="file" accept="image/*" capture="environment" hidden :disabled="readingPhoto" @change="readCover" />
         </label>

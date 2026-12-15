@@ -1,0 +1,24 @@
+# Relais du mode démo de Mediamwa (lectures de photos offertes, sans clé Anthropic).
+# Mis en ligne par .github/workflows/deploy-worker.yml. Guide : worker/README.md.
+name = "mediamwa-demo"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Compteurs (appareil, réseau, jour) : un seul « Durable Object » avec stockage SQLite (offert dans le plan gratuit).
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "DemoQuota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DemoQuota"]
+
+[vars]
+# Lectures offertes par appareil, par réseau (adresse IP) et par jour, et au total par jour (tous appareils).
+DEVICE_CAP = "7"
+IP_DAILY_CAP = "20"
+DAILY_CAP = "300"
+# Sites autorisés à appeler le relais.
+ALLOWED_ORIGINS = "https://notysarkh.github.io,http://localhost:5173,http://localhost:4173"
+
+# Secrets (jamais ici) : ANTHROPIC_API_KEY (clé de l'espace de travail « Mediamwa démo »), TURNSTILE_SECRET, IP_SALT.
