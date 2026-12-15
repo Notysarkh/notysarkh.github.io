@@ -33,3 +33,6 @@ android/.gradle
 android/app/build
 android/build
 android/local.properties
+
+# Titres de la vraie collection (tests locaux de lecture sans clé) : jamais dans le dépôt public
+*.local.json

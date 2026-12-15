@@ -295,7 +295,7 @@ export function isNotTitle(raw: string): boolean {
   // Morceau de « PlayStation » (« Staion ») seul sur sa ligne.
   if (words.length === 1 && words[0].length >= 5 && fitDistance(words[0], 'playstation') <= 1) return true
   // Charabia (« DaRN DNNNUNN ») : presque pas de voyelles.
-  if (letters >= 6 && key.replace(/[^aeiouy]/g, '').length / letters < 0.2) return true
+  if (letters >= 8 && key.replace(/[^aeiouy]/g, '').length / letters < 0.2) return true
   if (LEGAL_WORDS.test(key)) return true
   if (PUBLISHER_WORDS.test(key) && words.length <= 5) return true
   // « Gintendo », « lintendo », « SQUARG ENIX » : une ou deux lettres mal lues.
