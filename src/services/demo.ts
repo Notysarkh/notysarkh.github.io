@@ -14,12 +14,13 @@ import type { RawSeen } from './vision'
 export const DEMO_SCANS = 7
 
 /**
- * Adresse du relais et clé publique Turnstile (publique par nature, comme une adresse).
- * Vides tant que le relais n'est pas en ligne : le mode démo reste alors invisible et rien ne change.
- * En local : VITE_DEMO_RELAY_URL et VITE_TURNSTILE_SITE_KEY (fichier .env.local).
+ * Adresse du relais et clé publique Turnstile (publiques par nature, comme une adresse ; la clé secrète reste chez Cloudflare).
+ * Seulement dans l'appli publiée : en local et dans les tests, le mode démo est coupé, sauf avec
+ * VITE_DEMO_RELAY_URL et VITE_TURNSTILE_SITE_KEY (fichier .env.local, voir worker/README.md).
  */
-const RELAY_URL: string = import.meta.env.VITE_DEMO_RELAY_URL ?? ''
-const TURNSTILE_SITE_KEY: string = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? ''
+const RELAY_URL: string =
+  import.meta.env.VITE_DEMO_RELAY_URL ?? (import.meta.env.PROD ? 'https://mediamwa-demo.florian-bonnet.workers.dev' : '')
+const TURNSTILE_SITE_KEY: string = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? (import.meta.env.PROD ? '0x4AAAAAAGxe2cKtBNiqc1gP' : '')
 
 const STORAGE_KEY = 'mediamwa-demo'
 /** Pause de la démo quand le relais dit qu'elle est épuisée pour le moment (plafond du jour ou du mois). */
