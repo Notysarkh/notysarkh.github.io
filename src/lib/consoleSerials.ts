@@ -75,7 +75,8 @@ const digits = (s: string) =>
 
 // 5 chiffres ; un 6e chiffre est le n° de disque mal lu (« SLPS 01160~1 » lu « 011601 »).
 const FULL = /\b([A-Z]{4})\s*[-_.]?\s*([0-9OIl]{5})/
-const PREFIX_ONLY = /^\(?([A-Z]{4})[-\s]?$/
+// Préfixe seul en fin de ligne, parfois après l'éditeur (« SOUARESOFT SLPs » puis « 00400-~1 » en dessous).
+const PREFIX_ONLY = /(?:^|\s)\(?([A-Z]{4})[-\s]?$/
 // Le 5 de tête est parfois lu « S » (« S3819 » pour 53819) : le code n'est gardé que s'il existe dans la base.
 const NUMBER_ONLY = /^\(?([0-9OIlS][0-9OIl]{4})/
 

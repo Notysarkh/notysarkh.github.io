@@ -124,6 +124,12 @@ const KEEP: string[] = [
   'PlayStation FINAL FANTASY° VIL',
   'METAL GEAR SOLID',
   'Castlevania: Lords of Shadow',
+  // Rangée PS1 japonaise debout (photo 11)
+  'CHRONO CROSS',
+  'TOBAL No.1',
+  'Xenogears',
+  'FINAL FANTASY VII',
+  'STAR OCEAN THE SECOND STORY',
 ]
 
 const DROP: string[] = [
@@ -272,6 +278,17 @@ const DROP: string[] = [
   'PuYStatioh',
   'Playśtatlon',
   'r984500',
+  // Rangée PS1 japonaise debout (photo 11)
+  'Plav5tation',
+  'SLPS 02364-5',
+  'Play5tation HNRT',
+  'SOURESOFT SLPs',
+  '00400-~1',
+  'PlayStation \\tAK',
+  'SLPS 01160 ~1',
+  'SOUARESOFT',
+  '(SLPM 861057)',
+  'PlayStation K-- PRSZKL-',
 ]
 
 describe('corpus des photos de test', () => {
@@ -461,6 +478,14 @@ describe('corpus des photos de test', () => {
       { code: 'SCES50491', box: { left: 100, top: 950, right: 160, bottom: 1000 }, title: 'Final Fantasy X', platform: 'ps2' as const },
     ]
     expect(checkSerials(titles, read, lookup).map((s) => s.title)).toEqual(['Final Fantasy X'])
+  })
+
+  it('associe un préfixe en fin de ligne après l’éditeur au numéro en dessous (TOBAL No.1)', () => {
+    const lines = [
+      { text: 'SOURESOFT SLPs', box: { left: 690, top: 930, right: 730, bottom: 1240 } },
+      { text: '00400-~1', box: { left: 690, top: 1245, right: 730, bottom: 1340 } },
+    ]
+    expect(findSerials(lines).map((s) => s.code)).toEqual(['SLPS00400'])
   })
 
   it('propose les bonnes variantes de lecture', () => {
