@@ -17,6 +17,7 @@ import { testAnthropicKey } from '../services/vision'
 import { testGoogleBooksKey } from '../services/googleBooks'
 import { COUNTRIES, CURRENCIES, currencySymbol, type Country, type Currency } from '../lib/region'
 import ApiKeyField from '../components/ApiKeyField.vue'
+import ReaderSwitch from '../components/ReaderSwitch.vue'
 import { saveSetting, settings, type Appearance } from '../services/settings'
 import type { IconName } from '../lib/icons'
 import { startProcessing } from '../services/scanQueue'
@@ -206,6 +207,19 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
       </div>
     </details>
 
+    <details class="card group" data-section="lecture" :open="route.query.ouvrir === 'lecture'">
+      <summary><Icon name="camera" /> {{ t('Lecture des photos') }}</summary>
+      <div class="stack body">
+        <p class="small">
+          {{ t('Qui lit les titres sur tes photos (une couverture, ou toute une rangée de tranches) ?') }}
+        </p>
+        <ReaderSwitch :why="t('Claude lit les couvertures et les rangées de tranches, même les titres stylisés.')" />
+        <p class="small muted">
+          {{ t('Le code-barres et la recherche par titre marchent toujours, sans clé.') }}
+        </p>
+      </div>
+    </details>
+
     <details class="card group" data-section="cles" :open="route.query.ouvrir === 'cles'">
       <summary>
         <Icon name="key" /> {{ t('Clés des services') }}
@@ -263,10 +277,10 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <ApiKeyField
           name="anthropicKey"
           title="Anthropic"
-          :use="t('Reconnaissance par photo (payant, quelques centimes ; photos envoyées à Anthropic).')"
+          :use="t('Reconnaissance par photo (payant, moins d’un centime la photo ; photos envoyées à Anthropic).')"
           url="https://console.anthropic.com/settings/keys"
           :test="testAnthropicKey"
-          :step="t('Ajoute un peu de crédit (payant, quelques centimes par photo), puis crée une clé API.')"
+          :step="t('Ajoute un peu de crédit (payant, moins d’un centime par photo), puis crée une clé API.')"
         />
         <!-- Dépense estimée des lectures de photos (d'après les jetons comptés par Anthropic), propre à l'appareil. -->
         <div v-if="settings.anthropicKey.trim()" class="stack spend">

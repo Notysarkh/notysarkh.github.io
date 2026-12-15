@@ -31,7 +31,8 @@ import { brocante, putItem } from '../services/brocanteStore'
 import { resolveSeenItem } from '../services/photoItems'
 import { conditionShort, estimatedValue, money } from '../services/prices'
 import { currentMedia, settings } from '../services/settings'
-import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
+import { readPhoto, readerReady } from '../services/photoReader'
+import ReaderSwitch from '../components/ReaderSwitch.vue'
 import { addWish, wishFromDraft } from '../services/wishlist'
 import { unitsOf } from '../services/gaps'
 import { seasonsText } from '../lib/seasons'
@@ -129,7 +130,7 @@ async function onPhoto(dataUrl: string) {
   busy.value = true
   message.value = t('Lecture de la photo…')
   try {
-    const seen = await readItemsFromPhoto(dataUrl, media.value, media.value === 'jeu' ? platform.value : undefined)
+    const seen = await readPhoto(dataUrl, media.value, media.value === 'jeu' ? platform.value : undefined)
     message.value = seen.length
       ? plural(seen.length, '{n} objet lu : recherche…', '{n} objets lus : recherche…')
       : t('Rien de reconnu sur la photo.')
@@ -366,17 +367,17 @@ function clearAll() {
         </form>
         <template v-else>
           <PlatformSelect v-if="media === 'jeu'" v-model="platform" :empty-label="t('Console : à deviner')" />
+          <!-- Qui lit la photo : le téléphone ou Claude ; sans clé ou hors de l'appli Android, explique et propose. -->
+          <ReaderSwitch
+            compact
+            :why="t('Par photo, l’appli lit la pochette ou toute une rangée de tranches et te dit ce que tu as déjà.')"
+          />
           <PhotoCapture
-            v-if="hasAnthropicKey()"
+            v-if="readerReady()"
             :has-photo="false"
             hd
             :label="t('Photographier (pochette, jaquette ou rangée)')"
             @photo="onPhoto"
-          />
-          <KeyPrompt
-            v-else
-            service="anthropic"
-            :why="t('Par photo, l’appli lit la pochette ou toute une rangée de tranches et te dit ce que tu as déjà.')"
           />
         </template>
         <p v-if="message" class="notice small">{{ message }}</p>

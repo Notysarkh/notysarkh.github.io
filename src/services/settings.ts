@@ -78,6 +78,8 @@ export interface Settings {
   boardClassificationAppliedAt: number
   /** Console choisie sur l'écran Scanner (jeux dont la notice n'indique pas la console). */
   scanPlatform: Platform | ''
+  /** Qui lit les photos : le téléphone (ML Kit, appli Android), Claude (clé), ou '' = au mieux (téléphone s'il sait lire). Propre à l'appareil. */
+  photoReader: '' | 'telephone' | 'claude'
   /** Tes consoles, dans l'ordre de rangement (écran « Mes consoles »). */
   myPlatforms: Platform[]
   /** Dernière sauvegarde exportée depuis cet appareil (0 = jamais). Propre à l'appareil. */
@@ -160,6 +162,7 @@ const DEFAULTS: Settings = {
   boardClassification: defaultBoardRules(),
   boardClassificationAppliedAt: 0,
   scanPlatform: '',
+  photoReader: '',
   myPlatforms: [],
   lastBackupAt: 0,
   shareName: '',
