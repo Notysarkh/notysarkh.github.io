@@ -3,6 +3,7 @@ import type { Platform } from '../db/types'
 import type { MediaKind } from '../lib/media'
 import { plural, t } from '../i18n'
 import type { RawSeen } from './vision'
+import { recordPhotoRead } from './perf'
 
 // Mode démo : quelques lectures de photos par Claude offertes, sans clé, pour essayer avant de créer sa clé Anthropic.
 // La photo passe par le relais de Mediamwa (dossier worker/, Cloudflare), qui garde la clé et compte les lectures.
@@ -166,6 +167,41 @@ async function turnstileToken(): Promise<string> {
   })
 }
 
+// Jeton préparé à l'avance (dès l'écran photo ouvert, puis après chaque lecture) : la vérification anti-robot,
+// la partie la plus lente d'une lecture offerte, se fait pendant qu'on cadre la photo. Un jeton vaut 5 minutes.
+// Seulement après l'accord : avant, rien n'est envoyé à Cloudflare.
+const TOKEN_TTL = 270_000
+let pending: Promise<{ token: string; at: number }> | undefined
+
+function startToken(): Promise<{ token: string; at: number }> {
+  const at = Date.now()
+  const p = turnstileToken().then((token) => ({ token, at }))
+  pending = p
+  p.catch(() => {
+    if (pending === p) pending = undefined
+  })
+  return p
+}
+
+/** Prépare le jeton de la prochaine lecture offerte (sans effet avec une clé, sans accord, ou s'il est déjà prêt). */
+export function prefetchDemoToken(): void {
+  if (pending || !demo.consent || !demoReady() || typeof window === 'undefined') return
+  startToken().catch(() => {})
+}
+
+/** Le jeton préparé s'il est encore valable, sinon un nouveau. */
+async function takeToken(): Promise<string> {
+  const ready = pending
+  pending = undefined
+  if (ready) {
+    const got = await ready.catch(() => undefined)
+    if (got && Date.now() - got.at < TOKEN_TTL) return got.token
+  }
+  const fresh = startToken()
+  pending = undefined
+  return (await fresh).token
+}
+
 // --- Lecture offerte ---
 type DemoError = 'bad_request' | 'origin' | 'robot' | 'used' | 'network' | 'paused' | 'busy' | 'refusal' | 'too_many' | 'upstream'
 
@@ -199,7 +235,9 @@ const isRaw = (i: unknown): i is RawSeen => {
 /** Lit une photo (data URL) avec une lecture offerte. Renvoie les lignes brutes de Claude. */
 export async function readWithDemo(dataUrl: string, media: MediaKind, hint?: Platform): Promise<RawSeen[]> {
   if (!demo.consent && !(await askConsent())) throw new Error(t('Lecture annulée.'))
-  const token = await turnstileToken()
+  const started = performance.now()
+  const token = await takeToken()
+  const tokenMs = Math.round(performance.now() - started)
   const [header, image] = dataUrl.split(',', 2)
   const mediaType = /image\/png/.test(header) ? 'image/png' : 'image/jpeg'
   let res: Response
@@ -212,7 +250,20 @@ export async function readWithDemo(dataUrl: string, media: MediaKind, hint?: Pla
   } catch {
     throw new Error(t('La lecture de photos a besoin d’internet : vérifie ta connexion, puis réessaie.'))
   }
-  const out = (await res.json().catch(() => ({}))) as { items?: unknown[]; remaining?: number; error?: string }
+  const out = (await res.json().catch(() => ({}))) as {
+    items?: unknown[]
+    remaining?: number
+    error?: string
+    timing?: { check?: number; claude?: number }
+  }
+  recordPhotoRead({
+    how: 'offerte',
+    kb: Math.round((image.length * 3) / 4 / 1024),
+    totalMs: Math.round(performance.now() - started),
+    tokenMs,
+    checkMs: out.timing?.check,
+    claudeMs: out.timing?.claude,
+  })
   if (typeof out.remaining === 'number') demo.left = out.remaining
   if (!res.ok || out.error) {
     if (out.error === 'used') demo.left = 0
@@ -223,6 +274,7 @@ export async function readWithDemo(dataUrl: string, media: MediaKind, hint?: Pla
   const items = (out.items ?? []).filter(isRaw)
   demo.items += items.length
   save()
+  prefetchDemoToken()
   demo.notice = demo.left
     ? plural(demo.left, 'Lecture offerte : il t’en reste {n}.', 'Lecture offerte : il t’en reste {n}.')
     : t('C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (environ 1 centime pour 50 photos).')

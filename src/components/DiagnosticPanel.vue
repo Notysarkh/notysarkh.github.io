@@ -59,6 +59,16 @@ const report = computed(() =>
     dbTest.value
       ? `Base locale : ${dbTest.value.count} CD lus en ${dbTest.value.readMs} ms · écriture ${dbTest.value.writeMs} ms`
       : 'Base locale : test non lancé',
+    `Lectures de photos par Claude :`,
+    ...(perf.photoReads.length
+      ? perf.photoReads.map(
+          (r) =>
+            `  ${r.at} · ${r.how} · ${r.kb} Ko · total ${r.totalMs} ms` +
+            (r.how === 'offerte'
+              ? ` (jeton anti-robot ${r.tokenMs ?? '?'} ms · vérifications ${r.checkMs ?? '?'} ms · Claude ${r.claudeMs ?? '?'} ms)`
+              : ''),
+        )
+      : ['  aucune mesurée']),
     `Actions lentes (> 200 ms) :`,
     ...(perf.slowInteractions.length ? perf.slowInteractions.map((i) => `  ${i.at} · ${i.ms} ms · ${i.what}`) : ['  aucune mesurée']),
   ].join('\n'),

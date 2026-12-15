@@ -214,7 +214,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <p class="small">
           {{ t('Qui lit les titres sur tes photos ?') }}
         </p>
-        <ReaderSwitch :why="t('Claude lit les couvertures et les rangées de tranches, même les titres stylisés.')" />
+        <ReaderSwitch no-prefetch :why="t('Claude lit les couvertures et les rangées de tranches, même les titres stylisés.')" />
         <p class="small muted">
           {{ t('Le code-barres et la recherche par titre marchent toujours, sans clé.') }}
         </p>
