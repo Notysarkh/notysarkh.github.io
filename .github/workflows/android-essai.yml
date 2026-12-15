@@ -1,0 +1,49 @@
+# Appli Android d'ESSAI (Capacitor + lecture de texte ML Kit), construite à chaque envoi sur la branche de travail.
+# APK de débogage (signé avec une clé de test jetable, jamais la clé Google Play) : il s'installe À CÔTÉ de
+# l'appli Play (autre nom de paquet). Il est gardé 7 jours dans l'onglet Actions, jamais dans le dépôt.
+# Clé de test FIXE (secret ESSAI_DEBUG_KEYSTORE, ajouté par l'utilisateur) : chaque nouvel APK s'installe par-dessus
+# le précédent sans perdre les données. Sans le secret, Android Studio crée une clé au hasard à chaque construction.
+name: Appli Android d'essai
+
+on:
+  push:
+    branches: [claude/project-thread-uzht7u]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native
+      - run: npx cap sync android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Clé de test fixe (si le secret existe)
+        env:
+          KEYSTORE: ${{ secrets.ESSAI_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            mkdir -p ~/.android
+            echo "$KEYSTORE" | tr -d ' \n\r' | base64 -d > ~/.android/debug.keystore
+            echo "Clé de test fixe utilisée."
+          else
+            echo "::warning::Secret ESSAI_DEBUG_KEYSTORE absent : clé au hasard, l'APK ne s'installera pas par-dessus le précédent."
+          fi
+      - run: ./gradlew assembleDebug
+        working-directory: android-essai
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mediamwa-essai-apk
+          path: android-essai/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7

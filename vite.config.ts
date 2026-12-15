@@ -45,6 +45,8 @@ export default defineConfig(({ mode }) => ({
 
     // Transforme le site en application installable qui fonctionne hors ligne.
     VitePWA({
+      // Appli Capacitor (npm run build:native) : le code est dans l'appli, pas de service worker.
+      disable: mode === 'native',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {

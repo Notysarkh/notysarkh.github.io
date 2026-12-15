@@ -1995,6 +1995,8 @@ export const EN: Record<string, string> = {
     "Can't find the file? In WhatsApp, long-press the file, then Share > Save to Files (or Download), and try again.",
   'Tu as l’appli Mediamwa ? Appuie longuement sur le fichier dans WhatsApp, puis Partager > Mediamwa.':
     'Got the Mediamwa app? Long-press the file in WhatsApp, then Share > Mediamwa.',
+  'Lecture sans clé, sur ton téléphone : vérifie chaque titre avant d’ajouter.':
+    'Reading without a key, on your phone: check each title before adding.',
   '{n} objet supprimé sur l’autre appareil retiré.': '{n} item deleted on the other device removed.',
   '{n} objets supprimés sur l’autre appareil retirés.': '{n} items deleted on the other device removed.',
   'à {name}': "{name}'s",
@@ -2011,6 +2013,10 @@ export const EN: Record<string, string> = {
     'Each item can say whose it is ("Whose", under "Lend or sell").',
   'C’est la collection d’un membre de ton foyer. La fusionner avec la tienne ?':
     "This is a household member's collection. Merge it with yours?",
+  'Texte lu par le téléphone (essai)': 'Text read by the phone (trial)',
+  'Type de photo': 'Type of photo',
+  'Rangée vue par la tranche': 'Row seen from the spines',
+  'Couverture ou jaquette': 'Cover or sleeve',
   'Joueurs (ex. 2-4)': 'Players (e.g. 2-4)',
   'Jeu de base ou extension': 'Base game or expansion',
   'Dimensions (cm)': 'Dimensions (cm)',
