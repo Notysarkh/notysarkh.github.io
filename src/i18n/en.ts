@@ -62,8 +62,6 @@ export const EN: Record<string, string> = {
   'Films : Metacritic, IMDb, Rotten Tomatoes (clé à activer par e-mail).':
     'Movies: Metacritic, IMDb, Rotten Tomatoes (key activated by email).',
   'Livres américains et anglais (marche sans clé, mais souvent saturé).': 'US and UK books (works without a key, but often saturated).',
-  'Reconnaissance par photo (payant, quelques centimes ; photos envoyées à Anthropic).':
-    'Photo recognition (paid, a few cents; photos are sent to Anthropic).',
   'Avis et prix': 'Reviews and prices',
   'Sauvegarde et export': 'Backup and export',
   '{n} objet': '{n} item',
@@ -1059,8 +1057,6 @@ export const EN: Record<string, string> = {
   'Jeux : images, recherche par titre plus précise, Metacritic.': 'Games: pictures, more precise title search, Metacritic.',
   'Crée un projet Google Cloud, active « Books API », puis crée une clé API.':
     'Create a Google Cloud project, enable "Books API", then create an API key.',
-  'Ajoute un peu de crédit (payant, quelques centimes par photo), puis crée une clé API.':
-    'Add a little credit (paid, a few cents per photo), then create an API key.',
   '← Réglages': '← Settings',
   'Confidentialité et sources': 'Privacy and sources',
   'Tes données': 'Your data',
@@ -2105,8 +2101,6 @@ export const EN: Record<string, string> = {
   'Avec une clé TMDB, les films de la saga sont proposés.': 'With a TMDB key, the saga’s films are suggested.',
   'Avec une clé TMDB, la série et ses saisons sont proposées.': 'With a TMDB key, the series and its seasons are suggested.',
   'Prix de la musique : ajoute ton jeton Discogs (gratuit) →': 'Music prices: add your Discogs token (free) →',
-  'Payant : quelques centimes par photo. Les photos sont envoyées à Anthropic.':
-    'Paid: a few cents per photo. Photos are sent to Anthropic.',
   'Gratuite, en 2 minutes.': 'Free, takes 2 minutes.',
   'Il manque ta clé {name}': 'Your {name} key is missing',
   'La photo de la pochette ou de la boîte suffit à retrouver la fiche quand le code est inconnu.':
@@ -2168,4 +2162,38 @@ export const EN: Record<string, string> = {
     'An item that completes one of your series is flagged when you scan it. Check this list before you go.',
   'Brocante, Envies et À compléter couvrent tous tes univers à la fois.':
     'Flea market, Wishlist and To complete cover all your universes at once.',
+  'moins d’un centime la photo': 'under a cent per photo',
+  'environ {amount} la photo': 'about {amount} per photo',
+  'Qui lit les photos': 'Who reads the photos',
+  Téléphone: 'Phone',
+  Claude: 'Claude',
+  'Gratuit, sans clé, sans internet. Moins sûr sur les titres abîmés ou stylisés.':
+    'Free, no key, no internet. Less reliable on worn or stylised titles.',
+  'La lecture sur le téléphone n’existe que dans l’appli Android. Ici, choisis Claude, ou scanne le code-barres.':
+    'Reading on the phone only exists in the Android app. Here, pick Claude, or scan the barcode.',
+  'Plus précis : logos, titres stylisés, japonais.': 'More accurate: logos, stylised titles, Japanese.',
+  'Avec ta clé : {cost}.': 'With your key: {cost}.',
+  'Claude relit la photo et remplace les titres dont le téléphone n’était pas sûr.':
+    'Claude re-reads the photo and replaces the titles the phone wasn’t sure about.',
+  'Relire avec Claude ({n} douteux)': 'Re-read with Claude ({n} unsure)',
+  'le téléphone': 'the phone',
+  'Lire une photo': 'Read a photo',
+  'Une couverture, ou toute une rangée de tranches': 'One cover, or a whole row of spines',
+  'Chercher, ou saisir à la main': 'Search, or type it in',
+  changer: 'change',
+  'Photos lues par : {who} · {link}': 'Photos read by: {who} · {link}',
+  'Lecture des photos': 'Photo reading',
+  'Qui lit les titres sur tes photos (une couverture, ou toute une rangée de tranches) ?':
+    'Who reads the titles on your photos (one cover, or a whole row of spines)?',
+  'Claude lit les couvertures et les rangées de tranches, même les titres stylisés.':
+    'Claude reads covers and rows of spines, even stylised titles.',
+  'Le code-barres et la recherche par titre marchent toujours, sans clé.': 'Barcode and title search always work, with no key.',
+  'La lecture sur le téléphone n’existe que dans l’appli Android.': 'Reading on the phone only exists in the Android app.',
+  'Clé Anthropic à saisir pour lire avec Claude.': 'Enter your Anthropic key to read with Claude.',
+  'Ajoute un peu de crédit (payant, moins d’un centime par photo), puis crée une clé API.':
+    'Add a little credit (paid, under a cent per photo), then create an API key.',
+  'Payant : moins d’un centime par photo. Les photos sont envoyées à Anthropic.':
+    'Paid: under a cent per photo. Photos are sent to Anthropic.',
+  'Reconnaissance par photo (payant, moins d’un centime la photo ; photos envoyées à Anthropic).':
+    'Photo recognition (paid, under a cent per photo; photos sent to Anthropic).',
 }

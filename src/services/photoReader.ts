@@ -1,0 +1,80 @@
+import type { Platform } from '../db/types'
+import type { MediaKind } from '../lib/media'
+import { saveSetting, settings } from './settings'
+import { hasAnthropicKey, readItemsFromPhoto, type SeenItem } from './vision'
+
+// Qui lit les photos ? Deux lecteurs, un seul point d'entrée pour tous les écrans (Scanner, Par photo, Brocante) :
+// - « téléphone » : ML Kit de Google, sur l'appareil (gratuit, sans clé, hors ligne). Seulement dans l'appli Android
+//   native (Capacitor) : elle s'enregistre ici au démarrage avec registerPhoneReader. Sur le web, il n'existe pas.
+// - « claude » : Claude Haiku avec la clé de l'utilisateur (plus précis, payant).
+// Une photo peut montrer un seul objet (couverture) ou toute une rangée : les deux lecteurs le trouvent eux-mêmes.
+
+export type PhotoReader = 'telephone' | 'claude'
+
+type PhoneRead = (dataUrl: string, media: MediaKind, hint?: Platform) => Promise<SeenItem[]>
+let phoneRead: PhoneRead | undefined
+
+/** Appelé par l'appli Android native quand ML Kit est là. */
+export function registerPhoneReader(read: PhoneRead | undefined): void {
+  phoneRead = read
+}
+
+/** Lecture sur le téléphone possible ici (appli Android native seulement). */
+export function phoneReaderAvailable(): boolean {
+  return !!phoneRead
+}
+
+/** Le lecteur choisi ; sans choix : le téléphone s'il sait lire, sinon Claude. */
+export function currentReader(): PhotoReader {
+  if (settings.photoReader) return settings.photoReader
+  return phoneReaderAvailable() ? 'telephone' : 'claude'
+}
+
+export function setReader(reader: PhotoReader): Promise<void> {
+  return saveSetting('photoReader', reader)
+}
+
+/** Ce lecteur peut-il lire maintenant ? (Sinon l'écran l'explique et propose la solution, sans rien cacher.) */
+export function readerReady(reader: PhotoReader = currentReader()): boolean {
+  return reader === 'claude' ? hasAnthropicKey() : phoneReaderAvailable()
+}
+
+/** Lit une photo avec le lecteur demandé (par défaut, celui des réglages). */
+export async function readPhoto(
+  dataUrl: string,
+  media: MediaKind,
+  hint?: Platform,
+  reader: PhotoReader = currentReader(),
+): Promise<SeenItem[]> {
+  if (reader === 'telephone') {
+    if (!phoneRead) throw new Error('La lecture sur le téléphone n’existe que dans l’appli Android.')
+    return phoneRead(dataUrl, media, hint)
+  }
+  if (!hasAnthropicKey()) throw new Error('Clé Anthropic à saisir pour lire avec Claude.')
+  return readItemsFromPhoto(dataUrl, media, hint)
+}
+
+/** Lecture douteuse : à relire avec Claude. Un code de jeu lu (confiance haute) n'est jamais douteux. */
+export function isDoubtful(item: SeenItem): boolean {
+  return item.confidence !== 'haute'
+}
+
+/**
+ * Relecture avec Claude : on garde les lectures sûres du téléphone, on remplace les douteuses par celles de Claude.
+ * `same` dit si deux lectures désignent le même objet (pour ne pas ajouter deux fois un objet déjà lu sûrement).
+ */
+export function mergeReread<T extends SeenItem>(
+  previous: T[],
+  fromClaude: SeenItem[],
+  same: (a: SeenItem, b: SeenItem) => boolean,
+): { kept: T[]; added: SeenItem[] } {
+  const kept = previous.filter((p) => !isDoubtful(p))
+  const added = fromClaude.filter((c) => !kept.some((k) => same(k, c)))
+  return { kept, added }
+}
+
+/** Coût moyen réel d'une photo lue par Claude sur cet appareil, en dollars US (undefined tant qu'aucune n'est lue). */
+export function averageClaudeCostUsd(): number | undefined {
+  const s = settings.visionSpend
+  return s.photos ? s.usd / s.photos : undefined
+}
