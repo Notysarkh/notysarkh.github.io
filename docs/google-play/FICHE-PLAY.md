@@ -197,7 +197,7 @@ C'est mon interprétation des règles de Google pour Mediamwa. Relis-la : c'est 
 **Collecte et partage**
 
 - Votre application collecte-t-elle ou partage-t-elle des types de données utilisateur requis ? **Oui**
-  (Pour Google, « collecter » veut dire « faire sortir du téléphone », même vers un service public. Le code-barres ou le titre recherché sort du téléphone, et la photo à lire aussi si tu as mis ta clé Anthropic. La mise à jour des prix et des avis, et « Compléter mes fiches », envoient de même le code ou le titre de chaque objet, un par un : c'est toujours de l'« historique des recherches ».)
+  (Pour Google, « collecter » veut dire « faire sortir du téléphone », même vers un service public. Le code-barres ou le titre recherché sort du téléphone, et la photo à lire aussi, avec ta clé Anthropic ou avec une lecture offerte (mode démo, via le relais Cloudflare de Mediamwa). La mise à jour des prix et des avis, et « Compléter mes fiches », envoient de même le code ou le titre de chaque objet, un par un : c'est toujours de l'« historique des recherches ».)
 - Toutes les données collectées sont-elles chiffrées pendant leur transfert ? **Oui** (tout passe en HTTPS)
 - Comment les utilisateurs peuvent-ils demander la suppression de leurs données ? Coche **« Les utilisateurs peuvent demander la suppression de leurs données »** : tout est sur le téléphone. Réglages → « Effacer toute la collection », ou effacer les données du site dans Chrome.
 - Lien pour demander la suppression des données :
@@ -213,14 +213,20 @@ https://notysarkh.github.io/confidentialite.html#suppression
 |---|---|---|---|---|---|
 | Activité dans l'appli → **Historique des recherches dans l'appli** | Oui | Non | Non | Obligatoire | Fonctionnement de l'appli |
 | Photos et vidéos → **Photos** | Oui | Non | Non | Facultative | Fonctionnement de l'appli |
+| Identifiants de l'appareil ou autres → **Identifiants de l'appareil ou autres** | Oui | Non | Non | Facultative | Fonctionnement de l'appli ; Prévention des fraudes, sécurité et conformité |
 
-Pourquoi « Partagée : Non » ? Google ne compte pas comme un partage l'envoi à un service que l'utilisateur déclenche lui-même en s'y attendant (une recherche, une photo à lire).
+Pourquoi « Partagée : Non » ? Google ne compte pas comme un partage l'envoi à un service que l'utilisateur déclenche lui-même en s'y attendant (une recherche, une photo à lire), ni l'envoi à un prestataire qui travaille pour l'appli (le relais Cloudflare et Anthropic pour les lectures offertes).
+
+Pourquoi « Identifiants de l'appareil » (depuis le mode démo, 15/12/2026) ? Pour les lectures offertes, l'appli envoie au relais un identifiant aléatoire de l'appareil (compteur des 7 lectures), et Cloudflare Turnstile vérifie que ce n'est pas un robot. Facultatif : seulement si l'utilisateur accepte une lecture offerte.
+
+Pourquoi « Traitement éphémère : Non » pour les photos ? Le relais ne les garde pas, mais Anthropic les conserve jusqu'à 30 jours.
+
+L'adresse IP n'est pas un type de données de ce formulaire : le relais n'en garde qu'une empreinte illisible d'un jour, contre les abus, sans en déduire de position. *Interprétation à vérifier.*
 
 Tout le reste reste **non coché** :
 - informations personnelles ;
 - position ;
 - contacts ;
-- identifiants de l'appareil ;
 - infos financières ;
 - santé ;
 - messages ;
