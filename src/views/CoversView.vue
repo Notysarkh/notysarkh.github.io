@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
     <p class="small muted">
       {{
         t(
-          'L’appli cherche les pochettes qui manquent dans tes 4 univers : par l’édition Discogs, le code-barres, puis le titre et l’artiste. Une image n’est ajoutée que si c’est sûrement le bon objet ; sinon, prends une photo sur la fiche.',
+          'L’appli cherche les pochettes qui manquent. Une image n’est ajoutée que si c’est sûrement le bon objet ; sinon, prends une photo sur la fiche.',
         )
       }}
     </p>

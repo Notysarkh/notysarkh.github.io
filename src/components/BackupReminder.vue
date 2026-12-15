@@ -55,7 +55,7 @@ async function backupNow() {
             ? plural(daysSince(settings.lastBackupAt), 'Dernière sauvegarde il y a {n} jour.', 'Dernière sauvegarde il y a {n} jours.')
             : t('Aucune sauvegarde notée sur ce téléphone.')
         }}
-        {{ t('Ta collection n’existe que sur ce téléphone : sauvegarde-la et garde le fichier ailleurs (Drive, e-mail, ordinateur).') }}
+        {{ t('Ta collection n’est que sur ce téléphone : garde une sauvegarde ailleurs (Drive, e-mail…).') }}
       </p>
       <div class="row">
         <button type="button" class="btn btn-primary" :disabled="busy" @click="backupNow">

@@ -22,6 +22,7 @@ const maxSize = () => props.maxSize ?? (props.hd ? 1568 : 320)
 const emit = defineEmits<{ photo: [dataUrl: string] }>()
 
 const video = ref<HTMLVideoElement>()
+const actions = ref<HTMLElement>()
 const open = ref(false)
 const error = ref('')
 let stream: MediaStream | null = null
@@ -42,6 +43,8 @@ async function start() {
     stream = s
     video.value.srcObject = stream
     await video.value!.play()
+    // L'aperçu et le bouton « Prendre la photo » tiennent dans l'écran : on y descend, sans avoir à faire défiler.
+    actions.value?.scrollIntoView({ block: 'end', behavior: 'smooth' })
   } catch (e) {
     stop()
     open.value = false
@@ -80,7 +83,7 @@ onBeforeUnmount(stop)
   <div class="stack">
     <div v-if="open" class="camera">
       <video ref="video" muted playsinline></video>
-      <div class="row actions">
+      <div ref="actions" class="row actions">
         <button class="btn btn-primary grow" @click="shoot"><Icon name="camera" /> {{ t('Prendre la photo') }}</button>
         <button class="btn" @click="cancel">{{ t('Annuler') }}</button>
       </div>
@@ -105,14 +108,18 @@ onBeforeUnmount(stop)
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: 8px;
 }
+.actions {
+  scroll-margin-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 12px);
+}
 .camera {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
+/* L'aperçu laisse toujours la place au bouton « Prendre la photo » au-dessus de la barre du bas. */
 video {
   width: 100%;
-  max-height: 55vh;
+  height: clamp(180px, calc(100dvh - var(--nav-height) - env(safe-area-inset-bottom) - 110px), 60vh);
   background: #000;
   border-radius: var(--radius);
   object-fit: cover;

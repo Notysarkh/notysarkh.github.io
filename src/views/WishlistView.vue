@@ -121,11 +121,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
   <main class="page stack">
     <h1><Icon name="star" /> {{ t('Mes envies') }}</h1>
     <p class="small muted">
-      {{
-        t(
-          'Ce que tu cherches, avec ton prix maximum. En Brocante, l’appli te prévient quand tu tombes dessus ; une envie achetée quitte la liste.',
-        )
-      }}
+      {{ t('Ce que tu cherches, avec ton prix maximum. En Brocante, l’appli te prévient quand tu tombes dessus.') }}
     </p>
 
     <form class="card stack" @submit.prevent="search">

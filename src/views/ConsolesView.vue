@@ -135,11 +135,7 @@ async function save() {
     <RouterLink v-if="!firstTime" to="/classement/themes" class="small">{{ t('← Retour aux thèmes') }}</RouterLink>
     <h1><Icon name="game" /> {{ t('Mes consoles') }}</h1>
     <p v-if="firstTime" class="notice">
-      {{
-        t(
-          'Bienvenue ! Choisis les consoles dont tu as des jeux, dans l’ordre voulu : chacune aura sa place dans tes meubles. Modifiable plus tard (Classement → Thèmes et règles).',
-        )
-      }}
+      {{ t('Bienvenue ! Choisis tes consoles, dans l’ordre voulu : chacune aura sa place dans tes meubles.') }}
     </p>
     <p v-else class="small muted">
       {{ t('Chaque console a sa place, dans cet ordre. Les autres vont dans « Autres consoles ».') }}

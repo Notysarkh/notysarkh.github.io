@@ -131,11 +131,7 @@ async function shareListsText() {
     <section class="card stack">
       <h2><Icon name="gift" /> {{ t('Ma collection, pour les cadeaux') }}</h2>
       <p class="small muted">
-        {{
-          t(
-            'Tout ce que tu as déjà, et tes envies en idées cadeaux. Tes proches cherchent un titre ou scannent en magasin, sans appli ni compte.',
-          )
-        }}
+        {{ t('Ta collection et tes envies (idées cadeaux). Tes proches cherchent ou scannent en magasin, sans appli ni compte.') }}
       </p>
       <p class="small">
         <strong>{{ plural(all.length, '{n} objet', '{n} objets') }} · {{ plural(wishes.length, '{n} envie', '{n} envies') }}</strong>
@@ -148,7 +144,7 @@ async function shareListsText() {
         <Icon name="upload" /> {{ t('Envoyer ma collection') }}
       </button>
       <p class="small muted">
-        {{ t('Le fichier ne contient ni prix, ni emplacements, ni notes. C’est une photo du moment : renvoie-le après de gros ajouts.') }}
+        {{ t('Sans prix, emplacements ni notes. Renvoie-le après de gros ajouts.') }}
       </p>
       <div class="stack-tight">
         <span class="small">{{ t('Lien à envoyer avec le fichier') }}</span>
@@ -174,9 +170,7 @@ async function shareListsText() {
       <h2><Icon name="home" /> {{ t('Mon foyer') }}</h2>
       <p class="small muted">
         {{
-          t(
-            'La même collection sur plusieurs téléphones (conjoint, colocataires). Envoie la tienne, l’autre la reçoit : tout est fusionné, rangement et meubles compris. Faites-le dans les deux sens.',
-          )
+          t('La même collection sur plusieurs téléphones. Envoie la tienne, l’autre la reçoit, puis dans l’autre sens : tout est fusionné.')
         }}
       </p>
       <div class="row">

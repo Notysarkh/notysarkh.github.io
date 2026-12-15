@@ -50,7 +50,7 @@ const GUIDE: Record<MediaKind, { free: string; keys: KeyInfo[] }> = {
 }
 const PHOTO: KeyInfo = {
   key: 'anthropicKey',
-  name: 'Anthropic (payant, environ 1 centime pour 10 photos)',
+  name: 'Anthropic (payant, environ 1 centime pour 50 photos)',
   gives: 'Reconnaissance par photo : une pile, des tranches, un objet sans code-barres.',
 }
 

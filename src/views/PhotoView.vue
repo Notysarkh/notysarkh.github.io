@@ -47,11 +47,11 @@ const supportLabels = computed<Record<string, string> | null>(() =>
 const advice = computed(
   () =>
     ({
-      jeu: t('Une jaquette ou une rangée de jeux par la tranche, bien droite, sans reflets.'),
-      livre: t('Une couverture ou une rangée de livres par le dos, bien droite, sans reflets.'),
-      cd: t('Une pochette ou une rangée de disques par la tranche, bien droite, sans reflets.'),
-      video: t('Une jaquette ou une rangée de films par la tranche, bien droite, sans reflets.'),
-      societe: t('Le dessus d’une boîte ou une pile de boîtes par la tranche, bien droite, sans reflets.'),
+      jeu: t('Une jaquette ou une rangée de tranches, bien droite, sans reflets.'),
+      livre: t('Une couverture ou une rangée de dos, bien droite, sans reflets.'),
+      cd: t('Une pochette ou une rangée de tranches, bien droite, sans reflets.'),
+      video: t('Une jaquette ou une rangée de tranches, bien droite, sans reflets.'),
+      societe: t('Une boîte ou une pile de boîtes, bien droite, sans reflets.'),
     })[media.value],
 )
 
@@ -188,18 +188,19 @@ async function addAll() {
   rows.splice(0, rows.length)
   photo.value = undefined
 }
-const WHY = computed(() =>
-  t('Une photo suffit pour ajouter plusieurs objets d’un coup : une rangée de tranches, une pile de jeux, une pochette au code inconnu.'),
-)
+const WHY = computed(() => t('Une photo suffit pour ajouter toute une rangée de tranches ou une pile d’un coup.'))
 const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
 </script>
 
 <template>
   <main class="page stack">
-    <RouterLink to="/scan" class="small">{{ t('← Retour au scanner') }}</RouterLink>
-    <h1><Icon name="camera" /> {{ t('{label} par photo', { label: w.label }) }}</h1>
+    <!-- En-tête sur une ligne (retour + titre) : l'aperçu de la caméra commence plus haut. -->
+    <div class="row head">
+      <RouterLink to="/scan" class="back" :aria-label="t('Retour au scanner')"><Icon name="arrow-left" /></RouterLink>
+      <h1><Icon name="camera" /> {{ t('{label} par photo', { label: w.label }) }}</h1>
+    </div>
     <!-- Qui lit : le téléphone ou Claude. Sans clé ou hors de l'appli Android, l'écran reste là et explique. -->
-    <ReaderSwitch :why="WHY" />
+    <ReaderSwitch compact :why="WHY" />
     <!-- Total des objets détectés (toutes les photos de la série), en haut de la page. -->
     <p v-if="rows.length" class="notice summary" role="status">
       <strong>{{ plural(rows.length, '{n} {word} détecté', '{n} {word} détectés', { word: isOne(rows.length) ? w.one : w.many }) }}</strong>
@@ -208,7 +209,7 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
       <template v-if="summary.owned"> · {{ t('{n} déjà dans ta collection', { n: summary.owned }) }}</template>
       <template v-if="summary.twins"> · {{ t('{n} en double', { n: summary.twins }) }}</template>
     </p>
-    <p class="small muted">{{ advice }}</p>
+    <p class="small muted tip">{{ advice }}</p>
     <label v-if="isGame" class="stack">
       <span class="small"
         ><strong>{{ t('Console') }}</strong></span
@@ -307,6 +308,27 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
 </template>
 
 <style scoped>
+.head {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+}
+.head h1 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: -10px;
+  color: inherit;
+}
+.tip {
+  margin: 0;
+}
 .list {
   gap: 6px;
 }

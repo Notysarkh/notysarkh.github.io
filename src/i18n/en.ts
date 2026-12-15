@@ -541,7 +541,7 @@ export const EN: Record<string, string> = {
   'épisodes spéciaux': 'specials',
   '{from} à {to}': '{from} to {to}',
   'Lecture impossible pour le moment.': 'Reading unavailable right now.',
-  '← Retour au scanner': '← Back to the scanner',
+  'Retour au scanner': 'Back to the scanner',
   '{label} par photo': '{label} by photo',
   'Clé Anthropic à saisir dans {link}.': 'Enter an Anthropic key in {link}.',
   'Réglages → Clés des services': 'Settings → Service keys',
@@ -1286,8 +1286,8 @@ export const EN: Record<string, string> = {
   'Hors connexion : les identifications reprendront avec le réseau.': 'Offline: identification will resume once back online.',
   'Pas encore disponible pour les {many} (étape {step} de la version 2).': 'Not available yet for {many} (step {step} of version 2).',
   'Sauvegarde faite : garde-la hors du téléphone. Rappel dans {n} jours.': 'Backup done: keep it off the phone. Reminder in {n} days.',
-  'Ta collection n’existe que sur ce téléphone : sauvegarde-la et garde le fichier ailleurs (Drive, e-mail, ordinateur).':
-    'Your collection only lives on this phone: back it up and keep the file elsewhere (Drive, email, computer).',
+  'Ta collection n’est que sur ce téléphone : garde une sauvegarde ailleurs (Drive, e-mail…).':
+    'Your collection is only on this phone: keep a backup elsewhere (Drive, email…).',
   'Aucune saga trouvée. Une série ? Choisis « Série TV ». Sinon, ajoute les films ci-dessous.':
     'No saga found. A series? Choose "TV series". Otherwise, add the movies below.',
   '{n} films de « {name} » : décoche ceux absents de ton coffret.': '{n} movies from "{name}": untick those not in your box set.',
@@ -1348,8 +1348,8 @@ export const EN: Record<string, string> = {
   'Hébergement : GitHub Pages, qui voit ton adresse IP au chargement.': 'Hosting: GitHub Pages, which sees your IP address on load.',
   'Une saga ou plusieurs saisons dans une seule boîte : une seule fiche.': 'A saga or several seasons in one box: a single item.',
   'Elle sert de repère, et de pochette si aucune n’est trouvée.': 'It helps you recognise it, and serves as cover if none is found.',
-  'BnF, Google Books et Open Library (même sans ISBN). Quelques mots du titre suffisent ; ajoute l’auteur si trop de résultats.':
-    'BnF, Google Books and Open Library (even without ISBN). A few title words are enough; add the author if too many results.',
+  'Quelques mots du titre suffisent ; ajoute l’auteur si trop de résultats.':
+    'A few words of the title are enough; add the author if there are too many results.',
   'Vérifie le support et le nombre de disques : ils décident de la place occupée.':
     'Check the format and number of discs: they decide the space taken.',
   'Épaisseur estimée d’après les pages : corrige-la si tu l’as mesurée.': 'Thickness estimated from pages: correct it if you measured it.',
@@ -1380,8 +1380,8 @@ export const EN: Record<string, string> = {
   'Environ {n} min. Tu peux continuer à utiliser l’appli.': 'About {n} min. You can keep using the app.',
   'Pour corriger un nom : champ « Nom de tri » sur la fiche d’un de ses CD.': 'To fix a name: "Sort name" field on one of their CDs.',
   'L’univers {label} arrive à l’étape {step} de la version 2.': 'The {label} collection arrives in step {step} of version 2.',
-  'Bienvenue ! Choisis les consoles dont tu as des jeux, dans l’ordre voulu : chacune aura sa place dans tes meubles. Modifiable plus tard (Classement → Thèmes et règles).':
-    'Welcome! Choose the consoles you have games for, in your preferred order: each gets its place in your furniture. You can change this later (Sorting → Themes and rules).',
+  'Bienvenue ! Choisis tes consoles, dans l’ordre voulu : chacune aura sa place dans tes meubles.':
+    'Welcome! Pick your consoles, in the order you want: each gets its own spot in your furniture.',
   'Chaque console a sa place, dans cet ordre. Les autres vont dans « Autres consoles ».':
     'Each console has its place, in this order. Others go into "Other consoles".',
   'Aucune console : touche celles que tu possèdes ci-dessous.': 'No consoles yet: tap the ones you own below.',
@@ -1389,8 +1389,8 @@ export const EN: Record<string, string> = {
     'Remove "{name}"? Its contents will be spread elsewhere at the next calculation.',
   'Rempli dans l’ordre de la liste, de haut en bas et de gauche à droite. Capacité : ≈ {n} CD.':
     'Filled in list order, top to bottom, left to right. Capacity: ≈ {n} CDs.',
-  'Les numéros qui manquent dans tes séries (tomes, films d’une saga, saisons). Indique le total d’une série pour voir aussi les derniers. En brocante, un objet qui complète une série est signalé.':
-    "Numbers missing from your series (volumes, saga movies, seasons). Enter a series' total to see the last ones too. At the flea market, an item that completes a series is flagged.",
+  'Les numéros qui manquent dans tes séries. Indique le total d’une série pour voir aussi les derniers.':
+    'The numbers missing from your series. Enter a series’ total to see the last ones too.',
   'Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.':
     'No numbered series: fill in "Series" and "Volume" (books) or "Saga or TV series" and "No." (movies) on the items.',
   'Pas de trou jusqu’à ton dernier numéro : indique le total pour vérifier la fin.':
@@ -1405,14 +1405,9 @@ export const EN: Record<string, string> = {
   'Applique d’abord le rangement pour connaître leur place.': 'Apply the shelving first to know their spot.',
   'Trie ta pile dans cet ordre (n° 1 dessus), puis passe à « 2. Ranger ». Touche un {one} pour ouvrir sa fiche.':
     'Sort your pile in this order (no. 1 on top), then go to "2. Shelve". Tap a {one} to open its card.',
-  'Une jaquette ou une rangée de jeux par la tranche, bien droite, sans reflets.':
-    'A cover or a row of games by the spine, straight, without glare.',
-  'Une couverture ou une rangée de livres par le dos, bien droite, sans reflets.':
-    'A cover or a row of books by the spine, straight, without glare.',
-  'Une pochette ou une rangée de disques par la tranche, bien droite, sans reflets.':
-    'A sleeve or a row of records by the spine, straight, without glare.',
-  'Une jaquette ou une rangée de films par la tranche, bien droite, sans reflets.':
-    'A cover or a row of movies by the spine, straight, without glare.',
+  'Une jaquette ou une rangée de tranches, bien droite, sans reflets.': 'A cover or a row of spines, straight, without glare.',
+  'Une couverture ou une rangée de dos, bien droite, sans reflets.': 'A cover or a row of spines, straight, without glare.',
+  'Une pochette ou une rangée de tranches, bien droite, sans reflets.': 'A sleeve or a row of spines, straight, without glare.',
   'Aucun {one} reconnu : rapproche-toi, évite les reflets, cadre droit.': 'No {one} recognised: get closer, avoid glare, frame straight.',
   'Pour un fichier : choisis « Enregistrer au format PDF » comme imprimante.': 'For a file: choose "Save as PDF" as the printer.',
   '{Many} ajoutés depuis le rangement : l’onglet Rangement indique leur place.':
@@ -1428,8 +1423,7 @@ export const EN: Record<string, string> = {
   'Ses bases passent en premier, et ses sites de vente sont proposés en Brocante.':
     'Its databases come first, and its sale sites are suggested at the flea market.',
   'Pour tous les montants. Ceux déjà saisis ne sont pas convertis.': 'For all amounts. Those already entered are not converted.',
-  'Aucune clé n’est nécessaire : chacune est un bonus (images, notes, recherches plus précises).':
-    'No key is needed: each one is a bonus (pictures, ratings, more precise searches).',
+  'Aucune clé n’est obligatoire : chacune ajoute un bonus.': 'No key is required: each one adds a bonus.',
   'Gratuites sauf Anthropic. Elles restent sur cet appareil, hors sauvegardes.':
     'Free except Anthropic. They stay on this device, outside backups.',
   'Réglages développeur : génère un jeton personnel (« token »).': 'Developer settings: generate a personal token.',
@@ -1458,8 +1452,8 @@ export const EN: Record<string, string> = {
     'None. To force an artist, choose its theme on the Sorting screen.',
   'Aucun. Pour forcer un auteur ou une série, choisis son thème dans l’écran Classement.':
     'None. To force an author or series, choose its theme on the Sorting screen.',
-  'Ce que tu cherches, avec ton prix maximum. En Brocante, l’appli te prévient quand tu tombes dessus ; une envie achetée quitte la liste.':
-    "What you're looking for, with your maximum price. At the flea market, the app alerts you when you find it; a wish you buy leaves the list.",
+  'Ce que tu cherches, avec ton prix maximum. En Brocante, l’appli te prévient quand tu tombes dessus.':
+    'What you are looking for, with your max price. At the flea market, the app tells you when you find it.',
   'Pour tes amis : tes envies et tes objets « À échanger / à vendre ».':
     'For your friends: your wishes and your items "To trade / for sale".',
   'Importer un tableur': 'Import a spreadsheet',
@@ -1514,8 +1508,8 @@ export const EN: Record<string, string> = {
   'Ajouter {n} disque': 'Add {n} record',
   'Ajouter {n} disques': 'Add {n} records',
   '✓ Tout est déjà dans ta collection.': '✓ Everything is already in your collection.',
-  'Une liste Excel, ta collection Discogs (Exporter), PriceCharting ou une autre appli : chaque ligne devient une fiche. Un export Mediamwa met aussi à jour tes fiches.':
-    'An Excel list, your Discogs collection (Export), PriceCharting or another app: each row becomes an item. A Mediamwa export also updates your items.',
+  'Une liste Excel, un export Discogs ou d’une autre appli : chaque ligne devient une fiche.':
+    'An Excel list, a Discogs or other app export: each row becomes an item.',
   'Prix de la musique : jeton Discogs requis': 'Music prices: Discogs token required',
   'Sans clé : MusicBrainz reconnaît la plupart des CD et vinyles, avec leur pochette.':
     'Without a key: MusicBrainz recognises most CDs and vinyl records, with their cover.',
@@ -1534,7 +1528,7 @@ export const EN: Record<string, string> = {
     'Without a key: Wikidata and Open Products Facts recognise some games by their barcode.',
   'RAWG (gratuit)': 'RAWG (free)',
   'Jaquettes, recherche par titre plus précise, notes Metacritic.': 'Box art, more precise title search, Metacritic ratings.',
-  'Anthropic (payant, environ 1 centime pour 10 photos)': 'Anthropic (paid, about 1 cent for 10 photos)',
+  'Anthropic (payant, environ 1 centime pour 50 photos)': 'Anthropic (paid, about 1 cent for 50 photos)',
   'Reconnaissance par photo : une pile, des tranches, un objet sans code-barres.':
     'Photo recognition: a pile, spines, an item without a barcode.',
   'Comment marche Mediamwa': 'How Mediamwa works',
@@ -1592,8 +1586,8 @@ export const EN: Record<string, string> = {
     '{n} item to check not sent: confirm it first (Collection → To check).',
   '{n} fiches à vérifier pas envoyées : confirme-les d’abord (Collection → À vérifier).':
     '{n} items to check not sent: confirm them first (Collection → To check).',
-  'Récupère ici les disques de ta collection Discogs, ou envoie sur Discogs ceux qui n’y sont pas. Seul ce qui manque est ajouté, rien n’est supprimé.':
-    "Bring your Discogs collection here, or send to Discogs the records it's missing. Only what's missing is added; nothing is deleted.",
+  'Récupère ta collection Discogs, ou envoie-y les disques qui n’y sont pas. Rien n’est supprimé.':
+    'Fetch your Discogs collection, or send it the records it lacks. Nothing is deleted.',
   'Récupérer depuis Discogs': 'Get from Discogs',
   '{n} disque introuvable automatiquement : à ajouter sur discogs.com': '{n} record not found automatically: add it on discogs.com',
   '{n} disques introuvables automatiquement : à ajouter sur discogs.com': '{n} records not found automatically: add them on discogs.com',
@@ -1613,8 +1607,8 @@ export const EN: Record<string, string> = {
   'Pochettes manquantes': 'Missing covers',
   'Cherche les pochettes qui manquent dans tes 4 univers.': 'Looks for the covers missing in your 4 collections.',
   'Compléter les pochettes manquantes': 'Find missing covers',
-  'L’appli cherche les pochettes qui manquent dans tes 4 univers : par l’édition Discogs, le code-barres, puis le titre et l’artiste. Une image n’est ajoutée que si c’est sûrement le bon objet ; sinon, prends une photo sur la fiche.':
-    "The app looks for the covers missing in your 4 collections: by Discogs release, by barcode, then by title and artist. A picture is only added when it is surely the right item; otherwise, take a photo on the item's page.",
+  'L’appli cherche les pochettes qui manquent. Une image n’est ajoutée que si c’est sûrement le bon objet ; sinon, prends une photo sur la fiche.':
+    'The app looks for missing covers. An image is only added if it is surely the right item; otherwise, take a photo on its page.',
   'Vérification des pochettes…': 'Checking covers…',
   '{done} / {all} fiches': '{done} / {all} items',
   '{n} sans pochette': '{n} without cover',
@@ -1643,12 +1637,11 @@ export const EN: Record<string, string> = {
     'Discogs is overloaded: sending paused. Start it again in a few minutes; records already sent will not be sent twice.',
   'Installer Mediamwa': 'Install Mediamwa',
   'Elle s’ouvrira comme une appli, en plein écran, même sans réseau.': 'It will open like an app, full screen, even offline.',
-  'Sur iPhone et iPad : touche le bouton Partager, puis « Sur l’écran d’accueil ». Installée, Mediamwa s’ouvre en plein écran, et Safari ne peut plus effacer tes données après 7 jours sans visite.':
-    'On iPhone and iPad: tap the Share button, then “Add to Home Screen”. Installed, Mediamwa opens full screen, and Safari can no longer erase your data after 7 days without a visit.',
+  'Sur iPhone et iPad : Partager, puis « Sur l’écran d’accueil ». Installée, Safari ne peut plus effacer tes données.':
+    'On iPhone and iPad: Share, then “Add to Home Screen”. Once installed, Safari can no longer erase your data.',
   Installer: 'Install',
   'Pochettes et valeurs': 'Covers and values',
-  'Cherche les pochettes qui manquent dans tes 4 univers, ou donne une valeur aux objets qui n’en ont pas.':
-    'Find the covers missing in your 4 universes, or give a value to items that have none.',
+  'Trouve les pochettes manquantes, ou donne une valeur à tes objets.': 'Find missing covers, or give your items a value.',
   'Retour aux réglages': 'Back to settings',
   'Aucun résultat avec ces filtres.': 'No results with these filters.',
   'Écouté ce soir': 'Listened tonight',
@@ -1690,8 +1683,7 @@ export const EN: Record<string, string> = {
   'film de moins de {d}': 'movie under {d}',
   'album de moins de {d}': 'album under {d}',
   'livre de moins de {n} pages': 'book under {n} pages',
-  'Trois idées tirées de ta collection. Les objets bien notés ou oubliés depuis longtemps sortent plus souvent.':
-    'Three ideas drawn from your collection. Well-rated items and ones forgotten for a long time come up more often.',
+  'Trois idées tirées de ta collection.': 'Three ideas from your collection.',
   'Peu importe': 'Any',
   Genre: 'Genre',
   Temps: 'Time',
@@ -1769,8 +1761,8 @@ export const EN: Record<string, string> = {
   'Annuler ce niveau': 'Undo this shelf',
   'Annuler : remettre comme avant': 'Undo: put everything back',
   'Compléter mes fiches : {done} / {total}': 'Complete my items: {done} / {total}',
-  'Ce que l’appli peut aller chercher en ligne, en une fois. L’écran reste allumé pendant le travail ; si l’appli est fermée avant la fin, il reprend tout seul à la prochaine ouverture.':
-    'What the app can look up online, all at once. The screen stays on while it works; if the app is closed before the end, it picks up again by itself next time you open it.',
+  'Ce que l’appli peut chercher en ligne, en une fois. Fermée avant la fin, elle reprend à la prochaine ouverture.':
+    'What the app can look up online, in one go. Closed before the end, it resumes next time it opens.',
   'Repris là où il s’était arrêté.': 'Picked up where it left off.',
   'Prix conseillé Discogs (VG, sinon G+ ou G)': 'Discogs suggested price (VG, else G+ or G)',
   'prix conseillé Discogs, état {condition}': 'Discogs suggested price, {condition} condition',
@@ -1815,8 +1807,7 @@ export const EN: Record<string, string> = {
   'Comme « {title} » : {why}': 'Like "{title}": {why}',
   'Dernière fois {when}': 'Last time {when}',
   'Mon historique': 'My history',
-  'Tout ce que tu as lu, vu, écouté ou joué, année par année. Pour un souvenir plus ancien : « Une fois passée » sur la fiche de l’objet.':
-    'Everything you\'ve read, watched, listened to or played, year by year. For an older memory: "A past time" on the item\'s page.',
+  'Tout ce que tu as lu, vu, écouté ou joué, année par année.': 'Everything you have read, watched, listened to or played, year by year.',
   'Rien pour l’instant. Sur la fiche d’un objet, touche « Lu / Vu / Écouté / Joué ce soir », ou « Une fois passée » pour une fois plus ancienne.':
     'Nothing yet. On an item\'s page, tap "Read / Watched / Listened to / Played tonight", or "A past time" for an older one.',
   '{n}/100': '{n}/100',
@@ -1876,8 +1867,7 @@ export const EN: Record<string, string> = {
   'Extension de {name}': 'Expansion of {name}',
   Extension: 'Expansion',
   'Manque : {what}': 'Missing: {what}',
-  'Le dessus d’une boîte ou une pile de boîtes par la tranche, bien droite, sans reflets.':
-    'The top of a box, or a stack of boxes seen from the side, straight on, without glare.',
+  'Une boîte ou une pile de boîtes, bien droite, sans reflets.': 'A box or a stack of boxes, straight, without glare.',
   'partie de moins de {d}': 'game under {d}',
   Joueurs: 'Players',
   'Joueurs min': 'Min players',
@@ -1947,8 +1937,7 @@ export const EN: Record<string, string> = {
   'Collection envoyée.': 'Collection sent.',
   'Partager ma collection': 'Share my collection',
   'Ton prénom (affiché chez eux)': 'Your first name (shown to them)',
-  'Le fichier ne contient ni prix, ni emplacements, ni notes. C’est une photo du moment : renvoie-le après de gros ajouts.':
-    "The file has no prices, locations or notes. It's a snapshot: send it again after adding lots of items.",
+  'Sans prix, emplacements ni notes. Renvoie-le après de gros ajouts.': 'No prices, locations or notes. Send it again after big additions.',
   'Envoyer ma collection': 'Send my collection',
   'Ce fichier n’est pas une collection partagée Mediamwa.': "This file isn't a shared Mediamwa collection.",
   'Fichier créé par une version plus récente de Mediamwa : mets la page à jour.':
@@ -1963,8 +1952,8 @@ export const EN: Record<string, string> = {
   'Photo illisible.': 'Unreadable photo.',
   Partager: 'Share',
   'Ma collection, pour les cadeaux': 'My collection, for gifts',
-  'Tout ce que tu as déjà, et tes envies en idées cadeaux. Tes proches cherchent un titre ou scannent en magasin, sans appli ni compte.':
-    'Everything you already own, with your wishlist as gift ideas. Family and friends search for a title or scan in the shop, with no app or account.',
+  'Ta collection et tes envies (idées cadeaux). Tes proches cherchent ou scannent en magasin, sans appli ni compte.':
+    'Your collection and wishlist (gift ideas). Your family search or scan in shops, no app or account needed.',
   'Mes listes, pour les échanges': 'My lists, for swaps',
   'Ce que tu cherches et ce que tu veux céder (« À échanger / à vendre »), pour tes amis.':
     'What you\'re looking for and what you want to part with ("To swap / sell"), for your friends.',
@@ -1973,8 +1962,7 @@ export const EN: Record<string, string> = {
   Copié: 'Copied',
   Copier: 'Copy',
   '2. Rechercher par titre (français ou anglais)': '2. Search by title (French or English)',
-  'Sur Wikidata (base libre, sans clé) : joueurs, durée et âge quand ils y sont. Pas trouvé ? Saisis-le à la main.':
-    'On Wikidata (free database, no key): players, play time and age when available. Not found? Enter it by hand.',
+  'Cherché sur Wikidata, sans clé. Pas trouvé ? Saisis-le à la main.': 'Searched on Wikidata, no key needed. Not found? Enter it by hand.',
   'Voir sur BoardGameGeek': 'See on BoardGameGeek',
   'Chercher sur Wikiludo ↗': 'Search on Wikiludo ↗',
   'Chercher sur BoardGameGeek ↗': 'Search on BoardGameGeek ↗',
@@ -2001,8 +1989,8 @@ export const EN: Record<string, string> = {
   'Ma collection Mediamwa pour notre foyer. Dans Mediamwa : Brocante > Partager > « Recevoir du foyer », ou Partager > Mediamwa.':
     'My Mediamwa collection for our household. In Mediamwa: Flea market > Share > "Receive from household", or Share > Mediamwa.',
   'Mon foyer': 'My household',
-  'La même collection sur plusieurs téléphones (conjoint, colocataires). Envoie la tienne, l’autre la reçoit : tout est fusionné, rangement et meubles compris. Faites-le dans les deux sens.':
-    'One collection across several phones (partner, flatmates). Send yours, the other person receives it: everything is merged, including shelving and furniture. Do it both ways.',
+  'La même collection sur plusieurs téléphones. Envoie la tienne, l’autre la reçoit, puis dans l’autre sens : tout est fusionné.':
+    'The same collection on several phones. Send yours, the other receives it, then the other way round: everything is merged.',
   'Envoyer au foyer': 'Send to household',
   'Recevoir du foyer': 'Receive from household',
   'Chaque fiche peut dire à qui est l’objet (« À qui », dans « Prêter ou vendre »).':
@@ -2101,8 +2089,7 @@ export const EN: Record<string, string> = {
   'Prix de la musique : ajoute ton jeton Discogs (gratuit) →': 'Music prices: add your Discogs token (free) →',
   'Gratuite, en 2 minutes.': 'Free, takes 2 minutes.',
   'Il manque ta clé {name}': 'Your {name} key is missing',
-  'La photo de la pochette ou de la boîte suffit à retrouver la fiche quand le code est inconnu.':
-    'A photo of the sleeve or box is enough to find the item when the code is unknown.',
+  'Code inconnu ? Une photo de la pochette ou de la boîte suffit.': 'Unknown code? A photo of the sleeve or box is enough.',
   'Recherche sur MusicBrainz uniquement.': 'Searching MusicBrainz only.',
   'Ajoute ton jeton Discogs (gratuit) pour trouver plus de disques →': 'Add your Discogs token (free) to find more records →',
   'Tape d’abord le code-barres (sous les barres).': 'Type the barcode first (under the bars).',
@@ -2110,8 +2097,8 @@ export const EN: Record<string, string> = {
     'By photo, the app reads a sleeve or a whole row of spines and tells you what you already own.',
   'Ton jeton Discogs (gratuit) permet de récupérer ta collection Discogs et d’y envoyer tes disques.':
     'Your Discogs token (free) lets you fetch your Discogs collection and send your records to it.',
-  'Une photo suffit pour ajouter plusieurs objets d’un coup : une rangée de tranches, une pile de jeux, une pochette au code inconnu.':
-    'One photo is enough to add several items at once: a row of spines, a stack of games, a sleeve with an unknown code.',
+  'Une photo suffit pour ajouter toute une rangée de tranches ou une pile d’un coup.':
+    'One photo is enough to add a whole row of spines or a pile at once.',
   '« Lire la boîte » reconnaît le jeu sur la photo de sa face avant, même quand son code-barres est inconnu.':
     '“Read the box” recognises the game from a photo of its front, even when its barcode is unknown.',
   '({n} sur 6, facultatives)': '({n} of 6, optional)',
@@ -2160,11 +2147,12 @@ export const EN: Record<string, string> = {
     'An item that completes one of your series is flagged when you scan it. Check this list before you go.',
   'Brocante, Envies et À compléter couvrent tous tes univers à la fois.':
     'Flea market, Wishlist and To complete cover all your universes at once.',
-  'environ 1 centime pour 10 photos': 'about 1 cent for 10 photos',
+  'environ 1 centime pour 50 photos': 'about 1 cent for 50 photos',
   'environ {amount} la photo': 'about {amount} per photo',
   'Qui lit les photos': 'Who reads the photos',
   Téléphone: 'Phone',
   Claude: 'Claude',
+  'Gratuit, sans clé.': 'Free, no key.',
   'Gratuit, sans clé, sans internet. Moins sûr sur les titres abîmés ou stylisés.':
     'Free, no key, no internet. Less reliable on worn or stylised titles.',
   'La lecture sur le téléphone n’existe que dans l’appli Android. Ici, choisis Claude, ou scanne le code-barres.':
@@ -2181,19 +2169,18 @@ export const EN: Record<string, string> = {
   changer: 'change',
   'Photos lues par : {who} · {link}': 'Photos read by: {who} · {link}',
   'Lecture des photos': 'Photo reading',
-  'Qui lit les titres sur tes photos (une couverture, ou toute une rangée de tranches) ?':
-    'Who reads the titles on your photos (one cover, or a whole row of spines)?',
+  'Qui lit les titres sur tes photos ?': 'Who reads the titles on your photos?',
   'Claude lit les couvertures et les rangées de tranches, même les titres stylisés.':
     'Claude reads covers and rows of spines, even stylised titles.',
   'Le code-barres et la recherche par titre marchent toujours, sans clé.': 'Barcode and title search always work, with no key.',
   'La lecture sur le téléphone n’existe que dans l’appli Android.': 'Reading on the phone only exists in the Android app.',
   'Clé Anthropic à saisir pour lire avec Claude.': 'Enter your Anthropic key to read with Claude.',
-  'Ajoute un peu de crédit (payant, environ 1 centime pour 10 photos), puis crée une clé API.':
-    'Add a little credit (paid, about 1 cent for 10 photos), then create an API key.',
-  'Payant : environ 1 centime pour 10 photos. Les photos sont envoyées à Anthropic.':
-    'Paid: about 1 cent for 10 photos. Photos are sent to Anthropic.',
-  'Reconnaissance par photo (payant, environ 1 centime pour 10 photos ; photos envoyées à Anthropic).':
-    'Photo recognition (paid, about 1 cent for 10 photos; photos sent to Anthropic).',
+  'Ajoute un peu de crédit (payant, environ 1 centime pour 50 photos), puis crée une clé API.':
+    'Add a little credit (paid, about 1 cent for 50 photos), then create an API key.',
+  'Payant : environ 1 centime pour 50 photos. Les photos sont envoyées à Anthropic.':
+    'Paid: about 1 cent for 50 photos. Photos are sent to Anthropic.',
+  'Reconnaissance par photo (payant, environ 1 centime pour 50 photos ; photos envoyées à Anthropic).':
+    'Photo recognition (paid, about 1 cent for 50 photos; photos sent to Anthropic).',
   // --- Mode démo (lectures offertes) et « Sans clé / Avec la clé » ---
   'Sans clé ou avec la clé ?': 'With or without a key?',
   'Claude peut se tromper : tu vérifies chaque objet avant de le valider.':
@@ -2234,15 +2221,15 @@ export const EN: Record<string, string> = {
   'Titre, réalisateur, genre (BnF)': 'Title, director, genre (BnF)',
   'Les lectures offertes sont épuisées pour le moment : réessaie plus tard, ou ajoute ta clé Anthropic.':
     'The free reads have run out for now: try again later, or add your Anthropic key.',
-  'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Avec ta propre clé, tu continues pour environ 1 centime les 10 photos.':
-    'You’ve used your {total} free reads ({n} item read). With your own key, you can carry on for about 1 cent per 10 photos.',
-  'Tu as utilisé tes {total} lectures offertes ({n} objets lus). Avec ta propre clé, tu continues pour environ 1 centime les 10 photos.':
-    'You’ve used your {total} free reads ({n} items read). With your own key, you can carry on for about 1 cent per 10 photos.',
+  'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Avec ta propre clé, tu continues pour environ 1 centime les 50 photos.':
+    'You’ve used your {total} free reads ({n} item read). With your own key, you can carry on for about 1 cent per 50 photos.',
+  'Tu as utilisé tes {total} lectures offertes ({n} objets lus). Avec ta propre clé, tu continues pour environ 1 centime les 50 photos.':
+    'You’ve used your {total} free reads ({n} items read). With your own key, you can carry on for about 1 cent per 50 photos.',
   'J’ai déjà ma clé': 'I already have a key',
   '{n} lecture offerte pour essayer Claude, sans clé.': '{n} free read to try Claude, no key needed.',
   '{n} lectures offertes pour essayer Claude, sans clé.': '{n} free reads to try Claude, no key needed.',
-  'C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (environ 1 centime pour 10 photos).':
-    'That was your last free read. To carry on, add your Anthropic key (about 1 cent for 10 photos).',
+  'C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (environ 1 centime pour 50 photos).':
+    'That was your last free read. To carry on, add your Anthropic key (about 1 cent for 50 photos).',
   'Le service de lecture offerte ne répond pas : réessaie dans quelques minutes.':
     'The free reading service isn’t responding: try again in a few minutes.',
   'Lecture annulée.': 'Reading cancelled.',

@@ -212,7 +212,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
       <summary><Icon name="camera" /> {{ t('Lecture des photos') }}</summary>
       <div class="stack body">
         <p class="small">
-          {{ t('Qui lit les titres sur tes photos (une couverture, ou toute une rangée de tranches) ?') }}
+          {{ t('Qui lit les titres sur tes photos ?') }}
         </p>
         <ReaderSwitch :why="t('Claude lit les couvertures et les rangées de tranches, même les titres stylisés.')" />
         <p class="small muted">
@@ -228,7 +228,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
       </summary>
       <div class="stack body">
         <p class="small">
-          {{ t('Aucune clé n’est nécessaire : chacune est un bonus (images, notes, recherches plus précises).') }}
+          {{ t('Aucune clé n’est obligatoire : chacune ajoute un bonus.') }}
         </p>
         <p class="small muted">{{ t('Gratuites sauf Anthropic. Elles restent sur cet appareil, hors sauvegardes.') }}</p>
         <ApiKeyField
@@ -284,10 +284,10 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           name="anthropicKey"
           compare="anthropic"
           title="Anthropic"
-          :use="t('Reconnaissance par photo (payant, environ 1 centime pour 10 photos ; photos envoyées à Anthropic).')"
+          :use="t('Reconnaissance par photo (payant, environ 1 centime pour 50 photos ; photos envoyées à Anthropic).')"
           url="https://console.anthropic.com/settings/keys"
           :test="testAnthropicKey"
-          :step="t('Ajoute un peu de crédit (payant, environ 1 centime pour 10 photos), puis crée une clé API.')"
+          :step="t('Ajoute un peu de crédit (payant, environ 1 centime pour 50 photos), puis crée une clé API.')"
         />
         <p v-if="!settings.anthropicKey.trim() && demoConfigured()" class="small muted">
           {{ t('Lectures offertes sur cet appareil : {left} sur {n}.', { left: demo.left, n: DEMO_SCANS }) }}
@@ -323,7 +323,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <EnrichPanel />
         <h2 class="sub">{{ t('Pochettes et valeurs') }}</h2>
         <p class="small muted">
-          {{ t('Cherche les pochettes qui manquent dans tes 4 univers, ou donne une valeur aux objets qui n’en ont pas.') }}
+          {{ t('Trouve les pochettes manquantes, ou donne une valeur à tes objets.') }}
         </p>
         <div class="row">
           <RouterLink to="/pochettes" class="btn"><Icon name="image" /> {{ t('Trouver les pochettes manquantes') }}</RouterLink>
