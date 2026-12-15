@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import Icon from './Icon.vue'
 import KeyPrompt from './KeyPrompt.vue'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { currentReader, averageClaudeCostUsd, phoneReaderAvailable, setReader, type PhotoReader } from '../services/photoReader'
 import { hasAnthropicKey } from '../services/vision'
-import { demo, demoReady } from '../services/demo'
+import { demo, demoReady, prefetchDemoToken } from '../services/demo'
 import { locale, plural, t } from '../i18n'
 
 // Le choix « qui lit les photos » : le téléphone (gratuit, appli Android) ou Claude (plus précis, clé).
@@ -15,11 +15,17 @@ const props = defineProps<{
   why: string
   /** Version courte (Scanner) : pas de texte d'explication sous les boutons. */
   compact?: boolean
+  /** Réglages : pas de lecture prévue, donc pas de jeton anti-robot préparé. */
+  noPrefetch?: boolean
 }>()
 
 const reader = computed<PhotoReader>(() => currentReader())
 /** Lectures offertes restantes : l'encart de la clé s'ouvre seulement si on le demande. */
 const keyOpen = ref(false)
+// Lecture offerte : la vérification anti-robot se prépare pendant qu'on cadre la photo.
+onMounted(() => {
+  if (reader.value === 'claude' && !hasAnthropicKey() && !props.noPrefetch) prefetchDemoToken()
+})
 function openKey() {
   keyOpen.value = true
 }

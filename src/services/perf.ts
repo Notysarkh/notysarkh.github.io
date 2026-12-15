@@ -9,6 +9,21 @@ export interface SlowInteraction {
   at: string
 }
 
+export interface PhotoRead {
+  /** Avec la clé de l'utilisateur, ou lecture offerte (relais). */
+  how: 'clé' | 'offerte'
+  /** Photo envoyée, en Ko. */
+  kb: number
+  totalMs: number
+  /** Lecture offerte : attente du jeton anti-robot (0 s'il était déjà prêt). */
+  tokenMs?: number
+  /** Lecture offerte : vérifications du relais (anti-robot, compteurs). */
+  checkMs?: number
+  /** Temps de Claude (mesuré par le relais pour une lecture offerte). */
+  claudeMs?: number
+  at: string
+}
+
 function fresh() {
   return {
     /** avgMs : temps total par image ; grabAvgMs : dont la préparation de l'image (copie de la bande centrale). */
@@ -17,6 +32,8 @@ function fresh() {
     longTasks: { count: 0, totalMs: 0, maxMs: 0 },
     /** Touches / clics dont l'affichage a mis plus de 200 ms à réagir. */
     slowInteractions: [] as SlowInteraction[],
+    /** Dernières lectures de photos par Claude (10 au plus), étape par étape. */
+    photoReads: [] as PhotoRead[],
     startedAt: Date.now(),
   }
 }
@@ -28,7 +45,7 @@ function restore(): ReturnType<typeof fresh> {
     const saved = JSON.parse(sessionStorage.getItem(SAVED_KEY) ?? 'null') as ReturnType<typeof fresh> | null
     if (saved?.scanner && saved.longTasks && Array.isArray(saved.slowInteractions)) {
       const base = fresh()
-      return { ...base, ...saved, scanner: { ...base.scanner, ...saved.scanner } }
+      return { ...base, ...saved, scanner: { ...base.scanner, ...saved.scanner }, photoReads: saved.photoReads ?? [] }
     }
   } catch {
     // stockage indisponible ou illisible : on repart de zéro
@@ -99,4 +116,9 @@ export function startPerfMonitoring(): void {
   } catch {
     // non disponible sur ce navigateur
   }
+}
+
+/** Enregistre une lecture de photo par Claude (Diagnostic). */
+export function recordPhotoRead(r: Omit<PhotoRead, 'at'>): void {
+  perf.photoReads = [...perf.photoReads.slice(-9), { ...r, at: new Date().toLocaleTimeString('fr-FR') }]
 }

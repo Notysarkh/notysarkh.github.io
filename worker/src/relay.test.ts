@@ -49,9 +49,10 @@ describe('relais du mode démo', () => {
     const res = await send(body())
     expect(res.status).toBe(200)
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://notysarkh.github.io')
-    expect(await res.json()).toEqual({
+    expect(await res.json()).toMatchObject({
       items: [{ title: 'Astérix', creator: 'Goscinny', format: '', volume: '3', confidence: 'haute' }],
       remaining: 6,
+      timing: { check: expect.any(Number), claude: expect.any(Number) },
     })
   })
 
@@ -94,12 +95,14 @@ describe('relais du mode démo', () => {
     expect(params.max_tokens).toBe(8000)
   })
 
-  it('refuse un autre site et un robot (Turnstile)', async () => {
-    const { send } = setup()
+  it('refuse un autre site et un robot (Turnstile), sans lui compter de lecture', async () => {
+    const { send, storage, deps } = setup()
     expect((await send(body(), '203.0.113.1', 'https://pirate.example')).status).toBe(403)
     const robot = await send(body({ token: 'faux' }))
     expect(robot.status).toBe(403)
     expect(await robot.json()).toEqual({ error: 'robot' })
+    expect(storage.data.get('d:appareil-test-1')).toBe(0)
+    expect(deps.callClaude).not.toHaveBeenCalled()
   })
 
   it('7 lectures par appareil, puis « used »', async () => {

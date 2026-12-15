@@ -8,6 +8,7 @@ import { addVisionCost } from '../lib/visionCost'
 import { saveSetting, settings } from './settings'
 import { demoReady, readWithDemo } from './demo'
 import { recoverIfUpdated } from './updates'
+import { recordPhotoRead } from './perf'
 import { rawLabels, t } from '../i18n'
 
 // Reconnaissance par photo, par Claude (modèle Claude Haiku 5.5, choisi le 17/11/2026), dans les 5 univers :
@@ -212,6 +213,7 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
     throw new Error(PHOTO_NEEDS_INTERNET)
   })
   const client = new Anthropic({ apiKey: settings.anthropicKey.trim(), dangerouslyAllowBrowser: true })
+  const started = performance.now()
   const Items = z.object({
     items: z.array(
       z.object({
@@ -246,6 +248,7 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
     .catch((e: unknown) => {
       throw new Error(visionErrorMessage(e))
     })
+  recordPhotoRead({ how: 'clé', kb: Math.round((data.length * 3) / 4 / 1024), totalMs: Math.round(performance.now() - started) })
   // Compteur de dépense (Réglages) : même une réponse refusée ou coupée est facturée.
   // Un échec d'écriture du compteur ne doit jamais bloquer la lecture.
   if (response.usage) saveSetting('visionSpend', addVisionCost(settings.visionSpend, response.usage)).catch(() => {})

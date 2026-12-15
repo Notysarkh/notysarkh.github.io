@@ -156,14 +156,20 @@ export async function handleRead(request: Request, env: Env, p: Prompts, deps: D
   const r = parseReadRequest(body, p)
   if (!r) return fail('bad_request', 400, cors)
   const ip = request.headers.get('CF-Connecting-IP') ?? ''
-  if (!(await deps.verifyTurnstile(r.token, ip))) return fail('robot', 403, cors)
-
   const day = deps.now().toISOString().slice(0, 10)
+  const t0 = Date.now()
+  // Vérification anti-robot et réservation en même temps (gain de temps) ; la réservation est rendue si c'est un robot.
   const key: QuotaKey = { device: r.device, ipHash: await deps.hashIp(ip, day), day }
-  const seat = await deps.reserve(key, caps(env))
+  const [human, seat] = await Promise.all([deps.verifyTurnstile(r.token, ip), deps.reserve(key, caps(env))])
+  if (!human) {
+    if (seat.ok) await deps.refund(key)
+    return fail('robot', 403, cors)
+  }
   if (!seat.ok) return fail(seat.reason, 429, cors, seat.remaining)
+  const t1 = Date.now()
 
   const res = await deps.callClaude(claudeParams(r, p))
+  const timing = { check: t1 - t0, claude: Date.now() - t1 }
   if (!res.ok) {
     // Rien n'a été lu (panne, surcharge, plafond de dépense atteint) : la lecture est rendue.
     await deps.refund(key)
@@ -173,7 +179,8 @@ export async function handleRead(request: Request, env: Env, p: Prompts, deps: D
   if (res.stop === 'max_tokens') return fail('too_many', 422, cors, seat.remaining)
   const items = parseItems(res.text)
   if (!items) return fail('upstream', 502, cors, seat.remaining)
-  return Response.json({ items, remaining: seat.remaining }, { headers: cors })
+  // timing : durées en millisecondes (vérifications, lecture par Claude), affichées dans le Diagnostic de l'appli.
+  return Response.json({ items, remaining: seat.remaining, timing }, { headers: cors })
 }
 
 /** Adresse IP hachée avec un sel secret et la date : impossible de retrouver l'adresse, ni de relier deux jours. */
