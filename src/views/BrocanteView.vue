@@ -376,6 +376,7 @@ function clearAll() {
             v-if="readerReady()"
             :has-photo="false"
             hd
+            reads
             :label="t('Photographier (pochette, jaquette ou rangée)')"
             @photo="onPhoto"
           />

@@ -224,6 +224,7 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
       v-if="readerReady()"
       :has-photo="!!photo"
       hd
+      reads
       :label="rows.length ? t('Photo suivante') : t('Prendre la photo')"
       @photo="onPhoto"
     />

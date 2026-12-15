@@ -3,6 +3,7 @@ import Icon from './Icon.vue'
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { photoToThumbnail, videoToThumbnail } from '../lib/image'
 import { cameraErrorMessage, closeCamera, openCamera } from '../lib/camera'
+import { prepareRead } from '../services/photoReader'
 import { t } from '../i18n'
 
 // Photo de pochette : ouvre directement la caméra DANS l'appli (au lieu du sélecteur de fichiers,
@@ -17,11 +18,19 @@ const props = defineProps<{
   label?: string
   /** Taille maximale de l'image (pixels) ; par défaut 320 (vignette), 1568 avec hd. */
   maxSize?: number
+  /** La photo sera lue (Claude ou téléphone) : en lecture offerte, l'accord est demandé avant d'ouvrir la caméra. */
+  reads?: boolean
 }>()
 const maxSize = () => props.maxSize ?? (props.hd ? 1568 : 320)
 const emit = defineEmits<{ photo: [dataUrl: string] }>()
 
 const video = ref<HTMLVideoElement>()
+const fileInput = ref<HTMLInputElement>()
+/** « Choisir une image » : l'accord d'abord (lecture offerte), puis le sélecteur de fichiers. */
+async function chooseFile() {
+  if (props.reads && !(await prepareRead())) return
+  fileInput.value?.click()
+}
 const actions = ref<HTMLElement>()
 const open = ref(false)
 const error = ref('')
@@ -29,6 +38,7 @@ let stream: MediaStream | null = null
 let generation = 0
 
 async function start() {
+  if (props.reads && !(await prepareRead())) return
   error.value = ''
   open.value = true
   const mine = ++generation
@@ -92,10 +102,8 @@ onBeforeUnmount(stop)
       <button class="btn photo-btn" @click="start">
         <Icon name="camera" /> {{ props.label ?? (props.hasPhoto ? t('Reprendre la photo') : t('Prendre une photo')) }}
       </button>
-      <label class="btn photo-btn">
-        <Icon name="image" /> {{ t('Choisir une image') }}
-        <input type="file" accept="image/*" hidden @change="onFile" />
-      </label>
+      <button class="btn photo-btn" type="button" @click="chooseFile"><Icon name="image" /> {{ t('Choisir une image') }}</button>
+      <input ref="fileInput" type="file" accept="image/*" hidden @change="onFile" />
     </div>
     <p v-if="error" class="notice notice-warn small">{{ error }}</p>
   </div>

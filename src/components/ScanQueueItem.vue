@@ -31,6 +31,7 @@ import CoverImage from './CoverImage.vue'
 import KeyPrompt from './KeyPrompt.vue'
 import PlatformSelect from './PlatformSelect.vue'
 import { canReadWithClaude, readItemsFromPhoto } from '../services/vision'
+import { prepareRead } from '../services/photoReader'
 import { photoToThumbnail } from '../lib/image'
 import { sourceLabel } from '../lib/sources'
 import SourceCredits from './SourceCredits.vue'
@@ -131,6 +132,12 @@ async function searchTitle() {
 const readingPhoto = ref(false)
 /** Photo de la boîte d'un jeu de société : image de la fiche si aucune n'est trouvée en ligne. */
 const boxPhoto = ref<string>()
+const coverInput = ref<HTMLInputElement>()
+/** Lecture offerte : l'accord d'abord (la vérification anti-robot se prépare pendant la photo), puis l'appareil photo. */
+async function pickCover() {
+  if (!(await prepareRead('claude'))) return
+  coverInput.value?.click()
+}
 async function readCover(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
@@ -299,10 +306,10 @@ const otherEdition = computed(
           service="anthropic"
           :why="t('Code inconnu ? Une photo de la pochette ou de la boîte suffit.')"
         />
-        <label v-if="canReadWithClaude()" class="btn btn-small photo-btn">
+        <button v-if="canReadWithClaude()" type="button" class="btn btn-small photo-btn" :disabled="readingPhoto" @click="pickCover">
           <Icon name="camera" /> {{ readingPhoto ? t('Lecture de la photo…') : photoLabel }}
-          <input type="file" accept="image/*" capture="environment" hidden :disabled="readingPhoto" @change="readCover" />
-        </label>
+        </button>
+        <input ref="coverInput" type="file" accept="image/*" capture="environment" hidden @change="readCover" />
         <p v-if="searchError" class="notice notice-danger small">{{ searchError }}</p>
         <p v-if="results && !results.length" class="small muted">{{ t('Aucun résultat : moins de mots ?') }}</p>
         <p v-if="media === 'societe' && results && query.trim()" class="small">

@@ -25,7 +25,7 @@ import {
   useSearchResult,
   validateReady,
 } from '../services/scanQueue'
-import { currentReader, readPhoto, readerReady } from '../services/photoReader'
+import { currentReader, prepareRead, readPhoto, readerReady } from '../services/photoReader'
 import { resolveSeenItem } from '../services/photoItems'
 import { setPendingPhoto } from '../services/pendingPhoto'
 import { photoToThumbnail } from '../lib/image'
@@ -94,11 +94,12 @@ const boxInput = ref<HTMLInputElement>()
 // Lecteur pas prêt (pas de clé, ou téléphone hors de l'appli Android) : le bouton reste là et explique.
 const boxKeyAsked = ref(false)
 const readerName = computed(() => (currentReader() === 'telephone' ? t('le téléphone') : t('Claude')))
-function readBox() {
+async function readBox() {
   if (!readerReady()) {
     boxKeyAsked.value = true
     return
   }
+  if (!(await prepareRead())) return
   const shot = scanner.value?.snapshot()
   if (shot) void readBoxImage(shot)
   // Caméra éteinte : l'appareil photo du téléphone.
