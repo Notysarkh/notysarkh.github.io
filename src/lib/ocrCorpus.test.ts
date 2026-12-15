@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findSerials } from './consoleSerials'
-import { checkSerials, consolePrefix, isNotTitle, ocrVariants, titlesFromSpines } from './ocrItems'
+import { checkSerials, consolePrefix, isNotTitle, mergeSerials, ocrVariants, titlesFromSpines } from './ocrItems'
 
 // Corpus de non-régression : les lignes réellement lues par ML Kit sur les photos de test (13-14/12/2026),
 // avec le verdict attendu (true = c'est un titre). Chaque nouvelle photo de test s'ajoute ici : une règle qui
@@ -110,6 +110,8 @@ const KEEP: string[] = [
   'PS3 Armored Core° V',
   'PSB3. ARMORED CORE: VERDICT DAY',
   'DARK SOULS',
+  'PB. Knights Contract',
+  'CALLDUTY WORLD AT WAR',
   // Rangée PS2 debout (photo 9)
   'õkami"',
   'AE PlayStation.2 Soulcalibur" ||',
@@ -253,6 +255,10 @@ const DROP: string[] = [
   'yStatior',
   'Netwark',
   'F59',
+  'R) ES',
+  'AIP',
+  'PlayStavos',
+  'rM',
   // Rangée PS2 debout (photo 9)
   'SGES',
   'Som',
@@ -418,10 +424,23 @@ describe('corpus des photos de test', () => {
 
   it('associe un préfixe en minuscules et un numéro dont le 5 est lu « S »', () => {
     const lines = [
-      { text: 'sLES', box: { left: 100, top: 100, right: 140, bottom: 160 } },
-      { text: 'S3819', box: { left: 100, top: 170, right: 140, bottom: 250 } },
+      { text: 'sLES', box: { left: 100, top: 100, right: 160, bottom: 130 } },
+      { text: 'S3819', box: { left: 95, top: 135, right: 170, bottom: 165 } },
     ]
     expect(findSerials(lines).map((s) => s.code)).toEqual(['SLES53819'])
+  })
+
+  it('ne prend pas le numéro de la tranche voisine (rangée PS3 debout, codes sur deux lignes)', () => {
+    // Codes lus couchés (tranches debout) : « BLES » puis le numéro à côté, sur la même tranche.
+    const lines = [
+      { text: 'BCES', box: { left: 160, top: 1440, right: 185, bottom: 1500 } },
+      { text: '01143', box: { left: 188, top: 1435, right: 213, bottom: 1510 } },
+      { text: 'BLES', box: { left: 290, top: 1440, right: 315, bottom: 1500 } },
+      { text: '01388', box: { left: 318, top: 1435, right: 343, bottom: 1510 } },
+    ]
+    expect(findSerials(lines).map((s) => s.code)).toEqual(['BCES01143', 'BLES01388'])
+    // Numéro manquant sur sa tranche : pas de code inventé avec le numéro voisin.
+    expect(findSerials([lines[0], lines[3]]).map((s) => s.code)).toEqual([])
   })
 
   it('rangée PS3 : logo PS3 mal lu, ® collé, Armored Core 4 et V gardés tous les deux', () => {
@@ -486,6 +505,29 @@ describe('corpus des photos de test', () => {
       { text: '00400-~1', box: { left: 690, top: 1245, right: 730, bottom: 1340 } },
     ]
     expect(findSerials(lines).map((s) => s.code)).toEqual(['SLPS00400'])
+  })
+
+  it('rangée PS3 : un coffret de deux jeux donne un seul objet', () => {
+    const band = (left: number) => ({ left, top: 500, right: left + 40, bottom: 1250 })
+    const titles = [
+      { title: 'TALES OF SYMPHONIA CHRONICLES', box: band(1320) },
+      { title: 'TALES OF GRACES', box: { left: 1280, top: 640, right: 1310, bottom: 1120 } },
+      { title: 'ARMORED CORE 4', box: band(1400) },
+    ]
+    const serial = {
+      code: 'BLES02156',
+      box: { left: 1325, top: 1415, right: 1360, bottom: 1460 },
+      title: 'Tales of Symphonia Chronicles + Tales of Graces f',
+      platform: 'ps3' as const,
+    }
+    expect(mergeSerials(titles, [serial]).map((i) => i.title)).toEqual([serial.title, 'ARMORED CORE 4'])
+    expect(titlesFromSpines([{ text: 'PB. Knights Contract' }, { text: 'sOUTH PARK™: LE BÂTON DE LA VÉRITÉ" 9E' }])).toEqual([
+      'Knights Contract',
+      'SOUTH PARK: LE BÂTON DE LA VÉRITÉ 9E',
+    ])
+    expect(ocrVariants('SOUTH PARK: LE BÂTON DE LA VÉRITÉ 9E', 'SOUTH PARK: LE BÂTON DE LA VÉRITÉ 9E')).toContain(
+      'SOUTH PARK: LE BÂTON DE LA VÉRITÉ',
+    )
   })
 
   it('propose les bonnes variantes de lecture', () => {

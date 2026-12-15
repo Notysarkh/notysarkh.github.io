@@ -1,3 +1,4 @@
+import { bookItems, isGarbled } from '../lib/bookOcr'
 import { Capacitor } from '@capacitor/core'
 import { ref } from 'vue'
 import type { Platform } from '../db/types'
@@ -126,7 +127,8 @@ async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<{ lines: OcrT
         for (const line of b.lines) {
           const box = line.boundingBox
           lines.push({ text: line.text, block, pass, ...(box ? { box: workBox(work, box, degrees) } : {}) })
-          if (box) mask(work, box, degrees)
+          // Texte illisible dans ce sens (« anVNAREINVHGIIS ») : pas masqué, pour être relu dans le bon sens.
+          if (box && !isGarbled(line.text)) mask(work, box, degrees)
         }
         block++
       }
@@ -159,6 +161,12 @@ export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mod
     // Couverture : un seul objet, la console peut être n'importe où sur la jaquette.
     const platform = media === 'jeu' ? (lines.map((l) => lineConsole(l.text)).find(Boolean) ?? hint) : undefined
     return [{ title, confidence: 'moyenne', ...(platform ? { platform } : {}) }]
+  }
+  if (media === 'livre') {
+    // Livres : pas de code, on regroupe les lignes de chaque tranche ou couverture (titre, sous-titre, auteur).
+    const books = bookItems(lines)
+    lastOcrText.value += `\n\n→ ${books.map((b) => (b.creator ? `${b.title} / ${b.creator}` : b.title)).join('\n→ ')}`
+    return books.map((b) => ({ title: b.title, ...(b.creator ? { creator: b.creator } : {}), confidence: 'moyenne' as const }))
   }
   const titles = spineTitles(lines)
   lastOcrText.value += `\n\n→ ${titles.map((t) => t.title).join('\n→ ')}`

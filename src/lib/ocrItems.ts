@@ -210,6 +210,9 @@ export function consolePrefix(text: string): { platform?: Platform; family: 'pla
   // Logo « PSP » mal lu (« PJP », « PIP », « PP ») collé au titre.
   const psp = /^\s*P[SJI5l1]?P[.:,]?\s+(?=\S{2})/.exec(text)
   if (psp) return { platform: 'psp', family: 'playstation', rest: text.slice(psp[0].length) }
+  // Logo « PS3 » réduit à « PB. » (le S perdu).
+  const pb = /^\s*P[B3][.:,]\s+(?=\S{2})/.exec(text)
+  if (pb) return { platform: 'ps3', family: 'playstation', rest: text.slice(pb[0].length) }
   const logo = /^\s*[P2][S5]B?[1-5B][.:,]?\s+(?=\S{2})/i.exec(text)
   if (logo) {
     const n = logo[0]
@@ -323,6 +326,8 @@ export function cleanOcrTitle(text: string): string {
       // ® lu « o » collé à un mot en capitales (« FANTASYo ») ; lettre minuscule seule en fin (« FANTASY i »).
       .replace(/([A-Z]{3,})o\b/g, '$1')
       .replace(/([A-Z]{3,}) [a-z]$/, '$1')
+      // Première lettre lue en minuscule devant un mot en capitales : « sOUTH PARK » → « SOUTH PARK ».
+      .replace(/^([a-z])(?=[A-Z]{3})/, (c: string) => c.toUpperCase())
       // ™ lu en lettres, collé au mot : « HeroesTM » → « Heroes ».
       .replace(/([a-zà-ÿ]{2,})TM\b/g, '$1')
       .replace(/([A-Z]{3,})TM\b/g, '$1')
@@ -457,6 +462,8 @@ export function ocrVariants(raw: string, title: string): string[] {
   if (/[A-Z]{3,}[a-z]$/.test(title)) out.push(title.replace(/([A-Z]{3,})([a-z])$/, '$1 $2'))
   // ™ lu « M » au bout d'un mot en capitales (« LA VÉRITÉM ! »).
   if (/[A-ZÀ-Ý]{4,}M(?=\s*[!?]?$)/.test(title)) out.push(title.replace(/([A-ZÀ-Ý]{4,})M(?=\s*[!?]?$)/, '$1'))
+  // Reste d'un ™ en fin de titre (« LA VÉRITÉ 9E ») : le titre sans ce bout.
+  if (/\s\d[A-Z]$/.test(title)) out.push(title.replace(/\s\d[A-Z]$/, ''))
   // ™ lu « TH » collé au mot (« STAR OCEANTH ») ; ® lu « , » entre deux mots en capitales (« FANTASY, ORIGINS »).
   if (/[A-Z]{4,}TH\b/.test(title)) out.push(title.replace(/([A-Z]{4,})TH\b/, '$1'))
   if (/[A-Z]{3,}, [A-Z]{3,}/.test(title)) out.push(title.replace(/([A-Z]{3,}), (?=[A-Z]{3,})/, '$1 '))
@@ -653,6 +660,15 @@ export function mergeSerials(
       claimed.set(match.i, s)
       // Le reste lu sur cette tranche (japonais lu en lettres, sous-titre, mentions) est absorbé par le code.
       if (s.box) for (const { t, i } of free) if (i !== match.i && t.box && sameSpine(t, { text: '', box: s.box })) absorbed.add(i)
+      // Compilation (« Tales of Symphonia Chronicles + Tales of Graces f ») : chaque jeu du coffret est lu comme un
+      // titre à part sur la tranche. Ils sont absorbés par le code, même si leur ligne déborde de sa tranche.
+      const parts = s.title.split(/\s[+/]\s/).map(titleWords)
+      if (parts.length > 1)
+        for (const { t, i } of free) {
+          const read = titleWords(t.title)
+          const inPart = parts.some((p) => read.length > 0 && read.every((w) => p.some((x) => editDistance(w, x, 1) <= 1)))
+          if (i !== match.i && inPart) absorbed.add(i)
+        }
     } else extra.push(s)
   }
   return [

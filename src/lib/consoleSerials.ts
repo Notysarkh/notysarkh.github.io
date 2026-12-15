@@ -107,11 +107,29 @@ export function findSerials(lines: OcrTextLine[]): SerialMark[] {
   }
   for (const { prefix, box } of prefixes) {
     const [x, y] = centre(box)
-    const size = Math.max(box.right - box.left, box.bottom - box.top)
+    const w = box.right - box.left
+    const h = box.bottom - box.top
+    // Le numéro est imprimé juste sous le préfixe, sur la même tranche : aligné avec lui dans le sens de lecture,
+    // décalé d'une ou deux lignes en travers. Un numéro sur la tranche voisine n'est jamais pris.
+    const horizontal = w >= h
     const near = numbers
       .filter((n) => !n.used)
-      .map((n) => ({ n, d: Math.hypot(centre(n.box)[0] - x, centre(n.box)[1] - y) }))
-      .filter((c) => c.d <= size * 2.5)
+      .map((n) => {
+        const [nx, ny] = centre(n.box)
+        const along = horizontal ? Math.abs(nx - x) : Math.abs(ny - y)
+        const across = horizontal ? Math.abs(ny - y) : Math.abs(nx - x)
+        // Sur la même ligne, juste après (« SOUARESOFT SLPS » puis « 00400~1 ») : écart entre les deux cadres.
+        const after = horizontal
+          ? Math.max(n.box.left - box.right, box.left - n.box.right)
+          : Math.max(n.box.top - box.bottom, box.top - n.box.bottom)
+        return { n, along, across, after }
+      })
+      .filter(
+        (c) =>
+          (c.along <= 0.6 * Math.max(w, h) && c.across <= 2.5 * Math.min(w, h)) ||
+          (c.across <= 0.6 * Math.min(w, h) && c.after <= 2 * Math.min(w, h)),
+      )
+      .map((c) => ({ n: c.n, d: Math.hypot(c.along, c.across) }))
       .sort((a, b) => a.d - b.d)[0]
     if (!near) continue
     near.n.used = true
