@@ -299,14 +299,10 @@ async function save() {
           </template>
         </p>
         <p v-if="isBoard" class="muted small">
-          {{ t('Sur Wikidata (base libre, sans clé) : joueurs, durée et âge quand ils y sont. Pas trouvé ? Saisis-le à la main.') }}
+          {{ t('Cherché sur Wikidata, sans clé. Pas trouvé ? Saisis-le à la main.') }}
         </p>
         <p v-if="isBook" class="muted small">
-          {{
-            t(
-              'BnF, Google Books et Open Library (même sans ISBN). Quelques mots du titre suffisent ; ajoute l’auteur si trop de résultats.',
-            )
-          }}
+          {{ t('Quelques mots du titre suffisent ; ajoute l’auteur si trop de résultats.') }}
         </p>
         <form class="stack" @submit.prevent="search">
           <template v-if="isBoard">

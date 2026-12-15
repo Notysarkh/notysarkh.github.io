@@ -28,11 +28,7 @@ function later() {
       {{ t('Elle s’ouvrira comme une appli, en plein écran, même sans réseau.') }}
     </p>
     <p v-else class="small">
-      {{
-        t(
-          'Sur iPhone et iPad : touche le bouton Partager, puis « Sur l’écran d’accueil ». Installée, Mediamwa s’ouvre en plein écran, et Safari ne peut plus effacer tes données après 7 jours sans visite.',
-        )
-      }}
+      {{ t('Sur iPhone et iPad : Partager, puis « Sur l’écran d’accueil ». Installée, Safari ne peut plus effacer tes données.') }}
     </p>
     <div class="row">
       <button v-if="canPrompt" class="btn btn-primary" @click="install"><Icon name="download" /> {{ t('Installer') }}</button>

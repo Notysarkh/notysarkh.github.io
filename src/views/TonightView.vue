@@ -106,7 +106,7 @@ function reasons(cd: Cd): string[] {
   <main class="page stack tonight">
     <h1><Icon name="moon" /> {{ t('Ce soir ?') }}</h1>
     <p class="small muted">
-      {{ t('Trois idées tirées de ta collection. Les objets bien notés ou oubliés depuis longtemps sortent plus souvent.') }}
+      {{ t('Trois idées tirées de ta collection.') }}
       <RouterLink to="/historique">{{ t('Mon historique') }}</RouterLink>
     </p>
 

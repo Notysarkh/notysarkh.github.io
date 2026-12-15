@@ -297,7 +297,7 @@ const otherEdition = computed(
         <KeyPrompt
           v-if="keyAsked && !canReadWithClaude()"
           service="anthropic"
-          :why="t('La photo de la pochette ou de la boîte suffit à retrouver la fiche quand le code est inconnu.')"
+          :why="t('Code inconnu ? Une photo de la pochette ou de la boîte suffit.')"
         />
         <label v-if="canReadWithClaude()" class="btn btn-small photo-btn">
           <Icon name="camera" /> {{ readingPhoto ? t('Lecture de la photo…') : photoLabel }}

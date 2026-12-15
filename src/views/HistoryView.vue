@@ -33,11 +33,7 @@ function yearSummary(byMedia: Map<MediaKind, number>): string {
   <main class="page stack history">
     <h1><Icon name="history" /> {{ t('Mon historique') }}</h1>
     <p class="small muted">
-      {{
-        t(
-          'Tout ce que tu as lu, vu, écouté ou joué, année par année. Pour un souvenir plus ancien : « Une fois passée » sur la fiche de l’objet.',
-        )
-      }}
+      {{ t('Tout ce que tu as lu, vu, écouté ou joué, année par année.') }}
     </p>
 
     <div v-if="universes.length > 1" class="chips" role="radiogroup" :aria-label="t('Univers')">

@@ -77,11 +77,7 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
 <template>
   <div class="stack">
     <p class="small muted">
-      {{
-        t(
-          'Ce que l’appli peut aller chercher en ligne, en une fois. L’écran reste allumé pendant le travail ; si l’appli est fermée avant la fin, il reprend tout seul à la prochaine ouverture.',
-        )
-      }}
+      {{ t('Ce que l’appli peut chercher en ligne, en une fois. Fermée avant la fin, elle reprend à la prochaine ouverture.') }}
     </p>
     <ul class="small todo">
       <li v-if="genres">

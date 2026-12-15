@@ -59,17 +59,16 @@ const cost = computed(() => {
 
     <template v-if="reader === 'telephone'">
       <p v-if="phoneOk" class="small muted">
-        <template v-if="!props.compact">{{ t('Gratuit, sans clé, sans internet. Moins sûr sur les titres abîmés ou stylisés.') }}</template>
+        {{ props.compact ? t('Gratuit, sans clé.') : t('Gratuit, sans clé, sans internet. Moins sûr sur les titres abîmés ou stylisés.') }}
       </p>
       <p v-else class="notice notice-warn small">
         {{ t('La lecture sur le téléphone n’existe que dans l’appli Android. Ici, choisis Claude, ou scanne le code-barres.') }}
       </p>
     </template>
     <template v-else>
+      <!-- Les deux phrases sont séparées par une vraie espace (Vue retire celle qui suit une balise). -->
       <p v-if="hasAnthropicKey()" class="small muted">
-        <template v-if="!props.compact">{{ t('Plus précis : logos, titres stylisés, japonais.') }} </template>{{
-          t('Avec ta clé : {cost}.', { cost })
-        }}
+        {{ props.compact ? '' : `${t('Plus précis : logos, titres stylisés, japonais.')} ` }}{{ t('Avec ta clé : {cost}.', { cost }) }}
       </p>
       <template v-else-if="demoReady() && !keyOpen">
         <p class="small">

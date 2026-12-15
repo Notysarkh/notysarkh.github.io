@@ -433,11 +433,7 @@ function again() {
   <main class="page stack">
     <h1><Icon name="file-up" /> {{ t('Importer un tableur') }}</h1>
     <p class="small muted">
-      {{
-        t(
-          'Une liste Excel, ta collection Discogs (Exporter), PriceCharting ou une autre appli : chaque ligne devient une fiche. Un export Mediamwa met aussi à jour tes fiches.',
-        )
-      }}
+      {{ t('Une liste Excel, un export Discogs ou d’une autre appli : chaque ligne devient une fiche.') }}
     </p>
 
     <!-- Export Mediamwa réimporté -->
@@ -639,11 +635,7 @@ function again() {
       <section class="card stack">
         <h2><Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}</h2>
         <p class="small muted">
-          {{
-            t(
-              'Récupère ici les disques de ta collection Discogs, ou envoie sur Discogs ceux qui n’y sont pas. Seul ce qui manque est ajouté, rien n’est supprimé.',
-            )
-          }}
+          {{ t('Récupère ta collection Discogs, ou envoie-y les disques qui n’y sont pas. Rien n’est supprimé.') }}
         </p>
         <button class="btn btn-primary" :disabled="!!syncing" @click="onSyncRead">
           <Icon name="download" />

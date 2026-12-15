@@ -33,11 +33,7 @@ function setTotal(s: SeriesGaps, v: string) {
   <main class="page stack">
     <h1><Icon name="puzzle" /> {{ t('À compléter') }}</h1>
     <p class="small muted">
-      {{
-        t(
-          'Les numéros qui manquent dans tes séries (tomes, films d’une saga, saisons). Indique le total d’une série pour voir aussi les derniers. En brocante, un objet qui complète une série est signalé.',
-        )
-      }}
+      {{ t('Les numéros qui manquent dans tes séries. Indique le total d’une série pour voir aussi les derniers.') }}
     </p>
     <p v-if="!series.length" class="notice">
       {{ t('Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.') }}
