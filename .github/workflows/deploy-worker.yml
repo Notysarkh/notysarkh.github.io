@@ -33,6 +33,6 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != ''
       - run: npx wrangler deploy
         if: env.CLOUDFLARE_API_TOKEN != ''
-      - run: echo "Secrets Cloudflare absents : relais non mis en ligne (voir worker/README.md)."
+      - run: echo "Secrets Cloudflare absents, relais non mis en ligne (voir worker/README.md)."
         if: env.CLOUDFLARE_API_TOKEN == ''
         working-directory: .
