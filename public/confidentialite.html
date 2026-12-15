@@ -55,7 +55,7 @@
 
       <section lang="fr">
         <h1>Politique de confidentialité de Mediamwa</h1>
-        <p>Dernière mise à jour : 7 décembre 2026.</p>
+        <p>Dernière mise à jour : 15 décembre 2026.</p>
         <p>
           Mediamwa est une appli gratuite et sans publicité pour scanner, identifier et ranger ses disques, livres, films et jeux
           vidéo.
@@ -64,8 +64,9 @@
         <h2>Tes données restent sur ton appareil</h2>
         <p>
           Ta collection, tes réglages et tes clés d'accès aux services sont enregistrés uniquement sur ton appareil, dans le
-          navigateur. Il n'y a pas de compte, pas de serveur Mediamwa, pas de statistiques d'utilisation, pas de publicité et pas
-          de cookies. Nous ne recevons, ne vendons et ne partageons aucune donnée personnelle.
+          navigateur. Il n'y a pas de compte, pas de statistiques d'utilisation, pas de publicité et pas de cookies. Nous ne
+          vendons et ne partageons aucune donnée personnelle. Le seul serveur de Mediamwa est le relais des
+          <a href="#lectures-offertes">lectures offertes</a>, utilisé seulement si tu l'acceptes.
         </p>
         <p>
           Une sauvegarde ne quitte l'appareil que si tu l'exportes toi-même. Tes clés n'y sont jamais incluses. Pour les effacer, voir
@@ -86,8 +87,8 @@
           <li>Jeux : BnF et Wikidata ; RAWG avec ta clé.</li>
           <li>Code-barres inconnu (film ou jeu) : Open Products Facts.</li>
           <li>
-            Photos : seulement si tu as saisi ta propre clé Anthropic et que tu prends une photo à lire ; la photo est alors
-            envoyée à Anthropic pour être lue.
+            Photos : seulement si tu prends une photo à lire avec Claude. Avec ta propre clé Anthropic, la photo va directement
+            à Anthropic. Sans clé, avec une lecture offerte, elle passe par le relais de Mediamwa (voir ci-dessous).
           </li>
           <li>Chaque clé n'est envoyée qu'à son propre service.</li>
           <li>
@@ -97,6 +98,35 @@
           <li>Hébergement : l'appli est servie par GitHub Pages, qui voit ton adresse IP quand elle se charge.</li>
         </ul>
 
+        <h2 id="lectures-offertes">Lectures offertes (sans clé)</h2>
+        <p>
+          Sans clé Anthropic, l'appli propose quelques lectures de photos offertes. Avant la première, elle te demande ton accord.
+          Si tu acceptes, pour chaque lecture :
+        </p>
+        <ul>
+          <li>
+            la photo, le type d'objets (musique, livres…) et un identifiant aléatoire de l'appareil sont envoyés au relais de
+            Mediamwa, hébergé par Cloudflare (Cloudflare Workers) ;
+          </li>
+          <li>
+            Cloudflare Turnstile vérifie que la demande vient d'une personne et non d'un robot (sans cookie publicitaire) ;
+          </li>
+          <li>
+            le relais envoie la photo à Anthropic (Claude), sous le compte de Mediamwa, pour la lire. Il ne garde pas la photo.
+            Anthropic efface les données reçues par son API sous 30 jours ;
+          </li>
+          <li>
+            le relais garde seulement des compteurs : le nombre de lectures de l'identifiant de l'appareil, et, pour la journée,
+            celui de ton réseau. L'adresse IP n'est jamais enregistrée en clair : elle est transformée en une empreinte
+            illisible, différente chaque jour, effacée le lendemain.
+          </li>
+        </ul>
+        <p>
+          But : te laisser essayer la lecture de photos sans créer de compte. Base légale : ton consentement, que tu donnes dans
+          l'appli. Sans ton accord, rien n'est envoyé au relais. Les objets lus ne sont ajoutés à ta collection que si tu les
+          valides.
+        </p>
+
         <h2>Caméra</h2>
         <p>
           La caméra sert à lire les codes-barres et à prendre les photos que tu demandes. Une photo gardée comme pochette est
@@ -104,7 +134,7 @@
         </p>
 
         <h2>Enfants</h2>
-        <p>L'appli ne collecte aucune donnée, y compris auprès des enfants.</p>
+        <p>L'appli ne collecte aucune donnée sur toi, y compris auprès des enfants. Seules les lectures offertes, si tu les acceptes, passent par le relais décrit plus haut.</p>
 
         <h2 id="suppression">Supprimer tes données</h2>
         <p>
@@ -133,13 +163,14 @@
 
       <section lang="en" id="english">
         <h1>Mediamwa privacy policy</h1>
-        <p>Last updated: 7 December 2026.</p>
+        <p>Last updated: 15 December 2026.</p>
         <p>Mediamwa is a free, ad-free app to scan, identify and shelve your music, books, movies and video games.</p>
 
         <h2>Your data stays on your device</h2>
         <p>
           Your collection, settings and service keys are stored only on your device, in the browser. There is no account, no
-          Mediamwa server, no analytics, no ads and no cookies. We do not receive, sell or share any personal data.
+          analytics, no ads and no cookies. We do not sell or share any personal data. Mediamwa's only server is the
+          <a href="#free-reads">free reads</a> relay, used only if you agree.
         </p>
         <p>
           A backup only leaves the device if you export it yourself. Your keys are never included. To erase them, see
@@ -159,14 +190,40 @@
           <li>Games: BnF and Wikidata; RAWG with your key.</li>
           <li>Unknown barcode (movie or game): Open Products Facts.</li>
           <li>
-            Photos: only if you entered your own Anthropic key and take a photo to be read; the photo is then sent to Anthropic
-            to be read.
+            Photos: only if you take a photo to be read by Claude. With your own Anthropic key, the photo goes straight to
+            Anthropic. Without a key, with a free read, it goes through Mediamwa's relay (see below).
           </li>
           <li>Each key is only sent to its own service.</li>
           <li>Pictures (sleeves, covers) come from these services: like any website, they see your IP address.</li>
           <li>Sale sites (eBay, Leboncoin, Vinted, CeX, Mercari, PriceCharting): opened only when you tap a link.</li>
           <li>Hosting: the app is served by GitHub Pages, which sees your IP address when it loads.</li>
         </ul>
+
+        <h2 id="free-reads">Free reads (no key)</h2>
+        <p>
+          Without an Anthropic key, the app offers a few free photo reads. Before the first one, it asks for your consent. If you
+          agree, for each read:
+        </p>
+        <ul>
+          <li>
+            the photo, the kind of items (music, books…) and a random device identifier are sent to Mediamwa's relay, hosted by
+            Cloudflare (Cloudflare Workers);
+          </li>
+          <li>Cloudflare Turnstile checks that the request comes from a person, not a bot (no advertising cookie);</li>
+          <li>
+            the relay sends the photo to Anthropic (Claude), under Mediamwa's account, to read it. It does not keep the photo.
+            Anthropic deletes data received through its API within 30 days;
+          </li>
+          <li>
+            the relay only keeps counters: the number of reads for the device identifier and, for the day, for your network.
+            The IP address is never stored as such: it is turned into an unreadable fingerprint that changes every day and is
+            deleted the next day.
+          </li>
+        </ul>
+        <p>
+          Purpose: letting you try photo reading without creating an account. Legal basis: your consent, given in the app.
+          Without it, nothing is sent to the relay. Items read are only added to your collection if you confirm them.
+        </p>
 
         <h2>Camera</h2>
         <p>
@@ -175,7 +232,7 @@
         </p>
 
         <h2>Children</h2>
-        <p>The app collects no data, including from children.</p>
+        <p>The app collects no data about you, including from children. Only free reads, if you accept them, go through the relay described above.</p>
 
         <h2 id="delete-data">Delete your data</h2>
         <p>

@@ -33,3 +33,7 @@ android/.gradle
 android/app/build
 android/build
 android/local.properties
+
+# Relais du mode démo (Cloudflare) : fichiers locaux et secrets de test.
+worker/.wrangler
+worker/.dev.vars

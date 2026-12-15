@@ -17,7 +17,7 @@ vi.mock('@anthropic-ai/sdk', () => ({
 
 import { db } from '../db/database'
 import { settings } from './settings'
-import { readGamesFromPhoto, readItemsFromPhoto, visionErrorMessage, VISION_MODEL } from './vision'
+import { promptsForRelay, readGamesFromPhoto, readItemsFromPhoto, visionErrorMessage, VISION_MODEL } from './vision'
 
 afterEach(() => parse.mockReset())
 
@@ -121,5 +121,13 @@ describe('erreurs d’Anthropic en clair', () => {
     expect(visionErrorMessage(Object.assign(new Error('rate'), { status: 429 }))).toMatch(/attends une minute/)
     expect(visionErrorMessage(Object.assign(new Error('overloaded'), { status: 529 }))).toMatch(/surchargé/)
     expect(visionErrorMessage(new Error('Connection error.'))).toMatch(/connexion/)
+  })
+})
+
+describe('relais du mode démo', () => {
+  // Le relais (worker/) construit lui-même la demande à Claude avec une copie figée des consignes de l'appli.
+  // Si ce test échoue après une modification des consignes : « npx vitest run -u » met la copie à jour.
+  it('a la même copie des consignes que l’appli', async () => {
+    await expect(`${JSON.stringify(promptsForRelay(), null, 2)}\n`).toMatchFileSnapshot('../../worker/src/prompts.json')
   })
 })

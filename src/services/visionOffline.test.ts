@@ -6,10 +6,12 @@ vi.mock('@anthropic-ai/sdk', () => {
   throw new TypeError('Failed to fetch dynamically imported module: https://x/assets/sdk-1.js')
 })
 
+import { settings } from './settings'
 import { readItemsFromPhoto } from './vision'
 
 describe('lecture de photos hors connexion', () => {
   it('explique qu’il faut internet', async () => {
+    settings.anthropicKey = 'sk-ant-test'
     await expect(readItemsFromPhoto('data:image/jpeg;base64,AAAA', 'jeu')).rejects.toThrow(
       'La lecture de photos a besoin d’internet : vérifie ta connexion, puis réessaie.',
     )

@@ -10,8 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "icons": "pwa-assets-generator",
-    "lint": "eslint src && prettier --check \"src/**/*.{ts,vue}\"",
-    "format": "prettier --write \"src/**/*.{ts,vue}\" && eslint --fix src",
+    "lint": "eslint src worker/src && prettier --check \"src/**/*.{ts,vue}\" \"worker/src/**/*.ts\"",
+    "format": "prettier --write \"src/**/*.{ts,vue}\" \"worker/src/**/*.ts\" && eslint --fix src worker/src",
     "i18n:leftovers": "node scripts/i18n-leftovers.mjs",
     "knip": "knip"
   },

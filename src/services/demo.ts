@@ -1,0 +1,227 @@
+import { reactive } from 'vue'
+import type { Platform } from '../db/types'
+import type { MediaKind } from '../lib/media'
+import { plural, t } from '../i18n'
+import type { RawSeen } from './vision'
+
+// Mode démo : quelques lectures de photos par Claude offertes, sans clé, pour essayer avant de créer sa clé Anthropic.
+// La photo passe par le relais de Mediamwa (dossier worker/, Cloudflare), qui garde la clé et compte les lectures.
+// - 7 lectures par appareil (compteur côté relais ; ici, une copie pour l'affichage) ;
+// - consentement demandé avant la 1re lecture (la photo part chez Anthropic via le relais) ;
+// - Turnstile (Cloudflare) vérifie que la demande vient d'une personne, pas d'un robot ;
+// - le résultat suit le chemin habituel : rien n'est ajouté à la collection sans « Valider ».
+
+export const DEMO_SCANS = 7
+
+/**
+ * Adresse du relais et clé publique Turnstile (publique par nature, comme une adresse).
+ * Vides tant que le relais n'est pas en ligne : le mode démo reste alors invisible et rien ne change.
+ * En local : VITE_DEMO_RELAY_URL et VITE_TURNSTILE_SITE_KEY (fichier .env.local).
+ */
+const RELAY_URL: string = import.meta.env.VITE_DEMO_RELAY_URL ?? ''
+const TURNSTILE_SITE_KEY: string = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? ''
+
+const STORAGE_KEY = 'mediamwa-demo'
+/** Pause de la démo quand le relais dit qu'elle est épuisée pour le moment (plafond du jour ou du mois). */
+const PAUSE_MS = 6 * 3600_000
+
+interface Saved {
+  /** Identifiant de l'appareil pour le relais (aléatoire, ne dit rien de la personne). */
+  device: string
+  /** Lectures offertes restantes (copie de la réponse du relais). */
+  left: number
+  /** Objets lus pendant la démo (pour le bilan « tu as lu N objets »). */
+  items: number
+  /** Accord donné pour l'envoi des photos. */
+  consent: boolean
+  /** Démo en pause jusqu'à… (horodatage). */
+  pausedUntil: number
+}
+
+function load(): Saved {
+  const fresh: Saved = { device: newId(), left: DEMO_SCANS, items: 0, consent: false, pausedUntil: 0 }
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null
+    return raw ? { ...fresh, ...(JSON.parse(raw) as Partial<Saved>) } : fresh
+  } catch {
+    return fresh
+  }
+}
+
+function newId(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+}
+
+/** État du mode démo, affiché par les écrans (compteur, consentement, message après une lecture). */
+export const demo = reactive({
+  ...load(),
+  /** Le consentement est demandé à l'écran. */
+  asking: false,
+  /** Message bref après une lecture offerte (« il t'en reste 4 »). */
+  notice: '',
+})
+
+function save(): void {
+  const { device, left, items, consent, pausedUntil } = demo
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ device, left, items, consent, pausedUntil }))
+  } catch {
+    // Stockage plein ou interdit : le relais garde de toute façon le vrai compteur.
+  }
+}
+
+/** Le mode démo existe ici (relais en ligne). */
+export function demoConfigured(): boolean {
+  return !!RELAY_URL && !!TURNSTILE_SITE_KEY
+}
+
+/** Démo en pause (plafond du jour ou du mois atteint côté relais). */
+export function demoPaused(): boolean {
+  return demo.pausedUntil > Date.now()
+}
+
+/** Une lecture offerte est possible maintenant. */
+export function demoReady(): boolean {
+  return demoConfigured() && demo.left > 0 && !demoPaused()
+}
+
+// --- Consentement (fenêtre affichée par DemoLayer.vue) ---
+let answer: ((ok: boolean) => void) | undefined
+
+function askConsent(): Promise<boolean> {
+  demo.asking = true
+  return new Promise((resolve) => (answer = resolve))
+}
+
+export function answerConsent(ok: boolean): void {
+  demo.asking = false
+  if (ok) {
+    demo.consent = true
+    save()
+  }
+  answer?.(ok)
+  answer = undefined
+}
+
+// --- Turnstile : vérification anti-robot de Cloudflare, chargée seulement à la 1re lecture offerte ---
+interface TurnstileApi {
+  render(el: HTMLElement, options: Record<string, unknown>): string
+  remove(id: string): void
+}
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi
+  }
+}
+
+let loading: Promise<TurnstileApi> | undefined
+function loadTurnstile(): Promise<TurnstileApi> {
+  if (window.turnstile) return Promise.resolve(window.turnstile)
+  loading ??= new Promise((resolve, reject) => {
+    const s = document.createElement('script')
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+    s.async = true
+    s.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error('turnstile')))
+    s.onerror = () => {
+      loading = undefined
+      s.remove()
+      reject(new Error('turnstile'))
+    }
+    document.head.appendChild(s)
+  })
+  return loading
+}
+
+/** Un jeton Turnstile (valable une fois). Une case à cocher n'apparaît que si Cloudflare a un doute. */
+async function turnstileToken(): Promise<string> {
+  const api = await loadTurnstile().catch(() => {
+    throw new Error(t('Vérification anti-robot impossible (connexion internet ?) : réessaie.'))
+  })
+  return new Promise((resolve, reject) => {
+    const host = document.getElementById('demo-turnstile') ?? document.body
+    const el = document.createElement('div')
+    host.appendChild(el)
+    let id = ''
+    const finish = (fn: () => void) => {
+      setTimeout(() => {
+        api.remove(id)
+        el.remove()
+      })
+      fn()
+    }
+    const failed = () => finish(() => reject(new Error(t('Vérification anti-robot impossible (connexion internet ?) : réessaie.'))))
+    id = api.render(el, {
+      sitekey: TURNSTILE_SITE_KEY,
+      appearance: 'interaction-only',
+      language: document.documentElement.lang || 'auto',
+      callback: (token: string) => finish(() => resolve(token)),
+      'error-callback': failed,
+      'timeout-callback': failed,
+    })
+  })
+}
+
+// --- Lecture offerte ---
+type DemoError = 'bad_request' | 'origin' | 'robot' | 'used' | 'network' | 'paused' | 'busy' | 'refusal' | 'too_many' | 'upstream'
+
+/** Message clair pour chaque refus du relais. */
+export function demoErrorMessage(error: string | undefined): string {
+  switch (error as DemoError | undefined) {
+    case 'used':
+      return t('Tes {n} lectures offertes sont utilisées : ajoute ta clé Anthropic pour continuer.', { n: DEMO_SCANS })
+    case 'network':
+      return t('Trop de lectures offertes depuis ce réseau aujourd’hui : réessaie demain, ou ajoute ta clé Anthropic.')
+    case 'paused':
+      return t('Les lectures offertes sont épuisées pour le moment : réessaie plus tard, ou ajoute ta clé Anthropic.')
+    case 'busy':
+      return t('Trop de photos en peu de temps : attends une minute, puis réessaie.')
+    case 'robot':
+      return t('Vérification anti-robot échouée : réessaie.')
+    case 'refusal':
+      return t('Claude a refusé de lire cette photo.')
+    case 'too_many':
+      return t('Trop d’objets sur une seule photo : photographie la rangée en deux fois.')
+    default:
+      return t('Le service de lecture offerte ne répond pas : réessaie dans quelques minutes.')
+  }
+}
+
+const isRaw = (i: unknown): i is RawSeen => {
+  const x = i as Record<string, unknown>
+  return !!x && typeof x.title === 'string' && typeof x.creator === 'string' && typeof x.format === 'string' && typeof x.volume === 'string'
+}
+
+/** Lit une photo (data URL) avec une lecture offerte. Renvoie les lignes brutes de Claude. */
+export async function readWithDemo(dataUrl: string, media: MediaKind, hint?: Platform): Promise<RawSeen[]> {
+  if (!demo.consent && !(await askConsent())) throw new Error(t('Lecture annulée.'))
+  const token = await turnstileToken()
+  const [header, image] = dataUrl.split(',', 2)
+  const mediaType = /image\/png/.test(header) ? 'image/png' : 'image/jpeg'
+  let res: Response
+  try {
+    res = await fetch(`${RELAY_URL}/lire`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ device: demo.device, token, media, ...(hint ? { hint } : {}), mediaType, image }),
+    })
+  } catch {
+    throw new Error(t('La lecture de photos a besoin d’internet : vérifie ta connexion, puis réessaie.'))
+  }
+  const out = (await res.json().catch(() => ({}))) as { items?: unknown[]; remaining?: number; error?: string }
+  if (typeof out.remaining === 'number') demo.left = out.remaining
+  if (!res.ok || out.error) {
+    if (out.error === 'used') demo.left = 0
+    if (out.error === 'paused') demo.pausedUntil = Date.now() + PAUSE_MS
+    save()
+    throw new Error(demoErrorMessage(out.error))
+  }
+  const items = (out.items ?? []).filter(isRaw)
+  demo.items += items.length
+  save()
+  demo.notice = demo.left
+    ? plural(demo.left, 'Lecture offerte : il t’en reste {n}.', 'Lecture offerte : il t’en reste {n}.')
+    : t('C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (moins d’un centime la photo).')
+  return items
+}

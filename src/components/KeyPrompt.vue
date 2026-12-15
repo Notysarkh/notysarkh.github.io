@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import Icon from './Icon.vue'
 import ApiKeyField from './ApiKeyField.vue'
+import KeyBenefits from './KeyBenefits.vue'
 import { testAnthropicKey } from '../services/vision'
 import { testTmdbKey } from '../services/tmdb'
 import { testRawgKey } from '../services/rawg'
 import { testToken } from '../services/discogs'
-import { t } from '../i18n'
+import { demo, demoConfigured, demoPaused, DEMO_SCANS } from '../services/demo'
+import { plural, t } from '../i18n'
 
 // Une fonction qui a besoin d'une clé : on la montre quand même, et on propose de saisir la clé ici même
 // (pas de détour par les Réglages). Dès que la clé est enregistrée, l'écran qui l'utilise se débloque.
@@ -59,7 +61,24 @@ const f = FIELDS[props.service]
     <p class="lead">
       <Icon name="key" /> <strong>{{ t('Il manque ta clé {name}', { name: f.title }) }}</strong>
     </p>
+    <!-- Après les lectures offertes : le bilan, pour donner envie de continuer avec sa clé. -->
+    <template v-if="service === 'anthropic' && demoConfigured()">
+      <p v-if="demo.left === 0" class="notice notice-ok small">
+        {{
+          plural(
+            demo.items,
+            'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Avec ta propre clé, tu continues pour moins d’un centime la photo.',
+            'Tu as utilisé tes {total} lectures offertes ({n} objets lus). Avec ta propre clé, tu continues pour moins d’un centime la photo.',
+            { total: DEMO_SCANS },
+          )
+        }}
+      </p>
+      <p v-else-if="demoPaused()" class="notice small">
+        {{ t('Les lectures offertes sont épuisées pour le moment : réessaie plus tard, ou ajoute ta clé Anthropic.') }}
+      </p>
+    </template>
     <p class="small">{{ why }} {{ f.cost() }}</p>
+    <KeyBenefits :service="service" />
     <ApiKeyField :name="f.name" :title="f.title" :use="''" :url="f.url" :test="f.test" :step="f.step()" />
   </section>
 </template>

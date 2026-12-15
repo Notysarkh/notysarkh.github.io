@@ -11,6 +11,7 @@ import Icon from './components/Icon.vue'
 import HelpDialog from './components/HelpDialog.vue'
 import HubHelpDialog from './components/HubHelpDialog.vue'
 import UndoToast from './components/UndoToast.vue'
+import DemoLayer from './components/DemoLayer.vue'
 import { enrichJob } from './services/enrichJob'
 import { completion } from './services/classification'
 import { t } from './i18n'
@@ -112,6 +113,7 @@ onBeforeUnmount(() => {
   </header>
   <HubHelpDialog v-if="onHub" ref="hubHelp" :screen="hubScreen" />
   <UndoToast />
+  <DemoLayer />
 
   <main v-if="notYet" class="page stack">
     <h1><Icon :name="media.icon" /> {{ media.label }}</h1>

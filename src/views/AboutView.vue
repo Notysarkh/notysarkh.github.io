@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { demoConfigured } from '../services/demo'
 import Icon from '../components/Icon.vue'
 import SupportCard from '../components/SupportCard.vue'
 import { t } from '../i18n'
@@ -50,6 +51,13 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
         }}
       </p>
       <p>{{ t('Une sauvegarde ne quitte l’appareil que si tu l’exportes ; tes clés n’y sont jamais.') }}</p>
+      <p v-if="demoConfigured()" class="small">
+        {{
+          t(
+            'Exception, si tu l’acceptes : les lectures de photos offertes passent par le relais de Mediamwa (Cloudflare), puis Anthropic. Le relais ne garde pas les photos.',
+          )
+        }}
+      </p>
     </section>
 
     <section class="card stack">

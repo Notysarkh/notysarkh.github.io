@@ -2196,4 +2196,68 @@ export const EN: Record<string, string> = {
     'Paid: under a cent per photo. Photos are sent to Anthropic.',
   'Reconnaissance par photo (payant, moins d’un centime la photo ; photos envoyées à Anthropic).':
     'Photo recognition (paid, under a cent per photo; photos sent to Anthropic).',
+  // --- Mode démo (lectures offertes) et « Sans clé / Avec la clé » ---
+  'Sans clé ou avec la clé ?': 'With or without a key?',
+  'Claude peut se tromper : tu vérifies chaque objet avant de le valider.':
+    'Claude can get things wrong: you check each item before confirming it.',
+  'D’accord, lire la photo': 'OK, read the photo',
+  'Lectures offertes': 'Free reads',
+  'Non merci': 'No thanks',
+  'Politique de confidentialité': 'Privacy policy',
+  'Ta photo est envoyée à Anthropic (Claude) via le serveur de Mediamwa, pour être lue. Elle n’est pas gardée par Mediamwa ; Anthropic l’efface sous 30 jours.':
+    'Your photo is sent to Anthropic (Claude) through Mediamwa’s server to be read. Mediamwa doesn’t keep it; Anthropic deletes it within 30 days.',
+  '{n} lectures offertes pour essayer Claude': '{n} free reads to try Claude',
+  'Affiche du film': 'Movie poster',
+  'Année d’origine et genres': 'Original year and genres',
+  'Avec la clé': 'With the key',
+  'Genres et styles précis': 'Precise genres and styles',
+  'Google Books gratuit, souvent saturé': 'Free Google Books, often overloaded',
+  'Image du jeu': 'Game artwork',
+  'Livres anglais et américains mieux trouvés': 'English and American books found more often',
+  'Livres français (BnF), Open Library': 'French books (BnF), Open Library',
+  'Logos et titres stylisés': 'Logos and stylised titles',
+  'Note Metacritic': 'Metacritic score',
+  'Notes IMDb, Rotten Tomatoes et Metacritic': 'IMDb, Rotten Tomatoes and Metacritic scores',
+  'Pas de notes de critiques': 'No critic scores',
+  'Photo d’une couverture ou d’une boîte': 'Photo of a cover or a box',
+  'Plus de disques reconnus': 'More records recognised',
+  'Prix du marché': 'Market prices',
+  'Rangée de 20 à 30 tranches en une photo': 'A row of 20 to 30 spines in one photo',
+  'Recherche par titre (Wikidata)': 'Title search (Wikidata)',
+  'Recherche par titre plus précise': 'More accurate title search',
+  'Recherche par titre': 'Title search',
+  'Sagas et année de sortie': 'Series and release year',
+  'Saisie à la main': 'Manual entry',
+  'Sans clé ou avec la clé': 'Without or with the key',
+  'Sans clé': 'Without a key',
+  'Synchro avec ta collection Discogs': 'Sync with your Discogs collection',
+  'Titre, artiste, année, pochette (MusicBrainz)': 'Title, artist, year, cover (MusicBrainz)',
+  'Titre, console, éditeur (BnF)': 'Title, console, publisher (BnF)',
+  'Titre, réalisateur, genre (BnF)': 'Title, director, genre (BnF)',
+  'Les lectures offertes sont épuisées pour le moment : réessaie plus tard, ou ajoute ta clé Anthropic.':
+    'The free reads have run out for now: try again later, or add your Anthropic key.',
+  'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Avec ta propre clé, tu continues pour moins d’un centime la photo.':
+    'You’ve used your {total} free reads ({n} item read). With your own key, you can carry on for less than a cent a photo.',
+  'Tu as utilisé tes {total} lectures offertes ({n} objets lus). Avec ta propre clé, tu continues pour moins d’un centime la photo.':
+    'You’ve used your {total} free reads ({n} items read). With your own key, you can carry on for less than a cent a photo.',
+  'J’ai déjà ma clé': 'I already have a key',
+  '{n} lecture offerte pour essayer Claude, sans clé.': '{n} free read to try Claude, no key needed.',
+  '{n} lectures offertes pour essayer Claude, sans clé.': '{n} free reads to try Claude, no key needed.',
+  'C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (moins d’un centime la photo).':
+    'That was your last free read. To carry on, add your Anthropic key (less than a cent a photo).',
+  'Le service de lecture offerte ne répond pas : réessaie dans quelques minutes.':
+    'The free reading service isn’t responding: try again in a few minutes.',
+  'Lecture annulée.': 'Reading cancelled.',
+  'Lecture offerte : il t’en reste {n}.': 'Free read: {n} left.',
+  'Tes {n} lectures offertes sont utilisées : ajoute ta clé Anthropic pour continuer.':
+    'You’ve used your {n} free reads: add your Anthropic key to carry on.',
+  'Trop de lectures offertes depuis ce réseau aujourd’hui : réessaie demain, ou ajoute ta clé Anthropic.':
+    'Too many free reads from this network today: try again tomorrow, or add your Anthropic key.',
+  'Trop d’objets sur une seule photo : photographie la rangée en deux fois.': 'Too many items in one photo: take the row in two shots.',
+  'Vérification anti-robot impossible (connexion internet ?) : réessaie.':
+    'Couldn’t run the anti-bot check (internet connection?): try again.',
+  'Vérification anti-robot échouée : réessaie.': 'Anti-bot check failed: try again.',
+  'Lectures offertes sur cet appareil : {left} sur {n}.': 'Free reads on this device: {left} of {n}.',
+  'Exception, si tu l’acceptes : les lectures de photos offertes passent par le relais de Mediamwa (Cloudflare), puis Anthropic. Le relais ne garde pas les photos.':
+    'One exception, if you agree: free photo reads go through Mediamwa’s relay (Cloudflare), then Anthropic. The relay doesn’t keep photos.',
 }

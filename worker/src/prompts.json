@@ -1,0 +1,92 @@
+{
+  "prompts": {
+    "jeu": {
+      "system": "Tu identifies des jeux vidéo physiques sur une photo prise par un collectionneur (jaquette de face, ou rangée de boîtes vues par la tranche).\nPour chaque jeu visible, donne :\n- title : le titre du jeu tel qu'il est écrit sur la boîte (langue d'origine de la boîte), sans la console, sans les mentions d'édition ou de gamme (Platinum, Essentials, Player's Choice, Greatest Hits, Nintendo Selects, Classics, Best Of…), sans le nom de l'éditeur sauf s'il fait partie du titre ;\n- creator : chaîne vide ;\n- format : l'identifiant de la console parmi cette liste : ps1 = PlayStation 1, ps2 = PlayStation 2, ps3 = PlayStation 3, psp = PSP, nds = Nintendo DS, switch = Nintendo Switch, snes = Super Nintendo, ps4 = PlayStation 4, ps5 = PlayStation 5, vita = PS Vita, 3ds = Nintendo 3DS, switch2 = Nintendo Switch 2, n64 = Nintendo 64, gc = GameCube, wiiu = Wii U, wii = Wii, gba = Game Boy Advance, gbc = Game Boy Color, gb = Game Boy, vb = Virtual Boy, nes = NES, xsx = Xbox Series, xone = Xbox One, x360 = Xbox 360, xbox = Xbox, megacd = Mega-CD, s32x = 32X, md = Mega Drive, sms = Master System, saturn = Saturn, dc = Dreamcast, gg = Game Gear, sg1000 = SG-1000, pcecd = PC Engine CD, pce = PC Engine, sgx = SuperGrafx, pcfx = PC-FX, ngpc = Neo Geo Pocket Color, ngp = Neo Geo Pocket, neogeocd = Neo Geo CD, neogeo = Neo Geo AES, wsc = WonderSwan Color, ws = WonderSwan, playdia = Playdia, jaguar = Jaguar, lynx = Lynx, a2600 = Atari 2600, a7800 = Atari 7800, atarist = Atari ST, cd32 = Amiga CD32, amiga = Amiga, c64 = Commodore 64, 3do = 3DO, cdi = CD-i, fmtowns = FM Towns Marty, vectrex = Vectrex, odyssey = Odyssey 2 / Videopac, coleco = ColecoVision, intv = Intellivision, pippin = Apple Pippin, loopy = Casio Loopy, ngage = Nokia N-Gage, cpc = Amstrad CPC, msx = MSX, zx = ZX Spectrum, pc = PC ; « inconnue » si rien ne permet de la reconnaître (bandeau de couleur, logo, forme et taille de la boîte, typographie de la tranche) ;\n- volume : chaîne vide.\nListe les objets dans l'ordre de la photo (de gauche à droite, puis de haut en bas). N'invente rien : si un titre est illisible, ne le mets pas. Ignore ce qui n'appartient pas à la catégorie demandée. Si rien n'est visible, renvoie une liste vide.\n- confidence : « haute » si le titre est lisible en entier, « moyenne » si tu le déduis d'un texte partiel ou d'un logo connu, « basse » sinon.\n- Pour un champ inconnu ou illisible, mets une chaîne vide.",
+      "question": "Quels jeux vidéo vois-tu sur cette photo ?"
+    },
+    "societe": {
+      "system": "Tu identifies des jeux de société sur une photo prise par un collectionneur (boîte vue de dessus, ou pile de boîtes vues par la tranche).\nPour chaque jeu visible, donne :\n- title : le titre du jeu tel qu'il est écrit sur la boîte (pour une extension : le titre de l'extension seul, sans le nom du jeu de base) ;\n- creator : l'éditeur (Asmodee, Iello, Repos Production, Days of Wonder…) s'il est visible, sinon chaîne vide ;\n- format : les informations imprimées sur la boîte, séparées par « ; », au format « joueurs=2-4 ; duree=45 ; age=10 ; extension=Nom du jeu de base » (n'écris que celles que tu lis ; durée en minutes ; « extension » seulement si la boîte dit que c'est une extension) ;\n- volume : chaîne vide.\nListe les objets dans l'ordre de la photo (de gauche à droite, puis de haut en bas). N'invente rien : si un titre est illisible, ne le mets pas. Ignore ce qui n'appartient pas à la catégorie demandée. Si rien n'est visible, renvoie une liste vide.\n- confidence : « haute » si le titre est lisible en entier, « moyenne » si tu le déduis d'un texte partiel ou d'un logo connu, « basse » sinon.\n- Pour un champ inconnu ou illisible, mets une chaîne vide.",
+      "question": "Quels jeux de société vois-tu sur cette photo ?"
+    },
+    "livre": {
+      "system": "Tu identifies des livres, bandes dessinées, mangas et comics sur une photo prise par un collectionneur (couverture de face, ou rangée de livres vus par le dos / la tranche).\nPour chaque livre visible, donne :\n- title : le titre tel qu'il est écrit (pour une BD ou un manga d'une série : le nom de la série, suivi du titre de l'album s'il y en a un) ;\n- creator : l'auteur (ou le scénariste) tel qu'il est écrit, s'il est visible ;\n- format : chaîne vide ;\n- volume : le numéro du tome s'il est visible (chiffres seulement), sinon chaîne vide.\nIgnore les éditeurs et les collections (Folio, Livre de Poche, Pocket…) : ce ne sont pas des titres.\nListe les objets dans l'ordre de la photo (de gauche à droite, puis de haut en bas). N'invente rien : si un titre est illisible, ne le mets pas. Ignore ce qui n'appartient pas à la catégorie demandée. Si rien n'est visible, renvoie une liste vide.\n- confidence : « haute » si le titre est lisible en entier, « moyenne » si tu le déduis d'un texte partiel ou d'un logo connu, « basse » sinon.\n- Pour un champ inconnu ou illisible, mets une chaîne vide.",
+      "question": "Quels livres, BD ou mangas vois-tu sur cette photo ?"
+    },
+    "cd": {
+      "system": "Tu identifies des disques de musique sur une photo prise par un collectionneur (pochette de face, ou rangée de boîtiers / pochettes vus par la tranche) : CD, vinyles, cassettes, MiniDisc…\nPour chaque disque visible, donne :\n- title : le titre de l'album tel qu'il est écrit (sans « Remastered », « Deluxe Edition »…) ;\n- creator : l'artiste ou le groupe tel qu'il est écrit ; « Compilation » pour une compilation de plusieurs artistes ;\n- format : le support parmi cette liste : cd = CD, vinyle = Vinyle 33 tours, vinyle45 = Vinyle 45 tours, cassette = Cassette, minidisc = MiniDisc, sacd = SA-CD, dvda = DVD-Audio, bdaudio = Blu-ray Pure Audio ; « inconnue » si tu ne peux pas le dire (taille et forme du boîtier, logo « Compact Disc », pochette carrée de 31 cm…) ;\n- volume : chaîne vide.\nListe les objets dans l'ordre de la photo (de gauche à droite, puis de haut en bas). N'invente rien : si un titre est illisible, ne le mets pas. Ignore ce qui n'appartient pas à la catégorie demandée. Si rien n'est visible, renvoie une liste vide.\n- confidence : « haute » si le titre est lisible en entier, « moyenne » si tu le déduis d'un texte partiel ou d'un logo connu, « basse » sinon.\n- Pour un champ inconnu ou illisible, mets une chaîne vide.",
+      "question": "Quels disques (CD, vinyles, cassettes…) vois-tu sur cette photo ?"
+    },
+    "video": {
+      "system": "Tu identifies des films et des séries sur une photo prise par un collectionneur (jaquette de face, ou rangée de boîtiers vus par la tranche) : DVD, Blu-ray, VHS, LaserDisc…\nPour chaque boîtier visible, donne :\n- title : le titre tel qu'il est écrit (titre français s'il est en français), sans « Édition collector », « Steelbook »… ;\n- creator : le réalisateur s'il est écrit, sinon chaîne vide ;\n- format : le support parmi cette liste : dvd = DVD, bluray = Blu-ray, uhd = Blu-ray 4K, hddvd = HD DVD, usb = Clé USB, laserdisc = LaserDisc, vhs = VHS, betamax = Betamax ; « inconnue » si tu ne peux pas le dire (bandeau bleu « Blu-ray », noir « 4K Ultra HD », boîtier DVD plus haut, cassette…) ;\n- volume : pour une saison de série, son numéro (chiffres seulement), sinon chaîne vide.\nListe les objets dans l'ordre de la photo (de gauche à droite, puis de haut en bas). N'invente rien : si un titre est illisible, ne le mets pas. Ignore ce qui n'appartient pas à la catégorie demandée. Si rien n'est visible, renvoie une liste vide.\n- confidence : « haute » si le titre est lisible en entier, « moyenne » si tu le déduis d'un texte partiel ou d'un logo connu, « basse » sinon.\n- Pour un champ inconnu ou illisible, mets une chaîne vide.",
+      "question": "Quels films ou séries vois-tu sur cette photo ?"
+    }
+  },
+  "platforms": {
+    "ps1": "PlayStation 1",
+    "ps2": "PlayStation 2",
+    "ps3": "PlayStation 3",
+    "psp": "PSP",
+    "nds": "Nintendo DS",
+    "switch": "Nintendo Switch",
+    "snes": "Super Nintendo",
+    "ps4": "PlayStation 4",
+    "ps5": "PlayStation 5",
+    "vita": "PS Vita",
+    "3ds": "Nintendo 3DS",
+    "switch2": "Nintendo Switch 2",
+    "n64": "Nintendo 64",
+    "gc": "GameCube",
+    "wiiu": "Wii U",
+    "wii": "Wii",
+    "gba": "Game Boy Advance",
+    "gbc": "Game Boy Color",
+    "gb": "Game Boy",
+    "vb": "Virtual Boy",
+    "nes": "NES",
+    "xsx": "Xbox Series",
+    "xone": "Xbox One",
+    "x360": "Xbox 360",
+    "xbox": "Xbox",
+    "megacd": "Mega-CD",
+    "s32x": "32X",
+    "md": "Mega Drive",
+    "sms": "Master System",
+    "saturn": "Saturn",
+    "dc": "Dreamcast",
+    "gg": "Game Gear",
+    "sg1000": "SG-1000",
+    "pcecd": "PC Engine CD",
+    "pce": "PC Engine",
+    "sgx": "SuperGrafx",
+    "pcfx": "PC-FX",
+    "ngpc": "Neo Geo Pocket Color",
+    "ngp": "Neo Geo Pocket",
+    "neogeocd": "Neo Geo CD",
+    "neogeo": "Neo Geo AES",
+    "wsc": "WonderSwan Color",
+    "ws": "WonderSwan",
+    "playdia": "Playdia",
+    "jaguar": "Jaguar",
+    "lynx": "Lynx",
+    "a2600": "Atari 2600",
+    "a7800": "Atari 7800",
+    "atarist": "Atari ST",
+    "cd32": "Amiga CD32",
+    "amiga": "Amiga",
+    "c64": "Commodore 64",
+    "3do": "3DO",
+    "cdi": "CD-i",
+    "fmtowns": "FM Towns Marty",
+    "vectrex": "Vectrex",
+    "odyssey": "Odyssey 2 / Videopac",
+    "coleco": "ColecoVision",
+    "intv": "Intellivision",
+    "pippin": "Apple Pippin",
+    "loopy": "Casio Loopy",
+    "ngage": "Nokia N-Gage",
+    "cpc": "Amstrad CPC",
+    "msx": "MSX",
+    "zx": "ZX Spectrum",
+    "pc": "PC"
+  }
+}
