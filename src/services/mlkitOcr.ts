@@ -149,19 +149,41 @@ export const lastOcrText = ref('')
  * « Par photo » sans clé : les objets d'une photo, lus par ML Kit. La confiance est « moyenne » :
  * l'OCR ne sépare pas titre et auteur, chaque titre est à vérifier avant l'ajout.
  */
-export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mode: OcrMode, hint?: Platform): Promise<SeenItem[]> {
+/** Couverture ou jaquette : un seul objet (code produit s'il est lu, sinon le plus gros texte). */
+async function coverItem(lines: OcrTextLine[], media: MediaKind, hint?: Platform): Promise<SeenItem[]> {
+  const [serial] = media === 'jeu' ? await knownSerials(lines) : []
+  if (serial) return [{ title: serial.title, confidence: 'haute', platform: serial.platform }]
+  const title = titleFromCover(lines)
+  if (!title) return []
+  // Couverture : un seul objet, la console peut être n'importe où sur la jaquette.
+  const platform = media === 'jeu' ? (lines.map((l) => lineConsole(l.text)).find(Boolean) ?? hint) : undefined
+  return [{ title, confidence: 'moyenne', ...(platform ? { platform } : {}) }]
+}
+
+/**
+ * « auto » (lecteur « téléphone » de tous les écrans) : la photo est lue comme une rangée ; si elle ne donne qu'un
+ * objet ou aucun, c'est une couverture, lue dans son sens (le plus gros texte, ou le code produit).
+ */
+export async function readItemsWithoutKey(dataUrl: string, media: MediaKind, mode: OcrMode | 'auto', hint?: Platform): Promise<SeenItem[]> {
+  if (mode !== 'auto') return readLines(dataUrl, media, mode, hint)
+  const row = await readLines(dataUrl, media, 'tranches', hint)
+  if (row.length >= 2) return row
+  const cover = await coverItem(
+    lastLines.filter((l) => l.pass === 0),
+    media,
+    hint,
+  )
+  return cover.length ? cover : row
+}
+
+/** Lignes de la dernière lecture : la couverture se relit sans repasser par ML Kit. */
+let lastLines: OcrTextLine[] = []
+
+async function readLines(dataUrl: string, media: MediaKind, mode: OcrMode, hint?: Platform): Promise<SeenItem[]> {
   const { lines, photo } = await mlKitLines(dataUrl, mode)
+  lastLines = lines
   lastOcrText.value = lines.map((l) => `${isNotTitle(l.text) ? '✗' : '✓'} [${anglesOf(mode)[l.pass ?? 0]}°] ${l.text}`).join('\n')
-  if (mode === 'face') {
-    // Code produit lu sur la jaquette : titre exact.
-    const [serial] = media === 'jeu' ? await knownSerials(lines) : []
-    if (serial) return [{ title: serial.title, confidence: 'haute', platform: serial.platform }]
-    const title = titleFromCover(lines)
-    if (!title) return []
-    // Couverture : un seul objet, la console peut être n'importe où sur la jaquette.
-    const platform = media === 'jeu' ? (lines.map((l) => lineConsole(l.text)).find(Boolean) ?? hint) : undefined
-    return [{ title, confidence: 'moyenne', ...(platform ? { platform } : {}) }]
-  }
+  if (mode === 'face') return coverItem(lines, media, hint)
   if (media === 'livre') {
     // Livres : pas de code, on regroupe les lignes de chaque tranche ou couverture (titre, sous-titre, auteur).
     const books = bookItems(lines)

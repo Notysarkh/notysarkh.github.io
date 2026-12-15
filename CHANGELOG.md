@@ -2,6 +2,11 @@
 
 Le numéro de version se lit en bas des Réglages (forme 1.AAMMJJ.hhmm, heure de Paris de la mise en ligne). L'appli installée se met à jour toute seule à la prochaine ouverture.
 
+## 15 décembre 2026
+
+- **Scanner plus simple : 3 façons d'ajouter.** Le code-barres (caméra ou code tapé), « Lire une photo » (une couverture, ou toute une rangée de tranches : l'appli trouve seule s'il y a un ou plusieurs objets) et « Par titre » (chercher, ou saisir à la main). « Lire la boîte » n'apparaît plus que pour un jeu au code-barres inconnu.
+- **Qui lit les photos : le téléphone ou Claude.** Un choix dans Réglages > Lecture des photos, aussi sur l'écran photo et en Brocante. Le téléphone (gratuit, sans clé) ne marche que dans l'appli Android à venir ; sur le web, l'option reste visible et l'explique. Après une lecture par le téléphone, « Relire avec Claude » ne relit que les titres douteux.
+
 ## 13 et 14 décembre 2026 (versions 1.261213.x à 1.261214.0038)
 
 Une très grosse journée : un 5e univers, le partage de la collection, la même collection sur plusieurs téléphones, et un nouvel accueil.

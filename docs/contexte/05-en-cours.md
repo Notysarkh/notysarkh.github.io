@@ -24,6 +24,11 @@
 8. Quelles informations comptent : joueurs, durée, âge, extensions, pièces manquantes, état ?
 9. Accepte-t-il de créer un compte BoardGameGeek ? Pour le jeton : un serveur relais gratuit, ou un jeton par utilisateur ?
 
+## Flux de scan unifié (15/12, option A choisie)
+
+- 3 portes au Scanner (code-barres, « Lire une photo », « Par titre »). Choix du lecteur (`settings.photoReader`, propre à l'appareil) : téléphone (ML Kit) ou Claude, via `services/photoReader.ts` et `components/ReaderSwitch.vue`.
+- Le lecteur « téléphone » n'existe que si l'appli Android native l'enregistre (`registerPhoneReader`). À brancher avec `mlkitOcr.ts` (PR 13) lors du passage à Capacitor.
+
 ## À vérifier sur le vrai téléphone
 
 - « Lire la boîte » avec une vraie boîte de jeu et la vraie clé Claude. Testé seulement avec une fausse caméra et une réponse simulée.

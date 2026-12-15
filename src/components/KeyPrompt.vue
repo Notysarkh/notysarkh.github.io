@@ -22,8 +22,8 @@ const FIELDS = {
     title: 'Anthropic',
     url: 'https://console.anthropic.com/settings/keys',
     test: testAnthropicKey,
-    step: () => t('Ajoute un peu de crédit (payant, quelques centimes par photo), puis crée une clé API.'),
-    cost: () => t('Payant : quelques centimes par photo. Les photos sont envoyées à Anthropic.'),
+    step: () => t('Ajoute un peu de crédit (payant, moins d’un centime par photo), puis crée une clé API.'),
+    cost: () => t('Payant : moins d’un centime par photo. Les photos sont envoyées à Anthropic.'),
   },
   tmdb: {
     name: 'tmdbKey',

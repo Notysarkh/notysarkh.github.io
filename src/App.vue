@@ -9,6 +9,7 @@ import { currentMedia, settings } from './services/settings'
 import { activeWishes } from './services/wishlist'
 import Icon from './components/Icon.vue'
 import HelpDialog from './components/HelpDialog.vue'
+import HubHelpDialog from './components/HubHelpDialog.vue'
 import UndoToast from './components/UndoToast.vue'
 import { enrichJob } from './services/enrichJob'
 import { completion } from './services/classification'
@@ -59,6 +60,9 @@ const toReview = computed(() => reviewList.value.filter((c) => mediaOf(c) === cu
 const inQueue = useLiveQuery(() => db.scans.count(), 0)
 /** Tuto de l'univers (bouton « ? » en haut à droite). */
 const help = ref<InstanceType<typeof HelpDialog>>()
+/** Aide propre à l'écran de la Brocante affiché (Brocante, Envies, À compléter). */
+const hubHelp = ref<InstanceType<typeof HubHelpDialog>>()
+const hubScreen = computed(() => String(route.name) as 'brocante' | 'envies' | 'manques')
 /** Écrans ouverts depuis l'accueil (raccourcis, Réglages) : l'onglet Accueil reste allumé quand on y est. */
 const FROM_HOME = ['accueil', 'reglages', 'ce-soir', 'historique', 'statistiques', 'partager', 'a-propos']
 const onHomeTab = computed(() => FROM_HOME.includes(String(route.name)))
@@ -97,6 +101,16 @@ onBeforeUnmount(() => {
     </button>
   </header>
   <HelpDialog v-if="!onHome" ref="help" />
+  <!-- Brocante, Envies, À compléter : pas d'univers (ils les couvrent tous), mais le même bouton « ? » à droite. -->
+  <header v-if="onHub" class="universe-bar">
+    <span class="universe"
+      ><span class="universe-name"><Icon name="bag" /> {{ t('Brocante') }}</span></span
+    >
+    <button type="button" class="help-btn" :aria-label="t('Aide de cet écran')" @click="hubHelp?.open()">
+      <Icon name="help" />
+    </button>
+  </header>
+  <HubHelpDialog v-if="onHub" ref="hubHelp" :screen="hubScreen" />
   <UndoToast />
 
   <main v-if="notYet" class="page stack">

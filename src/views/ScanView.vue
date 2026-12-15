@@ -3,7 +3,7 @@ import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import ScanQueueItem from '../components/ScanQueueItem.vue'
-import KeyPrompt from '../components/KeyPrompt.vue'
+import ReaderSwitch from '../components/ReaderSwitch.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd, ScanItem } from '../db/types'
@@ -25,7 +25,7 @@ import {
   useSearchResult,
   validateReady,
 } from '../services/scanQueue'
-import { hasAnthropicKey, readItemsFromPhoto } from '../services/vision'
+import { currentReader, readPhoto, readerReady } from '../services/photoReader'
 import { resolveSeenItem } from '../services/photoItems'
 import { setPendingPhoto } from '../services/pendingPhoto'
 import { photoToThumbnail } from '../lib/image'
@@ -85,14 +85,17 @@ const scanner = ref<InstanceType<typeof BarcodeScanner>>()
 // Jeux de société : même bouton (aucune base ne connaît leurs codes-barres, la boîte fait la fiche).
 const isGame = computed(() => media.value.id === 'jeu' || media.value.id === 'societe')
 /** Le dernier jeu scanné dont le code est inconnu. */
-const unknownGame = computed(() => queue.value.find((i) => i.media === media.value.id && i.state === 'introuvable'))
+const unknownGame = computed(() =>
+  isGame.value ? queue.value.find((i) => i.media === media.value.id && i.state === 'introuvable') : undefined,
+)
 const readingBox = ref(false)
 const boxInput = ref<HTMLInputElement>()
 
-// Sans clé Anthropic, le bouton reste là : il propose de saisir la clé.
+// Lecteur pas prêt (pas de clé, ou téléphone hors de l'appli Android) : le bouton reste là et explique.
 const boxKeyAsked = ref(false)
+const readerName = computed(() => (currentReader() === 'telephone' ? t('le téléphone') : t('Claude')))
 function readBox() {
-  if (!hasAnthropicKey()) {
+  if (!readerReady()) {
     boxKeyAsked.value = true
     return
   }
@@ -118,7 +121,7 @@ async function readBoxImage(dataUrl: string) {
   try {
     const kind = target.media === 'societe' ? 'societe' : 'jeu'
     const hint = kind === 'jeu' ? (target.platform ?? (settings.scanPlatform || undefined)) : undefined
-    const [seen] = await readItemsFromPhoto(dataUrl, kind, hint)
+    const [seen] = await readPhoto(dataUrl, kind, hint)
     if (!seen) {
       signal('warn')
       show(t('Rien de lu sur la boîte : montre la face avant bien droite, sans reflets, puis réessaie.'), 'notice-warn')
@@ -228,14 +231,6 @@ const missingKey = computed(() =>
 <template>
   <main class="page stack">
     <h1 class="head">{{ t('Scanner') }}</h1>
-    <!-- Sans code-barres, code inconnu, coffret, rangée de tranches -->
-    <div class="row by-title">
-      <RouterLink to="/ajouter" class="btn grow"
-        ><Icon name="search" /> {{ media.id === 'video' ? t('Par titre / coffret') : t('Par titre') }}</RouterLink
-      >
-      <RouterLink to="/photo" class="btn grow"><Icon name="camera" /> {{ t('Par photo') }}</RouterLink>
-    </div>
-
     <label v-if="media.id === 'jeu'" class="row small console-pick">
       {{ t('Console') }}
       <PlatformSelect
@@ -256,19 +251,19 @@ const missingKey = computed(() =>
 
     <BarcodeScanner ref="scanner" :paused="paused" @detected="onCode" @resume="paused = false" />
 
-    <template v-if="isGame">
-      <p v-if="unknownGame" class="notice notice-warn small" role="status">
+    <!-- Code-barres inconnu (jeux, jeux de société) : la boîte est lue par le lecteur choisi, le code est gardé. -->
+    <template v-if="unknownGame">
+      <p class="notice notice-warn small" role="status">
         {{
           t('Jeu inconnu (code {code}) : montre la face avant de la boîte, puis touche « Lire la boîte ».', { code: unknownGame.barcode })
         }}
       </p>
-      <button class="btn" :class="{ 'btn-primary': !!unknownGame }" :disabled="readingBox" @click="readBox">
+      <button class="btn btn-primary" :disabled="readingBox" @click="readBox">
         <Icon name="camera" /> {{ readingBox ? t('Lecture de la boîte…') : t('Lire la boîte') }}
       </button>
       <input ref="boxInput" type="file" accept="image/*" capture="environment" hidden @change="onBoxFile" />
-      <KeyPrompt
-        v-if="boxKeyAsked && !hasAnthropicKey()"
-        service="anthropic"
+      <ReaderSwitch
+        v-if="boxKeyAsked && !readerReady()"
         :why="t('« Lire la boîte » reconnaît le jeu sur la photo de sa face avant, même quand son code-barres est inconnu.')"
       />
     </template>
@@ -284,6 +279,29 @@ const missingKey = computed(() =>
       />
       <button class="btn" type="submit">{{ t('Ajouter') }}</button>
     </form>
+
+    <!-- Les deux autres façons d'ajouter : une photo (un objet ou toute une rangée), ou le titre. -->
+    <RouterLink to="/photo" class="btn btn-primary door">
+      <Icon name="camera" />
+      <span class="stack door-text"
+        ><strong>{{ t('Lire une photo') }}</strong
+        ><span class="small">{{ t('Une couverture, ou toute une rangée de tranches') }}</span></span
+      >
+    </RouterLink>
+    <RouterLink to="/ajouter" class="btn door">
+      <Icon name="search" />
+      <span class="stack door-text"
+        ><strong>{{ media.id === 'video' ? t('Par titre / coffret') : t('Par titre') }}</strong
+        ><span class="small">{{ t('Chercher, ou saisir à la main') }}</span></span
+      >
+    </RouterLink>
+    <p class="small muted">
+      <T k="Photos lues par : {who} · {link}" :params="{ who: readerName }"
+        ><template #link
+          ><RouterLink :to="{ path: '/reglages', query: { ouvrir: 'lecture' } }">{{ t('changer') }}</RouterLink></template
+        ></T
+      >
+    </p>
 
     <label class="row small">
       <input
@@ -381,15 +399,18 @@ const missingKey = computed(() =>
   z-index: 5;
   box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
 }
+.door {
+  justify-content: flex-start;
+  text-align: left;
+  gap: 14px;
+  padding: 12px 20px;
+  border-radius: 18px;
+}
+.door-text {
+  gap: 2px;
+}
 .console-pick {
   gap: 4px;
-}
-.by-title {
-  gap: 8px;
-}
-.by-title .btn {
-  text-align: center;
-  justify-content: center;
 }
 .head {
   margin: 0;
