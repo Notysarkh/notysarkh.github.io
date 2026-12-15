@@ -267,7 +267,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         <select v-model="modelKey" class="grow" :aria-label="t('Modèle')">
           <option v-for="m in MODELS" :key="m.key" :value="m.key">{{ t(m.model) }}</option>
         </select>
-        <button class="btn btn-primary" @click="add">{{ t('+ Ajouter') }}</button>
+        <button class="btn btn-primary" @click="add">{{ t('+ Ajouter ce meuble') }}</button>
       </div>
       <p class="small muted">{{ modelNote && t(modelNote) }} {{ t('Dimensions modifiables ensuite.') }}</p>
     </section>

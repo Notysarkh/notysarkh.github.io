@@ -306,7 +306,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
                 },
               )
             }}
-            <button class="btn btn-small" type="button" @click="resetSpend">{{ t('Remettre à zéro') }}</button>
+            <button class="btn btn-small" type="button" @click="resetSpend">{{ t('Remettre la dépense à zéro') }}</button>
           </p>
           <p class="small muted">
             {{ t('Conseil : fixe un plafond de dépense mensuel dans la console Anthropic, tu ne paieras jamais plus.') }}
@@ -326,8 +326,8 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           {{ t('Cherche les pochettes qui manquent dans tes 4 univers, ou donne une valeur aux objets qui n’en ont pas.') }}
         </p>
         <div class="row">
-          <RouterLink to="/pochettes" class="btn"><Icon name="image" /> {{ t('Pochettes manquantes') }}</RouterLink>
-          <RouterLink to="/a-coter" class="btn"><Icon name="euro" /> {{ t('Coter les autres') }}</RouterLink>
+          <RouterLink to="/pochettes" class="btn"><Icon name="image" /> {{ t('Trouver les pochettes manquantes') }}</RouterLink>
+          <RouterLink to="/a-coter" class="btn"><Icon name="euro" /> {{ t('Estimer les autres') }}</RouterLink>
         </div>
       </div>
     </details>
@@ -349,9 +349,9 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           }}
         </p>
         <div class="row">
-          <button class="btn btn-primary" @click="exportData"><Icon name="download" /> {{ t('Exporter') }}</button>
+          <button class="btn btn-primary" @click="exportData"><Icon name="download" /> {{ t('Faire une sauvegarde') }}</button>
           <label class="btn">
-            <Icon name="upload" /> {{ t('Importer') }}
+            <Icon name="upload" /> {{ t('Restaurer une sauvegarde') }}
             <input type="file" accept="application/json,.json" hidden @change="importData" />
           </label>
         </div>
@@ -360,7 +360,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           {{ t('Toute ta collection, pour Excel. L’import reconnaît aussi les listes PriceCharting ou d’autres applis.') }}
         </p>
         <div class="row">
-          <button class="btn" @click="exportCsv"><Icon name="file-down" /> {{ t('Exporter') }}</button>
+          <button class="btn" @click="exportCsv"><Icon name="file-down" /> {{ t('Exporter pour Excel') }}</button>
           <RouterLink to="/importer" class="btn"><Icon name="file-up" /> {{ t('Importer un tableur') }}</RouterLink>
         </div>
         <label class="row small">
@@ -408,7 +408,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
             />
           </label>
         </div>
-        <button class="btn btn-small" @click="resetThickness">{{ t('Valeurs par défaut') }}</button>
+        <button class="btn btn-small" @click="resetThickness">{{ t('Remettre les épaisseurs d’origine') }}</button>
       </div>
     </details>
 

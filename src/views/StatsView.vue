@@ -124,7 +124,7 @@ const perUniverse = computed(() => MEDIA.map((m) => ({ m, n: everything.value.fi
           <span class="tile-label">{{ t('Valeur estimée') }}</span>
           <strong class="tile-value">{{ value.counted ? money(value.sum) : '—' }}</strong>
           <span class="small muted">{{ t('{n} avec un prix', { n: value.counted }) }}</span>
-          <RouterLink v-if="unvalued" to="/a-coter" class="small">{{ t('Coter les autres') }}</RouterLink>
+          <RouterLink v-if="unvalued" to="/a-coter" class="small">{{ t('Estimer les autres') }}</RouterLink>
         </div>
         <div class="tile">
           <span class="tile-label">{{ t('Dépensé cette année') }}</span>

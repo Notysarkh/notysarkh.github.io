@@ -224,7 +224,7 @@ async function apply() {
           </div>
           <RouterLink v-if="appliedAt" class="btn" to="/rangement/ranger"><Icon name="scan" /> {{ t('Ranger ma pile') }}</RouterLink>
           <RouterLink v-if="settings.furniture.some((f) => f.freeShelving)" class="btn" to="/rangement/sur-place"
-            ><Icon name="layers" /> {{ t('Rangement sur place') }}</RouterLink
+            ><Icon name="layers" /> {{ t('Scanner mes étagères') }}</RouterLink
           >
           <p v-if="message" class="notice notice-ok small" role="status">{{ message }}</p>
 

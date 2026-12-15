@@ -345,7 +345,7 @@ const lastText = computed(() => {
             :placeholder="t('…ou tape le code-barres')"
             :aria-label="t('Code-barres')"
           />
-          <button class="btn" type="submit" :disabled="busy">{{ t('Poser ici') }}</button>
+          <button class="btn" type="submit" :disabled="busy">{{ t('Noter sur ce niveau') }}</button>
         </form>
         <p
           v-if="lastText"

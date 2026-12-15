@@ -60,7 +60,7 @@ defineExpose({ open })
             ><strong>{{ t('Le bon prix') }}</strong>
             {{
               t(
-                'Pour les disques, la cote Discogs s’affiche (avec ton jeton Discogs). « Calculer un lot » dit si un prix pour plusieurs objets est une bonne affaire.',
+                'Pour les disques, la cote Discogs s’affiche (avec ton jeton Discogs). « Acheter un lot » dit si un prix pour plusieurs objets est une bonne affaire.',
               )
             }}</span
           >

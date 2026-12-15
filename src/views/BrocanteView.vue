@@ -318,7 +318,7 @@ function clearAll() {
         :placeholder="t('…ou tape le code-barres')"
         :aria-label="t('Code-barres')"
       />
-      <button class="btn" type="submit">{{ t('Vérifier') }}</button>
+      <button class="btn" type="submit">{{ t('Je l’ai déjà ?') }}</button>
     </form>
     <p v-if="codeError" class="notice notice-danger small" role="alert">{{ codeError }}</p>
 
@@ -328,7 +328,7 @@ function clearAll() {
           <Icon name="search" /> {{ t('Chercher par titre') }}
         </button>
         <button class="btn grow" :class="{ 'btn-primary': mode === 'photo' }" @click="mode = mode === 'photo' ? '' : 'photo'">
-          <Icon name="camera" /> {{ t('Par photo') }}
+          <Icon name="camera" /> {{ t('Lire une photo') }}
         </button>
       </div>
       <template v-if="mode">
@@ -362,7 +362,7 @@ function clearAll() {
           />
           <PlatformSelect v-if="media === 'jeu'" v-model="platform" :empty-label="t('Toutes les consoles')" />
           <button class="btn btn-primary" type="submit" :disabled="busy">
-            {{ busy ? t('Recherche…') : t('Vérifier') }}
+            {{ busy ? t('Recherche…') : t('Je l’ai déjà ?') }}
           </button>
         </form>
         <template v-else>
@@ -403,7 +403,7 @@ function clearAll() {
       </p>
       <!-- Lot -->
       <section class="card stack lot">
-        <button v-if="!lotOpen" class="btn" @click="openLot"><Icon name="layers" /> {{ t('Calculer un lot') }}</button>
+        <button v-if="!lotOpen" class="btn" @click="openLot"><Icon name="layers" /> {{ t('Acheter un lot') }}</button>
         <template v-else>
           <h2><Icon name="layers" /> {{ t('Un lot pour un seul prix') }}</h2>
           <p class="small muted">
@@ -458,7 +458,7 @@ function clearAll() {
 
       <div class="row">
         <h2 class="grow">{{ t('Vérifiés ({n})', { n: items.length }) }}</h2>
-        <button class="btn btn-small" @click="clearAll">{{ t('Effacer la liste') }}</button>
+        <button class="btn btn-small" @click="clearAll">{{ t('Vider la liste vérifiée') }}</button>
       </div>
       <article v-for="item in items" :key="item.id" class="card stack result" :class="VERDICT[verdictOf(item)].cls">
         <div class="row head">

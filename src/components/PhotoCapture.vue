@@ -81,7 +81,7 @@ onBeforeUnmount(stop)
     <div v-if="open" class="camera">
       <video ref="video" muted playsinline></video>
       <div class="row actions">
-        <button class="btn btn-primary grow" @click="shoot"><Icon name="camera" /> {{ t('Déclencher') }}</button>
+        <button class="btn btn-primary grow" @click="shoot"><Icon name="camera" /> {{ t('Prendre la photo') }}</button>
         <button class="btn" @click="cancel">{{ t('Annuler') }}</button>
       </div>
     </div>

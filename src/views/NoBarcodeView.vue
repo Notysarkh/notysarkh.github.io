@@ -144,7 +144,7 @@ function next(done: Cd) {
           :aria-label="t('Rechercher')"
         />
         <RouterLink class="btn" :to="{ path: '/imprimer/plan', query: { sansCode: '1' } }"
-          ><Icon name="printer" /> {{ t('Liste à cocher') }}</RouterLink
+          ><Icon name="printer" /> {{ t('Imprimer la liste à cocher') }}</RouterLink
         >
       </div>
       <ol class="pile">
