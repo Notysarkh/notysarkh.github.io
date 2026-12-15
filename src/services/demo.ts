@@ -222,6 +222,6 @@ export async function readWithDemo(dataUrl: string, media: MediaKind, hint?: Pla
   save()
   demo.notice = demo.left
     ? plural(demo.left, 'Lecture offerte : il t’en reste {n}.', 'Lecture offerte : il t’en reste {n}.')
-    : t('C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (moins d’un centime la photo).')
+    : t('C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (environ 1 centime pour 10 photos).')
   return items
 }

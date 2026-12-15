@@ -16,7 +16,7 @@ import { rawLabels, t } from '../i18n'
 // - Une photo de couverture / jaquette (un objet) ou d'une rangée vue par la tranche (20 à 30 d'un coup) :
 //   Claude lit les titres (et l'auteur, l'artiste, la console ou le support) ; l'appli cherche ensuite chaque
 //   objet dans les bases habituelles de l'univers.
-// - Il faut une clé API Anthropic personnelle (payante, quelques centimes pour des centaines de photos), saisie dans
+// - Il faut une clé API Anthropic personnelle (payante, environ 1 centime pour 10 photos), saisie dans
 //   les Réglages : elle reste sur l'appareil (jamais dans le code, jamais dans les sauvegardes).
 // - La photo est envoyée à Anthropic pour être lue ; rien n'est envoyé sans que tu prennes une photo.
 // - Le SDK n'est chargé qu'au premier usage (il ne ralentit pas l'ouverture de l'appli).

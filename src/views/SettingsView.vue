@@ -284,10 +284,10 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           name="anthropicKey"
           compare="anthropic"
           title="Anthropic"
-          :use="t('Reconnaissance par photo (payant, moins d’un centime la photo ; photos envoyées à Anthropic).')"
+          :use="t('Reconnaissance par photo (payant, environ 1 centime pour 10 photos ; photos envoyées à Anthropic).')"
           url="https://console.anthropic.com/settings/keys"
           :test="testAnthropicKey"
-          :step="t('Ajoute un peu de crédit (payant, moins d’un centime par photo), puis crée une clé API.')"
+          :step="t('Ajoute un peu de crédit (payant, environ 1 centime pour 10 photos), puis crée une clé API.')"
         />
         <p v-if="!settings.anthropicKey.trim() && demoConfigured()" class="small muted">
           {{ t('Lectures offertes sur cet appareil : {left} sur {n}.', { left: demo.left, n: DEMO_SCANS }) }}

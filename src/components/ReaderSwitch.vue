@@ -28,7 +28,7 @@ const phoneOk = phoneReaderAvailable()
 /** Coût réel moyen d'une photo sur cet appareil, sinon l'ordre de grandeur. */
 const cost = computed(() => {
   const avg = averageClaudeCostUsd()
-  if (avg === undefined || avg < 0.01) return t('moins d’un centime la photo')
+  if (avg === undefined || avg < 0.0015) return t('environ 1 centime pour 10 photos')
   const amount = new Intl.NumberFormat(locale(), { style: 'currency', currency: 'USD', maximumFractionDigits: 3 }).format(avg)
   return t('environ {amount} la photo', { amount })
 })
