@@ -241,14 +241,6 @@ const missingKey = computed(() =>
       />
     </label>
 
-    <p v-if="missingKey" class="small muted">
-      <T k="Astuce : clé {key} dans les {link} pour mieux reconnaître." :params="{ key: missingKey }"
-        ><template #link
-          ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
-        ></T
-      >
-    </p>
-
     <BarcodeScanner ref="scanner" :paused="paused" @detected="onCode" @resume="paused = false" />
 
     <!-- Code-barres inconnu (jeux, jeux de société) : la boîte est lue par le lecteur choisi, le code est gardé. -->
@@ -274,7 +266,7 @@ const missingKey = computed(() =>
         class="grow"
         inputmode="numeric"
         autocomplete="off"
-        :placeholder="t('…ou tape le code-barres')"
+        :placeholder="t('Code-barres')"
         :aria-label="t('Code-barres')"
       />
       <button class="btn" type="submit">{{ t('Chercher ce code') }}</button>
@@ -295,6 +287,14 @@ const missingKey = computed(() =>
         ><span class="small">{{ t('Chercher, ou saisir à la main') }}</span></span
       >
     </RouterLink>
+    <!-- Astuce de clé : après les boutons, pour ne pas repousser la caméra. -->
+    <p v-if="missingKey" class="small muted">
+      <T k="Astuce : clé {key} dans les {link} pour mieux reconnaître." :params="{ key: missingKey }"
+        ><template #link
+          ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
+        ></T
+      >
+    </p>
     <p class="small muted">
       <T k="Photos lues par : {who} · {link}" :params="{ who: readerName }"
         ><template #link

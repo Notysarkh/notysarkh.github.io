@@ -410,6 +410,9 @@ function done() {
   text-decoration: line-through;
 }
 .results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 4px;

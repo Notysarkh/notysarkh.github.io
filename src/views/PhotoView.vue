@@ -301,7 +301,7 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
         </div>
       </li>
     </ul>
-    <button v-if="rows.length" class="btn btn-primary btn-big" :disabled="busy || !toAdd.length" @click="addAll">
+    <button v-if="rows.length" class="btn btn-primary btn-big add-bar" :disabled="busy || !toAdd.length" @click="addAll">
       {{ busy ? t('Recherche en cours…') : t('✓ Ajouter {what}', { what: count(toAdd.length) }) }}
     </button>
   </main>
@@ -331,6 +331,16 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
 }
 .list {
   gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* « Ajouter N » reste visible en bas de l'écran, même avec une longue rangée de tranches. */
+.add-bar {
+  position: sticky;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 8px);
+  z-index: 5;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
 }
 .item {
   flex-wrap: nowrap;

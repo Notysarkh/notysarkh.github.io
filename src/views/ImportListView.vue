@@ -159,6 +159,17 @@ const isOwned = (d: Parameters<typeof sameKey>[0]) => ownedKeys.value.has(sameKe
 const toImport = computed(() => parsed.value.filter((r) => !skipOwned.value || !isOwned(r.draft)))
 const total = computed(() => toImport.value.reduce((n, r) => n + r.quantity, 0))
 const ownedCount = computed(() => parsed.value.filter((r) => isOwned(r.draft)).length)
+/** Exemple de colonnes dans la zone de collage, selon l'univers choisi. */
+const pasteExample = computed(
+  () =>
+    ({
+      jeu: t('Titre	Console	État	Prix payé…'),
+      cd: t('Artiste	Titre	Format	Prix payé…'),
+      livre: t('Titre	Auteur	État	Prix payé…'),
+      video: t('Titre	Support	État	Prix payé…'),
+      societe: t('Titre	Joueurs	État	Prix payé…'),
+    })[media.value],
+)
 const noPlatform = computed(() => (media.value === 'jeu' ? parsed.value.filter((r) => !r.draft.platform).length : 0))
 const preview = computed(() => parsed.value.slice(0, 5))
 const describe = (d: (typeof parsed.value)[number]['draft']) =>
@@ -691,13 +702,7 @@ function again() {
             )
           }}
         </p>
-        <textarea
-          v-model="pasted"
-          class="paste"
-          rows="4"
-          :placeholder="t('Titre	Console	État	Prix payé…')"
-          :aria-label="t('Cellules collées')"
-        ></textarea>
+        <textarea v-model="pasted" class="paste" rows="4" :placeholder="pasteExample" :aria-label="t('Cellules collées')"></textarea>
         <button class="btn" :disabled="!pasted.trim()" @click="load(pasted)">{{ t('Lire le texte collé') }}</button>
         <p v-if="error" class="notice notice-danger small">{{ error }}</p>
       </section>

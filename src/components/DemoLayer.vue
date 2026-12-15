@@ -28,6 +28,10 @@ watch(
 function refuse() {
   answerConsent(false)
 }
+/** Fenêtre fermée sans réponse (bouton Retour d'Android, qui ferme toute fenêtre ouverte) : vaut un refus. */
+function onClose() {
+  if (demo.asking) answerConsent(false)
+}
 function accept() {
   answerConsent(true)
 }
@@ -37,19 +41,15 @@ function hideNotice() {
 </script>
 
 <template>
-  <dialog ref="dialog" class="demo-consent" :aria-label="t('Lectures offertes')" @cancel.prevent="refuse">
+  <dialog ref="dialog" class="demo-consent" :aria-label="t('Lectures offertes')" @cancel.prevent="refuse" @close="onClose">
     <div class="stack">
       <p class="lead">
         <Icon name="new" /> <strong>{{ t('{n} lectures offertes pour essayer Claude', { n: DEMO_SCANS }) }}</strong>
       </p>
       <p class="small">
-        {{
-          t(
-            'Ta photo est envoyée à Anthropic (Claude) via le serveur de Mediamwa, pour être lue. Elle n’est pas gardée par Mediamwa ; Anthropic l’efface sous 30 jours.',
-          )
-        }}
+        {{ t('Ta photo passe par le serveur de Mediamwa, sans y être gardée, jusqu’à Claude (Anthropic), qui l’efface sous 30 jours.') }}
       </p>
-      <p class="small muted">{{ t('Claude peut se tromper : tu vérifies chaque objet avant de le valider.') }}</p>
+      <p class="small muted">{{ t('Claude peut se tromper : tu vérifies avant de valider.') }}</p>
       <p class="small">
         <a href="./confidentialite.html" target="_blank" rel="noopener">{{ t('Politique de confidentialité') }}</a>
       </p>

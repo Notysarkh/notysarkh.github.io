@@ -2183,14 +2183,10 @@ export const EN: Record<string, string> = {
     'Photo recognition (paid, about 1 cent for 50 photos; photos sent to Anthropic).',
   // --- Mode démo (lectures offertes) et « Sans clé / Avec la clé » ---
   'Sans clé ou avec la clé ?': 'With or without a key?',
-  'Claude peut se tromper : tu vérifies chaque objet avant de le valider.':
-    'Claude can get things wrong: you check each item before confirming it.',
   'D’accord, lire la photo': 'OK, read the photo',
   'Lectures offertes': 'Free reads',
   'Non merci': 'No thanks',
   'Politique de confidentialité': 'Privacy policy',
-  'Ta photo est envoyée à Anthropic (Claude) via le serveur de Mediamwa, pour être lue. Elle n’est pas gardée par Mediamwa ; Anthropic l’efface sous 30 jours.':
-    'Your photo is sent to Anthropic (Claude) through Mediamwa’s server to be read. Mediamwa doesn’t keep it; Anthropic deletes it within 30 days.',
   '{n} lectures offertes pour essayer Claude': '{n} free reads to try Claude',
   'Affiche du film': 'Movie poster',
   'Année d’origine et genres': 'Original year and genres',
@@ -2221,10 +2217,6 @@ export const EN: Record<string, string> = {
   'Titre, réalisateur, genre (BnF)': 'Title, director, genre (BnF)',
   'Les lectures offertes sont épuisées pour le moment : réessaie plus tard, ou ajoute ta clé Anthropic.':
     'The free reads have run out for now: try again later, or add your Anthropic key.',
-  'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Avec ta propre clé, tu continues pour environ 1 centime les 50 photos.':
-    'You’ve used your {total} free reads ({n} item read). With your own key, you can carry on for about 1 cent per 50 photos.',
-  'Tu as utilisé tes {total} lectures offertes ({n} objets lus). Avec ta propre clé, tu continues pour environ 1 centime les 50 photos.':
-    'You’ve used your {total} free reads ({n} items read). With your own key, you can carry on for about 1 cent per 50 photos.',
   'J’ai déjà ma clé': 'I already have a key',
   '{n} lecture offerte pour essayer Claude, sans clé.': '{n} free read to try Claude, no key needed.',
   '{n} lectures offertes pour essayer Claude, sans clé.': '{n} free reads to try Claude, no key needed.',
@@ -2305,4 +2297,15 @@ export const EN: Record<string, string> = {
   'Estimer les autres': 'Value the others',
   'Enregistrer et tester': 'Save and test',
   'Compléter mes fiches (environ {n} min)': 'Complete my records (about {n} min)',
+  'Ta photo passe par le serveur de Mediamwa, sans y être gardée, jusqu’à Claude (Anthropic), qui l’efface sous 30 jours.':
+    'Your photo goes through the Mediamwa server, without being kept there, to Claude (Anthropic), which deletes it within 30 days.',
+  'Claude peut se tromper : tu vérifies avant de valider.': 'Claude can get things wrong: you check before confirming.',
+  'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Continue avec ta propre clé :':
+    'You’ve used your {total} free reads ({n} item read). Carry on with your own key:',
+  'Tu as utilisé tes {total} lectures offertes ({n} objets lus). Continue avec ta propre clé :':
+    'You’ve used your {total} free reads ({n} items read). Carry on with your own key:',
+  'Artiste\tTitre\tFormat\tPrix payé…': 'Artist\tTitle\tFormat\tPrice paid…',
+  'Titre\tAuteur\tÉtat\tPrix payé…': 'Title\tAuthor\tCondition\tPrice paid…',
+  'Titre\tSupport\tÉtat\tPrix payé…': 'Title\tFormat\tCondition\tPrice paid…',
+  'Titre\tJoueurs\tÉtat\tPrix payé…': 'Title\tPlayers\tCondition\tPrice paid…',
 }
