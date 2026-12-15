@@ -1536,7 +1536,7 @@ export const EN: Record<string, string> = {
     'Without a key: Wikidata and Open Products Facts recognise some games by their barcode.',
   'RAWG (gratuit)': 'RAWG (free)',
   'Jaquettes, recherche par titre plus précise, notes Metacritic.': 'Box art, more precise title search, Metacritic ratings.',
-  'Anthropic (payant, quelques centimes)': 'Anthropic (paid, a few cents)',
+  'Anthropic (payant, environ 1 centime pour 10 photos)': 'Anthropic (paid, about 1 cent for 10 photos)',
   'Reconnaissance par photo : une pile, des tranches, un objet sans code-barres.':
     'Photo recognition: a pile, spines, an item without a barcode.',
   'Comment marche Mediamwa': 'How Mediamwa works',
@@ -2162,7 +2162,7 @@ export const EN: Record<string, string> = {
     'An item that completes one of your series is flagged when you scan it. Check this list before you go.',
   'Brocante, Envies et À compléter couvrent tous tes univers à la fois.':
     'Flea market, Wishlist and To complete cover all your universes at once.',
-  'moins d’un centime la photo': 'under a cent per photo',
+  'environ 1 centime pour 10 photos': 'about 1 cent for 10 photos',
   'environ {amount} la photo': 'about {amount} per photo',
   'Qui lit les photos': 'Who reads the photos',
   Téléphone: 'Phone',
@@ -2190,12 +2190,12 @@ export const EN: Record<string, string> = {
   'Le code-barres et la recherche par titre marchent toujours, sans clé.': 'Barcode and title search always work, with no key.',
   'La lecture sur le téléphone n’existe que dans l’appli Android.': 'Reading on the phone only exists in the Android app.',
   'Clé Anthropic à saisir pour lire avec Claude.': 'Enter your Anthropic key to read with Claude.',
-  'Ajoute un peu de crédit (payant, moins d’un centime par photo), puis crée une clé API.':
-    'Add a little credit (paid, under a cent per photo), then create an API key.',
-  'Payant : moins d’un centime par photo. Les photos sont envoyées à Anthropic.':
-    'Paid: under a cent per photo. Photos are sent to Anthropic.',
-  'Reconnaissance par photo (payant, moins d’un centime la photo ; photos envoyées à Anthropic).':
-    'Photo recognition (paid, under a cent per photo; photos sent to Anthropic).',
+  'Ajoute un peu de crédit (payant, environ 1 centime pour 10 photos), puis crée une clé API.':
+    'Add a little credit (paid, about 1 cent for 10 photos), then create an API key.',
+  'Payant : environ 1 centime pour 10 photos. Les photos sont envoyées à Anthropic.':
+    'Paid: about 1 cent for 10 photos. Photos are sent to Anthropic.',
+  'Reconnaissance par photo (payant, environ 1 centime pour 10 photos ; photos envoyées à Anthropic).':
+    'Photo recognition (paid, about 1 cent for 10 photos; photos sent to Anthropic).',
   // --- Mode démo (lectures offertes) et « Sans clé / Avec la clé » ---
   'Sans clé ou avec la clé ?': 'With or without a key?',
   'Claude peut se tromper : tu vérifies chaque objet avant de le valider.':
@@ -2236,15 +2236,15 @@ export const EN: Record<string, string> = {
   'Titre, réalisateur, genre (BnF)': 'Title, director, genre (BnF)',
   'Les lectures offertes sont épuisées pour le moment : réessaie plus tard, ou ajoute ta clé Anthropic.':
     'The free reads have run out for now: try again later, or add your Anthropic key.',
-  'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Avec ta propre clé, tu continues pour moins d’un centime la photo.':
-    'You’ve used your {total} free reads ({n} item read). With your own key, you can carry on for less than a cent a photo.',
-  'Tu as utilisé tes {total} lectures offertes ({n} objets lus). Avec ta propre clé, tu continues pour moins d’un centime la photo.':
-    'You’ve used your {total} free reads ({n} items read). With your own key, you can carry on for less than a cent a photo.',
+  'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Avec ta propre clé, tu continues pour environ 1 centime les 10 photos.':
+    'You’ve used your {total} free reads ({n} item read). With your own key, you can carry on for about 1 cent per 10 photos.',
+  'Tu as utilisé tes {total} lectures offertes ({n} objets lus). Avec ta propre clé, tu continues pour environ 1 centime les 10 photos.':
+    'You’ve used your {total} free reads ({n} items read). With your own key, you can carry on for about 1 cent per 10 photos.',
   'J’ai déjà ma clé': 'I already have a key',
   '{n} lecture offerte pour essayer Claude, sans clé.': '{n} free read to try Claude, no key needed.',
   '{n} lectures offertes pour essayer Claude, sans clé.': '{n} free reads to try Claude, no key needed.',
-  'C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (moins d’un centime la photo).':
-    'That was your last free read. To carry on, add your Anthropic key (less than a cent a photo).',
+  'C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (environ 1 centime pour 10 photos).':
+    'That was your last free read. To carry on, add your Anthropic key (about 1 cent for 10 photos).',
   'Le service de lecture offerte ne répond pas : réessaie dans quelques minutes.':
     'The free reading service isn’t responding: try again in a few minutes.',
   'Lecture annulée.': 'Reading cancelled.',

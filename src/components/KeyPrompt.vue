@@ -24,8 +24,8 @@ const FIELDS = {
     title: 'Anthropic',
     url: 'https://console.anthropic.com/settings/keys',
     test: testAnthropicKey,
-    step: () => t('Ajoute un peu de crédit (payant, moins d’un centime par photo), puis crée une clé API.'),
-    cost: () => t('Payant : moins d’un centime par photo. Les photos sont envoyées à Anthropic.'),
+    step: () => t('Ajoute un peu de crédit (payant, environ 1 centime pour 10 photos), puis crée une clé API.'),
+    cost: () => t('Payant : environ 1 centime pour 10 photos. Les photos sont envoyées à Anthropic.'),
   },
   tmdb: {
     name: 'tmdbKey',
@@ -67,8 +67,8 @@ const f = FIELDS[props.service]
         {{
           plural(
             demo.items,
-            'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Avec ta propre clé, tu continues pour moins d’un centime la photo.',
-            'Tu as utilisé tes {total} lectures offertes ({n} objets lus). Avec ta propre clé, tu continues pour moins d’un centime la photo.',
+            'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Avec ta propre clé, tu continues pour environ 1 centime les 10 photos.',
+            'Tu as utilisé tes {total} lectures offertes ({n} objets lus). Avec ta propre clé, tu continues pour environ 1 centime les 10 photos.',
             { total: DEMO_SCANS },
           )
         }}
