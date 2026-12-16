@@ -25,10 +25,9 @@ export function phoneReaderAvailable(): boolean {
   return !!phoneRead
 }
 
-/** Le lecteur choisi ; sans choix : le téléphone s'il sait lire, sinon Claude. */
+/** Le lecteur choisi ; sans choix : Claude (choix de Florian, 16/12/2026), même dans l'appli Android. */
 export function currentReader(): PhotoReader {
-  if (settings.photoReader) return settings.photoReader
-  return phoneReaderAvailable() ? 'telephone' : 'claude'
+  return settings.photoReader || 'claude'
 }
 
 export function setReader(reader: PhotoReader): Promise<void> {
