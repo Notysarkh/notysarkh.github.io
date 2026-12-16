@@ -84,6 +84,8 @@ export interface Settings {
   myPlatforms: Platform[]
   /** Dernière sauvegarde exportée depuis cet appareil (0 = jamais). Propre à l'appareil. */
   lastBackupAt: number
+  /** Appli Android native (2.0) : écran « Récupère ta collection » passé (collection transférée, ou départ à vide). */
+  nativeWelcomeDone: boolean
   /** « Partager ma collection » : prénom affiché chez le proche, et identifiant de l'envoyeur (créé au premier envoi). */
   shareName: string
   shareId: string
@@ -165,6 +167,7 @@ const DEFAULTS: Settings = {
   photoReader: '',
   myPlatforms: [],
   lastBackupAt: 0,
+  nativeWelcomeDone: false,
   shareName: '',
   shareId: '',
   backupWatchSince: 0,

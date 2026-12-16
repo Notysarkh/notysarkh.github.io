@@ -52,13 +52,20 @@ const route = useRoute()
 const router = useRouter()
 onMounted(async () => {
   await refresh()
-  // Arrivée par « Partager > Mediamwa » (WhatsApp, Fichiers…) : le fichier est ouvert tout seul.
-  if (route.query.recu) {
-    void router.replace({ query: {} })
-    const text = await takeSharedFile()
-    if (text) await openText(text)
-  }
+  await openReceived()
 })
+// Arrivée par « Partager > Mediamwa » (WhatsApp, Fichiers…) : le fichier est ouvert tout seul.
+// (Appli Android native : un fichier peut aussi arriver alors que cette page est déjà ouverte.)
+async function openReceived() {
+  if (!route.query.recu) return
+  void router.replace({ query: {} })
+  const text = await takeSharedFile()
+  if (text) await openText(text)
+}
+watch(
+  () => route.query.recu,
+  () => void openReceived(),
+)
 
 // Changer de collection, de recherche ou d'univers : on repart des premiers résultats.
 watch([selectedId, query, media], () => (limit.value = PAGE))

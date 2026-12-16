@@ -106,7 +106,25 @@ export async function searchItems(seen: SeenItem, media: MediaKind): Promise<Can
 /** Cherche un objet lu sur la photo. */
 export async function resolveSeenItem(seen: SeenItem, media: MediaKind): Promise<PhotoItem> {
   try {
-    const candidates = (await searchItems(seen, media)).slice(0, 8)
+    let candidates = (await searchItems(seen, media)).slice(0, 8)
+    // Lecture sans clé : « ARMST™ », « FINAL FANTASY XI » (pour XII)… On essaie les autres lectures, et on garde
+    // la première qui trouve un titre identique (ou, si rien n'avait été trouvé, la première qui trouve quelque chose).
+    const exactly = (cands: Candidate[], title: string) => cands.some((c) => key(c.draft.title) === key(title))
+    if (seen.retries?.length && !exactly(candidates, seen.title)) {
+      let fallback: { seen: SeenItem; candidates: Candidate[] } | undefined
+      for (const title of seen.retries) {
+        const fixed = { ...seen, title, retries: undefined }
+        const other = (await searchItems(fixed, media)).slice(0, 8)
+        if (exactly(other, title)) {
+          fallback = undefined
+          seen = fixed
+          candidates = other
+          break
+        }
+        if (!candidates.length && other.length) fallback ??= { seen: fixed, candidates: other }
+      }
+      if (fallback) ({ seen, candidates } = fallback)
+    }
     return { seen, candidates, chosen: bestCandidate(candidates, seen) }
   } catch (e) {
     return { seen, candidates: [], error: e instanceof Error ? e.message : 'Recherche impossible.' }

@@ -1,0 +1,175 @@
+<script setup lang="ts">
+import Icon from '../components/Icon.vue'
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { mediaInfo } from '../lib/media'
+import { saveSetting } from '../services/settings'
+import { openSiteInBrowser, pendingTransfer } from '../services/native'
+import { importTransfer, keyLabel, summarizeTransfer, type TransferSummary } from '../services/transfer'
+import { plural, t } from '../i18n'
+
+// Premier lancement de l'appli Android native (2.0) : la collection est restée dans Chrome (ancienne appli Play).
+// 1. « Récupérer ma collection » ouvre Chrome sur #/transfert ; 2. « Envoyer vers l'appli », puis « Mediamwa » ;
+// 3. l'appli montre ce qui arrive ; rien n'est ajouté avant « Valider » ; 4. il reste à retaper les clés.
+// Secours : « J'ai un fichier de sauvegarde » (fichier choisi à la main).
+
+const router = useRouter()
+type Step = 'debut' | 'attente' | 'apercu' | 'import' | 'fini'
+const step = ref<Step>('debut')
+const text = ref('')
+const summary = ref<TransferSummary>()
+const imported = ref(0)
+const error = ref('')
+const fileInput = ref<HTMLInputElement>()
+
+function show(received: string) {
+  error.value = ''
+  try {
+    summary.value = summarizeTransfer(received)
+    text.value = received
+    step.value = 'apercu'
+  } catch (e) {
+    error.value = e instanceof Error ? t(e.message) : t('Fichier illisible.')
+  }
+}
+
+// Fichier arrivé par « Partager > Mediamwa » (depuis Chrome) : montré tout de suite.
+watch(
+  pendingTransfer,
+  (received) => {
+    if (!received) return
+    pendingTransfer.value = null
+    show(received)
+  },
+  { immediate: true },
+)
+
+async function fetchFromChrome() {
+  error.value = ''
+  step.value = 'attente'
+  try {
+    await openSiteInBrowser('/transfert')
+  } catch {
+    error.value = t('Chrome ne s’ouvre pas. Utilise plutôt « J’ai un fichier de sauvegarde ».')
+  }
+}
+
+function pickFile() {
+  fileInput.value?.click()
+}
+
+async function onFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file) show(await file.text())
+}
+
+async function validate() {
+  step.value = 'import'
+  error.value = ''
+  try {
+    const report = await importTransfer(text.value)
+    imported.value = report.added + report.updated + report.unchanged
+    text.value = ''
+    step.value = 'fini'
+  } catch (e) {
+    error.value = e instanceof Error ? t(e.message) : t('Import impossible.')
+    step.value = 'apercu'
+  }
+}
+
+async function startEmpty() {
+  await saveSetting('nativeWelcomeDone', true)
+  await router.replace('/')
+}
+
+const keys = computed(() => summary.value?.keys ?? [])
+</script>
+
+<template>
+  <main class="page stack">
+    <h1 class="brand"><Icon name="disc" class="logo" />Mediamwa</h1>
+
+    <template v-if="step === 'debut' || step === 'attente'">
+      <h2>{{ t('Récupère ta collection') }}</h2>
+      <p>{{ t('Elle est restée dans Chrome. On l’ouvre, tu touches « Envoyer », c’est tout.') }}</p>
+      <ol class="card steps">
+        <li>{{ t('Chrome s’ouvre sur Mediamwa.') }}</li>
+        <li>{{ t('Touche « Envoyer vers l’appli », puis choisis « Mediamwa ».') }}</li>
+        <li>{{ t('Vérifie ici, puis valide.') }}</li>
+      </ol>
+      <p v-if="step === 'attente'" class="notice">{{ t('En attente du fichier envoyé par Chrome…') }}</p>
+      <p v-if="error" class="notice notice-danger">{{ error }}</p>
+      <button class="btn btn-primary btn-big" type="button" @click="fetchFromChrome">
+        <Icon name="download" /> {{ step === 'attente' ? t('Rouvrir Chrome') : t('Récupérer ma collection') }}
+      </button>
+      <button class="btn" type="button" @click="pickFile"><Icon name="upload" /> {{ t('J’ai un fichier de sauvegarde') }}</button>
+      <input ref="fileInput" type="file" accept=".json,.txt,application/json,text/plain" hidden @change="onFile" />
+      <button class="btn btn-small linkish" type="button" @click="startEmpty">{{ t('Commencer une collection vide') }}</button>
+    </template>
+
+    <template v-else-if="(step === 'apercu' || step === 'import') && summary">
+      <h2>{{ t('Ta collection arrive') }}</h2>
+      <p>{{ t('Vérifie avant d’importer.') }}</p>
+      <section class="card stack-tight">
+        <div v-for="m in summary.perMedia" :key="m.media" class="kv">
+          <span>{{ mediaInfo(m.media).label }}</span><b>{{ m.count }}</b>
+        </div>
+        <div v-if="summary.wishes" class="kv">
+          <span>{{ t('Envies') }}</span><b>{{ summary.wishes }}</b>
+        </div>
+        <div class="kv">
+          <span>{{ t('Meubles et rangement') }}</span><b>{{ summary.arranged ? t('oui') : t('non') }}</b>
+        </div>
+      </section>
+      <p v-if="!summary.total" class="notice notice-warn">{{ t('Ce fichier ne contient aucun objet.') }}</p>
+      <p v-if="error" class="notice notice-danger">{{ error }}</p>
+      <button class="btn btn-primary btn-big" type="button" :disabled="step === 'import'" @click="validate">
+        <Icon name="check" /> {{ step === 'import' ? t('Import en cours…') : t('Valider et importer') }}
+      </button>
+      <button class="btn" type="button" :disabled="step === 'import'" @click="step = 'debut'">{{ t('Annuler') }}</button>
+    </template>
+
+    <template v-else-if="step === 'fini'">
+      <h2>{{ t('C’est bon !') }}</h2>
+      <p>{{ plural(imported, '{n} objet récupéré.', '{n} objets récupérés.') }}</p>
+      <section v-if="keys.length" class="card stack-tight">
+        <b>{{ t('Il reste à retaper tes clés') }}</b>
+        <p class="small muted">{{ t('Elles ne voyagent jamais dans un fichier.') }}</p>
+        <ul class="small">
+          <li v-for="k in keys" :key="k">{{ keyLabel(k) }}</li>
+        </ul>
+        <RouterLink class="btn" :to="{ path: '/reglages', query: { ouvrir: 'cles' } }">
+          <Icon name="key" /> {{ t('Retaper mes clés') }}
+        </RouterLink>
+      </section>
+      <RouterLink class="btn btn-primary btn-big" to="/">{{ t('Voir ma collection') }}</RouterLink>
+    </template>
+  </main>
+</template>
+
+<style scoped>
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.steps {
+  margin: 0;
+  padding-left: 32px;
+}
+.steps li + li {
+  margin-top: 4px;
+}
+.kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.linkish {
+  background: none;
+  border: none;
+  text-decoration: underline;
+}
+</style>

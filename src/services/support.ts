@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core'
+
 // « Offrir un café au développeur » : lien vers une page de dons, sur le site seulement.
 // Les règles de Google Play interdisent, dans une appli Play, de renvoyer vers un autre moyen
 // de paiement que celui de Google : le bouton est donc masqué dans l'appli Play.
@@ -22,6 +24,8 @@ export function rememberPlayApp(search = window.location.search, referrer = docu
 }
 
 export function isPlayApp(search = window.location.search): boolean {
+  // Appli Android native (2.0) : c'est aussi l'appli Google Play.
+  if (Capacitor.isNativePlatform()) return true
   if (new URLSearchParams(search).get('source') === 'play') return true
   try {
     return sessionStorage.getItem(KEY) === '1'

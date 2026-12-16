@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { Capacitor } from '@capacitor/core'
 
 // Installer l'appli (écran d'accueil du téléphone, ou appli sur PC). Android et PC (Chrome, Edge) : le navigateur
 // propose l'installation, on la déclenche d'un bouton. iPhone / iPad : pas de bouton possible, on explique le geste
@@ -38,6 +39,8 @@ export async function promptInstall(): Promise<boolean> {
 
 /** L'appli est-elle déjà ouverte comme une appli installée (ou l'appli Google Play) ? */
 export function isInstalled(): boolean {
+  // Appli Android native (2.0) : déjà une vraie appli.
+  if (Capacitor.isNativePlatform()) return true
   return matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 }
 

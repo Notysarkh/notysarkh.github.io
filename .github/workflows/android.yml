@@ -1,0 +1,64 @@
+# Appli Android (Google Play, 2.0) : construite par GitHub à chaque envoi.
+# - Fichier .aab NON SIGNÉ pour Google Play : Florian le signe sur son PC avec son keystore (jamais sur GitHub),
+#   puis l'envoie dans la console Play. Voir docs/android-publier.md.
+# - APK d'essai (paquet « .essai », clé de test jetable) : s'installe à côté de l'appli Play, pour tester avant.
+# Les deux sont gardés 14 jours dans l'onglet Actions, jamais dans le dépôt.
+name: Appli Android
+
+on:
+  push:
+    branches: [main, claude/project-thread-w9xwfh]
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native
+      - run: npx cap sync android
+      - name: Numéro de version
+        run: cat android/app/src/main/assets/public/app-version.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Clé de test de l'APK d'essai (si le secret existe)
+        env:
+          KEYSTORE: ${{ secrets.ESSAI_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            mkdir -p ~/.android
+            echo "$KEYSTORE" | tr -d ' \n\r' | base64 -d > ~/.android/debug.keystore
+            echo "Clé de test fixe utilisée."
+          else
+            echo "::warning::Secret ESSAI_DEBUG_KEYSTORE absent : clé au hasard, l'APK d'essai ne s'installera pas par-dessus le précédent."
+          fi
+      - run: ./gradlew bundleRelease assembleDebug
+        working-directory: android
+      - name: Nom des fichiers (avec la version)
+        run: |
+          V=$(node -p "require('./android/app/src/main/assets/public/app-version.json').name")
+          mkdir -p out
+          cp android/app/build/outputs/bundle/release/app-release.aab "out/mediamwa-$V-non-signe.aab"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/mediamwa-essai-$V.apk"
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appli-play-aab-non-signe
+          path: out/*.aab
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appli-essai-apk
+          path: out/*.apk
+          retention-days: 14

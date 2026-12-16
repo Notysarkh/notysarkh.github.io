@@ -37,3 +37,6 @@ android/local.properties
 # Relais du mode démo (Cloudflare) : fichiers locaux et secrets de test.
 worker/.wrangler
 worker/.dev.vars
+
+# Titres de la vraie collection (tests locaux de lecture sans clé) : jamais dans le dépôt public
+*.local.json
