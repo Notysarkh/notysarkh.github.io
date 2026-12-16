@@ -227,7 +227,7 @@ async function open(media: MediaKind) {
   padding: 16px 18px;
   border-radius: 22px;
   background: var(--primary);
-  color: var(--on-primary, #fff);
+  color: var(--primary-text);
 }
 .welcome-title {
   font-size: 1.1rem;

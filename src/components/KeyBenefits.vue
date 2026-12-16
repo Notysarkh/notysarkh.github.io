@@ -70,7 +70,7 @@ const rows = computed(() => COMPARE[props.service]())
 .with {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--on-accent);
+  color: var(--text);
 }
 ul {
   margin: 4px 0 0;

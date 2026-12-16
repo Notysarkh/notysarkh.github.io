@@ -99,7 +99,11 @@ const keys = computed(() => summary.value?.keys ?? [])
         <li>{{ t('Touche « Envoyer vers l’appli », puis choisis « Mediamwa ».') }}</li>
         <li>{{ t('Vérifie ici, puis valide.') }}</li>
       </ol>
-      <p v-if="step === 'attente'" class="notice">{{ t('En attente du fichier envoyé par Chrome…') }}</p>
+      <template v-if="step === 'attente'">
+        <p class="notice">{{ t('En attente du fichier envoyé par Chrome…') }}</p>
+        <!-- Chrome garde parfois l'ancienne version du site au 1er passage : elle se met à jour toute seule, la 2e ouverture est la bonne. -->
+        <p class="small muted">{{ t('Page vide dans Chrome ? Ferme l’onglet, puis touche « Rouvrir Chrome ».') }}</p>
+      </template>
       <p v-if="error" class="notice notice-danger">{{ error }}</p>
       <button class="btn btn-primary btn-big" type="button" @click="fetchFromChrome">
         <Icon name="download" /> {{ step === 'attente' ? t('Rouvrir Chrome') : t('Récupérer ma collection') }}

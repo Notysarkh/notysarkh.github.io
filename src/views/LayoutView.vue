@@ -419,7 +419,7 @@ async function apply() {
 }
 .steps li.current {
   background: var(--primary);
-  color: var(--on-primary, #fff);
+  color: var(--primary-text);
 }
 .steps li.done {
   background: var(--ok-bg, #dcefe0);
