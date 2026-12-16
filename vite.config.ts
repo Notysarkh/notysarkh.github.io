@@ -27,6 +27,14 @@ function appVersion(date = new Date()): string {
   return `${major}.${parts.year}${parts.month}${parts.day}.${parts.hour}${parts.minute}`
 }
 
+/**
+ * Appli Android (npm run build:native) : numéro de version pour Google Play, lu par android/app/build.gradle.
+ * versionCode = minutes écoulées depuis le 1/1/2026 (toujours croissant, une construction par minute au plus).
+ */
+function androidVersion(date = new Date()): { name: string; code: number } {
+  return { name: appVersion(date), code: Math.floor((date.getTime() - Date.UTC(2026, 0, 1)) / 60_000) }
+}
+
 // Configuration de Vite (l'outil qui lance l'appli en développement et la "construit" pour la mise en ligne).
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -38,6 +46,12 @@ export default defineConfig(({ mode }) => ({
 
   plugins: [
     vue(),
+    mode === 'native' && {
+      name: 'mediamwa-android-version',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'app-version.json', source: JSON.stringify(androidVersion()) })
+      },
+    },
 
     // Mode « phone » (npm run dev:phone) : HTTPS avec un certificat auto-signé,
     // indispensable pour que le téléphone accepte d'ouvrir la caméra.
@@ -45,6 +59,8 @@ export default defineConfig(({ mode }) => ({
 
     // Transforme le site en application installable qui fonctionne hors ligne.
     VitePWA({
+      // Appli Capacitor (npm run build:native) : le code est dans l'appli, pas de service worker.
+      disable: mode === 'native',
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {

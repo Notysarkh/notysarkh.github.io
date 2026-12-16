@@ -1,4 +1,5 @@
 import { watch } from 'vue'
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { settings, type Appearance } from './settings'
 
 // Apparence claire ou sombre. Le choix est recopié dans le stockage du navigateur pour que la toute
@@ -21,6 +22,9 @@ function apply(a: Appearance) {
   if (a === 'auto') delete root.dataset.theme
   else root.dataset.theme = a === 'sombre' ? 'dark' : 'light'
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR_COLOR[isDark(a) ? 'dark' : 'light'])
+  // Appli Android native : icônes de la barre d'état claires sur fond sombre, foncées sur fond clair.
+  if (Capacitor.isNativePlatform())
+    void SystemBars.setStyle({ style: isDark(a) ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
   try {
     localStorage.setItem(STORAGE_KEY, a)
   } catch {

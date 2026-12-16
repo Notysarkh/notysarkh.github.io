@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { shareFileNatively } from './nativeShare'
 import type { Cd, Platform } from '../db/types'
 import { canonicalBarcode, digitsOnly } from '../lib/barcode'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
@@ -277,6 +278,9 @@ export function shareMessage(link: string): string {
  * Sur ordinateur, ou si le partage de fichiers n'existe pas : téléchargement du fichier.
  */
 export async function sendShare(file: File, text: string): Promise<'partage' | 'telecharge' | 'annule'> {
+  // Appli Android native : menu « Partager » d'Android (la page seule ne sait pas envoyer le fichier).
+  const native = await shareFileNatively(file, t('Ma collection Mediamwa'), text)
+  if (native) return native
   const touch =
     (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod/.test(navigator.userAgent)
   if (touch && navigator.canShare?.({ files: [file] })) {
@@ -296,11 +300,23 @@ export async function sendShare(file: File, text: string): Promise<'partage' | '
   return 'telecharge'
 }
 
+let nativeShared: string | null = null
+/** Appli Android native : garde le texte d'un fichier reçu par « Partager > Mediamwa » pour la page « Collection partagée ». */
+export function keepSharedText(text: string): void {
+  nativeShared = text
+}
+
 /**
  * Fichier arrivé par « Partager > Mediamwa » (appli installée) : le service worker l'a mis de côté.
  * Rend son texte une seule fois (il est effacé ensuite), ou null s'il n'y en a pas.
  */
 export async function takeSharedFile(): Promise<string | null> {
+  // Appli Android native : pas de service worker, le fichier a été remis directement (keepSharedText).
+  if (nativeShared !== null) {
+    const text = nativeShared
+    nativeShared = null
+    return text
+  }
   if (typeof caches === 'undefined') return null
   const cache = await caches.open('partage-recu')
   const res = await cache.match('/partage-recu')

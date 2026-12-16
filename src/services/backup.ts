@@ -1,4 +1,5 @@
 import { db } from '../db/database'
+import { shareFileNatively } from './nativeShare'
 import type { ClassificationRules } from '../classification/themes'
 import type { Furniture, LayoutOptions } from '../layout/furniture'
 import type { Platform } from '../db/types'
@@ -116,6 +117,9 @@ export async function buildBackup(): Promise<File> {
  * sinon, le télécharge.
  */
 export async function shareOrDownload(file: File): Promise<'partage' | 'telecharge' | 'annule'> {
+  // Appli Android native : menu « Partager » d'Android (la page seule ne sait pas enregistrer le fichier).
+  const native = await shareFileNatively(file, 'Sauvegarde Mediamwa')
+  if (native) return native
   // Sur PC et Mac (souris), Windows et macOS proposent aussi « Partager » : on y préfère le téléchargement.
   const touch =
     (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod/.test(navigator.userAgent)

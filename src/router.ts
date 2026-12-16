@@ -50,6 +50,9 @@ export const router = createRouter({
     { path: '/partager', name: 'partager', component: () => import('./views/ShareView.vue') },
     // Collection reçue d'un proche (fichier « Partager ma collection ») : page autonome, sans l'appli ni compte.
     { path: '/partage', name: 'partage', component: () => import('./views/SharedCollectionView.vue') },
+    // Passage à l'appli Android native (2.0) : page du site qui envoie la collection, et accueil de l'appli qui la reçoit.
+    { path: '/transfert', name: 'transfert', component: () => import('./views/TransferOutView.vue') },
+    { path: '/bienvenue-appli', name: 'bienvenue-appli', component: () => import('./views/TransferInView.vue') },
     { path: '/statistiques', name: 'statistiques', component: () => import('./views/StatsView.vue') },
     { path: '/ventes', name: 'ventes', component: () => import('./views/SalesView.vue') },
     { path: '/importer', name: 'importer', component: () => import('./views/ImportListView.vue') },
@@ -103,6 +106,8 @@ router.beforeEach((to) => {
     'historique',
     'partage',
     'partager',
+    'transfert',
+    'bienvenue-appli',
   ]
   if (settings.lastMedia === 'jeu' && !settings.platformsSetupDone && !free.includes(String(to.name))) {
     return { name: 'consoles', query: { suite: to.fullPath } }

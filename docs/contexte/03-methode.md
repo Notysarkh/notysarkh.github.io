@@ -40,13 +40,17 @@
 - **Numéro de version** : majeure.AAMMJJ.hhmm (heure de Paris, calculée par `vite.config.ts`). Il s'affiche dans les Réglages.
 - **Mise à jour sur les appareils** : l'appli installée se met à jour au prochain changement d'écran (`updates.ts`), au plus une fois par minute.
 
-## Android (Google Play, TWA)
+## Android (Google Play, Capacitor depuis la 2.0)
 
-- **Paquet** : `io.github.notysarkh.mediamwa`, targetSdk 36, construit avec bubblewrap dans `android/`.
-- **Clé d'envoi** : `android/android.keystore`, alias `android`. Elle est hors git, et l'utilisateur en garde une copie.
-- **`public/.well-known/assetlinks.json`** contient 3 empreintes : la clé d'import 34:B4:27…, DE:8A:3F…, et la vraie clé de signature Play C4:7E:12:27…, lue dans l'APK distribué.
-- **Pièges sous Windows** :
-  - lancer bubblewrap avec `cmd /c "set NoDefaultCurrentDirectoryInExePath=& npx --yes @bubblewrap/cli@1.28.1 build"` ;
-  - après un `bubblewrap update`, remettre `-Xmx768m` dans `android/gradle.properties` et le fond `#1D2740` dans `mipmap-anydpi-v26/ic_launcher.xml`.
-- **Démarrage** : l'appli Play démarre sur `/?source=play`, ce qui masque le bouton café. Les règles de Play interdisent un lien de paiement externe.
+- **Paquet** : `io.github.notysarkh.mediamwa`, targetSdk 36. Appli Capacitor dans `android/` (avant la 2.0 : TWA
+  construite avec bubblewrap, visible dans l'historique git).
+- **Construction** : GitHub Actions (`.github/workflows/android.yml`) fabrique un .aab **non signé** et un APK d'essai
+  (paquet `.essai`, clé de test jetable du secret `ESSAI_DEBUG_KEYSTORE`). L'utilisateur signe le .aab sur son PC :
+  [docs/android-publier.md](../android-publier.md).
+- **Clé d'envoi** : `android/android.keystore` sur le PC de l'utilisateur, alias `android`. Elle est hors git.
+- **`public/.well-known/assetlinks.json`** contient 3 empreintes : la clé d'import 34:B4:27…, DE:8A:3F…, et la vraie clé de signature Play C4:7E:12:27…, lue dans l'APK distribué. (Ne sert plus à l'appli native ; gardé tant que d'anciens téléphones ont la TWA.)
+- **Adresse dans l'appli** : `server.hostname` = `notysarkh.github.io` (capacitor.config.ts) : les liens « Ma collection » restent bons et le relais des lectures offertes reconnaît l'appli.
+- **Fichiers reçus** (« Partager > Mediamwa ») : module maison `IncomingFilePlugin.java`, puis `services/native.ts`.
+- **Transfert depuis l'ancienne appli** : `#/bienvenue-appli` (appli) ouvre Chrome sur `#/transfert` (site).
+- **Pas de service worker dans l'appli** (`vite build --mode native`) : chaque correctif passe par un nouveau .aab.
 - **Fiche Play** (textes, captures, formulaires) : [docs/google-play/FICHE-PLAY.md](../google-play/FICHE-PLAY.md).

@@ -43,14 +43,15 @@ describe('choix du lecteur de photos', () => {
     expect(readerReady()).toBe(false)
   })
 
-  it('dans l’appli Android (ML Kit enregistré) : le téléphone par défaut, Claude si on le choisit', () => {
+  it('dans l’appli Android (ML Kit enregistré) : Claude par défaut aussi, le téléphone si on le choisit', () => {
     registerPhoneReader(async () => [])
+    expect(currentReader()).toBe('claude')
+    expect(readerReady()).toBe(false) // pas de clé
+    settings.photoReader = 'telephone'
     expect(currentReader()).toBe('telephone')
     expect(readerReady()).toBe(true)
     settings.photoReader = 'claude'
-    expect(currentReader()).toBe('claude')
-    expect(readerReady()).toBe(false) // pas de clé
-    settings.anthropicKey = 'sk-ant-test'
+    settings.anthropicKey = 'local-test-placeholder'
     expect(readerReady()).toBe(true)
   })
 
@@ -59,6 +60,7 @@ describe('choix du lecteur de photos', () => {
     await expect(readPhoto(PHOTO, 'jeu', undefined, 'claude')).rejects.toThrow('Clé Anthropic')
     const phone = vi.fn(async () => [{ title: 'Okami', confidence: 'haute' as const }])
     registerPhoneReader(phone)
+    settings.photoReader = 'telephone'
     expect(await readPhoto(PHOTO, 'jeu', 'ps2')).toEqual([{ title: 'Okami', confidence: 'haute' }])
     expect(phone).toHaveBeenCalledWith(PHOTO, 'jeu', 'ps2')
     expect(parse).not.toHaveBeenCalled()
@@ -68,7 +70,7 @@ describe('choix du lecteur de photos', () => {
     const phone = vi.fn(async () => [])
     registerPhoneReader(phone)
     settings.photoReader = 'claude'
-    settings.anthropicKey = 'sk-ant-test'
+    settings.anthropicKey = 'local-test-placeholder'
     parse.mockResolvedValue({
       stop_reason: 'end_turn',
       parsed_output: { items: [{ title: 'Astérix le Gaulois', creator: 'Goscinny', format: '', volume: '1', confidence: 'haute' }] },

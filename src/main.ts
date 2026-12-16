@@ -12,6 +12,8 @@ import { rememberPlayApp } from './services/support'
 import { startValueHistory } from './services/valueHistory'
 import { listenForInstall } from './services/install'
 import { resumeEnrichIfInterrupted } from './services/enrichJob'
+import { Capacitor } from '@capacitor/core'
+import { registerPhoneReader } from './services/photoReader'
 import './styles.css'
 
 // Point de départ de l'appli : on charge les réglages, puis on affiche l'interface.
@@ -24,11 +26,24 @@ async function start() {
   // Appli Google Play ou site ? (le bouton « Offrir un café » n'existe que sur le site)
   rememberPlayApp()
   startPerfMonitoring()
+  // Appli Android native : la lecture des photos sur le téléphone (ML Kit, sans clé) est proposée sur tous les écrans.
+  if (Capacitor.isNativePlatform())
+    registerPhoneReader(async (dataUrl, media, hint) =>
+      (await import('./services/mlkitOcr')).readItemsWithoutKey(dataUrl, media, 'auto', hint),
+    )
   await loadSettings()
   startAppearance()
   // Appli en anglais : les thèmes et meubles encore à leur nom par défaut prennent leur nom anglais (sans effet s'ils l'ont déjà).
   if (settings.language === 'en') await setLanguage('en')
   createApp(App).use(router).mount('#app')
+  if (Capacitor.isNativePlatform()) {
+    const { startIncomingFiles } = await import('./services/native')
+    const { needsNativeWelcome } = await import('./services/transfer')
+    // Premier lancement de l'appli native (2.0) : la collection est restée dans Chrome, on propose de la récupérer.
+    if (await needsNativeWelcome()) await router.replace('/bienvenue-appli')
+    // Fichiers reçus par « Partager > Mediamwa » (transfert, foyer, collection d'un proche).
+    startIncomingFiles(router)
+  }
   // « Compléter mes fiches » interrompu (appli fermée ou arrêtée par Android) : il reprend tout seul.
   resumeEnrichIfInterrupted()
   // Reprend les identifications laissées en suspens à la dernière fermeture.

@@ -67,8 +67,9 @@ const hubScreen = computed(() => String(route.name) as 'brocante' | 'envies' | '
 /** Écrans ouverts depuis l'accueil (raccourcis, Réglages) : l'onglet Accueil reste allumé quand on y est. */
 const FROM_HOME = ['accueil', 'reglages', 'ce-soir', 'historique', 'statistiques', 'partager', 'a-propos']
 const onHomeTab = computed(() => FROM_HOME.includes(String(route.name)))
-/** Barre du bas principale : partout, accueil compris (revue UX du 13/12/2026), sauf Brocante et collection reçue. */
-const mainBar = computed(() => !onHub.value && route.name !== 'partage')
+/** Barre du bas principale : partout, accueil compris (revue UX du 13/12/2026), sauf Brocante, collection reçue et transfert. */
+const NO_BAR = ['partage', 'transfert', 'bienvenue-appli']
+const mainBar = computed(() => !onHub.value && !NO_BAR.includes(String(route.name)))
 
 // Bandeau « hors connexion »
 const online = ref(navigator.onLine)
@@ -91,7 +92,7 @@ onBeforeUnmount(() => {
   >
 
   <!-- Bandeau : l'univers à gauche (retour à l'accueil pour en changer), le tuto à droite. -->
-  <header v-if="!onHome" class="universe-bar">
+  <header v-if="!onHome && !NO_BAR.includes(String(route.name))" class="universe-bar">
     <!-- L'univers en cours ; on en change depuis l'onglet Accueil (ce lien y mène aussi). -->
     <RouterLink to="/" class="universe">
       <span class="universe-name"><Icon :name="media.icon" /> {{ media.label }}</span>
@@ -178,7 +179,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .universe-bar {
   position: sticky;
-  top: 0;
+  top: var(--inset-top);
   z-index: 9;
   background: var(--bg);
 }

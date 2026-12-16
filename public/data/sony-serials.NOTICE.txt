@@ -1,0 +1,4 @@
+sony-serials.json : codes produit Sony → titres, tirés de libretro-database
+(https://github.com/libretro/libretro-database, fichiers metadat/redump, données Redump.org),
+sous licence Creative Commons Attribution-ShareAlike 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+Le fichier dérivé (sony-serials.json) est diffusé sous la même licence. Généré par scripts/build-sony-serials.mjs.

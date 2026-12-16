@@ -19,6 +19,7 @@ import { alreadyOwnedItem, draftForPhotoItem, resolveSeenItem, sameItem, type Ph
 import { saveSetting, settings } from '../services/settings'
 import { canReadWithClaude, type SeenItem } from '../services/vision'
 import { isDoubtful, mergeReread, readPhoto, readerReady, currentReader, type PhotoReader } from '../services/photoReader'
+import { lastOcrText } from '../services/mlkitOcr'
 import { isOne, plural, t } from '../i18n'
 
 // Identification par photo, dans tous les univers : une couverture / jaquette / pochette, ou une rangée vue par la
@@ -225,11 +226,17 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
       :has-photo="!!photo"
       hd
       reads
+      :max-size="currentReader() === 'telephone' ? 3072 : undefined"
       :label="rows.length ? t('Photo suivante') : t('Prendre la photo')"
       @photo="onPhoto"
     />
     <p v-if="reading" class="notice small">{{ t('Lecture de la photo…') }}</p>
     <p v-if="error" class="notice notice-warn small">{{ error }}</p>
+    <!-- Tout le texte lu par le téléphone, pour comprendre une erreur de lecture. -->
+    <details v-if="lastOcrText && lastReader === 'telephone'">
+      <summary class="small">{{ t('Texte lu par le téléphone') }}</summary>
+      <textarea class="ocr-text" readonly :value="lastOcrText" rows="12"></textarea>
+    </details>
     <!-- Après le téléphone : relire seulement les lectures douteuses avec Claude. -->
     <button v-if="canReread && !reading" class="btn" type="button" @click="rereadWithClaude">
       <Icon name="new" />
@@ -329,6 +336,11 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
 }
 .tip {
   margin: 0;
+}
+.ocr-text {
+  width: 100%;
+  font-family: monospace;
+  font-size: 0.8rem;
 }
 .list {
   gap: 6px;

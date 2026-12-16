@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Version d'ESSAI (APK de débogage) : autre nom et autre paquet, elle s'installe à côté de l'appli Google Play. -->
+<resources>
+    <string name="app_name">Mediamwa essai</string>
+    <string name="title_activity_main">Mediamwa essai</string>
+</resources>
