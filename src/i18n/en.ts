@@ -2364,4 +2364,6 @@ export const EN: Record<string, string> = {
   'Clé RAWG': 'RAWG key',
   'Clé OMDb': 'OMDb key',
   'Clé Google Books': 'Google Books key',
+  'Page vide dans Chrome ? Ferme l’onglet, puis touche « Rouvrir Chrome ».':
+    'Blank page in Chrome? Close the tab, then tap “Open Chrome again”.',
 }

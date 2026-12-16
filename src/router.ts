@@ -53,6 +53,8 @@ export const router = createRouter({
     // Passage à l'appli Android native (2.0) : page du site qui envoie la collection, et accueil de l'appli qui la reçoit.
     { path: '/transfert', name: 'transfert', component: () => import('./views/TransferOutView.vue') },
     { path: '/bienvenue-appli', name: 'bienvenue-appli', component: () => import('./views/TransferInView.vue') },
+    // Adresse inconnue (page d'une version plus récente, lien ancien…) : écran d'accueil plutôt qu'une page vide.
+    { path: '/:inconnue(.*)*', redirect: '/' },
     { path: '/statistiques', name: 'statistiques', component: () => import('./views/StatsView.vue') },
     { path: '/ventes', name: 'ventes', component: () => import('./views/SalesView.vue') },
     { path: '/importer', name: 'importer', component: () => import('./views/ImportListView.vue') },
