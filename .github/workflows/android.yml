@@ -32,6 +32,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          # Garde les dépendances Gradle d'une construction à l'autre (Maven Central refuse parfois trop de demandes).
+          cache: gradle
       - name: Clé de test de l'APK d'essai (si le secret existe)
         env:
           KEYSTORE: ${{ secrets.ESSAI_DEBUG_KEYSTORE }}
