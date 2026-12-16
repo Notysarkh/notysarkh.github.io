@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .universe-bar {
   position: sticky;
-  top: 0;
+  top: var(--inset-top);
   z-index: 9;
   background: var(--bg);
 }

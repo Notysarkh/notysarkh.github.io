@@ -1,6 +1,9 @@
 /* Styles communs de l'appli. Pensés d'abord pour le téléphone (gros boutons), puis élargis pour le PC. */
 
 :root {
+  /* Hauteur de la barre d'état (appli Android native ; 0 sur le site). Capacitor la donne aussi en variable CSS,
+     pour les anciennes WebView qui ne connaissent pas encore env(safe-area-inset-top). */
+  --inset-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
   --bg: #f5f2ea;
   --surface: #ffffff;
   --surface-2: #ece7db;
@@ -105,6 +108,20 @@ body {
   margin: 0;
   background: var(--bg);
   min-height: 100vh;
+  /* Appli Android native (2.0) : l'appli s'affiche sous la barre d'état du téléphone ; on laisse sa hauteur libre. */
+  padding-top: var(--inset-top);
+}
+/* Bande de la barre d'état : couleur du fond, et rien ne défile dessous (sur le site, elle mesure 0). */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--inset-top);
+  background: var(--bg);
+  z-index: 100;
+  pointer-events: none;
 }
 
 h1 {
