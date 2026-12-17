@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Icône de l'appli : le disque de l'écran d'accueil (icône « disc-3 » de Lucide, licence ISC), doré sur fond bleu nuit -->
+  <!-- Icône de l'appli (identité 2026, option A) : une étagère de tranches crème, la dernière dorée et penchée, sur une planche dorée. -->
   <rect width="512" height="512" rx="96" fill="#1d2740"/>
-  <g transform="translate(94 94) scale(13.5)" fill="none" stroke="#e8b04b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="10"/>
-    <path d="M6 12c0-1.7.7-3.2 1.8-4.2"/>
-    <circle cx="12" cy="12" r="2"/>
-    <path d="M18 12c0 1.7-.7 3.2-1.8 4.2"/>
+  <g transform="translate(256 268) scale(0.88) translate(-256 -268)">
+    <rect x="112" y="150" width="56" height="220" rx="14" fill="#f5f2ea"/>
+    <rect x="184" y="190" width="56" height="180" rx="14" fill="#f5f2ea" opacity="0.85"/>
+    <rect x="256" y="130" width="56" height="240" rx="14" fill="#f5f2ea"/>
+    <rect x="338" y="160" width="56" height="215" rx="14" fill="#e8b04b" transform="rotate(14 366 370)"/>
+    <rect x="96" y="384" width="320" height="22" rx="11" fill="#e8b04b"/>
   </g>
 </svg>

@@ -9,6 +9,7 @@ import { saveSetting, settings } from '../services/settings'
 import { activeWishes } from '../services/wishlist'
 import { householdStatus, syncAge } from '../services/household'
 import Icon from '../components/Icon.vue'
+import AppLogo from '../components/AppLogo.vue'
 import InstallHint from '../components/InstallHint.vue'
 import type { IconName } from '../lib/icons'
 import { isOne, plural, t } from '../i18n'
@@ -70,7 +71,7 @@ async function open(media: MediaKind) {
   <main class="page stack home">
     <header class="row top">
       <div class="grow">
-        <h1 class="brand"><Icon name="disc" class="logo" />Mediamwa</h1>
+        <h1 class="brand"><AppLogo class="logo" />Mediamwa</h1>
         <p class="tagline">{{ t('Ta collection, rangée comme il faut.') }}</p>
       </div>
       <RouterLink to="/reglages" class="gear" :aria-label="t('Réglages')"><Icon name="settings" /></RouterLink>
@@ -95,7 +96,7 @@ async function open(media: MediaKind) {
         :class="{ current: settings.lastMedia === m.id, soon: m.comingInStep }"
         @click="open(m.id)"
       >
-        <span class="tile-icon"><Icon :name="m.icon" /></span>
+        <span class="tile-icon" :style="{ '--uni': `var(--uni-${m.id})` }"><Icon :name="m.icon" /></span>
         <span class="tile-label">{{ m.label }}</span>
         <span v-if="stats.get(m.id)!.total" class="tile-count">
           {{ stats.get(m.id)!.total }} {{ isOne(stats.get(m.id)!.total) ? m.one : m.many }}
@@ -136,9 +137,12 @@ async function open(media: MediaKind) {
   font-size: 1.8rem;
 }
 .logo {
-  width: 1.1em;
-  height: 1.1em;
-  color: var(--accent);
+  width: 1.4em;
+  height: 1.4em;
+  flex: none;
+  /* Sur fond sombre, un fin liseré pour que le carré bleu nuit se détache. */
+  border-radius: 22%;
+  box-shadow: 0 0 0 1px var(--border);
 }
 .tagline {
   margin: 2px 0 0;
@@ -188,8 +192,11 @@ async function open(media: MediaKind) {
 .tile:active {
   transform: scale(0.98);
 }
+/* Univers en cours : contour doré, la tuile garde sa couleur. */
 .tile.current {
-  background: var(--accent-soft);
+  box-shadow:
+    inset 0 0 0 3px var(--accent),
+    var(--shadow);
 }
 .tile-icon {
   display: inline-flex;
@@ -199,13 +206,10 @@ async function open(media: MediaKind) {
   height: 44px;
   margin-bottom: 6px;
   border-radius: 14px;
-  background: var(--surface-2);
-  color: var(--primary);
+  /* Chaque univers a sa couleur (identité 2026) : pastille teintée, icône de la couleur. */
+  background: color-mix(in srgb, var(--uni) 16%, transparent);
+  color: var(--uni);
   font-size: 1.3rem;
-}
-.tile.current .tile-icon {
-  background: var(--accent);
-  color: var(--on-accent);
 }
 .tile-label {
   font-weight: 700;

@@ -1,4 +1,5 @@
 import { createApp } from 'vue'
+import './assets/fonts/manrope.css'
 import App from './App.vue'
 import { router } from './router'
 import { loadSettings, settings } from './services/settings'

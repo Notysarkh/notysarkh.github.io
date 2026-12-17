@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
+import AppLogo from '../components/AppLogo.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { mediaInfo } from '../lib/media'
@@ -89,7 +90,7 @@ const keys = computed(() => summary.value?.keys ?? [])
 
 <template>
   <main class="page stack">
-    <h1 class="brand"><Icon name="disc" class="logo" />Mediamwa</h1>
+    <h1 class="brand"><AppLogo class="logo" />Mediamwa</h1>
 
     <template v-if="step === 'debut' || step === 'attente'">
       <h2>{{ t('Récupère ta collection') }}</h2>
@@ -158,6 +159,11 @@ const keys = computed(() => summary.value?.keys ?? [])
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.logo {
+  width: 1.3em;
+  height: 1.3em;
+  flex: none;
 }
 .steps {
   margin: 0;

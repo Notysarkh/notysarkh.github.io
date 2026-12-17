@@ -93,7 +93,7 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         // Tout le code de l'appli (y compris le moteur de scan .wasm) est gardé pour le mode hors ligne.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,wasm,webmanifest,woff2}'],
         // Ancienne adresse (/trieur-cd/) et politique de confidentialité : servies à part, hors de l'appli.
         // Lecture de photos par Anthropic (SDK, zod : ≈ 180 Ko compressés) : téléchargée seulement
         // la première fois qu'on s'en sert (elle demande internet de toute façon), pas à l'installation.
