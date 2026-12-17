@@ -151,7 +151,11 @@ const valueOf = (cd: Cd) => estimatedValue(cd)
     <!-- Titre, avec les statistiques et la bascule liste / pochettes sur la même ligne. -->
     <div class="title-row">
       <h1 class="grow">{{ t('Mes {many}', { many: media.many }) }}</h1>
-      <RouterLink v-if="cds.length" to="/statistiques" class="btn btn-small stats-link" :aria-label="t('Stats')"
+      <RouterLink
+        v-if="cds.length"
+        :to="{ path: '/statistiques', query: { univers: media.id } }"
+        class="btn btn-small stats-link"
+        :aria-label="t('Stats')"
         ><Icon name="chart" /><span class="stats-text"> {{ t('Stats') }}</span></RouterLink
       >
       <div v-if="cds.length" class="segmented" role="radiogroup" :aria-label="t('Affichage')">

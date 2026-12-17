@@ -35,6 +35,9 @@ const groups = computed(() =>
   })).filter((g) => g.wishes.length),
 )
 
+// Deux onglets (revue du 17/12/2026) : la liste de mes envies, et l'ajout d'une nouvelle envie.
+const tab = ref<'liste' | 'ajouter'>(activeWishes(settings.wishlist).length ? 'liste' : 'ajouter')
+
 // --- Ajouter ---
 const media = ref<MediaKind>(currentMedia())
 const title = ref('')
@@ -124,8 +127,39 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
       {{ t('Ce que tu cherches, avec ton prix maximum. En Brocante, l’appli te prévient quand tu tombes dessus.') }}
     </p>
 
-    <form class="card stack" @submit.prevent="search">
-      <h2>{{ t('Ajouter une envie') }}</h2>
+    <div class="segmented tabs" role="tablist" :aria-label="t('Mes envies')">
+      <button
+        id="tab-liste"
+        type="button"
+        role="tab"
+        :aria-selected="tab === 'liste'"
+        aria-controls="panel-liste"
+        :class="{ on: tab === 'liste' }"
+        @click="tab = 'liste'"
+      >
+        <Icon name="list" /> {{ t('Ma liste ({n})', { n: wishes.length }) }}
+      </button>
+      <button
+        id="tab-ajouter"
+        type="button"
+        role="tab"
+        :aria-selected="tab === 'ajouter'"
+        aria-controls="panel-ajouter"
+        :class="{ on: tab === 'ajouter' }"
+        @click="tab = 'ajouter'"
+      >
+        <Icon name="plus" /> {{ t('Ajouter une envie') }}
+      </button>
+    </div>
+
+    <form
+      v-if="tab === 'ajouter'"
+      id="panel-ajouter"
+      role="tabpanel"
+      aria-labelledby="tab-ajouter"
+      class="card stack"
+      @submit.prevent="search"
+    >
       <div class="row chips" role="radiogroup" :aria-label="t('Univers')">
         <button v-for="m in MEDIA" :key="m.id" type="button" class="chip" :class="{ active: media === m.id }" @click="media = m.id">
           <Icon :name="m.icon" /> {{ m.label }}
@@ -191,45 +225,54 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
       </template>
     </form>
 
-    <p v-if="!wishes.length" class="muted">{{ t('Aucune envie pour l’instant.') }}</p>
-    <section v-for="g in groups" :key="g.media.id" class="stack">
-      <h2><Icon :name="g.media.icon" /> {{ g.media.label }} ({{ g.wishes.length }})</h2>
-      <article v-for="w in g.wishes" :key="w.id" class="card row wish">
-        <CoverImage :urls="w.coverUrl ? [w.coverUrl] : []" :label="w.title" :size="48" />
-        <div class="grow stack-tight info">
-          <strong>{{ w.title }}</strong>
-          <span v-if="subtitle(w)" class="small muted">{{ subtitle(w) }}</span>
-          <span v-if="w.note" class="small">{{ w.note }}</span>
-          <span v-if="ownedForWish(w, all).length" class="small badge badge-info">{{
-            t('Déjà dans ta collection ? (« {title} »)', { title: ownedForWish(w, all)[0].title })
-          }}</span>
-          <label class="row small max">
-            {{ t('Prix max') }}
-            <input
-              :value="w.maxPrice ?? ''"
-              inputmode="decimal"
-              placeholder="—"
-              :aria-label="t('Prix max')"
-              @change="setMax(w, ($event.target as HTMLInputElement).value)"
-            />
-            {{ currencySymbol(settings.currency) }}
-          </label>
-        </div>
-        <button class="btn btn-small btn-danger" :aria-label="t('Retirer {title}', { title: w.title })" @click="remove(w)">✕</button>
-      </article>
-    </section>
+    <div v-else id="panel-liste" role="tabpanel" aria-labelledby="tab-liste" class="stack">
+      <div v-if="!wishes.length" class="card stack">
+        <p class="muted">{{ t('Aucune envie pour l’instant.') }}</p>
+        <button type="button" class="btn btn-primary" @click="tab = 'ajouter'"><Icon name="plus" /> {{ t('Ajouter une envie') }}</button>
+      </div>
+      <section v-for="g in groups" :key="g.media.id" class="stack">
+        <h2><Icon :name="g.media.icon" /> {{ g.media.label }} ({{ g.wishes.length }})</h2>
+        <article v-for="w in g.wishes" :key="w.id" class="card row wish">
+          <CoverImage :urls="w.coverUrl ? [w.coverUrl] : []" :label="w.title" :size="48" />
+          <div class="grow stack-tight info">
+            <strong>{{ w.title }}</strong>
+            <span v-if="subtitle(w)" class="small muted">{{ subtitle(w) }}</span>
+            <span v-if="w.note" class="small">{{ w.note }}</span>
+            <span v-if="ownedForWish(w, all).length" class="small badge badge-info">{{
+              t('Déjà dans ta collection ? (« {title} »)', { title: ownedForWish(w, all)[0].title })
+            }}</span>
+            <label class="row small max">
+              {{ t('Prix max') }}
+              <input
+                :value="w.maxPrice ?? ''"
+                inputmode="decimal"
+                placeholder="—"
+                :aria-label="t('Prix max')"
+                @change="setMax(w, ($event.target as HTMLInputElement).value)"
+              />
+              {{ currencySymbol(settings.currency) }}
+            </label>
+          </div>
+          <button class="btn btn-small btn-danger" :aria-label="t('Retirer {title}', { title: w.title })" @click="remove(w)">✕</button>
+        </article>
+      </section>
 
-    <section v-if="found.length" class="stack">
-      <h2><Icon name="check" /> {{ t('Trouvées récemment') }}</h2>
-      <p v-for="w in found" :key="w.id" class="small">
-        <Icon :name="mediaInfo(w.media).icon" /> {{ w.title }} · {{ t('le {date}', { date: fmtDate(w.foundAt!) })
-        }}<template v-if="w.maxPrice != null"> ({{ t('max {price}', { price: money(w.maxPrice) }) }})</template>
-      </p>
-    </section>
+      <section v-if="found.length" class="stack">
+        <h2><Icon name="check" /> {{ t('Trouvées récemment') }}</h2>
+        <p v-for="w in found" :key="w.id" class="small">
+          <Icon :name="mediaInfo(w.media).icon" /> {{ w.title }} · {{ t('le {date}', { date: fmtDate(w.foundAt!) })
+          }}<template v-if="w.maxPrice != null"> ({{ t('max {price}', { price: money(w.maxPrice) }) }})</template>
+        </p>
+      </section>
+    </div>
   </main>
 </template>
 
 <style scoped>
+.tabs {
+  align-self: flex-start;
+  max-width: 100%;
+}
 .result {
   width: 100%;
   font: inherit;

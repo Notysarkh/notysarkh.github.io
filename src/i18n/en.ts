@@ -2366,4 +2366,17 @@ export const EN: Record<string, string> = {
   'Clé Google Books': 'Google Books key',
   'Page vide dans Chrome ? Ferme l’onglet, puis touche « Rouvrir Chrome ».':
     'Blank page in Chrome? Close the tab, then tap “Open Chrome again”.',
+  // --- Revue des écrans du 17/12/2026 ---
+  'Aucune série numérotée dans cet univers.': 'No numbered series in this collection.',
+  'Ta collection est vide : les statistiques apparaîtront ici.': 'Your collection is empty: statistics will show up here.',
+  'Toute la collection': 'Whole collection',
+  objets: 'items',
+  'Par univers': 'By collection',
+  'Artistes et auteurs les plus présents': 'Most frequent artists and authors',
+  Filtres: 'Filters',
+  'Effacer les filtres': 'Clear filters',
+  '{n} joueur': '{n} player',
+  '{n} filtre': '{n} filter',
+  '{n} filtres': '{n} filters',
+  'Ma liste ({n})': 'My list ({n})',
 }

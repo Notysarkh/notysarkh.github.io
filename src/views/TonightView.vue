@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
 import Icon from '../components/Icon.vue'
+import UniverseChips from '../components/UniverseChips.vue'
 import { currentMedia } from '../services/settings'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
@@ -20,7 +21,7 @@ import {
   fmtMinutes,
   type TonightFilters,
 } from '../services/tonight'
-import { shown as shownName, t } from '../i18n'
+import { plural, shown as shownName, t } from '../i18n'
 
 // « Que lire, voir, écouter ou jouer ce soir ? » : 3 suggestions, et « Autre chose » pour en tirer 3 autres.
 
@@ -94,6 +95,33 @@ const timeHelp = computed(() => {
   return parts.join(', ')
 })
 
+// --- Filtres repliés ---
+const filtersOpen = ref(false)
+const MOOD_LABELS = computed<Record<string, string>>(() => ({
+  new: t('Jamais vu, lu, écouté…'),
+  loved: t('Déjà aimé'),
+  similar: t('Ce que j’aime'),
+}))
+/** Les filtres choisis, en clair (affichés à côté du bouton quand ils sont repliés). */
+const activeParts = computed(() => {
+  const parts: string[] = []
+  if (filters.mood !== 'any') parts.push(MOOD_LABELS.value[filters.mood])
+  if (filters.genre) parts.push(filters.genre)
+  if (filters.time === 'court') parts.push(t('Court'))
+  if (filters.time === 'moyen') parts.push(t('Pas trop long'))
+  if (filters.players) parts.push(plural(filters.players, '{n} joueur', '{n} joueurs'))
+  if (filters.minRating) parts.push(t('{n}/100 et plus', { n: filters.minRating }))
+  return parts
+})
+const activeCount = computed(() => activeParts.value.length)
+const activeSummary = computed(() => activeParts.value.join(' · '))
+function toggleFilters() {
+  filtersOpen.value = !filtersOpen.value
+}
+function clearFilters() {
+  Object.assign(filters, { genre: '', time: 'any', mood: 'any', minRating: 0, players: 0 })
+}
+
 const creatorOf = (cd: Cd) => shownName(cd.artist)
 /** Raisons affichées : d'abord la ressemblance avec un coup de cœur (envie « dans la veine… »). */
 function reasons(cd: Cd): string[] {
@@ -104,87 +132,89 @@ function reasons(cd: Cd): string[] {
 
 <template>
   <main class="page stack tonight">
-    <h1><Icon name="moon" /> {{ t('Ce soir ?') }}</h1>
-    <p class="small muted">
-      {{ t('Trois idées tirées de ta collection.') }}
-      <RouterLink to="/historique">{{ t('Mon historique') }}</RouterLink>
-    </p>
+    <div class="head">
+      <h1><Icon name="moon" /> {{ t('Ce soir ?') }}</h1>
+      <RouterLink to="/historique" class="small"><Icon name="history" /> {{ t('Mon historique') }}</RouterLink>
+    </div>
 
-    <div class="chips" role="radiogroup" :aria-label="t('Univers')">
+    <UniverseChips v-model="filters.media" :options="universes" :any-label="t('Peu importe')" />
+
+    <!-- Filtres repliés : les 3 idées doivent tenir dans le premier écran (revue du 17/12/2026). -->
+    <div class="toolbar">
       <button
-        class="chip"
-        :class="{ active: filters.media === 'any' }"
-        role="radio"
-        :aria-checked="filters.media === 'any'"
-        @click="filters.media = 'any'"
+        type="button"
+        class="btn btn-small"
+        :class="{ 'btn-primary': activeCount }"
+        :aria-expanded="filtersOpen"
+        aria-controls="tonight-filters"
+        @click="toggleFilters"
       >
-        {{ t('Peu importe') }}
+        <Icon name="sliders" />
+        {{ activeCount ? plural(activeCount, '{n} filtre', '{n} filtres') : t('Filtres') }}
       </button>
-      <button
-        v-for="m in universes"
-        :key="m.id"
-        class="chip"
-        :class="{ active: filters.media === m.id }"
-        role="radio"
-        :aria-checked="filters.media === m.id"
-        @click="filters.media = m.id"
-      >
-        <Icon :name="m.icon" /> {{ m.label }}
+      <button v-if="found.items.length" type="button" class="btn btn-small" @click="another">
+        <Icon name="dice" /> {{ t('Autre chose') }}
+      </button>
+    </div>
+    <p v-if="activeCount && !filtersOpen" class="small muted active-list">{{ activeSummary }}</p>
+
+    <div v-show="filtersOpen" id="tonight-filters" class="card stack filters-box">
+      <div class="filters">
+        <label class="field">
+          {{ t('Envie') }}
+          <select v-model="filters.mood">
+            <option value="any">{{ t('Peu importe') }}</option>
+            <option value="new">{{ t('Jamais vu, lu, écouté…') }}</option>
+            <option value="loved">{{ t('Déjà aimé') }}</option>
+            <option value="similar">{{ t('Ce que j’aime') }}</option>
+          </select>
+        </label>
+        <label class="field">
+          {{ t('Genre') }}
+          <select v-model="filters.genre">
+            <option value="">{{ t('Tous') }}</option>
+            <option v-for="g in genres" :key="g" :value="g">{{ g }}</option>
+          </select>
+        </label>
+        <label v-if="timeUseful" class="field">
+          {{ t('Temps') }}
+          <select v-model="filters.time">
+            <option value="any">{{ t('Peu importe') }}</option>
+            <option value="court">{{ t('Court') }}</option>
+            <option value="moyen">{{ t('Pas trop long') }}</option>
+          </select>
+        </label>
+        <label v-if="filters.media === 'societe'" class="field">
+          {{ t('Joueurs') }}
+          <select v-model.number="filters.players">
+            <option :value="0">{{ t('Peu importe') }}</option>
+            <option v-for="n in PLAYER_CHOICES" :key="n" :value="n">{{ n }}</option>
+          </select>
+        </label>
+        <label class="field">
+          {{ t('Note') }}
+          <select v-model.number="filters.minRating">
+            <option :value="0">{{ t('Peu importe') }}</option>
+            <option v-for="r in RATING_CHOICES" :key="r" :value="r">{{ t('{n}/100 et plus', { n: r }) }}</option>
+          </select>
+        </label>
+      </div>
+      <p v-if="timeHelp" class="small muted">{{ timeHelp }}.</p>
+      <p v-if="filters.minRating" class="small muted">{{ t('Note : la tienne, sinon la moyenne des avis extérieurs.') }}</p>
+      <button v-if="activeCount" type="button" class="btn btn-small" @click="clearFilters">
+        <Icon name="close" /> {{ t('Effacer les filtres') }}
       </button>
     </div>
 
-    <div class="filters">
-      <label class="field">
-        {{ t('Envie') }}
-        <select v-model="filters.mood">
-          <option value="any">{{ t('Peu importe') }}</option>
-          <option value="new">{{ t('Jamais vu, lu, écouté…') }}</option>
-          <option value="loved">{{ t('Déjà aimé') }}</option>
-          <option value="similar">{{ t('Ce que j’aime') }}</option>
-        </select>
-      </label>
-      <label class="field">
-        {{ t('Genre') }}
-        <select v-model="filters.genre">
-          <option value="">{{ t('Tous') }}</option>
-          <option v-for="g in genres" :key="g" :value="g">{{ g }}</option>
-        </select>
-      </label>
-      <label v-if="timeUseful" class="field">
-        {{ t('Temps') }}
-        <select v-model="filters.time">
-          <option value="any">{{ t('Peu importe') }}</option>
-          <option value="court">{{ t('Court') }}</option>
-          <option value="moyen">{{ t('Pas trop long') }}</option>
-        </select>
-      </label>
-      <label v-if="filters.media === 'societe'" class="field">
-        {{ t('Joueurs') }}
-        <select v-model.number="filters.players">
-          <option :value="0">{{ t('Peu importe') }}</option>
-          <option v-for="n in PLAYER_CHOICES" :key="n" :value="n">{{ n }}</option>
-        </select>
-      </label>
-      <label class="field">
-        {{ t('Note') }}
-        <select v-model.number="filters.minRating">
-          <option :value="0">{{ t('Peu importe') }}</option>
-          <option v-for="r in RATING_CHOICES" :key="r" :value="r">{{ t('{n}/100 et plus', { n: r }) }}</option>
-        </select>
-      </label>
-    </div>
-    <p v-if="timeHelp" class="small muted">{{ timeHelp }}.</p>
+    <!-- Ce qui explique un résultat vide ou étonnant reste visible, même filtres repliés. -->
     <p v-if="found.unknownLength" class="small muted">
       {{ t('{n} sans durée connue, écarté(s) par le filtre de temps.', { n: found.unknownLength }) }}
       <RouterLink to="/reglages">{{ t('Compléter mes fiches') }}</RouterLink>
     </p>
-
     <p v-if="found.unrated" class="small muted">
       {{ t('{n} sans note (ni la tienne ni d’avis extérieurs), écarté(s) par le filtre de note.', { n: found.unrated }) }}
       <RouterLink to="/reglages">{{ t('Compléter mes fiches') }}</RouterLink>
     </p>
-    <p v-if="filters.minRating" class="small muted">{{ t('Note : la tienne, sinon la moyenne des avis extérieurs.') }}</p>
-
     <p v-if="filters.mood === 'similar'" class="small muted">
       <template v-if="found.noFavorites">
         {{
@@ -193,7 +223,7 @@ function reasons(cd: Cd): string[] {
           )
         }}
       </template>
-      <template v-else>
+      <template v-else-if="filtersOpen">
         {{ t('Même artiste, auteur, réalisateur ou série que ce que tu as aimé récemment, ou un genre en commun.') }}
       </template>
     </p>
@@ -203,12 +233,12 @@ function reasons(cd: Cd): string[] {
       <ul v-if="picks.length" class="picks">
         <li v-for="cd in picks" :key="cd.id" class="card pick">
           <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cover">
-            <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" :size="96" />
+            <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" :size="72" />
           </RouterLink>
           <div class="stack info">
-            <p class="kind small muted"><Icon :name="mediaInfo(mediaOf(cd)).icon" /> {{ mediaInfo(mediaOf(cd)).label }}</p>
             <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="title">{{ cd.title }}</RouterLink>
-            <p class="small muted">
+            <p class="small muted byline">
+              <Icon v-if="filters.media === 'any'" :name="mediaInfo(mediaOf(cd)).icon" :aria-label="mediaInfo(mediaOf(cd)).label" />
               {{ creatorOf(cd) }}<template v-if="cd.year"> · {{ cd.year }}</template>
             </p>
             <ul class="reasons">
@@ -216,7 +246,7 @@ function reasons(cd: Cd): string[] {
             </ul>
             <p class="small where">
               <Icon name="pin" />
-              {{ locationLabel(cd) ?? (cd.noBox ? t('Rangé à part (sans boîte)') : t('Pas encore rangé')) }}
+              <span>{{ locationLabel(cd) ?? (cd.noBox ? t('Rangé à part (sans boîte)') : t('Pas encore rangé')) }}</span>
             </p>
             <EnjoyButton :cd="cd" compact />
           </div>
@@ -227,26 +257,45 @@ function reasons(cd: Cd): string[] {
         <p>{{ t('Ta collection est vide : scanne quelques objets, et les idées arrivent ici.') }}</p>
         <RouterLink to="/scan" class="btn btn-primary"><Icon name="scan" /> {{ t('Scanner') }}</RouterLink>
       </div>
-      <button v-if="found.items.length" class="btn btn-primary" @click="another"><Icon name="dice" /> {{ t('Autre chose') }}</button>
+      <button v-if="found.items.length && picks.length" class="btn" @click="another"><Icon name="dice" /> {{ t('Autre chose') }}</button>
     </template>
   </main>
 </template>
 
 <style scoped>
-.tonight h1 {
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.head h1 {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin: 0;
 }
-.chips {
+.head a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.toolbar {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 8px;
+}
+.active-list {
+  margin: -6px 0 0;
 }
 .filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: 8px;
+}
+.filters-box p {
+  margin: 0;
 }
 .picks {
   list-style: none;
@@ -254,28 +303,37 @@ function reasons(cd: Cd): string[] {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 .pick {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   align-items: flex-start;
+  padding: 12px;
 }
 .cover {
   flex: none;
 }
 .info {
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
+  flex: 1;
 }
 .info p {
   margin: 0;
 }
-.kind,
+.byline,
 .where {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+/* L'emplacement tient sur une ligne : le détail est sur la fiche. */
+.where span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 .title {
   font-weight: 700;

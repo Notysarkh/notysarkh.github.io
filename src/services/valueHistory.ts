@@ -63,3 +63,27 @@ export function startValueHistory(): void {
     if (document.visibilityState === 'hidden') run()
   })
 }
+
+/**
+ * La courbe de toute la collection : chaque mois, la somme des relevés des univers (monnaie de la collection).
+ * Un univers sans relevé ce mois-là compte pour sa dernière valeur connue (sinon la courbe ferait des trous).
+ */
+export function historyForAllMedia(history: ValuePoint[], currency: string, months = 24): ValuePoint[] {
+  const points = history.filter((p) => p.currency === currency)
+  const monthList = [...new Set(points.map((p) => p.month))].sort()
+  const last = new Map<MediaKind, ValuePoint>()
+  const out: ValuePoint[] = []
+  for (const month of monthList) {
+    for (const p of points) if (p.month === month) last.set(p.media, p)
+    const list = [...last.values()]
+    out.push({
+      month,
+      media: 'cd',
+      value: Math.round(list.reduce((s, p) => s + p.value, 0) * 100) / 100,
+      counted: list.reduce((n, p) => n + p.counted, 0),
+      currency,
+      at: Math.max(...list.map((p) => p.at ?? 0)),
+    })
+  }
+  return out.slice(-months)
+}
