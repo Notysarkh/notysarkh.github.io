@@ -137,12 +137,9 @@ async function open(media: MediaKind) {
   font-size: 1.8rem;
 }
 .logo {
-  width: 1.4em;
-  height: 1.4em;
+  width: 1.35em;
+  height: 1.15em;
   flex: none;
-  /* Sur fond sombre, un fin liseré pour que le carré bleu nuit se détache. */
-  border-radius: 22%;
-  box-shadow: 0 0 0 1px var(--border);
 }
 .tagline {
   margin: 2px 0 0;

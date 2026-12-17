@@ -162,7 +162,7 @@ const keys = computed(() => summary.value?.keys ?? [])
 }
 .logo {
   width: 1.3em;
-  height: 1.3em;
+  height: 1.1em;
   flex: none;
 }
 .steps {
