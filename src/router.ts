@@ -1,7 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { settings } from './services/settings'
 import type { MediaKind } from './lib/media'
-import { recoverFromStaleChunk, reloadIfUpdatePending } from './services/updates'
+import { recoverFromStaleChunk, reloadIfUpdatePending, setNavigationTarget, takeReloadTarget } from './services/updates'
 
 // Les écrans de l'appli. Le « # » dans l'adresse (ex. …/#/scan) permet à l'appli
 // de fonctionner sur un hébergement simple comme GitHub Pages.
@@ -92,7 +92,10 @@ router.beforeEach((to) => {
   if (to.name === 'scan' && to.query.mode === 'verifier') return '/a-verifier'
   const first = firstNavigation
   firstNavigation = false
-  if (first && to.name === 'accueil' && settings.lastMedia) return { name: 'collection' }
+  // Rechargement pour une mise à jour : on rouvre l'écran qui était demandé (accueil compris), pas l'écran de départ.
+  const reloaded = first ? takeReloadTarget() : undefined
+  if (reloaded && reloaded !== to.fullPath) return reloaded
+  if (first && !reloaded && to.name === 'accueil' && settings.lastMedia) return { name: 'collection' }
   // Premier passage dans l'univers Jeux vidéo : on choisit d'abord ses consoles.
   const free = [
     'accueil',
@@ -119,8 +122,10 @@ router.beforeEach((to) => {
 // Nouvelle version arrivée pendant que l'écran était ouvert : chargée maintenant, en ouvrant l'écran demandé
 // (rien n'est en cours de saisie puisqu'on quitte l'écran).
 router.beforeEach((to) => {
+  setNavigationTarget(to.fullPath)
   if (reloadIfUpdatePending(to.fullPath)) return false
 })
+router.afterEach(() => setNavigationTarget(undefined))
 
 // Écran introuvable parce qu'une nouvelle version vient d'être mise en ligne : on recharge sur cet écran
 // (sinon l'appli paraît figée jusqu'à ce qu'on la ferme).
