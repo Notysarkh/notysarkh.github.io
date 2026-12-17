@@ -31,6 +31,12 @@ const plan = computed(() => buildPlan(all.value, rulesFor(media.value), artistIn
 const step = ref<'trier' | 'ranger'>('trier')
 const themeFilter = ref('tous')
 const showShelved = ref(false)
+const filtersOpen = ref(false)
+function toggleFilters() {
+  filtersOpen.value = !filtersOpen.value
+}
+/** Nombre de filtres choisis (thème, rangés affichés), sur le bouton « Filtres ». */
+const activeFilters = computed(() => Number(themeFilter.value !== 'tous') + Number(showShelved.value))
 const search = ref('')
 
 const themeOf = (cd: Cd) => {
@@ -115,12 +121,26 @@ function next(done: Cd) {
       <template v-if="!layoutAppliedAtFor(media)"> {{ t('Applique d’abord le rangement pour connaître leur place.') }}</template>
     </p>
 
-    <div class="steps" role="tablist">
-      <button role="tab" class="chip" :class="{ active: step === 'trier' }" @click="step = 'trier'">{{ t('1. Trier la pile') }}</button>
-      <button role="tab" class="chip" :class="{ active: step === 'ranger' }" @click="step = 'ranger'">{{ t('2. Ranger') }}</button>
+    <!-- Étapes et bouton « Filtres » sur une ligne ; filtres repliés (revue du 17/12/2026). -->
+    <div class="steps-row">
+      <div class="steps" role="tablist">
+        <button role="tab" class="chip" :class="{ active: step === 'trier' }" @click="step = 'trier'">{{ t('1. Trier la pile') }}</button>
+        <button role="tab" class="chip" :class="{ active: step === 'ranger' }" @click="step = 'ranger'">{{ t('2. Ranger') }}</button>
+      </div>
+      <button
+        type="button"
+        class="btn btn-small"
+        :class="{ 'btn-primary': activeFilters }"
+        :aria-expanded="filtersOpen"
+        aria-controls="nobarcode-filters"
+        :aria-label="t('Filtres')"
+        @click="toggleFilters"
+      >
+        <Icon name="sliders" /><span v-if="activeFilters"> {{ activeFilters }}</span>
+      </button>
     </div>
 
-    <div class="row filters">
+    <div v-show="filtersOpen" id="nobarcode-filters" class="row filters">
       <select v-model="themeFilter" class="grow" :aria-label="t('Filtrer par thème')">
         <option value="tous">{{ t('Tous les thèmes') }}</option>
         <option v-for="th in themesPresent" :key="th.id" :value="th.id">{{ th.name }}</option>
@@ -130,12 +150,12 @@ function next(done: Cd) {
 
     <!-- 1. Trier la pile -->
     <template v-if="step === 'trier'">
-      <p class="notice small">
+      <p class="small muted tip">
         {{
           t('Trie ta pile dans cet ordre (n° 1 dessus), puis passe à « 2. Ranger ». Touche un {one} pour ouvrir sa fiche.', { one: w.one })
         }}
       </p>
-      <div class="row">
+      <div class="search-row">
         <input
           v-model="search"
           type="search"
@@ -143,9 +163,13 @@ function next(done: Cd) {
           :placeholder="t('Retrouver un {one} (titre, {creator}…)', { one: w.one, creator: w.creator })"
           :aria-label="t('Rechercher')"
         />
-        <RouterLink class="btn" :to="{ path: '/imprimer/plan', query: { sansCode: '1' } }"
-          ><Icon name="printer" /> {{ t('Imprimer la liste à cocher') }}</RouterLink
-        >
+        <RouterLink
+          class="btn"
+          :to="{ path: '/imprimer/plan', query: { sansCode: '1' } }"
+          :aria-label="t('Imprimer la liste à cocher')"
+          :title="t('Imprimer la liste à cocher')"
+          ><Icon name="printer"
+        /></RouterLink>
       </div>
       <ol class="pile">
         <li v-for="e in shown" :key="e.cd.id" :style="{ '--theme': themeOf(e.cd).color }">
@@ -212,6 +236,28 @@ function next(done: Cd) {
 </template>
 
 <style scoped>
+.steps-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.search-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.search-row input {
+  min-width: 0;
+}
+.search-row .btn {
+  flex: none;
+  min-height: 46px;
+  min-width: 46px;
+}
+.tip {
+  margin: 0;
+}
 .steps {
   display: grid;
   grid-template-columns: 1fr 1fr;

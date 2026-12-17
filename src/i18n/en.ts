@@ -2379,4 +2379,15 @@ export const EN: Record<string, string> = {
   '{n} filtre': '{n} filter',
   '{n} filtres': '{n} filters',
   'Ma liste ({n})': 'My list ({n})',
+  // --- Écrans compacts (17/12/2026) ---
+  '{n} élément à compléter en ligne (~{m} min)': '{n} item to complete online (~{m} min)',
+  '{n} éléments à compléter en ligne (~{m} min)': '{n} items to complete online (~{m} min)',
+  Identifiés: 'Identified',
+  Manuels: 'Manual',
+  Rangés: 'Shelved',
+  Prêtés: 'Lent',
+  'Tri : {name}': 'Sort: {name}',
+  'Thème : {name}': 'Theme: {name}',
+  '{n} thèmes max': '{n} themes max',
+  'au moins {n} par thème': 'at least {n} per theme',
 }

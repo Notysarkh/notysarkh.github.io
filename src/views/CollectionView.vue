@@ -135,6 +135,55 @@ function sorted(list: Cd[]): Cd[] {
   )
 }
 
+// --- Filtre, tri et thème repliés derrière le bouton « Filtres » ---
+const controlsOpen = ref(false)
+function toggleControls() {
+  controlsOpen.value = !controlsOpen.value
+}
+/** Ce qui n'est pas « par défaut », en clair (affiché sous la recherche quand les menus sont repliés). */
+const FILTER_LABELS = computed<Record<string, string>>(() => ({
+  identifie: t('Identifiés'),
+  a_verifier: t('À vérifier'),
+  manuel: t('Manuels'),
+  sansCode: t('Sans code-barres'),
+  aRanger: t('À ranger'),
+  ranges: t('Rangés'),
+  pretes: t('Prêtés'),
+  echange: t('À échanger / à vendre'),
+  ...Object.fromEntries(playKeys.map((k) => [`jeu:${k}`, PLAY_LABELS[k]])),
+}))
+const SORT_LABELS = computed<Record<string, string>>(() => ({
+  recent: t('Derniers ajouts'),
+  note: t('Ma note'),
+  avis: t('Avis extérieurs'),
+  prix: t('Prix'),
+  rangement: t('Ordre de rangement'),
+}))
+const activeParts = computed(() => {
+  const parts: string[] = []
+  if (filter.value !== 'tous') parts.push(FILTER_LABELS.value[filter.value] ?? filter.value)
+  if (sort.value !== 'artiste') parts.push(t('Tri : {name}', { name: SORT_LABELS.value[sort.value] }))
+  if (themeFilter.value !== 'tous')
+    parts.push(
+      t('Thème : {name}', {
+        name:
+          themeFilter.value === 'aucun'
+            ? t('Pas classés')
+            : themeFilter.value === 'a_classer'
+              ? t('À classer')
+              : themeLabel(themeFilter.value),
+      }),
+    )
+  return parts
+})
+const activeCount = computed(() => activeParts.value.length)
+const activeSummary = computed(() => activeParts.value.join(' · '))
+function clearControls() {
+  filter.value = 'tous'
+  sort.value = 'artiste'
+  themeFilter.value = 'tous'
+}
+
 // Affichage progressif : 100 CD d'abord, puis « afficher plus » (fluide même avec 750 CD).
 const limit = ref(100)
 const visible = computed(() => filtered.value.slice(0, limit.value))
@@ -188,24 +237,43 @@ const valueOf = (cd: Cd) => estimatedValue(cd)
       <span aria-hidden="true">→</span>
     </RouterLink>
 
-    <input
-      v-if="!media.comingInStep"
-      v-model="search"
-      type="search"
-      :placeholder="
-        isBook
-          ? t('Auteur, titre, série, ISBN…')
-          : isVideo
-            ? t('Titre, réalisateur, code-barres…')
-            : isGame || isBoard
-              ? t('Titre, éditeur, code-barres…')
-              : t('Artiste, titre, code-barres…')
-      "
-      :aria-label="t('Rechercher')"
-    />
+    <!-- Recherche et bouton « Filtres » sur une ligne ; filtre, tri et thème repliés (revue du 17/12/2026). -->
+    <div v-if="!media.comingInStep" class="search-row">
+      <input
+        v-model="search"
+        class="grow"
+        type="search"
+        :placeholder="
+          isBook
+            ? t('Auteur, titre, série, ISBN…')
+            : isVideo
+              ? t('Titre, réalisateur, code-barres…')
+              : isGame || isBoard
+                ? t('Titre, éditeur, code-barres…')
+                : t('Artiste, titre, code-barres…')
+        "
+        :aria-label="t('Rechercher')"
+      />
+      <button
+        v-if="cds.length"
+        type="button"
+        class="btn btn-small"
+        :class="{ 'btn-primary': activeCount }"
+        :aria-expanded="controlsOpen"
+        aria-controls="collection-controls"
+        :aria-label="t('Filtres')"
+        @click="toggleControls"
+      >
+        <Icon name="sliders" /><span v-if="activeCount"> {{ activeCount }}</span>
+      </button>
+    </div>
+    <p v-if="activeCount && !controlsOpen" class="small muted active-list">
+      {{ activeSummary }}
+      <button type="button" class="link-btn" @click="clearControls">{{ t('Effacer') }}</button>
+    </p>
 
     <!-- Filtre, tri et thème : trois menus identiques sur une ligne ; celui qui n'est pas « par défaut » est surligné. -->
-    <div v-if="!media.comingInStep && cds.length" class="controls">
+    <div v-if="!media.comingInStep && cds.length" v-show="controlsOpen" id="collection-controls" class="controls">
       <label :class="{ on: filter !== 'tous' }">
         <span>{{ t('Filtre') }}</span>
         <select v-model="filter">
@@ -400,6 +468,31 @@ const valueOf = (cd: Cd) => estimatedValue(cd)
   color: var(--muted);
 }
 /* Trois menus de même taille sur une ligne, libellé discret au-dessus. */
+.search-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.search-row input {
+  min-width: 0;
+}
+.search-row .btn {
+  min-height: 46px;
+  min-width: 46px;
+  flex: none;
+}
+.active-list {
+  margin: -6px 0 0;
+}
+.link-btn {
+  border: 0;
+  background: none;
+  padding: 0 4px;
+  color: var(--primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .controls {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

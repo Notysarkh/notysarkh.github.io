@@ -241,32 +241,40 @@ const SORTS: Record<ThemeSort, string> =
       <RouterLink class="btn btn-small" to="/consoles"><Icon name="game" /> {{ t('Mes consoles') }}</RouterLink>
     </p>
 
-    <section class="card stack">
-      <h2>{{ t('Regroupements automatiques') }}</h2>
-      <div class="form-grid">
-        <label class="field">
-          {{ t('Nombre maximum de thèmes') }}
-          <input v-model.number="rules.maxThemes" type="number" min="3" max="30" @change="commit" />
-        </label>
-        <label class="field">
-          {{ t('Minimum de {many} par thème', { many: info.many }) }}
-          <input v-model.number="rules.minCdsPerTheme" type="number" min="0" max="100" @change="commit" />
+    <!-- Réglage rare : replié, la liste des thèmes passe en premier (revue du 17/12/2026). -->
+    <details class="card group">
+      <summary>
+        {{ t('Regroupements automatiques') }}
+        <span class="muted small"
+          >({{ t('{n} thèmes max', { n: rules.maxThemes }) }} · {{ t('au moins {n} par thème', { n: rules.minCdsPerTheme }) }})</span
+        >
+      </summary>
+      <div class="stack group-body">
+        <div class="form-grid">
+          <label class="field">
+            {{ t('Nombre maximum de thèmes') }}
+            <input v-model.number="rules.maxThemes" type="number" min="3" max="30" @change="commit" />
+          </label>
+          <label class="field">
+            {{ t('Minimum de {many} par thème', { many: info.many }) }}
+            <input v-model.number="rules.minCdsPerTheme" type="number" min="0" max="100" @change="commit" />
+          </label>
+        </div>
+        <p class="small muted">
+          {{
+            t('Un thème trop petit est regroupé dans son « thème parent » (choisi dans sa fiche ci-dessous). Sans parent, jamais regroupé.')
+          }}
+        </p>
+        <label v-if="isCd" class="row small">
+          <input v-model="rules.frenchTheme" type="checkbox" @change="commit" />
+          {{
+            t(
+              'Thème « Musique française » : les artistes qui chantent en français, quel que soit leur genre (sauf classique, BO, enfants, compilations)',
+            )
+          }}
         </label>
       </div>
-      <p class="small muted">
-        {{
-          t('Un thème trop petit est regroupé dans son « thème parent » (choisi dans sa fiche ci-dessous). Sans parent, jamais regroupé.')
-        }}
-      </p>
-      <label v-if="isCd" class="row small">
-        <input v-model="rules.frenchTheme" type="checkbox" @change="commit" />
-        {{
-          t(
-            'Thème « Musique française » : les artistes qui chantent en français, quel que soit leur genre (sauf classique, BO, enfants, compilations)',
-          )
-        }}
-      </label>
-    </section>
+    </details>
 
     <h2>{{ t('Thèmes, dans l’ordre de rangement') }}</h2>
     <p class="small muted">
