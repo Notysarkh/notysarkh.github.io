@@ -4,17 +4,45 @@
 
 /** Recharge une seule fois par minute au plus (jamais de boucle de rechargements). */
 const KEY = 'mediamwa-reload-at'
+/** Écran à rouvrir après le rechargement (au cas où l'adresse perdrait l'écran demandé). */
+const TARGET_KEY = 'mediamwa-reload-to'
 function reloadOnce(hash?: string): boolean {
   try {
     const last = Number(sessionStorage.getItem(KEY) ?? 0)
     if (Date.now() - last < 60_000) return false
     sessionStorage.setItem(KEY, String(Date.now()))
+    if (hash) sessionStorage.setItem(TARGET_KEY, hash.slice(1))
+    else sessionStorage.removeItem(TARGET_KEY)
   } catch {
     // Stockage indisponible : on recharge quand même.
   }
   if (hash) window.location.hash = hash
   window.location.reload()
   return true
+}
+
+/**
+ * Écran que l'appli était en train d'ouvrir (entre le toucher et l'affichage). Si un fichier manque à ce moment-là
+ * (nouvelle version mise en ligne), on recharge sur CET écran, pas sur celui qu'on quittait (revue du 17/12/2026).
+ */
+let navigatingTo: string | undefined
+export function setNavigationTarget(path: string | undefined): void {
+  navigatingTo = path
+}
+const targetHash = () => (navigatingTo ? '#' + navigatingTo : undefined)
+
+/**
+ * Au premier écran après un rechargement de mise à jour : l'écran qui était demandé (une seule fois, dans la minute).
+ */
+export function takeReloadTarget(now = Date.now()): string | undefined {
+  try {
+    const target = sessionStorage.getItem(TARGET_KEY) ?? undefined
+    sessionStorage.removeItem(TARGET_KEY)
+    const at = Number(sessionStorage.getItem(KEY) ?? 0)
+    return target && now - at < 60_000 ? target : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /** Une nouvelle version a pris la main pendant que l'écran était ouvert : elle sera chargée au prochain changement d'écran. */
@@ -41,7 +69,7 @@ export function reloadIfUpdatePending(path: string): boolean {
  * ses fichiers ont été remplacés. On recharge l'écran sur la nouvelle version.
  */
 export function recoverIfUpdated(): boolean {
-  return updatePending && reloadOnce()
+  return updatePending && reloadOnce(targetHash())
 }
 
 /**
@@ -50,7 +78,7 @@ export function recoverIfUpdated(): boolean {
  */
 export function listenForPreloadErrors(): void {
   window.addEventListener('vite:preloadError', (event) => {
-    if (reloadOnce()) event.preventDefault()
+    if (reloadOnce(targetHash())) event.preventDefault()
   })
 }
 

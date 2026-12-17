@@ -160,7 +160,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
       class="card stack"
       @submit.prevent="search"
     >
-      <div class="row chips" role="radiogroup" :aria-label="t('Univers')">
+      <div class="chips one-line" role="radiogroup" :aria-label="t('Univers')">
         <button v-for="m in MEDIA" :key="m.id" type="button" class="chip" :class="{ active: media === m.id }" @click="media = m.id">
           <Icon :name="m.icon" /> {{ m.label }}
         </button>

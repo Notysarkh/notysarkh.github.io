@@ -642,37 +642,10 @@ function again() {
     </section>
 
     <template v-else>
-      <!-- Synchroniser avec le compte Discogs (musique) -->
-      <section class="card stack">
-        <h2><Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}</h2>
-        <p class="small muted">
-          {{ t('Récupère ta collection Discogs, ou envoie-y les disques qui n’y sont pas. Rien n’est supprimé.') }}
-        </p>
-        <button class="btn btn-primary" :disabled="!!syncing" @click="onSyncRead">
-          <Icon name="download" />
-          {{ syncing === 'lire' ? syncLabel : t('Récupérer depuis Discogs') }}
-        </button>
-        <button class="btn" :disabled="!!syncing" @click="onSyncSend">
-          <Icon name="upload" />
-          {{ syncing === 'envoyer' ? syncLabel : t('Envoyer vers Discogs') }}
-        </button>
-        <template v-if="!withToken">
-          <KeyPrompt
-            v-if="tokenAsked"
-            service="discogs"
-            :why="t('Ton jeton Discogs (gratuit) permet de récupérer ta collection Discogs et d’y envoyer tes disques.')"
-          />
-          <p class="small muted">
-            {{ t('Sans jeton : exporte ta collection sur discogs.com (Collection → Exporter), puis choisis le fichier ci-dessous.') }}
-          </p>
-        </template>
-        <p v-if="syncError" class="notice notice-danger small" role="alert">{{ syncError }}</p>
-      </section>
-
       <!-- 1. Univers et fichier -->
       <section class="card stack">
         <h2>{{ t('1. La liste') }}</h2>
-        <div class="row chips" role="radiogroup" :aria-label="t('Univers')">
+        <div class="chips one-line" role="radiogroup" :aria-label="t('Univers')">
           <button
             v-for="m in MEDIA"
             :key="m.id"
@@ -706,6 +679,35 @@ function again() {
         <button class="btn" :disabled="!pasted.trim()" @click="load(pasted)">{{ t('Lire le texte collé') }}</button>
         <p v-if="error" class="notice notice-danger small">{{ error }}</p>
       </section>
+
+      <!-- Synchroniser avec le compte Discogs (musique) : replié, sous l'import de liste (revue du 17/12/2026). -->
+      <details class="card group">
+        <summary><Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}</summary>
+        <div class="stack group-body">
+          <p class="small muted">
+            {{ t('Récupère ta collection Discogs, ou envoie-y les disques qui n’y sont pas. Rien n’est supprimé.') }}
+          </p>
+          <button class="btn btn-primary" :disabled="!!syncing" @click="onSyncRead">
+            <Icon name="download" />
+            {{ syncing === 'lire' ? syncLabel : t('Récupérer depuis Discogs') }}
+          </button>
+          <button class="btn" :disabled="!!syncing" @click="onSyncSend">
+            <Icon name="upload" />
+            {{ syncing === 'envoyer' ? syncLabel : t('Envoyer vers Discogs') }}
+          </button>
+          <template v-if="!withToken">
+            <KeyPrompt
+              v-if="tokenAsked"
+              service="discogs"
+              :why="t('Ton jeton Discogs (gratuit) permet de récupérer ta collection Discogs et d’y envoyer tes disques.')"
+            />
+            <p class="small muted">
+              {{ t('Sans jeton : exporte ta collection sur discogs.com (Collection → Exporter), puis choisis le fichier ci-dessous.') }}
+            </p>
+          </template>
+          <p v-if="syncError" class="notice notice-danger small" role="alert">{{ syncError }}</p>
+        </div>
+      </details>
 
       <!-- 2. Les colonnes -->
       <section v-if="table" class="card stack">

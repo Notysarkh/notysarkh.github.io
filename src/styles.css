@@ -505,6 +505,14 @@ input[type='checkbox'] {
   overflow-x: auto;
   padding-bottom: 4px;
 }
+/* Pastilles sur une seule ligne qui défile (univers) : moins de hauteur sur téléphone. */
+.chips.one-line {
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+}
+.chips.one-line > .chip {
+  flex: none;
+}
 .chip {
   border: 1px solid transparent;
   background: var(--surface-2);
