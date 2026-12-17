@@ -75,7 +75,9 @@ function skip() {
 
 <template>
   <main class="page stack">
-    <RouterLink to="/statistiques" class="small"><Icon name="arrow-left" /> {{ t('Retour aux statistiques') }}</RouterLink>
+    <RouterLink :to="{ path: '/statistiques', query: { univers: media } }" class="small"
+      ><Icon name="arrow-left" /> {{ t('Retour aux statistiques') }}</RouterLink
+    >
     <h1><Icon name="euro" /> {{ t('À coter') }}</h1>
     <p class="small muted">
       {{
@@ -122,7 +124,7 @@ function skip() {
         <Icon name="check" />
         {{ skipped.size ? t('Plus rien à coter pour cette fois.') : t('Tout a une valeur !') }}
       </p>
-      <RouterLink to="/statistiques" class="btn">{{ t('Voir les statistiques') }}</RouterLink>
+      <RouterLink :to="{ path: '/statistiques', query: { univers: media } }" class="btn">{{ t('Voir les statistiques') }}</RouterLink>
     </section>
   </main>
 </template>

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import type { Cd, ValuePoint } from '../db/types'
-import { historyFor, mergeHistory, monthKey, withSnapshot } from './valueHistory'
+import { historyFor, historyForAllMedia, mergeHistory, monthKey, withSnapshot } from './valueHistory'
 
 // Valeur de la collection mois par mois (courbe des Statistiques).
 
@@ -50,5 +50,18 @@ describe('historique de la valeur', () => {
     const h = [point('2026-10', 1), { ...point('2026-11', 2), currency: 'USD' }, point('2026-12', 3), point('2026-12', 9, 0, 'cd')]
     expect(historyFor(h, 'jeu', 'EUR').map((p) => p.value)).toEqual([1, 3])
     expect(historyFor(h, 'jeu', 'EUR', 1).map((p) => p.value)).toEqual([3])
+  })
+
+  it('additionne les univers pour la courbe de toute la collection (dernière valeur connue si un mois manque)', () => {
+    const h = [
+      point('2026-10', 10, 1, 'jeu'),
+      point('2026-10', 5, 1, 'cd'),
+      point('2026-11', 12, 2, 'jeu'),
+      { ...point('2026-11', 99), currency: 'USD' },
+    ]
+    expect(historyForAllMedia(h, 'EUR').map((p) => [p.month, p.value])).toEqual([
+      ['2026-10', 15],
+      ['2026-11', 17],
+    ])
   })
 })

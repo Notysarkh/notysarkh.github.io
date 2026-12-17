@@ -2,47 +2,70 @@
 import Icon from '../components/Icon.vue'
 import StatBars from '../components/StatBars.vue'
 import ValueChart from '../components/ValueChart.vue'
-import { computed, onMounted } from 'vue'
+import UniverseChips from '../components/UniverseChips.vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { buildPlan, UNCLASSIFIED_THEME } from '../classification/engine'
 import { useLiveQuery } from '../composables/useLiveQuery'
-import { useMedia } from '../composables/useMedia'
-import { db, itemsOf } from '../db/database'
+import { db } from '../db/database'
 import type { ArtistInfo, Cd } from '../db/types'
 import { BOOK_KIND_LABELS } from '../lib/formats'
-import { MEDIA, mediaOf } from '../lib/media'
+import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { platformLabel } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { money, totalValue } from '../services/prices'
-import { rulesFor } from '../services/settings'
+import { currentMedia, rulesFor } from '../services/settings'
 import { collectionStats } from '../services/stats'
 import { fmtDate, plural, t } from '../i18n'
 import type { StatBar } from '../services/stats'
 import { CONDITION_LABELS, PLAY_LABELS, conditionOf } from '../lib/gameInfo'
 import { salesSummary } from '../services/sales'
 import { settings } from '../services/settings'
-import { historyFor, recordValues } from '../services/valueHistory'
+import { historyFor, historyForAllMedia, recordValues } from '../services/valueHistory'
 
-// Statistiques de l'univers en cours : chiffres-clés, répartitions, achats des 12 derniers mois.
+// Statistiques : chiffres-clés, répartitions, achats des 12 derniers mois.
+// Depuis l'Accueil : toute la collection, avec un filtre par univers. Depuis la Collection (?univers=cd) :
+// filtrées sur l'univers en cours, le filtre reste modifiable (revue du 17/12/2026).
 
-const { media, w } = useMedia()
-const all = useLiveQuery(() => itemsOf(media.value), [] as Cd[])
+const route = useRoute()
+const isMedia = (v: unknown): v is MediaKind => MEDIA.some((m) => m.id === v)
+const fromCollection = computed(() => isMedia(route.query.univers))
+const filter = ref<MediaKind | 'any'>(isMedia(route.query.univers) ? route.query.univers : 'any')
+watch(
+  () => route.query.univers,
+  (u) => (filter.value = isMedia(u) ? u : 'any'),
+)
+/** Univers de calcul des répartitions propres à un univers (thèmes, supports) ; 'any' = toute la collection. */
+const media = computed(() => filter.value)
+const single = computed(() => (filter.value === 'any' ? undefined : filter.value))
+const w = computed(() => (single.value ? mediaInfo(single.value) : undefined))
 const everything = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = computed(() => (single.value ? everything.value.filter((cd) => mediaOf(cd) === single.value) : everything.value))
+/** Univers présents, avec leur nombre d'objets (dans les pastilles). */
+const universes = computed(() => MEDIA.filter((m) => everything.value.some((cd) => mediaOf(cd) === m.id)))
+const counts = computed(() => Object.fromEntries(MEDIA.map((m) => [m.id, everything.value.filter((cd) => mediaOf(cd) === m.id).length])))
 const artistInfos = useLiveQuery(
   async () => new Map((await db.artists.toArray()).map((a) => [a.mbArtistId, a])),
   new Map<string, ArtistInfo>(),
 )
 
 // Thème de chaque objet : celui du classement actuel (comme l'écran Classement).
-const plan = computed(() => buildPlan(all.value, rulesFor(media.value), artistInfos.value))
+// Toute la collection : pas de thèmes (ils sont propres à chaque univers), on montre la répartition par univers.
+const plan = computed(() => (single.value ? buildPlan(all.value, rulesFor(single.value), artistInfos.value) : undefined))
 const themeOf = (cd: Cd) => {
-  const id = plan.value.placement.get(cd.id)?.themeId || cd.themeId
-  return (id && rulesFor(media.value).themes.find((th) => th.id === id)) || UNCLASSIFIED_THEME
+  if (!single.value) return UNCLASSIFIED_THEME
+  const id = plan.value?.placement.get(cd.id)?.themeId || cd.themeId
+  return (id && rulesFor(single.value).themes.find((th) => th.id === id)) || UNCLASSIFIED_THEME
 }
+const byUniverse = computed<StatBar[]>(() =>
+  universes.value.map((m) => ({ key: m.id, label: m.label, n: counts.value[m.id] ?? 0 })).sort((a, b) => b.n - a.n),
+)
 
-const formatTitle = computed(
-  () =>
-    ({ cd: t('Par support'), livre: t('Par type'), video: t('Par support'), jeu: t('Par console'), societe: t('Par type') })[media.value],
+const formatTitle = computed(() =>
+  single.value
+    ? { cd: t('Par support'), livre: t('Par type'), video: t('Par support'), jeu: t('Par console'), societe: t('Par type') }[single.value]
+    : '',
 )
 
 const stats = computed(() =>
@@ -52,20 +75,20 @@ const stats = computed(() =>
       return { id: th.id, name: th.name, color: th.color }
     },
     format: (cd) =>
-      media.value === 'cd'
+      mediaOf(cd) === 'cd'
         ? MUSIC_FORMAT_LABELS[cd.musicFormat ?? 'cd']
-        : media.value === 'livre'
+        : mediaOf(cd) === 'livre'
           ? BOOK_KIND_LABELS[cd.bookKind ?? 'livre']
-          : media.value === 'video'
+          : mediaOf(cd) === 'video'
             ? VIDEO_FORMAT_LABELS[cd.videoFormat ?? 'dvd']
             : platformLabel(cd.platform) || t('Console inconnue'),
     // « Les plus présents » : artistes (musique) et auteurs (livres) ; pas de sens pour les films et les jeux.
     creator: (cd) =>
-      media.value === 'cd'
+      mediaOf(cd) === 'cd'
         ? cd.isCompilation || cd.personalCompilation
           ? undefined
           : cd.artist
-        : media.value === 'livre'
+        : mediaOf(cd) === 'livre'
           ? cd.artist
           : undefined,
     decade: (d) => t('Années {decade}', { decade: d }),
@@ -77,7 +100,11 @@ const stats = computed(() =>
 const value = computed(() => totalValue(all.value))
 // Courbe de la valeur : le relevé du mois est mis à jour à l'ouverture de l'écran.
 onMounted(() => void recordValues())
-const history = computed(() => historyFor(settings.valueHistory, media.value, settings.currency))
+const history = computed(() =>
+  single.value
+    ? historyFor(settings.valueHistory, single.value, settings.currency)
+    : historyForAllMedia(settings.valueHistory, settings.currency),
+)
 /** Mois du premier relevé (ce mois-ci s'il n'y en a pas encore). */
 const firstRecord = computed(() => {
   const m = history.value[0]?.month
@@ -95,36 +122,46 @@ function bars<K extends string>(names: Record<K, string>, pick: (cd: Cd) => K | 
   }
   return (Object.keys(names) as K[]).filter((k) => n.has(k)).map((k) => ({ key: k, label: names[k], n: n.get(k)! }))
 }
-const byCondition = computed(() => (media.value === 'jeu' ? bars(CONDITION_LABELS, conditionOf) : []))
-const byPlay = computed(() => (media.value === 'jeu' ? bars(PLAY_LABELS, (cd) => cd.playStatus) : []))
+const byCondition = computed(() => (single.value === 'jeu' ? bars(CONDITION_LABELS, conditionOf) : []))
+const byPlay = computed(() => (single.value === 'jeu' ? bars(PLAY_LABELS, (cd) => cd.playStatus) : []))
 const loaned = computed(() => all.value.filter((cd) => cd.loan).length)
-// Ventes de cet univers.
-const sales = computed(() => salesSummary(settings.soldItems.filter((s) => mediaOf(s.item) === media.value)))
+// Ventes de cet univers (ou toutes).
+const sales = computed(() => salesSummary(settings.soldItems.filter((s) => !single.value || mediaOf(s.item) === single.value)))
+/** « À coter » travaille sur l'univers en cours : le lien n'est proposé que pour lui. */
+const canRate = computed(() => single.value === currentMedia())
 const maxSpent = computed(() => Math.max(1, ...stats.value.months.map((m) => m.spent)))
 const yearSpent = computed(() => stats.value.months.reduce((s, m) => s + m.spent, 0))
 const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0))
-const perUniverse = computed(() => MEDIA.map((m) => ({ m, n: everything.value.filter((cd) => mediaOf(cd) === m.id).length })))
 </script>
 
 <template>
   <main class="page stack">
-    <RouterLink to="/collection" class="small"><Icon name="arrow-left" /> {{ t('Retour à la collection') }}</RouterLink>
+    <RouterLink v-if="fromCollection" to="/collection" class="small"
+      ><Icon name="arrow-left" /> {{ t('Retour à la collection') }}</RouterLink
+    >
     <h1><Icon name="chart" /> {{ t('Statistiques') }}</h1>
+    <UniverseChips v-if="universes.length" v-model="filter" :options="universes" :counts="counts" />
 
-    <p v-if="!all.length" class="card muted">{{ t('Pas encore de {many} : les statistiques apparaîtront ici.', { many: w.many }) }}</p>
+    <p v-if="!all.length" class="card muted">
+      {{
+        w
+          ? t('Pas encore de {many} : les statistiques apparaîtront ici.', { many: w.many })
+          : t('Ta collection est vide : les statistiques apparaîtront ici.')
+      }}
+    </p>
 
     <template v-else>
       <section class="tiles">
         <div class="tile">
-          <span class="tile-label">{{ w.label }}</span>
+          <span class="tile-label">{{ w ? w.label : t('Toute la collection') }}</span>
           <strong class="tile-value">{{ stats.count }}</strong>
-          <span class="small muted">{{ stats.count > 1 ? w.many : w.one }}</span>
+          <span class="small muted">{{ w ? (stats.count > 1 ? w.many : w.one) : stats.count > 1 ? t('objets') : t('objet') }}</span>
         </div>
         <div class="tile">
           <span class="tile-label">{{ t('Valeur estimée') }}</span>
           <strong class="tile-value">{{ value.counted ? money(value.sum) : '—' }}</strong>
           <span class="small muted">{{ t('{n} avec un prix', { n: value.counted }) }}</span>
-          <RouterLink v-if="unvalued" to="/a-coter" class="small">{{ t('Estimer les autres') }}</RouterLink>
+          <RouterLink v-if="unvalued && canRate" to="/a-coter" class="small">{{ t('Estimer les autres') }}</RouterLink>
         </div>
         <div class="tile">
           <span class="tile-label">{{ t('Dépensé cette année') }}</span>
@@ -150,12 +187,17 @@ const perUniverse = computed(() => MEDIA.map((m) => ({ m, n: everything.value.fi
         </p>
       </section>
 
-      <section class="card stack">
+      <section v-if="!single" class="card stack">
+        <h2>{{ t('Par univers') }}</h2>
+        <StatBars :bars="byUniverse" :total="stats.count" />
+      </section>
+
+      <section v-if="single" class="card stack">
         <h2>{{ t('Par thème') }}</h2>
         <StatBars :bars="stats.byTheme" :total="stats.count" />
       </section>
 
-      <section class="card stack">
+      <section v-if="single" class="card stack">
         <h2>{{ formatTitle }}</h2>
         <StatBars :bars="stats.byFormat" :total="stats.count" />
       </section>
@@ -176,7 +218,15 @@ const perUniverse = computed(() => MEDIA.map((m) => ({ m, n: everything.value.fi
       </section>
 
       <section v-if="stats.topCreators.length" class="card stack">
-        <h2>{{ media === 'livre' ? t('Auteurs les plus présents') : t('Artistes les plus présents') }}</h2>
+        <h2>
+          {{
+            media === 'livre'
+              ? t('Auteurs les plus présents')
+              : media === 'any'
+                ? t('Artistes et auteurs les plus présents')
+                : t('Artistes les plus présents')
+          }}
+        </h2>
         <StatBars :bars="stats.topCreators" :total="stats.count" />
       </section>
 
@@ -216,15 +266,6 @@ const perUniverse = computed(() => MEDIA.map((m) => ({ m, n: everything.value.fi
         <p v-else class="small muted">{{ t('Aucune vente notée.') }}</p>
         <p class="small">{{ plural(loaned, '{n} prêté en ce moment', '{n} prêtés en ce moment') }}</p>
         <RouterLink to="/ventes" class="btn btn-small"><Icon name="euro" /> {{ t('Mes ventes') }}</RouterLink>
-      </section>
-
-      <section class="card stack">
-        <h2>{{ t('Toutes tes collections') }}</h2>
-        <ul class="universes">
-          <li v-for="u in perUniverse" :key="u.m.id">
-            <Icon :name="u.m.icon" /> <span class="grow">{{ u.m.label }}</span> <strong>{{ u.n }}</strong>
-          </li>
-        </ul>
       </section>
     </template>
   </main>
@@ -295,18 +336,5 @@ h2 {
   font-size: 0.7rem;
   color: var(--muted);
   white-space: nowrap;
-}
-.universes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.universes li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 </style>

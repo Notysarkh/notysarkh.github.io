@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
+import UniverseChips from '../components/UniverseChips.vue'
 import { computed, ref } from 'vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
-import { mediaInfo } from '../lib/media'
+import { mediaInfo, type MediaKind } from '../lib/media'
 import { seasonsText } from '../lib/seasons'
 import { collectSeries, GAP_MEDIA, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
 import { settings } from '../services/settings'
@@ -14,7 +15,15 @@ import { plural, t } from '../i18n'
 // À consulter avant d'aller en brocante ; le mode Brocante te signale aussi un objet qui complète une série.
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
-const series = computed(() => collectSeries(all.value, settings.seriesTotals))
+const allSeries = computed(() => collectSeries(all.value, settings.seriesTotals))
+// Filtre par univers (revue du 17/12/2026) : seuls les univers à séries (livres, films) sont proposés.
+const media = ref<MediaKind | 'any'>('any')
+const gapUniverses = GAP_MEDIA.map(mediaInfo)
+/** Manques par univers, affichés dans les pastilles. */
+const counts = computed(() =>
+  Object.fromEntries(GAP_MEDIA.map((m) => [m, allSeries.value.filter((s) => s.media === m).reduce((n, s) => n + s.missing.length, 0)])),
+)
+const series = computed(() => (media.value === 'any' ? allSeries.value : allSeries.value.filter((s) => s.media === media.value)))
 const withGaps = computed(() => series.value.filter((s) => s.missing.length))
 const complete = computed(() => series.value.filter((s) => !s.missing.length))
 const showComplete = ref(false)
@@ -35,8 +44,12 @@ function setTotal(s: SeriesGaps, v: string) {
     <p class="small muted">
       {{ t('Les numéros qui manquent dans tes séries. Indique le total d’une série pour voir aussi les derniers.') }}
     </p>
-    <p v-if="!series.length" class="notice">
+    <UniverseChips v-if="allSeries.length" v-model="media" :options="gapUniverses" :counts="counts" />
+    <p v-if="!allSeries.length" class="notice">
       {{ t('Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.') }}
+    </p>
+    <p v-else-if="!series.length" class="notice">
+      {{ t('Aucune série numérotée dans cet univers.') }}
     </p>
     <p v-else class="small">
       {{ plural(totalMissing, '{n} manque', '{n} manques') }} {{ plural(withGaps.length, 'dans {n} série.', 'dans {n} séries.') }}

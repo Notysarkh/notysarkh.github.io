@@ -66,7 +66,9 @@ const hubHelp = ref<InstanceType<typeof HubHelpDialog>>()
 const hubScreen = computed(() => String(route.name) as 'brocante' | 'envies' | 'manques')
 /** Écrans ouverts depuis l'accueil (raccourcis, Réglages) : l'onglet Accueil reste allumé quand on y est. */
 const FROM_HOME = ['accueil', 'reglages', 'ce-soir', 'historique', 'statistiques', 'partager', 'a-propos']
-const onHomeTab = computed(() => FROM_HOME.includes(String(route.name)))
+/** Statistiques ouvertes depuis la Collection (filtrées sur l'univers) : c'est l'onglet Collection qui reste allumé. */
+const statsFromCollection = computed(() => route.name === 'statistiques' && !!route.query.univers)
+const onHomeTab = computed(() => FROM_HOME.includes(String(route.name)) && !statsFromCollection.value)
 /** Barre du bas principale : partout, accueil compris (revue UX du 13/12/2026), sauf Brocante, collection reçue et transfert. */
 const NO_BAR = ['partage', 'transfert', 'bienvenue-appli']
 const mainBar = computed(() => !onHub.value && !NO_BAR.includes(String(route.name)))
@@ -132,7 +134,7 @@ onBeforeUnmount(() => {
       <span class="icon"><Icon name="home" /></span>
       <span>{{ t('Accueil') }}</span>
     </RouterLink>
-    <RouterLink to="/collection" class="tab" exact-active-class="active">
+    <RouterLink to="/collection" class="tab" exact-active-class="active" :class="{ active: statsFromCollection }">
       <span class="icon"><Icon name="collection" /></span>
       <span>{{ t('Collection') }}</span>
       <span v-if="toReview" class="count" :title="t('{n} à vérifier', { n: toReview })">{{ toReview }}</span>
