@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
   <header v-if="!onHome && !NO_BAR.includes(String(route.name))" class="universe-bar">
     <!-- L'univers en cours ; on en change depuis l'onglet Accueil (ce lien y mène aussi). -->
     <RouterLink to="/" class="universe">
-      <span class="universe-name"><Icon :name="media.icon" /> {{ media.label }}</span>
+      <span class="universe-name" :style="{ color: `var(--uni-${media.id})` }"><Icon :name="media.icon" /> {{ media.label }}</span>
       <span class="sr-only">{{ t('changer d’univers') }}</span>
     </RouterLink>
     <button type="button" class="help-btn" :aria-label="t('Comment marche Mediamwa')" @click="help?.open()">
