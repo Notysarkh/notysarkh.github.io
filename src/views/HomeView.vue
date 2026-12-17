@@ -137,8 +137,8 @@ async function open(media: MediaKind) {
   font-size: 1.8rem;
 }
 .logo {
-  width: 1.35em;
-  height: 1.15em;
+  width: 1.45em;
+  height: 1.05em;
   flex: none;
 }
 .tagline {

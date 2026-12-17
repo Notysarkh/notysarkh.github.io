@@ -5,7 +5,7 @@
 </script>
 
 <template>
-  <svg class="app-logo" viewBox="80 120 352 300" aria-hidden="true">
+  <svg class="app-logo" viewBox="68 126 404 292" aria-hidden="true">
     <rect x="96" y="166" width="52" height="210" rx="12" fill="var(--uni-cd)" />
     <rect x="162" y="206" width="52" height="170" rx="12" fill="var(--uni-livre)" />
     <rect x="228" y="136" width="52" height="240" rx="12" fill="var(--uni-video)" />
