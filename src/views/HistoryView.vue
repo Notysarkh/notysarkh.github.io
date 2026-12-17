@@ -2,28 +2,19 @@
 import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
-import UniverseChips from '../components/UniverseChips.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
-import { historyByYear, inYearLabel } from '../services/history'
+import { enjoyCount, historyByYear, inYearLabel } from '../services/history'
 import { isOne, plural, shown, t } from '../i18n'
 
 // « Mon historique » : tout ce que j'ai lu, vu, écouté ou joué, année par année (souvenirs).
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const media = ref<MediaKind | 'any'>('any')
-/** Univers présents dans la collection. */
-const universes = computed(() => MEDIA.filter((m) => all.value.some((c) => mediaOf(c) === m.id)))
-/** Nombre de fois par univers (toutes années confondues). */
-const counts = computed(() => {
-  const n: Partial<Record<MediaKind, number>> = {}
-  for (const m of universes.value) n[m.id] = 0
-  for (const y of historyByYear(all.value, 'any')) for (const x of y.entries) n[mediaOf(x.cd)] = (n[mediaOf(x.cd)] ?? 0) + 1
-  return n
-})
-const anyHistory = computed(() => Object.values(counts.value).some((n) => n > 0))
+/** Univers où il y a au moins une fois (les autres ne sont pas proposés). */
+const universes = computed(() => MEDIA.filter((m) => all.value.some((c) => mediaOf(c) === m.id && enjoyCount(c) > 0)))
 const years = computed(() => historyByYear(all.value, media.value))
 const total = computed(() => years.value.reduce((n, y) => n + y.entries.length, 0))
 
@@ -45,8 +36,22 @@ function yearSummary(byMedia: Map<MediaKind, number>): string {
       {{ t('Tout ce que tu as lu, vu, écouté ou joué, année par année.') }}
     </p>
 
-    <!-- Filtre par univers, dès qu'il y a un historique (revue du 17/12/2026). -->
-    <UniverseChips v-if="anyHistory" v-model="media" :options="universes" :counts="counts" />
+    <div v-if="universes.length > 1" class="chips" role="radiogroup" :aria-label="t('Univers')">
+      <button class="chip" :class="{ active: media === 'any' }" role="radio" :aria-checked="media === 'any'" @click="media = 'any'">
+        {{ t('Tous') }}
+      </button>
+      <button
+        v-for="m in universes"
+        :key="m.id"
+        class="chip"
+        :class="{ active: media === m.id }"
+        role="radio"
+        :aria-checked="media === m.id"
+        @click="media = m.id"
+      >
+        <Icon :name="m.icon" /> {{ m.label }}
+      </button>
+    </div>
 
     <p v-if="!total" class="notice">
       {{
@@ -85,6 +90,11 @@ function yearSummary(byMedia: Map<MediaKind, number>): string {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .year h2 {
   display: flex;
