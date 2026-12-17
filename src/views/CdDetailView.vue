@@ -411,7 +411,7 @@ async function remove() {
           @done="whereOpen = false"
         />
       </section>
-      <details v-else-if="live && (live.location || live.noBox || layoutAppliedAtFor(mediaOf(live)))" class="card" :open="!live.shelvedAt">
+      <details v-else-if="live && (live.location || live.noBox || layoutAppliedAtFor(mediaOf(live)))" class="card">
         <summary>
           <strong><Icon name="box" /> {{ t('Où le ranger') }}</strong>
           <span v-if="live.shelvedAt" class="badge badge-ok">{{ t('✓ rangé le {date}', { date: shelvedDate(live) }) }}</span>
