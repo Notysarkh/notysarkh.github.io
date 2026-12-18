@@ -81,9 +81,6 @@ async function reset() {
           </p>
           <RouterLink class="btn btn-primary" to="/rangement"><Icon name="box" /> {{ t('Ouvrir Rangement') }}</RouterLink>
         </template>
-        <p v-else class="small muted">
-          {{ t('Scanne un {one} de ta pile, pose-le à sa place, puis « Rangé ✓ ».', { one: w.one }) }}
-        </p>
         <RouterLink class="btn btn-small" to="/sans-code"><Icon :name="w.icon" /> {{ t('Ranger ceux sans code-barres') }}</RouterLink>
       </div>
     </template>

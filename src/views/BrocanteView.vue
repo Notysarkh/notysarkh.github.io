@@ -407,9 +407,6 @@ function clearAll() {
         <button v-if="!lotOpen" class="btn" @click="openLot"><Icon name="layers" /> {{ t('Acheter un lot') }}</button>
         <template v-else>
           <h2><Icon name="layers" /> {{ t('Un lot pour un seul prix') }}</h2>
-          <p class="small muted">
-            {{ t('Cochés d’office : ceux vérifiés depuis ton dernier achat.') }}
-          </p>
           <div class="row">
             <label class="field grow">
               {{ t('Prix du lot ({symbol})', { symbol: currencySymbol(settings.currency) }) }}
@@ -440,9 +437,6 @@ function clearAll() {
             <input v-model="keepOwned" type="checkbox" />
             {{ t('Ajouter aussi ceux que j’ai déjà (marqués « à échanger / à vendre »)') }}
           </label>
-          <p class="small muted">
-            {{ t('Prix réparti selon la valeur des objets si elle est connue pour tous, sinon à parts égales.') }}
-          </p>
           <p v-if="lotError" class="small notice notice-danger">{{ lotError }}</p>
           <div class="row">
             <button class="btn" type="button" @click="closeLot">{{ t('Fermer') }}</button>

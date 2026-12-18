@@ -373,7 +373,6 @@ async function remove() {
 
       <section v-if="photoOpen" class="card stack">
         <h2>{{ t('Ma photo pour cette fiche') }}</h2>
-        <p class="small muted">{{ t('Elle remplace l’image trouvée (réversible).') }}</p>
         <PhotoCapture :has-photo="!!edited.coverPhoto" :max-size="480" @photo="setPhoto" />
         <button class="btn btn-small" @click="photoOpen = false">{{ t('Annuler') }}</button>
       </section>

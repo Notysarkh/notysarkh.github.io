@@ -154,7 +154,6 @@ async function apply() {
 
     <section v-if="!hasFurniture" class="card stack">
       <h2 class="first-title">{{ t('Décris ton premier meuble') }}</h2>
-      <p class="small muted">{{ t('Choisis le modèle le plus proche : tu ajusteras ses dimensions ensuite.') }}</p>
       <div class="models">
         <button v-for="m in starters" :key="m.key" type="button" class="model" @click="addFirst(m)">
           <span
@@ -262,7 +261,6 @@ async function apply() {
 
           <section v-if="toInsert.length" class="stack">
             <h2 class="sub">{{ t('Nouveaux à ranger ({n})', { n: unplacedCount }) }}</h2>
-            <p class="small muted">{{ t('Glisse chaque {one} à sa place, puis « C’est rangé ».', { one: w.one }) }}</p>
             <ul class="plain inserts">
               <li v-for="x in toInsert" :key="x.cd.id" class="stack">
                 <RouterLink :to="{ name: 'cd', params: { id: x.cd.id } }"
@@ -344,7 +342,6 @@ async function apply() {
               ></T
             >
           </p>
-          <p v-else class="small muted">{{ t('Touche une case pour voir son contenu.') }}</p>
           <section v-for="f in myFurniture" :key="f.id" class="stack">
             <h2 class="sub">{{ f.name }}</h2>
             <p v-for="fw in furnitureWarnings(f)" :key="fw" class="small muted warn"><Icon name="warning" /> {{ fw }}</p>

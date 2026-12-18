@@ -76,9 +76,6 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
 
 <template>
   <div class="stack">
-    <p class="small muted">
-      {{ t('Ce que l’appli peut chercher en ligne, en une fois. Fermée avant la fin, elle reprend à la prochaine ouverture.') }}
-    </p>
     <ul class="small todo">
       <li v-if="genres">
         {{
@@ -153,7 +150,6 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
       <ul>
         <li v-for="c in completion.sortChanges" :key="c">{{ c }}</li>
       </ul>
-      <p class="muted">{{ t('Pour corriger un nom : champ « Nom de tri » sur la fiche d’un de ses CD.') }}</p>
     </details>
   </div>
 </template>

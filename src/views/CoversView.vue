@@ -121,13 +121,6 @@ onBeforeUnmount(() => {
   <main class="page stack">
     <RouterLink to="/reglages" class="small"><Icon name="arrow-left" /> {{ t('Retour aux réglages') }}</RouterLink>
     <h1><Icon name="image" /> {{ t('Pochettes manquantes') }}</h1>
-    <p class="small muted">
-      {{
-        t(
-          'L’appli cherche les pochettes qui manquent. Une image n’est ajoutée que si c’est sûrement le bon objet ; sinon, prends une photo sur la fiche.',
-        )
-      }}
-    </p>
 
     <section v-if="phase === 'checking'" class="card stack" role="status">
       <p>{{ t('Vérification des pochettes…') }}</p>

@@ -463,7 +463,6 @@ function again() {
     </section>
     <section v-else-if="ownText" class="card stack">
       <h2>{{ t('Fichier exporté par Mediamwa') }}</h2>
-      <p class="small">{{ t('Tous les univers. Les fiches déjà présentes sont mises à jour, les autres ajoutées.') }}</p>
       <p v-if="error" class="notice notice-danger small">{{ error }}</p>
       <div class="row">
         <button class="btn btn-primary grow" :disabled="running" @click="runOwn">
@@ -600,9 +599,6 @@ function again() {
               : t('Compléter par le titre (pochette, genres) : environ {n} min', { n: dgMinutes })
           }}
         </label>
-        <p v-if="!withToken" class="small muted">
-          {{ t('Avec ton jeton Discogs (Réglages), les fiches sont plus complètes : code-barres et pochette de ton édition.') }}
-        </p>
         <div v-if="running" class="stack">
           <progress :value="done" :max="runTotal || 1"></progress>
           <div class="row">
@@ -681,9 +677,6 @@ function again() {
       <details class="card group">
         <summary><Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}</summary>
         <div class="stack group-body">
-          <p class="small muted">
-            {{ t('Récupère ta collection Discogs, ou envoie-y les disques qui n’y sont pas. Rien n’est supprimé.') }}
-          </p>
           <button class="btn btn-primary" :disabled="!!syncing" @click="onSyncRead">
             <Icon name="download" />
             {{ syncing === 'lire' ? syncLabel : t('Récupérer depuis Discogs') }}
@@ -709,7 +702,6 @@ function again() {
       <!-- 2. Les colonnes -->
       <section v-if="table" class="card stack">
         <h2>{{ t('2. Quelle colonne est quoi ?') }}</h2>
-        <p class="small muted">{{ t('Deviné d’après le nom des colonnes : corrige si besoin.') }}</p>
         <div class="map">
           <label v-for="f in fields" :key="f.field" class="field">
             {{ t(f.label) }}

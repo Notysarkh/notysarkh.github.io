@@ -105,9 +105,6 @@ const print = () => window.print()
           ><input v-model="includeShelved" type="checkbox" /> {{ t('Inclure les {many} déjà rangés', { many: w.many }) }}</label
         >
       </div>
-      <p class="small muted">
-        {{ t('Pour un fichier : choisis « Enregistrer au format PDF » comme imprimante.') }}
-      </p>
       <p v-if="!placedCount" class="notice notice-warn">
         {{ t('Aucun {one} n’a d’emplacement : applique d’abord le rangement.', { one: w.one }) }}
       </p>

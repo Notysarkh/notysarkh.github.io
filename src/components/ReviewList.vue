@@ -25,7 +25,6 @@ async function confirm(cd: Cd) {
 <template>
   <p v-if="!items.length" class="notice notice-ok">{{ t('Rien à vérifier, tout est en ordre !') }}</p>
   <template v-else>
-    <p class="small muted">{{ t('Ouvre la fiche pour corriger, ou confirme si c’est bon.') }}</p>
     <ul class="cd-list">
       <li v-for="cd in items" :key="cd.id">
         <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cd-row">
