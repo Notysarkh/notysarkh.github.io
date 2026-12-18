@@ -1573,6 +1573,10 @@ export const EN: Record<string, string> = {
   'Installer Mediamwa': 'Install Mediamwa',
   'Sur iPhone et iPad : Partager, puis « Sur l’écran d’accueil ». Installée, Safari ne peut plus effacer tes données.':
     'On iPhone and iPad: Share, then “Add to Home Screen”. Once installed, Safari can no longer erase your data.',
+  'L’appli installée démarre vide : exporte ta collection ici, puis importe le fichier dans l’appli.':
+    'The installed app starts empty: export your collection here, then import the file in the app.',
+  'Exporter ma collection': 'Export my collection',
+  'Importer ma collection': 'Import my collection',
   Installer: 'Install',
   'Pochettes et valeurs': 'Covers and values',
   'Retour aux réglages': 'Back to settings',

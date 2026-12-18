@@ -54,7 +54,11 @@ const LATER_KEY = 'mediamwa-install-later'
 export function installLater(): void {
   localStorage.setItem(LATER_KEY, String(Date.now()))
 }
-export function installPostponed(now = Date.now()): boolean {
+/**
+ * iPhone / iPad (audit iOS du 18/12/2026) : Safari efface les données d'un site non installé au bout de 7 jours sans
+ * visite. On en reparle donc après 5 jours seulement, avant que la collection ne risque d'être effacée.
+ */
+export function installPostponed(now = Date.now(), apple = isAppleMobile()): boolean {
   const at = Number(localStorage.getItem(LATER_KEY) ?? 0)
-  return now - at < 30 * 24 * 3600 * 1000
+  return now - at < (apple ? 5 : 30) * 24 * 3600 * 1000
 }

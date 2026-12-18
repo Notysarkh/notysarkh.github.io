@@ -19,9 +19,14 @@ describe('installation', () => {
     expect(isAppleMobile('Mozilla/5.0 (Linux; Android 14; Pixel 8)', 5)).toBe(false)
   })
   it('« Plus tard » : plus d’invitation pendant 30 jours', () => {
-    expect(installPostponed()).toBe(false)
+    expect(installPostponed(Date.now(), false)).toBe(false)
     installLater()
-    expect(installPostponed()).toBe(true)
-    expect(installPostponed(Date.now() + 31 * 24 * 3600 * 1000)).toBe(false)
+    expect(installPostponed(Date.now(), false)).toBe(true)
+    expect(installPostponed(Date.now() + 31 * 24 * 3600 * 1000, false)).toBe(false)
+  })
+  it('« Plus tard » sur iPhone : seulement 5 jours (Safari efface après 7 jours sans visite)', () => {
+    installLater()
+    expect(installPostponed(Date.now() + 4 * 24 * 3600 * 1000, true)).toBe(true)
+    expect(installPostponed(Date.now() + 6 * 24 * 3600 * 1000, true)).toBe(false)
   })
 })
