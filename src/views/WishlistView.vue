@@ -3,6 +3,7 @@ import Icon from '../components/Icon.vue'
 import { currencySymbol } from '../lib/region'
 import { computed, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
+import UniverseChips from '../components/UniverseChips.vue'
 import PlatformSelect from '../components/PlatformSelect.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
@@ -28,11 +29,17 @@ const found = computed(() =>
     .sort((a, b) => (b.foundAt ?? 0) - (a.foundAt ?? 0))
     .slice(0, 10),
 )
+/** Filtre par univers de « Ma liste », comme À compléter (18/12/2026). */
+const filter = ref<MediaKind | 'any'>('any')
+const counts = computed(() => Object.fromEntries(MEDIA.map((m) => [m.id, wishes.value.filter((w) => w.media === m.id).length])))
+const foundShown = computed(() => (filter.value === 'any' ? found.value : found.value.filter((w) => w.media === filter.value)))
 const groups = computed(() =>
-  MEDIA.map((m) => ({
-    media: m,
-    wishes: wishes.value.filter((w) => w.media === m.id).sort((a, b) => a.title.localeCompare(b.title, 'fr')),
-  })).filter((g) => g.wishes.length),
+  MEDIA.filter((m) => filter.value === 'any' || m.id === filter.value)
+    .map((m) => ({
+      media: m,
+      wishes: wishes.value.filter((w) => w.media === m.id).sort((a, b) => a.title.localeCompare(b.title, 'fr')),
+    }))
+    .filter((g) => g.wishes.length),
 )
 
 // Deux onglets (revue du 17/12/2026) : la liste de mes envies, et l'ajout d'une nouvelle envie.
@@ -227,6 +234,8 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
         <p class="muted">{{ t('Aucune envie pour l’instant.') }}</p>
         <button type="button" class="btn btn-primary" @click="tab = 'ajouter'"><Icon name="plus" /> {{ t('Ajouter une envie') }}</button>
       </div>
+      <UniverseChips v-if="wishes.length" v-model="filter" :options="MEDIA" :counts="counts" />
+      <p v-if="wishes.length && !groups.length" class="notice">{{ t('Aucune envie dans cet univers.') }}</p>
       <section v-for="g in groups" :key="g.media.id" class="stack">
         <h2><Icon :name="g.media.icon" /> {{ g.media.label }} ({{ g.wishes.length }})</h2>
         <!-- Une ligne par envie (design compact, 18/12/2026) : pochette, titre, prix max, retirer. -->
@@ -255,9 +264,9 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
         </article>
       </section>
 
-      <section v-if="found.length" class="stack">
+      <section v-if="foundShown.length" class="stack">
         <h2><Icon name="check" /> {{ t('Trouvées récemment') }}</h2>
-        <p v-for="w in found" :key="w.id" class="small">
+        <p v-for="w in foundShown" :key="w.id" class="small">
           <Icon :name="mediaInfo(w.media).icon" /> {{ w.title }} · {{ t('le {date}', { date: fmtDate(w.foundAt!) })
           }}<template v-if="w.maxPrice != null"> ({{ t('max {price}', { price: money(w.maxPrice) }) }})</template>
         </p>

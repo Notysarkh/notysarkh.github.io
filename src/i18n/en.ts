@@ -530,6 +530,7 @@ export const EN: Record<string, string> = {
   'Manque :': 'Missing:',
   'Capacité : ≈ {n} CD.': 'Capacity: ≈ {n} CDs.',
   max: 'max',
+  'Aucune envie dans cet univers.': 'No wishes in this universe.',
   'Tu as : {list}': 'You have: {list}',
   'Nombre total de {units}': 'Total number of {units}',
   'Nombre total de {units} de {name}': 'Total number of {units} of {name}',
