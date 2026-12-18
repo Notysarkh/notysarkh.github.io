@@ -203,7 +203,6 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
         <p v-else-if="!results.length" class="notice small">
           {{ t('Aucun résultat. Essaie avec moins de mots, ou ajoute le titre tel quel.') }}
         </p>
-        <p v-else class="small muted">{{ t('Touche le bon pour l’ajouter à tes envies :') }}</p>
         <SourceCredits :keys="results.map((c) => c.key)" />
         <ul v-if="results.length" class="cd-list">
           <li v-for="c in results" :key="c.key">

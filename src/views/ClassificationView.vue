@@ -213,7 +213,6 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
             {{ m.from.name }} ({{ m.count }} {{ info.many }}) → {{ m.into.name }} <span class="muted">— {{ t(m.reason) }}</span>
           </li>
         </ul>
-        <p class="small muted">{{ t('Tu peux changer ces seuils ou le thème parent dans « Thèmes et règles ».') }}</p>
       </details>
 
       <!-- Le plan -->

@@ -137,14 +137,10 @@ async function save() {
     <p v-if="firstTime" class="notice">
       {{ t('Bienvenue ! Choisis tes consoles, dans l’ordre voulu : chacune aura sa place dans tes meubles.') }}
     </p>
-    <p v-else class="small muted">
-      {{ t('Chaque console a sa place, dans cet ordre. Les autres vont dans « Autres consoles ».') }}
-    </p>
 
     <section class="card stack">
       <h2>{{ t('Ordre de rangement') }}</h2>
       <p v-if="!chosen.length" class="muted small">{{ t('Aucune console : touche celles que tu possèdes ci-dessous.') }}</p>
-      <p v-if="chosen.length > 1" class="small muted">{{ t('Tiens la poignée et glisse une console pour la déplacer.') }}</p>
       <ol ref="list" class="chosen">
         <li v-for="(id, i) in chosen" :key="id" class="row" :class="{ dragging: dragging === i }">
           <!-- Poignée : on la tient et on glisse ; au clavier, flèches haut et bas. -->

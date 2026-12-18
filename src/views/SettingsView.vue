@@ -172,7 +172,6 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           </button>
         </div>
       </div>
-      <p v-if="settings.appearance === 'auto'" class="small muted">{{ t('Suit le mode clair ou sombre du téléphone.') }}</p>
     </section>
 
     <details class="card group">
@@ -193,18 +192,12 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
             <option v-for="c in COUNTRIES" :key="c.id" :value="c.id">{{ t(c.label) }}</option>
           </select>
         </label>
-        <p class="small muted">
-          {{ t('Ses bases passent en premier, et ses sites de vente sont proposés en Brocante.') }}
-        </p>
         <label class="field">
           {{ t('Monnaie') }}
           <select :value="settings.currency" @change="saveSetting('currency', ($event.target as HTMLSelectElement).value as Currency)">
             <option v-for="c in CURRENCIES" :key="c.id" :value="c.id">{{ t(c.label) }}</option>
           </select>
         </label>
-        <p class="small muted">
-          {{ t('Pour tous les montants. Ceux déjà saisis ne sont pas convertis.') }}
-        </p>
       </div>
     </details>
 
@@ -215,9 +208,6 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           {{ t('Qui lit les titres sur tes photos ?') }}
         </p>
         <ReaderSwitch no-prefetch :why="t('Claude lit les couvertures et les rangées de tranches, même les titres stylisés.')" />
-        <p class="small muted">
-          {{ t('Le code-barres et la recherche par titre marchent toujours, sans clé.') }}
-        </p>
       </div>
     </details>
 
@@ -227,10 +217,6 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <span class="muted small">{{ t('({n} sur 6, facultatives)', { n: keyCount }) }}</span>
       </summary>
       <div class="stack body">
-        <p class="small">
-          {{ t('Aucune clé n’est obligatoire : chacune ajoute un bonus.') }}
-        </p>
-        <p class="small muted">{{ t('Gratuites sauf Anthropic. Elles restent sur cet appareil, hors sauvegardes.') }}</p>
         <ApiKeyField
           name="discogsToken"
           compare="discogs"
@@ -322,9 +308,6 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
       <div class="stack body">
         <EnrichPanel />
         <h2 class="sub">{{ t('Pochettes et valeurs') }}</h2>
-        <p class="small muted">
-          {{ t('Trouve les pochettes manquantes, ou donne une valeur à tes objets.') }}
-        </p>
         <div class="row">
           <RouterLink to="/pochettes" class="btn"><Icon name="image" /> {{ t('Trouver les pochettes manquantes') }}</RouterLink>
           <RouterLink to="/a-coter" class="btn"><Icon name="euro" /> {{ t('Estimer les autres') }}</RouterLink>
@@ -338,9 +321,6 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <span class="muted small">({{ plural(cdCount, '{n} objet', '{n} objets') }})</span>
       </summary>
       <div class="stack body">
-        <p class="small muted">
-          {{ t('Exporte ici, importe sur l’autre appareil : l’import fusionne sans rien supprimer.') }}
-        </p>
         <p class="small">
           {{
             settings.lastBackupAt
@@ -356,9 +336,6 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           </label>
         </div>
         <h2 class="sub">{{ t('Tableur (CSV)') }}</h2>
-        <p class="small muted">
-          {{ t('Toute ta collection, pour Excel. L’import reconnaît aussi les listes PriceCharting ou d’autres applis.') }}
-        </p>
         <div class="row">
           <button class="btn" @click="exportCsv"><Icon name="file-down" /> {{ t('Exporter pour Excel') }}</button>
           <RouterLink to="/importer" class="btn"><Icon name="file-up" /> {{ t('Importer un tableur') }}</RouterLink>
@@ -394,7 +371,6 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           </select>
         </label>
         <h2 class="sub">{{ t('Épaisseur des CD par boîtier (mm)') }}</h2>
-        <p class="small muted">{{ t('Pour les CD ajoutés ensuite. Standard et slim sont fiables ; mesure les autres.') }}</p>
         <div class="form-grid">
           <label v-for="(label, key) in FORMAT_LABELS" :key="key" class="field">
             {{ t(label) }}
@@ -433,7 +409,6 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
     <p class="small center">
       <RouterLink to="/a-propos"><Icon name="lock" /> {{ t('Confidentialité et sources des données') }}</RouterLink>
     </p>
-    <p class="small muted center">{{ t('Sans compte ni serveur : ta collection reste sur cet appareil.') }}</p>
   </main>
 </template>
 

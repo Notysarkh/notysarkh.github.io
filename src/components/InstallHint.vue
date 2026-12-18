@@ -24,10 +24,7 @@ function later() {
     <p class="head">
       <Icon name="download" /> <strong>{{ t('Installer Mediamwa') }}</strong>
     </p>
-    <p v-if="canPrompt" class="small">
-      {{ t('Elle s’ouvrira comme une appli, en plein écran, même sans réseau.') }}
-    </p>
-    <p v-else class="small">
+    <p v-if="!canPrompt" class="small">
       {{ t('Sur iPhone et iPad : Partager, puis « Sur l’écran d’accueil ». Installée, Safari ne peut plus effacer tes données.') }}
     </p>
     <div class="row">

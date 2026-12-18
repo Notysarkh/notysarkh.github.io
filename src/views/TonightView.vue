@@ -200,7 +200,6 @@ function reasons(cd: Cd): string[] {
         </label>
       </div>
       <p v-if="timeHelp" class="small muted">{{ timeHelp }}.</p>
-      <p v-if="filters.minRating" class="small muted">{{ t('Note : la tienne, sinon la moyenne des avis extérieurs.') }}</p>
       <button v-if="activeCount" type="button" class="btn btn-small" @click="clearFilters">
         <Icon name="close" /> {{ t('Effacer les filtres') }}
       </button>

@@ -237,7 +237,6 @@ const SORTS: Record<ThemeSort, string> =
       {{ t('Thèmes et règles') }} <span class="muted small">· <Icon :name="info.icon" /> {{ info.label }}</span>
     </h1>
     <p v-if="media === 'jeu'" class="notice small row">
-      <span class="grow">{{ t('Les consoles et leur ordre se règlent dans « Mes consoles ».') }}</span>
       <RouterLink class="btn btn-small" to="/consoles"><Icon name="game" /> {{ t('Mes consoles') }}</RouterLink>
     </p>
 
@@ -260,11 +259,6 @@ const SORTS: Record<ThemeSort, string> =
             <input v-model.number="rules.minCdsPerTheme" type="number" min="0" max="100" @change="commit" />
           </label>
         </div>
-        <p class="small muted">
-          {{
-            t('Un thème trop petit est regroupé dans son « thème parent » (choisi dans sa fiche ci-dessous). Sans parent, jamais regroupé.')
-          }}
-        </p>
         <label v-if="isCd" class="row small">
           <input v-model="rules.frenchTheme" type="checkbox" @change="commit" />
           {{
@@ -277,9 +271,6 @@ const SORTS: Record<ThemeSort, string> =
     </details>
 
     <h2>{{ t('Thèmes, dans l’ordre de rangement') }}</h2>
-    <p class="small muted">
-      {{ t('Cet ordre est celui des meubles. Les « mots-clés » sont les genres et styles qui mènent à un thème.') }}
-    </p>
 
     <ul class="themes">
       <li v-for="(th, i) in rules.themes" :key="th.id" class="card theme" :style="{ borderLeftColor: th.color }">
@@ -336,13 +327,6 @@ const SORTS: Record<ThemeSort, string> =
             <summary class="small">
               <strong>{{ t('Scinder ce thème') }}</strong>
             </summary>
-            <p class="small muted">
-              {{
-                t('Coche les styles à sortir de « {name} » et nomme le nouveau thème : les artistes de ces styles y passeront.', {
-                  name: th.name,
-                })
-              }}
-            </p>
             <div class="chips-wrap">
               <label v-for="x in tagsOf(th.id)" :key="x.tag" class="kw pick">
                 <input v-model="splitTags" type="checkbox" :value="x.tag" />

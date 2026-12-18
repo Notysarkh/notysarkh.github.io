@@ -303,17 +303,6 @@ const lastText = computed(() => {
           </option>
         </select>
       </label>
-      <p class="small muted">
-        {{ t('Scanne les objets de ce niveau de gauche à droite, tous univers mélangés.') }}
-        <template v-if="countOnLevel(level)">
-          {{
-            t(
-              'Les {n} objets déjà notés ici seront remplacés par ce que tu scannes ; ceux que tu ne rescannes pas passeront « sans place ».',
-              { n: countOnLevel(level) },
-            )
-          }}
-        </template>
-      </p>
       <button class="btn btn-primary" :disabled="!slots.length" @click="start"><Icon name="scan" /> {{ t('Scanner ce niveau') }}</button>
       <button v-if="countOnLevel(level)" class="btn" @click="continueLevel">
         <Icon name="plus" /> {{ t('Compléter ce niveau sans rien effacer') }}

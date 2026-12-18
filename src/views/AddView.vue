@@ -242,9 +242,6 @@ async function save() {
     <template v-if="!draft && !boxBuilder">
       <section v-if="isVideo && !cdId" class="card stack">
         <h2><Icon name="box" /> {{ t('Un coffret ?') }}</h2>
-        <p class="muted small">
-          {{ t('Une saga ou plusieurs saisons dans une seule boîte : une seule fiche.') }}
-        </p>
         <button class="btn" @click="boxBuilder = true"><Icon name="box" /> {{ t('Créer un coffret') }}</button>
       </section>
       <section class="card stack">
@@ -259,7 +256,6 @@ async function save() {
                   : t('1. Photo de la pochette (facultatif)')
           }}
         </h2>
-        <p class="muted small">{{ t('Elle sert de repère, et de pochette si aucune n’est trouvée.') }}</p>
         <CoverImage v-if="photo" :photo="photo" :size="96" :label="t('Photo')" />
         <PhotoCapture :has-photo="!!photo" @photo="photo = $event" />
       </section>
@@ -278,31 +274,19 @@ async function save() {
                     : t('2. Rechercher par artiste et titre')
           }}
         </h2>
-        <p v-if="isVideo" class="muted small">
-          <template v-if="hasTmdbKey()">{{ t('Sur TMDB (affiches, films du monde entier) et dans le catalogue de la BnF.') }}</template>
-          <template v-else>
-            <T k="Catalogue de la BnF. Ajoute ta clé TMDB dans les {link} pour chercher aussi sur TMDB."
-              ><template #link
-                ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
-              ></T
-            >
-          </template>
+        <p v-if="isVideo && !hasTmdbKey()" class="muted small">
+          <T k="Catalogue de la BnF. Ajoute ta clé TMDB dans les {link} pour chercher aussi sur TMDB."
+            ><template #link
+              ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
+            ></T
+          >
         </p>
-        <p v-if="isGame" class="muted small">
-          <template v-if="hasRawgKey()">{{ t('Sur RAWG (images, jeux du monde entier) et dans le catalogue de la BnF.') }}</template>
-          <template v-else>
-            <T k="Catalogue de la BnF (jeux édités en France). Ajoute ta clé RAWG dans les {link} pour les jeux importés."
-              ><template #link
-                ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
-              ></T
-            >
-          </template>
-        </p>
-        <p v-if="isBoard" class="muted small">
-          {{ t('Cherché sur Wikidata, sans clé. Pas trouvé ? Saisis-le à la main.') }}
-        </p>
-        <p v-if="isBook" class="muted small">
-          {{ t('Quelques mots du titre suffisent ; ajoute l’auteur si trop de résultats.') }}
+        <p v-if="isGame && !hasRawgKey()" class="muted small">
+          <T k="Catalogue de la BnF (jeux édités en France). Ajoute ta clé RAWG dans les {link} pour les jeux importés."
+            ><template #link
+              ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
+            ></T
+          >
         </p>
         <form class="stack" @submit.prevent="search">
           <template v-if="isBoard">
@@ -375,7 +359,6 @@ async function save() {
       <div class="row">
         <CoverImage :urls="draft.coverUrls" :photo="draft.coverPhoto" :label="draft.title" :size="96" />
         <p class="muted small grow">
-          {{ t('Vérifie et complète la fiche, puis enregistre.') }}<br />
           <template v-if="isBoard">{{ t('Vérifie la taille de la boîte : elle décide de la place occupée.') }}</template>
           <template v-else-if="isGame">{{ t('Vérifie la console : elle décide de la place du jeu.') }}</template>
           <template v-else-if="isVideo">{{ t('Vérifie le support et le nombre de disques : ils décident de la place occupée.') }}</template>

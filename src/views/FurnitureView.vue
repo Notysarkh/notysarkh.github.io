@@ -269,7 +269,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         </select>
         <button class="btn btn-primary" @click="add">{{ t('+ Ajouter ce meuble') }}</button>
       </div>
-      <p class="small muted">{{ modelNote && t(modelNote) }} {{ t('Dimensions modifiables ensuite.') }}</p>
+      <p v-if="modelNote" class="small muted">{{ t(modelNote) }}</p>
     </section>
   </main>
 </template>

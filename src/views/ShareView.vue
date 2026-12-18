@@ -136,12 +136,6 @@ async function shareListsText() {
         >
       </summary>
       <div class="stack group-body">
-        <p class="small muted">
-          {{ t('Ta collection et tes envies (idées cadeaux). Tes proches cherchent ou scannent en magasin, sans appli ni compte.') }}
-        </p>
-        <p class="small">
-          <strong>{{ plural(all.length, '{n} objet', '{n} objets') }} · {{ plural(wishes.length, '{n} envie', '{n} envies') }}</strong>
-        </p>
         <label class="stack-tight">
           <span class="small">{{ t('Ton prénom (affiché chez eux)') }}</span>
           <input v-model="giftName" type="text" autocomplete="given-name" maxlength="40" />
@@ -149,9 +143,6 @@ async function shareListsText() {
         <button class="btn btn-primary" :disabled="giftBusy" @click="shareCollection">
           <Icon name="upload" /> {{ t('Envoyer ma collection') }}
         </button>
-        <p class="small muted">
-          {{ t('Sans prix, emplacements ni notes. Renvoie-le après de gros ajouts.') }}
-        </p>
         <div class="stack-tight">
           <span class="small">{{ t('Lien à envoyer avec le fichier') }}</span>
           <span class="row">
@@ -184,13 +175,6 @@ async function shareListsText() {
         >
       </summary>
       <div class="stack group-body">
-        <p class="small muted">
-          {{
-            t(
-              'La même collection sur plusieurs téléphones. Envoie la tienne, l’autre la reçoit, puis dans l’autre sens : tout est fusionné.',
-            )
-          }}
-        </p>
         <div class="row">
           <button class="btn btn-primary grow" :disabled="homeBusy" @click="sendHousehold">
             <Icon name="upload" /> {{ t('Envoyer au foyer') }}
@@ -204,8 +188,6 @@ async function shareListsText() {
           {{ t('Dernière synchro : {when}', { when: syncAge(home.lastSync) }) }}
           <template v-if="home.pending"> · {{ plural(home.pending, '{n} changement à envoyer', '{n} changements à envoyer') }}</template>
         </p>
-        <p v-else class="small muted">{{ t('Pas encore de synchro avec ton foyer.') }}</p>
-        <p class="small muted">{{ t('Chaque fiche peut dire à qui est l’objet (« À qui », dans « Prêter ou vendre »).') }}</p>
         <p v-if="homeStatus" class="small notice" :class="homeStatus.cls" role="status">{{ homeStatus.text }}</p>
       </div>
     </details>
@@ -219,13 +201,6 @@ async function shareListsText() {
         >
       </summary>
       <div class="stack group-body">
-        <p class="small muted">{{ t('Ce que tu cherches et ce que tu veux céder (« À échanger / à vendre »), pour tes amis.') }}</p>
-        <p class="small">
-          <strong
-            >{{ plural(wishes.length, '{n} envie', '{n} envies') }} ·
-            {{ plural(tradeCount, '{n} objet à échanger', '{n} objets à échanger') }}</strong
-          >
-        </p>
         <div class="row">
           <button class="btn grow" :disabled="!wishes.length && !tradeCount" @click="shareListsText">
             <Icon name="upload" /> {{ t('Envoyer en texte') }}

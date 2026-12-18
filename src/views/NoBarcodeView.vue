@@ -150,11 +150,6 @@ function next(done: Cd) {
 
     <!-- 1. Trier la pile -->
     <template v-if="step === 'trier'">
-      <p class="small muted tip">
-        {{
-          t('Trie ta pile dans cet ordre (n° 1 dessus), puis passe à « 2. Ranger ». Touche un {one} pour ouvrir sa fiche.', { one: w.one })
-        }}
-      </p>
       <div class="search-row">
         <input
           v-model="search"
