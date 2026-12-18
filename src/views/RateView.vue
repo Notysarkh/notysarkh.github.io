@@ -20,7 +20,7 @@ import { plural, t } from '../i18n'
 // « À coter » : les objets de l'univers qui n'ont pas encore de valeur, un par un. Pour chacun, les liens vers
 // les ventes réelles (PriceCharting pour les jeux, eBay vendus…) ; tu tapes la valeur et l'appli passe au suivant.
 
-const { media, w } = useMedia()
+const { media } = useMedia()
 const all = useLiveQuery(() => itemsOf(media.value), [] as Cd[])
 /** Passés pour cette fois (ils reviendront à la prochaine ouverture). */
 const skipped = ref(new Set<string>())
@@ -79,13 +79,6 @@ function skip() {
       ><Icon name="arrow-left" /> {{ t('Retour aux statistiques') }}</RouterLink
     >
     <h1><Icon name="euro" /> {{ t('À coter') }}</h1>
-    <p class="small muted">
-      {{
-        t('Un par un : ouvre un lien pour voir les prix réels, tape la valeur, puis suivant.', {
-          many: w.many,
-        })
-      }}
-    </p>
 
     <p v-if="done" class="notice notice-ok small" role="status">{{ plural(done, '{n} coté', '{n} cotés') }}</p>
 

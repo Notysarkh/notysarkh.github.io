@@ -128,7 +128,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
     <RouterLink to="/rangement" class="small">{{ t('← Rangement') }}</RouterLink>
     <h1><ShelfIcon /> {{ t('Mes meubles') }}</h1>
     <p class="small muted">
-      {{ t('Rempli dans l’ordre de la liste, de haut en bas et de gauche à droite. Capacité : ≈ {n} CD.', { n: total }) }}
+      {{ t('Capacité : ≈ {n} CD.', { n: total }) }}
     </p>
 
     <!-- Un menu déroulant par meuble : la liste reste lisible, on n'ouvre que celui qu'on modifie. -->

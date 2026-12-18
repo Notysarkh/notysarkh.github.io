@@ -123,9 +123,6 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
 <template>
   <main class="page stack">
     <h1><Icon name="star" /> {{ t('Mes envies') }}</h1>
-    <p class="small muted">
-      {{ t('Ce que tu cherches, avec ton prix maximum. En Brocante, l’appli te prévient quand tu tombes dessus.') }}
-    </p>
 
     <div class="segmented tabs" role="tablist" :aria-label="t('Mes envies')">
       <button
@@ -232,28 +229,29 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
       </div>
       <section v-for="g in groups" :key="g.media.id" class="stack">
         <h2><Icon :name="g.media.icon" /> {{ g.media.label }} ({{ g.wishes.length }})</h2>
-        <article v-for="w in g.wishes" :key="w.id" class="card row wish">
-          <CoverImage :urls="w.coverUrl ? [w.coverUrl] : []" :label="w.title" :size="48" />
-          <div class="grow stack-tight info">
-            <strong>{{ w.title }}</strong>
-            <span v-if="subtitle(w)" class="small muted">{{ subtitle(w) }}</span>
-            <span v-if="w.note" class="small">{{ w.note }}</span>
+        <!-- Une ligne par envie (design compact, 18/12/2026) : pochette, titre, prix max, retirer. -->
+        <article v-for="w in g.wishes" :key="w.id" class="card wish">
+          <CoverImage :urls="w.coverUrl ? [w.coverUrl] : []" :label="w.title" :size="40" />
+          <div class="info">
+            <strong class="line">{{ w.title }}</strong>
+            <span v-if="subtitle(w) || w.note" class="small muted line">{{ [subtitle(w), w.note].filter(Boolean).join(' · ') }}</span>
             <span v-if="ownedForWish(w, all).length" class="small badge badge-info">{{
               t('Déjà dans ta collection ? (« {title} »)', { title: ownedForWish(w, all)[0].title })
             }}</span>
-            <label class="row small max">
-              {{ t('Prix max') }}
-              <input
-                :value="w.maxPrice ?? ''"
-                inputmode="decimal"
-                placeholder="—"
-                :aria-label="t('Prix max')"
-                @change="setMax(w, ($event.target as HTMLInputElement).value)"
-              />
-              {{ currencySymbol(settings.currency) }}
-            </label>
           </div>
-          <button class="btn btn-small btn-danger" :aria-label="t('Retirer {title}', { title: w.title })" @click="remove(w)">✕</button>
+          <label class="max small">
+            <input
+              :value="w.maxPrice ?? ''"
+              inputmode="decimal"
+              :placeholder="t('max')"
+              :aria-label="t('Prix max')"
+              @change="setMax(w, ($event.target as HTMLInputElement).value)"
+            />
+            {{ currencySymbol(settings.currency) }}
+          </label>
+          <button type="button" class="remove" :aria-label="t('Retirer {title}', { title: w.title })" @click="remove(w)">
+            <Icon name="close" />
+          </button>
         </article>
       </section>
 
@@ -294,15 +292,50 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
   gap: 6px;
 }
 .wish {
-  flex-wrap: nowrap;
-  align-items: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
 }
 .info {
+  flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Titres longs : coupés par « … » pour rester sur une ligne. */
+.line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.max {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
 }
 .max input {
-  width: 5em;
-  min-height: 32px;
-  padding: 2px 6px;
+  width: 4.2em;
+  padding: 6px 8px;
+  text-align: right;
+}
+.remove {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.remove:active {
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 </style>

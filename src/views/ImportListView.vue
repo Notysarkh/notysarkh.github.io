@@ -443,9 +443,6 @@ function again() {
 <template>
   <main class="page stack">
     <h1><Icon name="file-up" /> {{ t('Importer un tableur') }}</h1>
-    <p class="small muted">
-      {{ t('Une liste Excel, un export Discogs ou d’une autre appli : chaque ligne devient une fiche.') }}
-    </p>
 
     <!-- Export Mediamwa réimporté -->
     <section v-if="ownReport" class="card stack">

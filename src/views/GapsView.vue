@@ -41,9 +41,6 @@ function setTotal(s: SeriesGaps, v: string) {
 <template>
   <main class="page stack">
     <h1><Icon name="puzzle" /> {{ t('À compléter') }}</h1>
-    <p class="small muted">
-      {{ t('Les numéros qui manquent dans tes séries. Indique le total d’une série pour voir aussi les derniers.') }}
-    </p>
     <UniverseChips v-if="allSeries.length" v-model="media" :options="gapUniverses" :counts="counts" />
     <p v-if="!allSeries.length" class="notice">
       {{ t('Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.') }}
@@ -57,16 +54,19 @@ function setTotal(s: SeriesGaps, v: string) {
 
     <section v-for="g in groups(withGaps)" :key="g.media.id" class="stack">
       <h2><Icon :name="g.media.icon" /> {{ g.media.label }}</h2>
-      <article v-for="s in g.series" :key="s.key" class="card stack-tight serie">
-        <strong>{{ s.name }}</strong>
-        <span v-if="s.creator" class="small muted">{{ s.creator }}</span>
+      <!-- Carte compacte (18/12/2026) : nom et auteur sur une ligne, les manques, puis ce que tu as et le total. -->
+      <article v-for="s in g.series" :key="s.key" class="card serie">
+        <span class="line"
+          ><strong>{{ s.name }}</strong
+          ><span v-if="s.creator" class="small muted"> · {{ s.creator }}</span></span
+        >
         <span class="missing"
           >{{ s.missing.length > 1 ? t('Manquent :') : t('Manque :') }} {{ unitsOf(s)[s.missing.length > 1 ? 'many' : 'one'] }}
           {{ seasonsText(s.missing) }}</span
         >
-        <span class="small muted">{{ t('Tu as : {list}', { list: seasonsText(s.owned) }) }}</span>
-        <label class="row small total">
-          {{ t('Nombre total de {units}', { units: unitsOf(s).many }) }}
+        <label class="row small muted total">
+          <span class="grow">{{ t('Tu as : {list}', { list: seasonsText(s.owned) }) }}</span>
+          {{ t('sur') }}
           <input
             :value="s.total ?? ''"
             inputmode="numeric"
@@ -87,9 +87,6 @@ function setTotal(s: SeriesGaps, v: string) {
         }}
       </button>
       <template v-if="showComplete">
-        <p class="small muted">
-          {{ t('Pas de trou jusqu’à ton dernier numéro : indique le total pour vérifier la fin.') }}
-        </p>
         <article v-for="s in complete" :key="s.key" class="card row serie-ok">
           <span class="grow">
             <Icon :name="mediaInfo(s.media).icon" /> <strong>{{ s.name }}</strong>
@@ -112,6 +109,20 @@ function setTotal(s: SeriesGaps, v: string) {
 </template>
 
 <style scoped>
+.serie {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+}
+.line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.serie-ok {
+  padding: 10px 14px;
+}
 .missing {
   font-weight: 700;
   color: var(--warn);
