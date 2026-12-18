@@ -5,6 +5,7 @@ import { canonicalBarcode, digitsOnly } from '../lib/barcode'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { t } from '../i18n'
 import { activeWishes, type Wish } from './wishlist'
+import { webShare } from './webShare'
 
 // « Partager ma collection » (cadeaux) : la liste de ce que j'ai déjà, à envoyer à mes proches
 // pour qu'ils évitent de m'offrir un objet que je possède.
@@ -284,12 +285,9 @@ export async function sendShare(file: File, text: string): Promise<'partage' | '
   const touch =
     (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod/.test(navigator.userAgent)
   if (touch && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], text, title: t('Ma collection Mediamwa') })
-      return 'partage'
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return 'annule'
-    }
+    // (Refus faute de toucher récent, sur iPhone : bouton « Envoyer le fichier », voir services/webShare.ts.)
+    const shared = await webShare({ files: [file], text, title: t('Ma collection Mediamwa') })
+    if (shared) return shared
   }
   const url = URL.createObjectURL(file)
   const a = document.createElement('a')

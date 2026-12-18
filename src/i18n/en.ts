@@ -1576,6 +1576,8 @@ export const EN: Record<string, string> = {
   'L’appli installée démarre vide : exporte ta collection ici, puis importe le fichier dans l’appli.':
     'The installed app starts empty: export your collection here, then import the file in the app.',
   'Exporter ma collection': 'Export my collection',
+  'Fichier prêt.': 'File ready.',
+  'Envoyer le fichier': 'Send the file',
   'Importer ma collection': 'Import my collection',
   Installer: 'Install',
   'Pochettes et valeurs': 'Covers and values',

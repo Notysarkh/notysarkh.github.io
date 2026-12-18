@@ -10,6 +10,7 @@ import { saveSetting, settings } from './settings'
 import type { Country, Currency } from '../lib/region'
 import { addV2Furniture } from '../layout/furniture'
 import { mergeWishlists, type Wish } from './wishlist'
+import { webShare } from './webShare'
 
 const OTHER_LAYOUTS = ['bookLayoutAppliedAt', 'videoLayoutAppliedAt', 'gameLayoutAppliedAt', 'boardLayoutAppliedAt'] as const
 const OPTIONS_OF = {
@@ -124,13 +125,9 @@ export async function shareOrDownload(file: File): Promise<'partage' | 'telechar
   const touch =
     (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod/.test(navigator.userAgent)
   if (touch && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: 'Sauvegarde Mediamwa' })
-      return 'partage'
-    } catch (e) {
-      // Partage annulé par l'utilisateur : rien n'a été envoyé.
-      if (e instanceof DOMException && e.name === 'AbortError') return 'annule'
-    }
+    // (Refus faute de toucher récent, sur iPhone : bouton « Envoyer le fichier », voir services/webShare.ts.)
+    const shared = await webShare({ files: [file], title: 'Sauvegarde Mediamwa' })
+    if (shared) return shared
   }
   const url = URL.createObjectURL(file)
   const a = document.createElement('a')
