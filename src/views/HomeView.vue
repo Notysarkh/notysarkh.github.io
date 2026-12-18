@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
@@ -11,6 +11,8 @@ import { householdStatus, syncAge } from '../services/household'
 import Icon from '../components/Icon.vue'
 import AppLogo from '../components/AppLogo.vue'
 import InstallHint from '../components/InstallHint.vue'
+import { isAppleMobile, isInstalled } from '../services/install'
+import { importBackup } from '../services/backup'
 import type { IconName } from '../lib/icons'
 import { isOne, plural, t } from '../i18n'
 
@@ -25,6 +27,25 @@ const itemCount = useLiveQuery(() => db.cds.count(), -1)
 const showWelcome = computed(() => !settings.welcomeDone && itemCount.value === 0)
 function closeWelcome() {
   void saveSetting('welcomeDone', 1)
+}
+
+// iPhone / iPad (audit iOS du 18/12/2026) : l'appli installée ne voit pas ce qui a été scanné dans Safari.
+// L'invitation à installer passe en haut de l'accueil (sur iPhone, les données de Safari risquent d'être effacées),
+// et l'appli installée, encore vide, propose d'importer le fichier exporté depuis Safari.
+const apple = isAppleMobile()
+const offerRestore = apple && isInstalled()
+const restoreError = ref('')
+async function restore(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  restoreError.value = ''
+  try {
+    await importBackup(file, true)
+  } catch (e) {
+    restoreError.value = e instanceof Error ? t(e.message) : t('Import impossible.')
+  }
 }
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 
@@ -85,8 +106,16 @@ async function open(media: MediaKind) {
         <li>{{ t('Scanne tes objets : code-barres, titre ou photo.') }}</li>
         <li>{{ t('Décris tes meubles : l’appli dit où va chacun.') }}</li>
       </ol>
-      <button type="button" class="btn btn-small welcome-ok" @click="closeWelcome">{{ t('C’est parti') }}</button>
+      <div class="row welcome-actions">
+        <label v-if="offerRestore" class="btn btn-small">
+          <Icon name="file-up" /> {{ t('Importer ma collection') }}
+          <input type="file" hidden @change="restore" />
+        </label>
+        <button type="button" class="btn btn-small welcome-ok" @click="closeWelcome">{{ t('C’est parti') }}</button>
+      </div>
+      <p v-if="restoreError" role="alert">{{ restoreError }}</p>
     </section>
+    <InstallHint v-if="apple" :item-count="itemCount" />
 
     <div class="tiles">
       <button
@@ -119,7 +148,7 @@ async function open(media: MediaKind) {
         <span v-if="r.to === '/envies' && wishCount" class="count">{{ wishCount }}</span>
       </RouterLink>
     </nav>
-    <InstallHint />
+    <InstallHint v-if="!apple" :item-count="itemCount" />
   </main>
 </template>
 
@@ -242,8 +271,8 @@ async function open(media: MediaKind) {
   padding-left: 20px;
   line-height: 1.6;
 }
-.welcome-ok {
-  align-self: flex-end;
+.welcome-actions {
+  justify-content: flex-end;
 }
 /* Réglages : en haut à droite de l'accueil (ils ont quitté la barre du bas). */
 .top {
