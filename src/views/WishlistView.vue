@@ -3,6 +3,7 @@ import Icon from '../components/Icon.vue'
 import { currencySymbol } from '../lib/region'
 import { computed, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
+import UniverseChips from '../components/UniverseChips.vue'
 import PlatformSelect from '../components/PlatformSelect.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
@@ -28,11 +29,17 @@ const found = computed(() =>
     .sort((a, b) => (b.foundAt ?? 0) - (a.foundAt ?? 0))
     .slice(0, 10),
 )
+/** Filtre par univers de « Ma liste », comme À compléter (18/12/2026). */
+const filter = ref<MediaKind | 'any'>('any')
+const counts = computed(() => Object.fromEntries(MEDIA.map((m) => [m.id, wishes.value.filter((w) => w.media === m.id).length])))
+const foundShown = computed(() => (filter.value === 'any' ? found.value : found.value.filter((w) => w.media === filter.value)))
 const groups = computed(() =>
-  MEDIA.map((m) => ({
-    media: m,
-    wishes: wishes.value.filter((w) => w.media === m.id).sort((a, b) => a.title.localeCompare(b.title, 'fr')),
-  })).filter((g) => g.wishes.length),
+  MEDIA.filter((m) => filter.value === 'any' || m.id === filter.value)
+    .map((m) => ({
+      media: m,
+      wishes: wishes.value.filter((w) => w.media === m.id).sort((a, b) => a.title.localeCompare(b.title, 'fr')),
+    }))
+    .filter((g) => g.wishes.length),
 )
 
 // Deux onglets (revue du 17/12/2026) : la liste de mes envies, et l'ajout d'une nouvelle envie.
@@ -123,9 +130,6 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
 <template>
   <main class="page stack">
     <h1><Icon name="star" /> {{ t('Mes envies') }}</h1>
-    <p class="small muted">
-      {{ t('Ce que tu cherches, avec ton prix maximum. En Brocante, l’appli te prévient quand tu tombes dessus.') }}
-    </p>
 
     <div class="segmented tabs" role="tablist" :aria-label="t('Mes envies')">
       <button
@@ -230,36 +234,39 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
         <p class="muted">{{ t('Aucune envie pour l’instant.') }}</p>
         <button type="button" class="btn btn-primary" @click="tab = 'ajouter'"><Icon name="plus" /> {{ t('Ajouter une envie') }}</button>
       </div>
+      <UniverseChips v-if="wishes.length" v-model="filter" :options="MEDIA" :counts="counts" />
+      <p v-if="wishes.length && !groups.length" class="notice">{{ t('Aucune envie dans cet univers.') }}</p>
       <section v-for="g in groups" :key="g.media.id" class="stack">
         <h2><Icon :name="g.media.icon" /> {{ g.media.label }} ({{ g.wishes.length }})</h2>
-        <article v-for="w in g.wishes" :key="w.id" class="card row wish">
-          <CoverImage :urls="w.coverUrl ? [w.coverUrl] : []" :label="w.title" :size="48" />
-          <div class="grow stack-tight info">
-            <strong>{{ w.title }}</strong>
-            <span v-if="subtitle(w)" class="small muted">{{ subtitle(w) }}</span>
-            <span v-if="w.note" class="small">{{ w.note }}</span>
+        <!-- Une ligne par envie (design compact, 18/12/2026) : pochette, titre, prix max, retirer. -->
+        <article v-for="w in g.wishes" :key="w.id" class="card wish">
+          <CoverImage :urls="w.coverUrl ? [w.coverUrl] : []" :label="w.title" :size="40" />
+          <div class="info">
+            <strong class="line">{{ w.title }}</strong>
+            <span v-if="subtitle(w) || w.note" class="small muted line">{{ [subtitle(w), w.note].filter(Boolean).join(' · ') }}</span>
             <span v-if="ownedForWish(w, all).length" class="small badge badge-info">{{
               t('Déjà dans ta collection ? (« {title} »)', { title: ownedForWish(w, all)[0].title })
             }}</span>
-            <label class="row small max">
-              {{ t('Prix max') }}
-              <input
-                :value="w.maxPrice ?? ''"
-                inputmode="decimal"
-                placeholder="—"
-                :aria-label="t('Prix max')"
-                @change="setMax(w, ($event.target as HTMLInputElement).value)"
-              />
-              {{ currencySymbol(settings.currency) }}
-            </label>
           </div>
-          <button class="btn btn-small btn-danger" :aria-label="t('Retirer {title}', { title: w.title })" @click="remove(w)">✕</button>
+          <label class="max small">
+            <input
+              :value="w.maxPrice ?? ''"
+              inputmode="decimal"
+              :placeholder="t('max')"
+              :aria-label="t('Prix max')"
+              @change="setMax(w, ($event.target as HTMLInputElement).value)"
+            />
+            {{ currencySymbol(settings.currency) }}
+          </label>
+          <button type="button" class="remove" :aria-label="t('Retirer {title}', { title: w.title })" @click="remove(w)">
+            <Icon name="close" />
+          </button>
         </article>
       </section>
 
-      <section v-if="found.length" class="stack">
+      <section v-if="foundShown.length" class="stack">
         <h2><Icon name="check" /> {{ t('Trouvées récemment') }}</h2>
-        <p v-for="w in found" :key="w.id" class="small">
+        <p v-for="w in foundShown" :key="w.id" class="small">
           <Icon :name="mediaInfo(w.media).icon" /> {{ w.title }} · {{ t('le {date}', { date: fmtDate(w.foundAt!) })
           }}<template v-if="w.maxPrice != null"> ({{ t('max {price}', { price: money(w.maxPrice) }) }})</template>
         </p>
@@ -294,15 +301,50 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
   gap: 6px;
 }
 .wish {
-  flex-wrap: nowrap;
-  align-items: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
 }
 .info {
+  flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Titres longs : coupés par « … » pour rester sur une ligne. */
+.line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.max {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
 }
 .max input {
-  width: 5em;
-  min-height: 32px;
-  padding: 2px 6px;
+  width: 4.2em;
+  padding: 6px 8px;
+  text-align: right;
+}
+.remove {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.remove:active {
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 </style>

@@ -528,6 +528,9 @@ export const EN: Record<string, string> = {
   'dans {n} séries.': 'in {n} series.',
   'Manquent :': 'Missing:',
   'Manque :': 'Missing:',
+  'Capacité : ≈ {n} CD.': 'Capacity: ≈ {n} CDs.',
+  max: 'max',
+  'Aucune envie dans cet univers.': 'No wishes in this universe.',
   'Tu as : {list}': 'You have: {list}',
   'Nombre total de {units}': 'Total number of {units}',
   'Nombre total de {units} de {name}': 'Total number of {units} of {name}',
@@ -1387,14 +1390,8 @@ export const EN: Record<string, string> = {
   'Aucune console : touche celles que tu possèdes ci-dessous.': 'No consoles yet: tap the ones you own below.',
   'Retirer « {name} » ? Son contenu sera réparti ailleurs au prochain calcul.':
     'Remove "{name}"? Its contents will be spread elsewhere at the next calculation.',
-  'Rempli dans l’ordre de la liste, de haut en bas et de gauche à droite. Capacité : ≈ {n} CD.':
-    'Filled in list order, top to bottom, left to right. Capacity: ≈ {n} CDs.',
-  'Les numéros qui manquent dans tes séries. Indique le total d’une série pour voir aussi les derniers.':
-    'The numbers missing from your series. Enter a series’ total to see the last ones too.',
   'Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.':
     'No numbered series: fill in "Series" and "Volume" (books) or "Saga or TV series" and "No." (movies) on the items.',
-  'Pas de trou jusqu’à ton dernier numéro : indique le total pour vérifier la fin.':
-    'No gaps up to your last number: enter the total to check the end.',
   'Aucune ligne trouvée : la 1re ligne doit contenir le nom des colonnes.': 'No rows found: the first row must hold the column names.',
   'Compléter images, année, genre : 1 à 2 secondes par ligne': 'Complete pictures, year, genre: 1 to 2 seconds per row',
   'Aucun {one} n’a d’emplacement : applique d’abord le rangement.': 'No {one} has a spot yet: apply the shelving first.',
@@ -1412,8 +1409,6 @@ export const EN: Record<string, string> = {
   'Pour un fichier : choisis « Enregistrer au format PDF » comme imprimante.': 'For a file: choose "Save as PDF" as the printer.',
   '{Many} ajoutés depuis le rangement : l’onglet Rangement indique leur place.':
     '{Many} added since shelving: the Shelving tab shows their spot.',
-  'Un par un : ouvre un lien pour voir les prix réels, tape la valeur, puis suivant.':
-    'One at a time: open a link to see real prices, type the value, then next.',
   'Annuler la vente de « {title} » ? Il revient dans ta collection.': 'Undo the sale of "{title}"? It comes back into your collection.',
   'Aucune vente. Sur une fiche : « Prêter ou vendre », puis « Je l’ai vendu ».':
     'No sales yet. On an item: "Lend or sell", then "I sold it".',
@@ -1452,8 +1447,6 @@ export const EN: Record<string, string> = {
     'None. To force an artist, choose its theme on the Sorting screen.',
   'Aucun. Pour forcer un auteur ou une série, choisis son thème dans l’écran Classement.':
     'None. To force an author or series, choose its theme on the Sorting screen.',
-  'Ce que tu cherches, avec ton prix maximum. En Brocante, l’appli te prévient quand tu tombes dessus.':
-    'What you are looking for, with your max price. At the flea market, the app tells you when you find it.',
   'Pour tes amis : tes envies et tes objets « À échanger / à vendre ».':
     'For your friends: your wishes and your items "To trade / for sale".',
   'Importer un tableur': 'Import a spreadsheet',
@@ -1508,8 +1501,6 @@ export const EN: Record<string, string> = {
   'Ajouter {n} disque': 'Add {n} record',
   'Ajouter {n} disques': 'Add {n} records',
   '✓ Tout est déjà dans ta collection.': '✓ Everything is already in your collection.',
-  'Une liste Excel, un export Discogs ou d’une autre appli : chaque ligne devient une fiche.':
-    'An Excel list, a Discogs or other app export: each row becomes an item.',
   'Prix de la musique : jeton Discogs requis': 'Music prices: Discogs token required',
   'Sans clé : MusicBrainz reconnaît la plupart des CD et vinyles, avec leur pochette.':
     'Without a key: MusicBrainz recognises most CDs and vinyl records, with their cover.',
@@ -1807,7 +1798,6 @@ export const EN: Record<string, string> = {
   'Comme « {title} » : {why}': 'Like "{title}": {why}',
   'Dernière fois {when}': 'Last time {when}',
   'Mon historique': 'My history',
-  'Tout ce que tu as lu, vu, écouté ou joué, année par année.': 'Everything you have read, watched, listened to or played, year by year.',
   'Rien pour l’instant. Sur la fiche d’un objet, touche « Lu / Vu / Écouté / Joué ce soir », ou « Une fois passée » pour une fois plus ancienne.':
     'Nothing yet. On an item\'s page, tap "Read / Watched / Listened to / Played tonight", or "A past time" for an older one.',
   '{n}/100': '{n}/100',
