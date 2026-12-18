@@ -176,7 +176,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
 
     <details class="card group">
       <summary>
-        <Icon name="globe" /> {{ t('Langue, pays et monnaie') }}
+        <Icon name="globe" /> {{ t('Localisation') }}
         <span class="muted small">({{ countryLabel }} · {{ currencySymbol(settings.currency) }})</span>
       </summary>
       <div class="stack body">

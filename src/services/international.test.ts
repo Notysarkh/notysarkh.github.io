@@ -68,6 +68,14 @@ describe('pays et monnaie', () => {
     expect(defaultRegion(['en'])).toEqual({ country: 'US', currency: 'USD' })
     expect(defaultRegion(['de-DE'])).toEqual({ country: 'FR', currency: 'EUR' })
     expect(defaultRegion([])).toEqual({ country: 'FR', currency: 'EUR' })
+    // Le fuseau horaire passe avant la langue : téléphone en anglais (US) réglé en France → France / €.
+    expect(defaultRegion(['en-US'], 'Europe/Paris')).toEqual({ country: 'FR', currency: 'EUR' })
+    expect(defaultRegion(['fr-FR'], 'Europe/London')).toEqual({ country: 'GB', currency: 'GBP' })
+    expect(defaultRegion(['fr-FR'], 'America/New_York')).toEqual({ country: 'US', currency: 'USD' })
+    expect(defaultRegion(['en-GB'], 'Indian/Reunion')).toEqual({ country: 'FR', currency: 'EUR' })
+    // Fuseau inconnu ou absent : la langue décide, comme avant.
+    expect(defaultRegion(['en-GB'], 'Asia/Tokyo')).toEqual({ country: 'GB', currency: 'GBP' })
+    expect(defaultRegion(['en-US'], undefined)).toEqual({ country: 'US', currency: 'USD' })
   })
 
   it('langue au premier lancement : français si le téléphone est en français, sinon anglais', async () => {

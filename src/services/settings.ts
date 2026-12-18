@@ -16,7 +16,7 @@ import { DEFAULT_THICKNESS, type ThicknessTable } from '../lib/formats'
 import type { MediaKind } from '../lib/media'
 import type { Platform, SoldItem, ValuePoint } from '../db/types'
 import type { Wish } from './wishlist'
-import { defaultLanguage, defaultRegion, type Country, type Currency } from '../lib/region'
+import { defaultLanguage, defaultRegion, deviceTimeZone, type Country, type Currency } from '../lib/region'
 import { MY_PLATFORMS, PLATFORMS, PLATFORMS_VERSION } from '../lib/platforms'
 import { DEFAULT_LAYOUT_OPTIONS, defaultFurniture, furnitureAtV2, type Furniture, type LayoutOptions } from '../layout/furniture'
 
@@ -148,7 +148,8 @@ const DEFAULTS: Settings = {
   language: defaultLanguage(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])),
   appearance: 'auto',
   collectionView: 'liste',
-  ...defaultRegion(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])),
+  // Pays et monnaie : d'après le fuseau horaire du téléphone, sinon sa langue (tant que tu n'en as pas choisi).
+  ...defaultRegion(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language]), deviceTimeZone()),
   thickness: { ...DEFAULT_THICKNESS },
   burstMode: true,
   feedback: true,
