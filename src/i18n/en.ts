@@ -45,7 +45,7 @@ export const EN: Record<string, string> = {
   'Rien à vérifier, tout est en ordre !': 'Nothing to check, all good!',
   "✓ C'est bon": "✓ It's right",
   'Vérifié par toi': 'Checked by you',
-  'Langue, pays et monnaie': 'Language, country and currency',
+  Localisation: 'Localisation',
   Langue: 'Language',
   'Pays de ma collection': 'Country of my collection',
   '🇫🇷 France': '🇫🇷 France',
