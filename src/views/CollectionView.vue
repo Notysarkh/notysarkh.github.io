@@ -590,7 +590,9 @@ function submitSheet() {
       <RouterLink to="/scan" class="btn btn-primary btn-big"
         ><Icon name="scan" /> {{ t('Scanner mes premiers {many}', { many: media.many }) }}</RouterLink
       >
-      <RouterLink to="/importer" class="btn"><Icon name="file-up" /> {{ t('Importer une liste (Excel, PriceCharting…)') }}</RouterLink>
+      <RouterLink to="/importer" class="btn"
+        ><Icon name="file-up" /> {{ t('Importer une liste (Excel, Goodreads, Letterboxd…)') }}</RouterLink
+      >
     </div>
 
     <!-- Actions sur la sélection : au-dessus de la barre de navigation. -->
