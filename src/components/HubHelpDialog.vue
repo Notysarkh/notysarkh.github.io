@@ -118,6 +118,17 @@ defineExpose({ open })
           >
         </li>
         <li>
+          <Icon name="globe" />
+          <span
+            ><strong>{{ t('Chercher en ligne') }}</strong>
+            {{
+              t(
+                'Le bouton trouve les jeux de tes séries (sur tes consoles), les albums studio des artistes dont tu as 2 albums ou plus, et le nombre de tomes des grandes séries de BD. Touche ✕ pour écarter un titre.',
+              )
+            }}</span
+          >
+        </li>
+        <li>
           <Icon name="pencil" />
           <span
             ><strong>{{ t('Pour qu’une série apparaisse') }}</strong>

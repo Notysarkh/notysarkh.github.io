@@ -25,6 +25,8 @@ export interface ThrottleOptions {
   preflightCost?: boolean
   /** Service saturé (429 / 503) : toute la file s'arrête ce temps-là avant de reprendre (fenêtre de la limite). */
   busyPauseMs?: number
+  /** Délai d'attente d'une réponse (par défaut 12 s). Les requêtes Wikidata d'« À compléter » peuvent en prendre plus. */
+  timeoutMs?: number
 }
 
 export class Throttle {
@@ -168,7 +170,7 @@ async function throttledResponse(
         () =>
           fetch(url, {
             ...init,
-            signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(TIMEOUT_MS) : undefined,
+            signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(throttle.options.timeoutMs ?? TIMEOUT_MS) : undefined,
           }).catch((e: unknown) => {
             throw new Error(
               e instanceof DOMException && e.name === 'TimeoutError' ? 'Le service met trop de temps à répondre.' : NO_ANSWER,

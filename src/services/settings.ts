@@ -16,6 +16,7 @@ import { DEFAULT_THICKNESS, type ThicknessTable } from '../lib/formats'
 import type { MediaKind } from '../lib/media'
 import type { Platform, SoldItem, ValuePoint } from '../db/types'
 import type { Wish } from './wishlist'
+import type { GapsOnline } from '../lib/gapsOnline'
 import { defaultLanguage, defaultRegion, deviceTimeZone, type Country, type Currency } from '../lib/region'
 import { MY_PLATFORMS, PLATFORMS, PLATFORMS_VERSION } from '../lib/platforms'
 import { DEFAULT_LAYOUT_OPTIONS, defaultFurniture, furnitureAtV2, type Furniture, type LayoutOptions } from '../layout/furniture'
@@ -129,6 +130,10 @@ export interface Settings {
   valueHistory: ValuePoint[]
   /** Manques : nombre total de tomes / saisons / films indiqué pour une série (clé : « livre:asterix »). */
   seriesTotals: Record<string, number>
+  /** À compléter, recherche en ligne (lot F, 19/12/2026) : totaux suggérés, séries de jeux et discographies trouvées. */
+  gapsOnline: GapsOnline
+  /** À compléter : titres trouvés en ligne que tu as écartés (✕ « ne m'intéresse pas »). */
+  gapsIgnored: string[]
   /** « Mes consoles » réglé : 0 = à demander à la première ouverture de l'univers Jeux vidéo. */
   platformsSetupDone: number
   /** Les meubles, dans l'ordre de remplissage (le premier est rempli en premier). */
@@ -210,6 +215,8 @@ const DEFAULTS: Settings = {
   welcomeDone: 0,
   valueHistory: [],
   seriesTotals: {},
+  gapsOnline: { at: 0, totals: {}, lists: [] },
+  gapsIgnored: [],
   platformsSetupDone: 0,
   furniture: defaultFurniture(),
   layout: { ...DEFAULT_LAYOUT_OPTIONS },

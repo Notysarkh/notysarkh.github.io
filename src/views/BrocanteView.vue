@@ -543,6 +543,14 @@ function searchShops(item: BrocanteItem) {
             }})</span
           >
         </p>
+        <p v-if="item.onlineGap && !item.bought" class="gap-alert completes">
+          <Icon name="puzzle" />
+          {{
+            item.onlineGap.media === 'cd'
+              ? t('Complète ta discographie de « {name} »', { name: item.onlineGap.name })
+              : t('Complète ta série « {name} »', { name: item.onlineGap.name })
+          }}
+        </p>
         <p v-if="item.state === 'hors-ligne'" class="small notice">
           {{ t('Hors connexion : seule ta collection a été vérifiée.') }}
         </p>

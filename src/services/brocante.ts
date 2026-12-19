@@ -16,7 +16,8 @@ import { draftForPhotoItem } from './photoItems'
 import { pickSuggestion, SUGGESTED_RULE } from './prices'
 import { matchWish, removeWish, sameCreator, workKey, type Wish } from './wishlist'
 import { gapForItem, type ItemGap } from './gaps'
-import { settings } from './settings'
+import { onlineGapForItem, onlineGaps } from '../lib/gapsOnline'
+import { myPlatforms, settings } from './settings'
 import { t } from '../i18n'
 import type { Country } from '../lib/region'
 import { CONDITION_RANK, conditionOf, gameCopyText, homeRegion } from '../lib/gameInfo'
@@ -63,10 +64,18 @@ export interface BrocanteItem {
   wish?: Wish
   /** Appartient à une de mes séries numérotées (et la complète, ou pas). */
   gap?: ItemGap
+  /** Jeu d'une de tes séries ou album d'un de tes artistes qui te manque (trouvés par « Chercher en ligne »). */
+  onlineGap?: { name: string; media: 'jeu' | 'cd' }
   /** Jeu : l'état de l'exemplaire que tu as en main (complet, en vrac…), choisi sur place. */
   condition?: GameCondition
   /** Acheté : la fiche ajoutée à la collection et le prix payé. */
   bought?: { id: string; price?: number }
+}
+
+/** Ce jeu ou cet album te manque-t-il dans une série ou une discographie trouvée en ligne ? */
+function onlineGapOf(all: Cd[], draft: Pick<CdDraft, 'title' | 'artist'>, media: MediaKind | undefined): BrocanteItem['onlineGap'] {
+  if ((media !== 'jeu' && media !== 'cd') || !settings.gapsOnline.lists.length) return undefined
+  return onlineGapForItem(onlineGaps(all, settings.gapsOnline, settings.gapsIgnored, myPlatforms()), draft, media)
 }
 
 /** Le verdict à afficher en grand. */
@@ -192,6 +201,7 @@ export async function checkBarcode(raw: string, id: number, update: (item: Broca
         sameWork: draft ? findSameWork(all, draft) : [],
         wish: draft ? matchWish({ ...draft, barcode: code, media: found.media }) : item.wish,
         gap: draft ? gapForItem(all, draft, found.media) : undefined,
+        onlineGap: draft ? onlineGapOf(all, draft, found.media) : undefined,
       }
       update(item)
     }
@@ -223,6 +233,7 @@ export async function checkFound(draft: CdDraft, media: MediaKind, id: number): 
     sameWork: findSameWork(all, { ...draft, media: media === 'cd' ? undefined : media }, exact),
     wish: matchWish({ ...draft, media }),
     gap: gapForItem(all, draft, media),
+    onlineGap: onlineGapOf(all, draft, media),
     state: 'pret',
   }
   if (media === 'cd' && navigator.onLine)

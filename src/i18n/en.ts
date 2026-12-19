@@ -529,6 +529,21 @@ export const EN: Record<string, string> = {
   max: 'max',
   'Aucune envie dans cet univers.': 'No wishes in this universe.',
   'Tu as : {list}': 'You have: {list}',
+  // À compléter, recherche en ligne (lot F, 19/12/2026)
+  'Chercher en ligne': 'Search online',
+  'Pas de connexion internet.': 'No internet connection.',
+  'Musique {done}/{total}…': 'Music {done}/{total}…',
+  'Jeux vidéo…': 'Video games…',
+  'Livres…': 'Books…',
+  'Recherche en ligne incomplète : {error}': 'Online search incomplete: {error}',
+  'Aucune série dans cet univers.': 'No series in this universe.',
+  'En ligne : {age}': 'Online: {age}',
+  '{owned} sur {total}': '{owned} of {total}',
+  'Écarter {title}': 'Dismiss {title}',
+  'Rétablir les titres écartés ({n})': 'Restore dismissed titles ({n})',
+  'Complète ta discographie de « {name} »': 'Completes your “{name}” discography',
+  'Le bouton trouve les jeux de tes séries (sur tes consoles), les albums studio des artistes dont tu as 2 albums ou plus, et le nombre de tomes des grandes séries de BD. Touche ✕ pour écarter un titre.':
+    'The button finds the games in your series (on your consoles), the studio albums of artists you own 2 or more albums by, and the number of volumes of major comic series. Tap ✕ to dismiss a title.',
   'Nombre total de {units}': 'Total number of {units}',
   'Nombre total de {units} de {name}': 'Total number of {units} of {name}',
   'Masquer les séries sans trou ({n})': 'Hide series without gaps ({n})',
@@ -2281,7 +2296,6 @@ export const EN: Record<string, string> = {
   'Page vide dans Chrome ? Ferme l’onglet, puis touche « Rouvrir Chrome ».':
     'Blank page in Chrome? Close the tab, then tap “Open Chrome again”.',
   // --- Revue des écrans du 17/12/2026 ---
-  'Aucune série numérotée dans cet univers.': 'No numbered series in this collection.',
   'Ta collection est vide : les statistiques apparaîtront ici.': 'Your collection is empty: statistics will show up here.',
   'Toute la collection': 'Whole collection',
   objets: 'items',
