@@ -75,6 +75,9 @@ async function fetchGameSeries(all: Cd[]): Promise<OnlineList[]> {
   return pickSeries(lists, games)
 }
 
+/** Musique : après ce nombre d'artistes en échec à la suite, on arrête (service en panne). */
+export const MAX_FAILURES_IN_A_ROW = 3
+
 /** Un artiste déjà vérifié il y a moins de 30 jours n'est pas redemandé (sa discographie bouge peu). */
 export const ARTIST_RECHECK_MS = 30 * 86_400_000
 
@@ -83,7 +86,7 @@ export const ARTIST_RECHECK_MS = 30 * 86_400_000
  * - Wikidata (totaux puis jeux) et MusicBrainz (musique) en même temps : ce sont deux services distincts ;
  * - musique : une demande par artiste (1 par seconde, règle MusicBrainz), seulement pour les artistes pas vérifiés
  *   depuis 30 jours ; chaque artiste trouvé s'affiche aussitôt.
- * Une partie qui échoue garde son ancien résultat ; le premier message d'erreur est renvoyé pour être affiché.
+ * Un artiste en échec est sauté (3 échecs de suite : on arrête). Une partie qui échoue garde son ancien résultat ; le premier message d'erreur est renvoyé pour être affiché.
  */
 /** Recherche en cours (partagée par l'écran : en revenant sur À compléter, le bouton montre où elle en est). */
 export const onlineProgress = ref<OnlineProgress>()
@@ -135,6 +138,7 @@ async function doRefresh(all: Cd[], onProgress: (p: OnlineProgress) => void, now
     const artists = artistsToCheck(all)
     const checked = { ...(settings.gapsOnline.checked ?? {}) }
     const due = artists.filter((a) => !(now - (checked[normalizeText(a.name)] ?? 0) < ARTIST_RECHECK_MS))
+    let failures = 0
     for (const [i, a] of due.entries()) {
       report({ done: i, total: due.length })
       let found: OnlineList | undefined
@@ -142,10 +146,14 @@ async function doRefresh(all: Cd[], onProgress: (p: OnlineProgress) => void, now
         const { artistId, albums } = albumsOfArtist(await mb.searchArtistAlbums(a.name), a.name)
         const entries = studioAlbums(albums)
         if (artistId && entries.length >= 2) found = { key: `cd:${artistId}`, media: 'cd', name: a.name, entries }
+        failures = 0
       } catch (e) {
-        // Service saturé ou hors ligne : on s'arrête là, le reste sera demandé la prochaine fois.
+        // Un artiste qui échoue (même après les nouveaux essais) est sauté et redemandé la prochaine fois.
+        // Plusieurs échecs de suite, ou plus de connexion : le service est en panne, on s'arrête là.
         fail(e)
-        break
+        failures++
+        if (failures >= MAX_FAILURES_IN_A_ROW || (typeof navigator !== 'undefined' && !navigator.onLine)) break
+        continue
       }
       checked[normalizeText(a.name)] = now
       const others = settings.gapsOnline.lists.filter((l) => !(l.media === 'cd' && normalizeText(l.name) === normalizeText(a.name)))

@@ -75,12 +75,25 @@ describe('chercher en ligne', () => {
     expect(settings.gapsOnline.lists).toHaveLength(1)
   })
 
-  it('MusicBrainz en panne : on s’arrête, ce qui est fait reste, le reste sera demandé la prochaine fois', async () => {
+  it('MusicBrainz en panne : 3 échecs de suite, on s’arrête ; le reste sera demandé la prochaine fois', async () => {
     searchArtistAlbums.mockRejectedValue(new Error('Le service a répondu 503'))
+    const names = ['Nightwish', 'Epica', 'Delain', 'Amaranthe', 'Xandria']
+    const all = names.flatMap((a) => [cd(a, 'A'), cd(a, 'B')])
+    expect(await refreshOnlineGaps(all, () => {}, Date.UTC(2026, 11, 19))).toBe('Le service a répondu 503')
+    expect(searchArtistAlbums).toHaveBeenCalledTimes(3)
+    expect(settings.gapsOnline.checked ?? {}).toEqual({})
+  })
+
+  it('un artiste en échec est sauté, la recherche continue avec les suivants', async () => {
+    searchArtistAlbums.mockImplementation(async (name: string) => {
+      if (name === 'Nightwish') throw new Error('Le service a répondu 503')
+      return []
+    })
     const all = [cd('Nightwish', 'Once'), cd('Nightwish', 'Oceanborn'), cd('Epica', 'A'), cd('Epica', 'B')]
     expect(await refreshOnlineGaps(all, () => {}, Date.UTC(2026, 11, 19))).toBe('Le service a répondu 503')
-    expect(searchArtistAlbums).toHaveBeenCalledTimes(1)
-    expect(settings.gapsOnline.checked ?? {}).toEqual({})
+    expect(searchArtistAlbums).toHaveBeenCalledTimes(2)
+    // Nightwish n'est pas noté vérifié : redemandé la prochaine fois.
+    expect(Object.keys(settings.gapsOnline.checked ?? {})).toEqual(['epica'])
   })
 
   it('un 2e appui pendant une recherche ne lance pas une 2e recherche (écran quitté puis rouvert)', async () => {
