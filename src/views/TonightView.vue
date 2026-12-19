@@ -216,11 +216,11 @@ function reasons(cd: Cd): string[] {
     <!-- Ce qui explique un résultat vide ou étonnant reste visible, même filtres repliés. -->
     <p v-if="found.unknownLength" class="small muted">
       {{ t('{n} sans durée connue, écarté(s) par le filtre de temps.', { n: found.unknownLength }) }}
-      <RouterLink to="/reglages">{{ t('Compléter mes fiches') }}</RouterLink>
+      <RouterLink to="/completer-fiches">{{ t('Infos manquantes') }}</RouterLink>
     </p>
     <p v-if="found.unrated" class="small muted">
       {{ t('{n} sans note (ni la tienne ni d’avis extérieurs), écarté(s) par le filtre de note.', { n: found.unrated }) }}
-      <RouterLink to="/reglages">{{ t('Compléter mes fiches') }}</RouterLink>
+      <RouterLink to="/completer-fiches">{{ t('Infos manquantes') }}</RouterLink>
     </p>
     <p v-if="filters.mood === 'similar'" class="small muted">
       <template v-if="found.noFavorites">

@@ -9,7 +9,7 @@ import { t } from '../i18n'
 
 <template>
   <main class="page stack enrich">
-    <h1><Icon name="wrench" /> {{ t('Compléter mes fiches') }}</h1>
+    <h1><Icon name="wrench" /> {{ t('Infos manquantes') }}</h1>
     <section class="card stack">
       <EnrichPanel />
     </section>

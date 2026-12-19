@@ -30,7 +30,7 @@ const enrichLine = computed(() => {
   ]
   const done = lanes.reduce((n, p) => n + (p?.done ?? 0), 0)
   const total = lanes.reduce((n, p) => n + (p?.total ?? 0), 0)
-  return total ? t('Compléter mes fiches : {done} / {total}', { done, total }) : t('Compléter mes fiches : en cours…')
+  return total ? t('Infos manquantes : {done} / {total}', { done, total }) : t('Infos manquantes : en cours…')
 })
 const media = computed(() => mediaInfo(currentMedia()))
 /** Écrans sans bandeau d'univers ni barre du bas : l'accueil, le mode Brocante (tous univers) et la collection partagée. */
@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
     </RouterLink>
     <RouterLink to="/a-completer" class="tab" active-class="active">
       <span class="icon"><Icon name="puzzle" /></span>
-      <span>{{ t('À compléter') }}</span>
+      <span>{{ t('Mes manques') }}</span>
     </RouterLink>
   </nav>
 </template>
