@@ -9,6 +9,7 @@ import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { hasPile } from '../services/pile'
 import { locationLabel } from '../services/layout'
 import {
   affinityReason,
@@ -101,7 +102,13 @@ const MOOD_LABELS = computed<Record<string, string>>(() => ({
   new: t('Jamais vu, lu, écouté…'),
   loved: t('Déjà aimé'),
   similar: t('Ce que j’aime'),
+  pile: t('Dans ma pile'),
 }))
+/** « Dans ma pile » : seulement pour les livres et les films (ou « Peu importe »). */
+const pileUseful = computed(() => filters.media === 'any' || hasPile(filters.media))
+watch(pileUseful, (ok) => {
+  if (!ok && filters.mood === 'pile') filters.mood = 'any'
+})
 /** Les filtres choisis, en clair (affichés à côté du bouton quand ils sont repliés). */
 const activeParts = computed(() => {
   const parts: string[] = []
@@ -167,6 +174,7 @@ function reasons(cd: Cd): string[] {
             <option value="new">{{ t('Jamais vu, lu, écouté…') }}</option>
             <option value="loved">{{ t('Déjà aimé') }}</option>
             <option value="similar">{{ t('Ce que j’aime') }}</option>
+            <option v-if="pileUseful" value="pile">{{ t('Dans ma pile') }}</option>
           </select>
         </label>
         <label class="field">

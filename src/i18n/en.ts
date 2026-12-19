@@ -2365,4 +2365,9 @@ export const EN: Record<string, string> = {
   '{n} sélectionnés': '{n} selected',
   'Prêter {n} {item}': 'Lend {n} {item}',
   'Effacer la recherche': 'Clear search',
+  'À voir': 'To watch',
+  Vu: 'Watched',
+  'À lire': 'To read',
+  Lu: 'Read',
+  'Dans ma pile': 'In my pile',
 }

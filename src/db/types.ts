@@ -296,6 +296,10 @@ export interface Cd {
   /** Identifiant BoardGameGeek (lu sur Wikidata) : lien vers sa page. */
   bggId?: string
 
+  // --- Livres et films (2.1, lot E « Ma pile », 19/12/2026) ---
+  /** Où j'en suis : à lire / à voir, en cours (livres seulement), lu / vu ; absent = rien de noté (hors de la pile). */
+  pileStatus?: PileStatus
+
   // --- Tous les univers ---
   /** Prêté : à qui, et depuis quand. */
   loan?: { to: string; at: number }
@@ -325,6 +329,8 @@ export type BoardCondition = 'neuf' | 'complet' | 'incomplet' | 'abime'
 export type GameRegion = 'pal' | 'ntscu' | 'ntscj'
 /** Où j'en suis d'un jeu. */
 export type PlayStatus = 'jamais' | 'en_cours' | 'termine' | 'cent'
+/** Où j'en suis d'un livre ou d'un film (« Ma pile ») : à lire / à voir, en cours (livres), lu / vu. */
+export type PileStatus = 'a_faire' | 'en_cours' | 'fini'
 
 /** Objet vendu : il quitte la collection (comptes, rangement, statistiques) et reste dans l'historique des ventes. */
 export interface SoldItem {

@@ -4,6 +4,7 @@ import { mediaOf, type MediaKind } from '../lib/media'
 import { fmtDate, shown, t } from '../i18n'
 import { enjoyCount, enjoymentsOf, whenLabel } from './history'
 import { playableWith, playersText } from '../lib/boardGames'
+import { finishedChanges, inPile } from './pile'
 
 // « Que lire / voir / écouter / jouer ce soir ? » : 3 suggestions tirées dans la collection.
 // - filtres : univers (ou peu importe), genre, temps disponible, envie (jamais vu / déjà aimé / dans la veine de mes
@@ -13,7 +14,7 @@ import { playableWith, playersText } from '../lib/boardGames'
 // - les objets prêtés ne sont jamais proposés.
 
 export type TimeChoice = 'any' | 'court' | 'moyen'
-export type MoodChoice = 'any' | 'new' | 'loved' | 'similar'
+export type MoodChoice = 'any' | 'new' | 'loved' | 'similar' | 'pile'
 export interface TonightFilters {
   media: MediaKind | 'any'
   genre: string
@@ -88,6 +89,8 @@ export function weightOf(cd: Cd, now = Date.now()): number {
     else if (days > 365) w *= 1.5
   }
   if (cd.playStatus === 'en_cours') w *= 1.5
+  // Un livre commencé : on le propose plus souvent (on le finit avant d'en ouvrir un autre).
+  if (cd.pileStatus === 'en_cours') w *= 3
   if (cd.playStatus === 'cent') w *= 0.5
   return w
 }
@@ -120,6 +123,7 @@ export function candidates(all: Cd[], f: TonightFilters): Candidates {
     if (f.players && media === 'societe' && !playableWith(cd, f.players)) return false
     if (f.mood === 'new' && !neverEnjoyed(cd)) return false
     if (f.mood === 'loved' && !loved(cd)) return false
+    if (f.mood === 'pile' && !inPile(cd)) return false
     if (affinity && !affinity.has(cd.id)) return false
     if (f.minRating) {
       const r = knownRating(cd)
@@ -339,7 +343,7 @@ export function reasonsFor(cd: Cd, now = Date.now()): string[] {
 export async function markEnjoyed(id: string, now = Date.now()): Promise<void> {
   const cd = await db.cds.get(id)
   if (!cd) return
-  const changes: Partial<Cd> = { enjoyedAt: [...(cd.enjoyedAt ?? []), now], updatedAt: now }
+  const changes: Partial<Cd> = { enjoyedAt: [...(cd.enjoyedAt ?? []), now], updatedAt: now, ...finishedChanges(cd) }
   if (mediaOf(cd) === 'jeu' && (!cd.playStatus || cd.playStatus === 'jamais')) changes.playStatus = 'en_cours'
   await db.cds.update(id, changes)
 }
