@@ -8,7 +8,7 @@ import type { Cd } from '../db/types'
 import { mediaInfo, type MediaKind } from '../lib/media'
 import { seasonsText } from '../lib/seasons'
 import { collectSeries, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
-import { ignoreOnlineEntry, refreshOnlineGaps, type OnlineProgress } from '../services/gapsOnline'
+import { ignoreOnlineEntry, onlineProgress, refreshOnlineGaps } from '../services/gapsOnline'
 import { syncAge } from '../services/household'
 import { myPlatforms, saveSetting, settings } from '../services/settings'
 import { onlineGaps, type OnlineEntry, type OnlineGaps } from '../lib/gapsOnline'
@@ -57,7 +57,7 @@ const groups = (list: SeriesGaps[], lists: OnlineGaps[]) =>
   })).filter((g) => g.series.length || g.lists.length)
 
 // Recherche en ligne (Wikidata, MusicBrainz) : à la demande, résultat gardé sur le téléphone.
-const progress = ref<OnlineProgress>()
+const progress = onlineProgress
 const onlineError = ref('')
 async function searchOnline() {
   if (progress.value) return
@@ -66,12 +66,7 @@ async function searchOnline() {
     onlineError.value = t('Pas de connexion internet.')
     return
   }
-  progress.value = { wikidata: true, done: 0, total: 0 }
-  try {
-    onlineError.value = (await refreshOnlineGaps(all.value, (p) => (progress.value = p))) ?? ''
-  } finally {
-    progress.value = undefined
-  }
+  onlineError.value = (await refreshOnlineGaps(all.value)) ?? ''
 }
 const progressText = computed(() => {
   const p = progress.value

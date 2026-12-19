@@ -8,7 +8,7 @@ import type { Cd } from '../db/types'
 const searchArtistAlbums = vi.fn()
 vi.mock('./musicbrainz', () => ({ searchArtistAlbums: (name: string) => searchArtistAlbums(name) }))
 
-const { refreshOnlineGaps, ARTIST_RECHECK_MS } = await import('./gapsOnline')
+const { refreshOnlineGaps, ARTIST_RECHECK_MS, onlineProgress } = await import('./gapsOnline')
 const { settings, saveSetting } = await import('./settings')
 
 let n = 0
@@ -81,5 +81,18 @@ describe('chercher en ligne', () => {
     expect(await refreshOnlineGaps(all, () => {}, Date.UTC(2026, 11, 19))).toBe('Le service a répondu 503')
     expect(searchArtistAlbums).toHaveBeenCalledTimes(1)
     expect(settings.gapsOnline.checked ?? {}).toEqual({})
+  })
+
+  it('un 2e appui pendant une recherche ne lance pas une 2e recherche (écran quitté puis rouvert)', async () => {
+    searchArtistAlbums.mockResolvedValue([])
+    const all = [cd('Nightwish', 'Once'), cd('Nightwish', 'Oceanborn')]
+    const now = Date.UTC(2026, 11, 19)
+    const first = refreshOnlineGaps(all, () => {}, now)
+    expect(onlineProgress.value).toBeDefined()
+    const second = refreshOnlineGaps(all, () => {}, now)
+    expect(second).toBe(first)
+    await first
+    expect(searchArtistAlbums).toHaveBeenCalledTimes(1)
+    expect(onlineProgress.value).toBeUndefined()
   })
 })

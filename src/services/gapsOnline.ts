@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import type { Cd } from '../db/types'
 import {
   albumsOfArtist,
@@ -26,7 +27,7 @@ import { saveSetting, settings } from './settings'
 // Le résultat est gardé sur le téléphone (réglage « gapsOnline ») ; rien n'est ajouté aux fiches.
 
 const SPARQL = 'https://query.wikidata.org/sparql'
-// Requêtes parfois longues à froid (jusqu'à ~15 s mesurées le 19/12/2026) : on attend jusqu'à 45 s.
+// Requêtes parfois longues à froid (jusqu'à ~15 s mesurées le 19/12/2026) : on attend jusqu'à 30 s.
 const throttle = new Throttle(400, { timeoutMs: 30_000 })
 
 async function sparql<T>(query: string): Promise<T[]> {
@@ -84,11 +85,34 @@ export const ARTIST_RECHECK_MS = 30 * 86_400_000
  *   depuis 30 jours ; chaque artiste trouvé s'affiche aussitôt.
  * Une partie qui échoue garde son ancien résultat ; le premier message d'erreur est renvoyé pour être affiché.
  */
-export async function refreshOnlineGaps(
+/** Recherche en cours (partagée par l'écran : en revenant sur À compléter, le bouton montre où elle en est). */
+export const onlineProgress = ref<OnlineProgress>()
+let running: Promise<string | undefined> | null = null
+
+export function refreshOnlineGaps(
   all: Cd[],
   onProgress: (p: OnlineProgress) => void = () => {},
   now = Date.now(),
 ): Promise<string | undefined> {
+  // Une seule recherche à la fois : en quittant l'écran puis en y revenant, un 2e appui ne lance pas
+  // une 2e recherche qui doublerait les demandes à MusicBrainz (1 par seconde) et ralentirait tout.
+  if (running) return running
+  onlineProgress.value = { wikidata: true, done: 0, total: 0 }
+  running = doRefresh(
+    all,
+    (p) => {
+      onlineProgress.value = p
+      onProgress(p)
+    },
+    now,
+  ).finally(() => {
+    running = null
+    onlineProgress.value = undefined
+  })
+  return running
+}
+
+async function doRefresh(all: Cd[], onProgress: (p: OnlineProgress) => void, now: number): Promise<string | undefined> {
   let error: string | undefined
   const fail = (e: unknown) => {
     error ??= e instanceof Error ? e.message : String(e)
