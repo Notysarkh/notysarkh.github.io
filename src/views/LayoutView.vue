@@ -52,7 +52,7 @@ const pending = computed(() => moves.value.total + classOnly.value)
 
 const meters = (mm: number) => (mm / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const fillPct = computed(() => Math.round((layout.value.neededMm / Math.max(1, layout.value.capacityMm)) * 100))
-const appliedAt = computed(() => (appliedAtMs.value ? fmtDateTime(appliedAtMs.value, { dateStyle: 'short', timeStyle: 'short' }) : null))
+const appliedAt = computed(() => (appliedAtMs.value ? fmtDateTime(appliedAtMs.value) : null))
 
 // --- Options ---
 // Propres à cet univers : changer la marge des jeux ne touche pas au plan des CD.

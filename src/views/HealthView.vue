@@ -28,7 +28,7 @@ const usage = ref<{ used: number; quota: number }>()
 const message = ref('')
 
 const mb = (bytes: number) => `${Math.max(1, Math.round(bytes / 1_048_576)).toLocaleString()} ${t('Mo')}`
-const when = (at: number) => fmtDateTime(at, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const when = (at: number) => fmtDateTime(at)
 
 /** La sauvegarde auto, en une ligne d'état. */
 const autoState = computed<{ text: string; cls: string }>(() => {

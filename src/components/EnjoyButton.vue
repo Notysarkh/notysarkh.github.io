@@ -5,7 +5,7 @@ import { mediaOf } from '../lib/media'
 import { markEnjoyed, undoEnjoyed } from '../services/tonight'
 import { addPastEnjoyment, enjoymentsOf, removeEnjoyment, whenLabel, type Enjoyment } from '../services/history'
 import Icon from './Icon.vue'
-import { fmtDate, plural, t } from '../i18n'
+import { fmtMonth, plural, t } from '../i18n'
 
 // « Vu / Lu / Écouté / Joué ce soir » : note la date (pour « Ce soir ? » et « Mon historique »).
 // Sur la fiche : « Une fois passée » (année, et mois si on s'en souvient) et la liste de toutes les fois, chacune
@@ -66,7 +66,7 @@ function undo() {
 const adding = ref(false)
 const thisYear = new Date().getFullYear()
 const years = Array.from({ length: thisYear - 1939 }, (_, i) => thisYear - i)
-const months = Array.from({ length: 12 }, (_, i) => ({ n: i + 1, name: fmtDate(new Date(2020, i, 15), { month: 'long' }) }))
+const months = Array.from({ length: 12 }, (_, i) => ({ n: i + 1, name: fmtMonth(new Date(2020, i, 15), { month: 'long' }) }))
 const year = ref<number | ''>('')
 const month = ref<number | ''>('')
 async function addPast() {

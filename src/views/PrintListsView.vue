@@ -12,7 +12,7 @@ import { fmtDate, t } from '../i18n'
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const lists = computed(() => shareLists(all.value, settings.wishlist))
-const today = fmtDate(Date.now(), { dateStyle: 'long' })
+const today = fmtDate(Date.now())
 const print = () => window.print()
 </script>
 

@@ -81,7 +81,7 @@ const pileNumber = computed(() => {
 
 /** Thèmes présents dans une rangée (pour l'en-tête). */
 const rowThemes = (list: Cd[]) => [...new Map(list.map((cd) => [themeOf(cd).id, themeOf(cd)])).values()]
-const today = fmtDate(Date.now(), { dateStyle: 'long' })
+const today = fmtDate(Date.now())
 const print = () => window.print()
 </script>
 

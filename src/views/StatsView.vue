@@ -17,7 +17,7 @@ import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { money, totalValue } from '../services/prices'
 import { currentMedia, rulesFor } from '../services/settings'
 import { collectionStats } from '../services/stats'
-import { fmtDate, plural, t } from '../i18n'
+import { fmtMonth, plural, t } from '../i18n'
 import type { StatBar } from '../services/stats'
 import { CONDITION_LABELS, PLAY_LABELS, conditionOf } from '../lib/gameInfo'
 import { salesSummary } from '../services/sales'
@@ -93,7 +93,7 @@ const stats = computed(() =>
           : undefined,
     decade: (d) => t('Années {decade}', { decade: d }),
     unknownYear: t('Année inconnue'),
-    month: (d) => fmtDate(d, { month: 'short' }),
+    month: (d) => fmtMonth(d, { month: 'short' }),
     unclassifiedId: UNCLASSIFIED_THEME.id,
   }),
 )
@@ -109,7 +109,7 @@ const history = computed(() =>
 const firstRecord = computed(() => {
   const m = history.value[0]?.month
   const time = m ? new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1).getTime() : Date.now()
-  return fmtDate(time, { month: 'long', year: 'numeric' })
+  return fmtMonth(time, { month: 'long', year: 'numeric' })
 })
 const unvalued = computed(() => all.value.length - value.value.counted)
 
@@ -171,7 +171,7 @@ const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0
         <div class="tile">
           <span class="tile-label">{{ t('Ajoutés ce mois-ci') }}</span>
           <strong class="tile-value">{{ stats.addedThisMonth }}</strong>
-          <span class="small muted">{{ fmtDate(Date.now(), { month: 'long', year: 'numeric' }) }}</span>
+          <span class="small muted">{{ fmtMonth(Date.now(), { month: 'long', year: 'numeric' }) }}</span>
         </div>
       </section>
 

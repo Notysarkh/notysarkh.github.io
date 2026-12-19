@@ -123,7 +123,7 @@ const snapshotName = computed(() => {
   return t('{furniture} · niveau {n}, commencé à {time}', {
     furniture: f?.name ?? '?',
     n: s.level,
-    time: fmtTime(s.at, { hour: '2-digit', minute: '2-digit' }),
+    time: fmtTime(s.at),
   })
 })
 const undone = ref('')

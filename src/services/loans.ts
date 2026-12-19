@@ -70,17 +70,11 @@ export function itemPhrase(cd: Cd): string {
   }
 }
 
-/** Date courte : « 14 octobre », avec l'année si ce n'est pas l'année en cours. */
-function shortDate(at: number, now: number): string {
-  const sameYear = new Date(at).getFullYear() === new Date(now).getFullYear()
-  return fmtDate(at, sameYear ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' })
-}
-
 /** Le message de relance, un seul pour tous les objets de la personne. Ton amical, sans reproche. */
-export function reminderMessage(b: Borrower, now = Date.now()): string {
+export function reminderMessage(b: Borrower): string {
   const items = new Intl.ListFormat(locale(), { type: 'conjunction' }).format(b.items.map(itemPhrase))
   const dates = new Set(b.items.map((cd) => new Date(cd.loan!.at).toDateString()))
-  const date = shortDate(b.since, now)
+  const date = fmtDate(b.since)
   return dates.size > 1
     ? t('Coucou {name} ! Tu as encore {items} (prêtés depuis le {date}) ? Pas d’urgence, c’est juste pour savoir 🙂', {
         name: b.name,

@@ -115,9 +115,7 @@ const keys = computed(() => summary.value?.keys ?? [])
           <span>{{ t('Objets') }}</span><b>{{ found.summary.total }}</b>
         </div>
         <div v-if="found.at" class="kv">
-          <span>{{ t('Date') }}</span><b>{{
-            fmtDateTime(new Date(found.at), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-          }}</b>
+          <span>{{ t('Date') }}</span><b>{{ fmtDateTime(new Date(found.at)) }}</b>
         </div>
         <button class="btn btn-primary btn-big" type="button" @click="show(found.text)">
           <Icon name="download" /> {{ t('Reprendre ma collection') }}

@@ -56,9 +56,7 @@ function setWeeks(e: Event) {
             <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" :size="40" />
             <span class="info">
               <strong>{{ cd.title }}</strong>
-              <span class="small muted"
-                ><Icon :name="mediaInfo(mediaOf(cd)).icon" /> {{ fmtDate(cd.loan!.at, { day: 'numeric', month: 'short' }) }}</span
-              >
+              <span class="small muted"><Icon :name="mediaInfo(mediaOf(cd)).icon" /> {{ fmtDate(cd.loan!.at) }}</span>
             </span>
           </RouterLink>
           <button type="button" class="btn btn-small" @click="giveBack([cd])">{{ t('Rendu') }}</button>
