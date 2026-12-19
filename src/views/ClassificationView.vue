@@ -53,9 +53,7 @@ const changes = computed(() => countChanges(plan.value, cds.value))
 const themes = computed(() => rules.value.themes)
 const realThemes = computed(() => plan.value.themes.filter((t) => t.theme.id !== UNCLASSIFIED))
 
-const appliedAt = computed(() =>
-  appliedAtFor(media.value) ? fmtDateTime(appliedAtFor(media.value), { dateStyle: 'short', timeStyle: 'short' }) : null,
-)
+const appliedAt = computed(() => (appliedAtFor(media.value) ? fmtDateTime(appliedAtFor(media.value)) : null))
 
 // --- Recherche d'un artiste dans le plan ---
 const search = ref('')

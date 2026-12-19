@@ -127,7 +127,7 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
       <p v-if="enrichJob.pausedUntil" class="notice small">
         {{
           t('Pause d’une minute (limite de Discogs) : reprise vers {time}, plus lentement.', {
-            time: fmtTime(enrichJob.pausedUntil, { hour: '2-digit', minute: '2-digit' }),
+            time: fmtTime(enrichJob.pausedUntil),
           })
         }}
       </p>

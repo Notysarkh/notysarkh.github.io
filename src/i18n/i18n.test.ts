@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { EN } from './en'
-import { fmtDate, frenchSpaces, lang, normKey, plural, t } from './index'
+import { fmtDate, fmtDateTime, fmtDayMonth, fmtMonth, frenchSpaces, lang, normKey, plural, t } from './index'
 
 // Vérifie que chaque texte passé à t(), plural() ou <T k="…"> a sa traduction anglaise,
 // avec les mêmes paramètres {…} des deux côtés.
@@ -77,14 +77,22 @@ describe('traductions', () => {
     expect(plural(1, '{n} disque', '{n} disques')).toBe('1 record')
   })
 
-  it('dates au format du pays', () => {
-    const d = new Date(2026, 11, 5)
+  it('dates : jour/mois/année partout, mois/jour/année seulement aux États-Unis', () => {
+    const d = new Date(2026, 11, 5, 14, 30)
     expect(fmtDate(d)).toBe('05/12/2026')
+    expect(fmtDayMonth(d)).toBe('05/12')
+    expect(fmtDateTime(d)).toBe('05/12/2026 14:30')
     lang.current = 'en'
-    lang.country = 'US'
-    expect(fmtDate(d)).toBe('12/5/2026')
+    expect(fmtDate(d)).toBe('05/12/2026') // appli en anglais, collection en France : jour/mois/année
     lang.country = 'GB'
     expect(fmtDate(d)).toBe('05/12/2026')
+    lang.country = 'US'
+    expect(fmtDate(d)).toBe('12/05/2026')
+    expect(fmtDayMonth(d)).toBe('12/05')
+    lang.current = 'fr'
+    expect(fmtDate(d)).toBe('12/05/2026') // c'est le pays qui décide, pas la langue
+    lang.country = 'FR'
+    expect(fmtMonth(d, { month: 'long', year: 'numeric' })).toBe('décembre 2026')
   })
 })
 

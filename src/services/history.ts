@@ -1,7 +1,7 @@
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
-import { fmtDate, t } from '../i18n'
+import { fmtDate, fmtMonth, t } from '../i18n'
 
 // Historique : les fois où je l'ai vu, lu, écouté ou joué.
 // - enjoyedAt : dates exactes (bouton « Lu / Vu / Écouté / Joué ce soir ») ;
@@ -54,14 +54,14 @@ export const enjoyCount = (cd: Cd): number => (cd.enjoyedAt?.length ?? 0) + (cd.
 /** « le 09/12/2026 », « en mars 2021 », « en 2015 ». */
 export function whenLabel(e: Enjoyment): string {
   if (e.kind === 'exact') return t('le {date}', { date: fmtDate(e.at) })
-  if (e.month) return t('en {month}', { month: fmtDate(new Date(e.year, e.month - 1, 15), { month: 'long', year: 'numeric' }) })
+  if (e.month) return t('en {month}', { month: fmtMonth(new Date(e.year, e.month - 1, 15), { month: 'long', year: 'numeric' }) })
   return t('en {year}', { year: e.year })
 }
 
-/** Dans la liste d'une année : « 9 décembre », « mars », ou rien (l'année seule est connue). */
+/** Dans la liste d'une année : « 09/12/2026 », « mars », ou rien (l'année seule est connue). */
 export function inYearLabel(e: Enjoyment): string {
-  if (e.kind === 'exact') return fmtDate(e.at, { day: 'numeric', month: 'long' })
-  if (e.month) return fmtDate(new Date(e.year, e.month - 1, 15), { month: 'long' })
+  if (e.kind === 'exact') return fmtDate(e.at)
+  if (e.month) return fmtMonth(new Date(e.year, e.month - 1, 15), { month: 'long' })
   return ''
 }
 

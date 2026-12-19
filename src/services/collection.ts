@@ -68,7 +68,7 @@ export function withoutBarcode(cd: Cd): boolean {
   return cd.noBarcode ?? !cd.barcode
 }
 
-/** Date de rangement lisible, ex. « 14/11 ». */
+/** Date de rangement lisible, ex. « 14/11/2026 ». */
 export function shelvedDate(cd: Cd): string {
-  return cd.shelvedAt ? fmtDate(cd.shelvedAt, { day: '2-digit', month: '2-digit' }) : ''
+  return cd.shelvedAt ? fmtDate(cd.shelvedAt) : ''
 }

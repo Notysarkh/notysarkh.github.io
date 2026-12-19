@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { ValuePoint } from '../db/types'
 import { money } from '../services/prices'
-import { fmtDate, plural, t } from '../i18n'
+import { fmtMonth, plural, t } from '../i18n'
 
 // Courbe de la valeur d'un univers, mois par mois. Une seule courbe (pas de légende : le titre la nomme).
 // Toucher ou survoler un mois affiche sa valeur au-dessus ; le dernier mois est affiché par défaut.
@@ -14,7 +14,7 @@ const H = 150
 const PAD = { left: 10, right: 10, top: 14, bottom: 24 }
 
 const monthDate = (m: string) => new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1).getTime()
-const monthLabel = (m: string) => fmtDate(monthDate(m), { month: 'short', year: 'numeric' })
+const monthLabel = (m: string) => fmtMonth(monthDate(m), { month: 'short', year: 'numeric' })
 
 const scale = computed(() => {
   const vs = props.points.map((p) => p.value)

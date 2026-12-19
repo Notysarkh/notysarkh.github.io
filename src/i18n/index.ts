@@ -103,17 +103,40 @@ export function isOne(n: number): boolean {
   return new Intl.PluralRules(lang.current).select(n) === 'one'
 }
 
-/** Une date courte (« 05/12/2026 », « 12/5/2026 » aux États-Unis). */
-export function fmtDate(at: number | Date, options?: Intl.DateTimeFormatOptions): string {
-  return new Date(at).toLocaleDateString(locale(), options)
+// Dates : toujours jour/mois/année (« 05/12/2026 »), sauf si le pays de la collection est les États-Unis
+// (mois/jour/année, « 12/05/2026 »). C'est le pays qui décide, pas la langue de l'appli : un téléphone en anglais
+// avec une collection en France garde jour/mois/année. Les fichiers (CSV, JSON) gardent leur propre format.
+
+/** Langue des noms de mois et des heures : en-US aux États-Unis, sinon français ou anglais britannique. */
+function dateLocale(): string {
+  if (lang.country === 'US') return lang.current === 'fr' ? 'fr-FR' : 'en-US'
+  return lang.current === 'fr' ? 'fr-FR' : 'en-GB'
 }
 
-/** Date et heure. */
-export function fmtDateTime(at: number | Date, options?: Intl.DateTimeFormatOptions): string {
-  return new Date(at).toLocaleString(locale(), options)
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** Jour et mois seuls : « 05/12 » (« 12/05 » aux États-Unis). */
+export function fmtDayMonth(at: number | Date): string {
+  const d = new Date(at)
+  return lang.country === 'US' ? `${pad(d.getMonth() + 1)}/${pad(d.getDate())}` : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`
 }
 
-/** Heure seule. */
-export function fmtTime(at: number | Date, options?: Intl.DateTimeFormatOptions): string {
-  return new Date(at).toLocaleTimeString(locale(), options)
+/** Une date : « 05/12/2026 » (« 12/05/2026 » aux États-Unis). */
+export function fmtDate(at: number | Date): string {
+  return `${fmtDayMonth(at)}/${new Date(at).getFullYear()}`
+}
+
+/** Date et heure : « 05/12/2026 14:30 » (« 12/05/2026 2:30 PM » aux États-Unis en anglais). */
+export function fmtDateTime(at: number | Date): string {
+  return `${fmtDate(at)} ${fmtTime(at)}`
+}
+
+/** Heure seule (heures et minutes). */
+export function fmtTime(at: number | Date): string {
+  return new Date(at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+}
+
+/** Un mois en toutes lettres, sans jour (« décembre 2026 », « déc. ») : axes des graphiques, dates partielles. */
+export function fmtMonth(at: number | Date, options: Pick<Intl.DateTimeFormatOptions, 'month' | 'year'>): string {
+  return new Date(at).toLocaleDateString(dateLocale(), options)
 }
