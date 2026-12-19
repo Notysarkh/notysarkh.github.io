@@ -1,9 +1,3 @@
-<script lang="ts">
-import { ref as moduleRef } from 'vue'
-/** La recherche reste tapée quand on revient d'une fiche. */
-const homeQuery = moduleRef('')
-</script>
-
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -13,6 +7,7 @@ import type { Cd } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { searchAll } from '../services/globalSearch'
+import { clearHomeSearch, homeQuery } from '../services/homeSearch'
 import { shortLocation } from '../services/layout'
 import CoverImage from '../components/CoverImage.vue'
 import { saveSetting, settings } from '../services/settings'
@@ -103,6 +98,11 @@ function focusIfAsked() {
 }
 onMounted(focusIfAsked)
 watch(() => route.query.chercher, focusIfAsked)
+/** Bouton ✕ du champ : retour aux tuiles, le champ garde la main pour une autre recherche. */
+function clearSearch() {
+  clearHomeSearch()
+  searchBox.value?.focus()
+}
 /** Sous-titre d'un résultat : console ou artiste, puis place. */
 function resultLine(cd: Cd): string {
   const who = cd.media === 'jeu' ? platformLabel(cd.platform) : shown(cd.artist)
@@ -131,15 +131,20 @@ async function open(media: MediaKind) {
       <RouterLink to="/reglages" class="gear" :aria-label="t('Réglages')"><Icon name="settings" /></RouterLink>
     </header>
 
-    <input
-      ref="searchBox"
-      v-model="homeQuery"
-      class="home-search"
-      type="search"
-      enterkeyhint="search"
-      :placeholder="t('Chercher dans tout')"
-      :aria-label="t('Chercher dans tout')"
-    />
+    <div class="home-search-row">
+      <input
+        ref="searchBox"
+        v-model="homeQuery"
+        class="home-search"
+        type="search"
+        enterkeyhint="search"
+        :placeholder="t('Chercher dans tout')"
+        :aria-label="t('Chercher dans tout')"
+      />
+      <button v-if="searching" type="button" class="clear-search" :aria-label="t('Effacer la recherche')" @click="clearSearch">
+        <Icon name="close" />
+      </button>
+    </div>
     <section v-if="searching" class="results" :aria-label="t('Résultats')">
       <p v-if="!groups.length" class="muted">{{ t('Rien trouvé.') }}</p>
       <div v-for="g in groups" :key="g.media" class="group">
@@ -316,8 +321,30 @@ async function open(media: MediaKind) {
   opacity: 0.6;
 }
 /* « Chercher dans tout » : toujours sous le titre. */
+.home-search-row {
+  position: relative;
+}
 .home-search {
   width: 100%;
+  padding-right: 44px;
+}
+/* Croix native du champ masquée : la nôtre est plus grande et marche partout (Android, iPhone). */
+.home-search::-webkit-search-cancel-button {
+  display: none;
+}
+.clear-search {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
 .results {
   display: flex;

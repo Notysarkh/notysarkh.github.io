@@ -14,6 +14,7 @@ import UndoToast from './components/UndoToast.vue'
 import ShareRetry from './components/ShareRetry.vue'
 import DemoLayer from './components/DemoLayer.vue'
 import { enrichJob } from './services/enrichJob'
+import { clearHomeSearch } from './services/homeSearch'
 import { completion } from './services/classification'
 import { t } from './i18n'
 
@@ -97,7 +98,7 @@ onBeforeUnmount(() => {
   <!-- Bandeau : l'univers à gauche (retour à l'accueil pour en changer), le tuto à droite. -->
   <header v-if="!onHome && !NO_BAR.includes(String(route.name))" class="universe-bar">
     <!-- L'univers en cours ; on en change depuis l'onglet Accueil (ce lien y mène aussi). -->
-    <RouterLink to="/" class="universe">
+    <RouterLink to="/" class="universe" @click="clearHomeSearch">
       <span class="universe-name" :style="{ color: `var(--uni-${media.id})` }"><Icon :name="media.icon" /> {{ media.label }}</span>
       <span class="sr-only">{{ t('changer d’univers') }}</span>
     </RouterLink>
@@ -132,7 +133,7 @@ onBeforeUnmount(() => {
   <RouterView v-else />
 
   <nav v-if="mainBar" class="tabbar" :aria-label="t('Navigation principale')">
-    <RouterLink to="/" class="tab" :class="{ active: onHomeTab }">
+    <RouterLink to="/" class="tab" :class="{ active: onHomeTab }" @click="clearHomeSearch">
       <span class="icon"><Icon name="home" /></span>
       <span>{{ t('Accueil') }}</span>
     </RouterLink>

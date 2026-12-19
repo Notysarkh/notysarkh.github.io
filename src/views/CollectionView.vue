@@ -15,6 +15,7 @@ import { db } from '../db/database'
 import type { Cd, CdStatus } from '../db/types'
 import { digitsOnly } from '../lib/barcode'
 import { fuzzyFilter } from '../lib/fuzzy'
+import { useDebounced } from '../composables/useDebounced'
 import { normalizeText } from '../lib/text'
 import { ownersOf, shelvedDate, withoutBarcode } from '../services/collection'
 import { borrowersOf, deleteMany, lendMany, markShelved, setOwnerMany, toggleTrade } from '../services/bulk'
@@ -43,11 +44,16 @@ const search = ref('')
 const route = useRoute()
 watch(
   () => route.query.q,
-  (q) => {
+  (q, old) => {
     if (typeof q === 'string') search.value = q
+    // Onglet Collection touché après « Voir les N » : la liste complète revient.
+    else if (typeof old === 'string') search.value = ''
   },
   { immediate: true },
 )
+// La liste suit la recherche après une courte pause de frappe : pas de saccade sur une grosse collection.
+// (Après la recherche reçue de l'accueil, pour l'afficher tout de suite.)
+const query = useDebounced(search)
 /** Un seul filtre : statut de la fiche (identifié, à vérifier, manuel), sans code-barres, ou état du rangement. */
 const filter = ref<CdStatus | 'tous' | 'sansCode' | 'aRanger' | 'ranges' | 'pretes' | 'echange' | `jeu:${PlayStatus}`>('tous')
 const sort = ref<'artiste' | 'recent' | 'rangement' | 'note' | 'prix' | 'avis'>('artiste')
@@ -98,8 +104,8 @@ const haystacks = computed(
 
 const filtered = computed(() => {
   const f = filter.value
-  const q = normalizeText(search.value)
-  const qDigits = digitsOnly(search.value)
+  const q = normalizeText(query.value)
+  const qDigits = digitsOnly(query.value)
   let list =
     f === 'tous'
       ? cds.value
@@ -122,7 +128,7 @@ const filtered = computed(() => {
     const byCode = qDigits.length >= 5 ? list.filter((cd) => cd.barcode?.includes(qDigits)) : []
     // Sinon recherche tolérante (fautes de frappe, accents) sur l'artiste, le titre, le label, les genres…
     // Avec le tri par défaut, les meilleures correspondances d'abord ; avec un autre tri (prix, note…), ce tri-là.
-    const found = byCode.length ? byCode : fuzzyFilter(list, search.value, (cd) => haystacks.value.get(cd.id) ?? '')
+    const found = byCode.length ? byCode : fuzzyFilter(list, query.value, (cd) => haystacks.value.get(cd.id) ?? '')
     return sort.value === 'artiste' ? found : sorted(found)
   }
   return sorted(list)
