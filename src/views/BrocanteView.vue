@@ -21,6 +21,7 @@ import {
   ownedAs,
   purchaseSummary,
   saleLinks,
+  searchText,
   splitLotPrice,
   universeLabel,
   verdictOf,
@@ -33,6 +34,7 @@ import { conditionShort, estimatedValue, money } from '../services/prices'
 import { currentMedia, settings } from '../services/settings'
 import { readPhoto, readerReady } from '../services/photoReader'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
+import ShopSheet from '../components/ShopSheet.vue'
 import { addWish, wishFromDraft } from '../services/wishlist'
 import { unitsOf } from '../services/gaps'
 import { seasonsText } from '../lib/seasons'
@@ -301,6 +303,12 @@ async function wishIt(item: BrocanteItem) {
 
 function clearAll() {
   if (window.confirm(t('Effacer la liste ? (Ta collection ne change pas.)'))) brocante.items.splice(0)
+}
+
+/** « Chercher chez… » : même recherche que les liens de prix (titre, artiste, console…), sinon le code-barres. */
+const shopSheet = ref<InstanceType<typeof ShopSheet>>()
+function searchShops(item: BrocanteItem) {
+  shopSheet.value?.open({ query: searchText(item) || item.code || '', media: item.media, prices: saleLinks(item) })
 }
 </script>
 
@@ -612,13 +620,13 @@ function clearAll() {
           </button>
         </div>
 
+        <!-- « Chercher chez… » (lot I) : boutiques et prix constatés dans un volet, un seul bouton sur la carte. -->
         <div v-if="saleLinks(item).length" class="links">
-          <a v-for="(l, i) in saleLinks(item)" :key="`${i}-${l.label}`" :href="l.url" target="_blank" rel="noopener" class="btn btn-small"
-            >{{ t(l.label) }} ↗</a
-          >
+          <button type="button" class="btn btn-small" @click="searchShops(item)"><Icon name="search" /> {{ t('Chercher chez…') }}</button>
         </div>
       </article>
     </section>
+    <ShopSheet ref="shopSheet" />
   </main>
 </template>
 
