@@ -2419,4 +2419,13 @@ export const EN: Record<string, string> = {
   Ignorer: 'Skip',
   '{n} envie ajoutée.': '{n} wish added.',
   '{n} envies ajoutées.': '{n} wishes added.',
+  Pochette: 'Cover',
+  Avis: 'Reviews',
+  Durée: 'Length',
+  Valeur: 'Value',
+  Place: 'Place',
+  '{n} fiche complète': '{n} complete item',
+  '{n} fiches complètes': '{n} complete items',
+  'sur {n}': 'out of {n}',
+  '{n} de plus': '{n} more',
 }
