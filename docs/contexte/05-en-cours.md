@@ -10,19 +10,11 @@
 
 ## Études envoyées, sans réponse de l'utilisateur
 
-### B. Liens sponsorisés, NAS, jeux de société (10/12)
+### B. Liens sponsorisés, NAS, jeux de société (10/12) : tout est tranché
 
-**13/12 : jeux de société choisis en premier**, en univers à part (5e univers `societe`), sans BoardGameGeek (son API exige un jeton depuis fin 2025). Fiche à la main ou « Lire la boîte » (Claude), joueurs / durée / âge / extension / pièces manquantes / état, filtre « Joueurs » dans « Ce soir ? », import de l'export de collection BGG. Liens sponsorisés et NAS : toujours en attente (recommandé : liens « Chercher chez… » sans commission ; NAS = simple sauvegarde vers un dossier synchronisé).
-
-1. Les liens sponsorisés servent-ils à gagner de l'argent, ou à rendre service ? Des liens « Chercher chez… » sans commission éviteraient les problèmes de licence (TMDB non commercial).
-2. Si c'est pour gagner de l'argent : en son nom ou via une société ? Accepte-t-il de demander un accord à TMDB ?
-3. Quels marchands : neuf, occasion, boutiques de jeux ?
-4. Pour le NAS, quel usage : sauvegarde automatique, partage dans le foyer, lien vers les fichiers numériques, import ?
-5. Quel NAS ? Est-il joignable en https depuis internet ?
-6. Le NAS, c'est pour lui seul ou pour tous les utilisateurs ?
-7. Les jeux de société : demande de testeurs ou usage personnel ? Combien de jeux ?
-8. Quelles informations comptent : joueurs, durée, âge, extensions, pièces manquantes, état ?
-9. Accepte-t-il de créer un compte BoardGameGeek ? Pour le jeton : un serveur relais gratuit, ou un jeton par utilisateur ?
+- **13/12 : jeux de société** faits en premier, en univers à part (5e univers `societe`), sans BoardGameGeek (son API exige un jeton depuis fin 2025). Fiche à la main ou « Lire la boîte » (Claude), joueurs / durée / âge / extension / pièces manquantes / état, filtre « Joueurs » dans « Ce soir ? », import de l'export de collection BGG.
+- **19/12 : liens « Chercher chez… »** (2.1, lot I) pour rendre service, **sans commission ni affiliation**. Boutiques : Fnac, Amazon, Leboncoin, Vinted, eBay, plus Discogs pour la musique. Adresses dans `src/lib/shops.ts`.
+- **19/12 : NAS abandonné**, on ne le fait pas.
 
 ## Flux de scan unifié (15/12, option A choisie)
 
