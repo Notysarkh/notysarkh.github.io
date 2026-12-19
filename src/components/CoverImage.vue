@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { t } from '../i18n'
+import { cachedCoverUrl } from '../services/coverCache'
 
 // Affiche une pochette. On essaie chaque adresse dans l'ordre jusqu'à en trouver une qui marche ;
 // à défaut, on affiche les initiales de l'album.
+// Pochette gardée sur le téléphone (services/coverCache.ts) : on montre la vignette locale (marche hors ligne).
 
 // fill : prend toute la largeur disponible (grille de pochettes), avec le rapport largeur / hauteur ratio.
 const props = withDefaults(
@@ -19,7 +21,27 @@ const sources = computed(() => [...(props.photo ? [props.photo] : []), ...props.
 const index = ref(0)
 watch(sources, () => (index.value = 0))
 
-const current = computed(() => sources.value[index.value])
+const wanted = computed(() => sources.value[index.value])
+/** Adresse affichée : la vignette gardée si elle existe, sinon l'adresse d'origine. undefined le temps de chercher. */
+const current = ref<string>()
+const looking = ref(false)
+watch(
+  wanted,
+  async (url) => {
+    current.value = undefined
+    if (!url) {
+      looking.value = false
+      return
+    }
+    looking.value = true
+    const local = await cachedCoverUrl(url).catch(() => undefined)
+    // Entre-temps, la fiche affichée a pu changer : on ne garde que la réponse pour l'image actuelle.
+    if (wanted.value !== url) return
+    current.value = local ?? url
+    looking.value = false
+  },
+  { immediate: true },
+)
 const initials = computed(
   () =>
     props.label
@@ -41,7 +63,7 @@ const initials = computed(
       loading="lazy"
       @error="index++"
     />
-    <span v-else aria-hidden="true">{{ initials }}</span>
+    <span v-else-if="!looking" aria-hidden="true">{{ initials }}</span>
   </div>
 </template>
 

@@ -10,6 +10,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Petit module maison : reçoit les fichiers envoyés par « Partager > Mediamwa ».
         registerPlugin(IncomingFilePlugin.class);
+        // Sauvegarde automatique dans un fichier choisi une fois (Google Drive…).
+        registerPlugin(BackupFilePlugin.class);
         super.onCreate(savedInstanceState);
         IncomingFilePlugin.keep(this, getIntent());
     }

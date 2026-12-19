@@ -84,6 +84,20 @@ export interface Settings {
   myPlatforms: Platform[]
   /** Dernière sauvegarde exportée depuis cet appareil (0 = jamais). Propre à l'appareil. */
   lastBackupAt: number
+  /** Sauvegarde auto (2.0, lot B, appli Android) : fichier choisi une fois (Drive…), réécrit tout seul. Propre à l'appareil. */
+  autoBackupOn: boolean
+  autoBackupUri: string
+  autoBackupName: string
+  autoBackupProvider: string
+  /** Dernière écriture réussie dans le fichier choisi (0 = jamais). */
+  autoBackupAt: number
+  /** Dernière erreur d'écriture ('' = aucune) : 'permission', 'missing' ou autre. */
+  autoBackupError: string
+  /** Empreinte de la dernière collection sauvegardée (rien n'est réécrit si elle n'a pas changé). */
+  autoBackupHash: string
+  /** Dernière copie écrite dans l'appli pour la sauvegarde Google du téléphone (0 = jamais). */
+  localBackupAt: number
+  localBackupHash: string
   /** Appli Android native (2.0) : écran « Récupère ta collection » passé (collection transférée, ou départ à vide). */
   nativeWelcomeDone: boolean
   /** « Partager ma collection » : prénom affiché chez le proche, et identifiant de l'envoyeur (créé au premier envoi). */
@@ -168,6 +182,15 @@ const DEFAULTS: Settings = {
   photoReader: '',
   myPlatforms: [],
   lastBackupAt: 0,
+  autoBackupOn: false,
+  autoBackupUri: '',
+  autoBackupName: '',
+  autoBackupProvider: '',
+  autoBackupAt: 0,
+  autoBackupError: '',
+  autoBackupHash: '',
+  localBackupAt: 0,
+  localBackupHash: '',
   nativeWelcomeDone: false,
   shareName: '',
   shareId: '',

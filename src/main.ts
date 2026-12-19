@@ -44,7 +44,11 @@ async function start() {
     if (await needsNativeWelcome()) await router.replace('/bienvenue-appli')
     // Fichiers reçus par « Partager > Mediamwa » (transfert, foyer, collection d'un proche).
     startIncomingFiles(router)
+    // Sauvegarde auto (fichier choisi une fois, Drive…) et copie pour la sauvegarde Google du téléphone.
+    void import('./services/autoBackup').then((m) => m.startAutoBackup())
   }
+  // Pochettes gardées sur l'appareil (hors ligne), en tâche de fond.
+  void import('./services/coverCache').then((m) => m.startCoverKeeping())
   // « Compléter mes fiches » interrompu (appli fermée ou arrêtée par Android) : il reprend tout seul.
   resumeEnrichIfInterrupted()
   // Reprend les identifications laissées en suspens à la dernière fermeture.
