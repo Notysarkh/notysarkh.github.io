@@ -40,6 +40,8 @@ export interface GapsOnline {
   /** Nombre total de tomes suggéré (clé : « livre:thorgal », comme les totaux que tu indiques). */
   totals: Record<string, number>
   lists: OnlineList[]
+  /** Musique : date de la dernière vérification de chaque artiste (nom simplifié), trouvé ou non. Évite de tout redemander. */
+  checked?: Record<string, number>
 }
 
 /** Les manques d'une liste, comparée à ta collection. */
@@ -246,6 +248,30 @@ export function pickSeries(lists: OnlineList[], games: Cd[]): OnlineList[] {
 export function sameTitle(mine: string, entry: Pick<OnlineEntry, 'title' | 'alt'>): boolean {
   const k = titleKey(mine)
   return !!k && [entry.title, ...(entry.alt ?? [])].some((t) => titleKey(t) === k)
+}
+
+/** Albums d'une recherche MusicBrainz par nom d'artiste : seulement ceux crédités à cet artiste seul. */
+export function albumsOfArtist(
+  groups: {
+    id: string
+    title: string
+    'first-release-date'?: string
+    'primary-type'?: string
+    'secondary-types'?: string[]
+    'artist-credit'?: { name: string; artist: { id: string; name: string } }[]
+  }[],
+  name: string,
+): { artistId?: string; albums: typeof groups } {
+  const k = normalizeText(name)
+  const mine = groups.filter((g) => {
+    const credits = g['artist-credit'] ?? []
+    return credits.length === 1 && (normalizeText(credits[0].artist.name) === k || normalizeText(credits[0].name) === k)
+  })
+  // Deux artistes du même nom : on garde celui qui a le plus d'albums.
+  const ids = new Map<string, number>()
+  for (const g of mine) ids.set(g['artist-credit']![0].artist.id, (ids.get(g['artist-credit']![0].artist.id) ?? 0) + 1)
+  const artistId = [...ids.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+  return { artistId, albums: mine.filter((g) => g['artist-credit']![0].artist.id === artistId) }
 }
 
 /** Albums « studio » seulement : ni live, ni compilation, ni remix, ni BO… et déjà sortis. */

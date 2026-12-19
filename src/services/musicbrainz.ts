@@ -151,9 +151,13 @@ export async function searchArtists(name: string): Promise<(MbArtist & { score?:
   return data.artists ?? []
 }
 
-/** Les albums d'un artiste (un par album, pas par édition), 100 au plus : sert à repérer ceux qui te manquent. */
-export async function browseArtistAlbums(artistId: string): Promise<MbReleaseGroup[]> {
-  const data = await get<{ 'release-groups'?: MbReleaseGroup[] }>('release-group', { artist: artistId, type: 'album', limit: '100' })
+/**
+ * Les albums d'un artiste par son nom, en UNE demande (100 au plus) : sert à repérer ceux qui te manquent.
+ * (Avant le 19/12/2026 : deux demandes par artiste, identifiant puis albums, soit 2,2 s par artiste.)
+ */
+export async function searchArtistAlbums(name: string): Promise<MbReleaseGroup[]> {
+  const query = `artist:${quote(name.trim())} AND primarytype:album`
+  const data = await get<{ 'release-groups'?: MbReleaseGroup[] }>('release-group/', { query, limit: '100' })
   return data['release-groups'] ?? []
 }
 
