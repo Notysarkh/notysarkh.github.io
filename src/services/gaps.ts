@@ -23,8 +23,10 @@ export interface SeriesGaps {
   creator?: string
   /** Numéros possédés (tomes, épisodes, saisons). */
   owned: number[]
-  /** Nombre total indiqué par toi (sinon : le plus grand numéro possédé). */
+  /** Nombre total indiqué par toi, ou trouvé en ligne (sinon : le plus grand numéro possédé). */
   total?: number
+  /** Le total vient de Wikidata (bouton « Chercher en ligne »), pas de toi. */
+  suggested?: boolean
   missing: number[]
   items: Cd[]
 }
@@ -48,7 +50,11 @@ const mostCommon = (values: string[]) => {
 }
 
 /** Toutes les séries numérotées de la collection, avec leurs manques. */
-export function collectSeries(all: Cd[], totals: Record<string, number> = settings.seriesTotals): SeriesGaps[] {
+export function collectSeries(
+  all: Cd[],
+  totals: Record<string, number> = settings.seriesTotals,
+  suggested: Record<string, number> = settings.gapsOnline.totals,
+): SeriesGaps[] {
   const groups = new Map<string, Cd[]>()
   for (const cd of all) {
     const media = mediaOf(cd)
@@ -60,7 +66,9 @@ export function collectSeries(all: Cd[], totals: Record<string, number> = settin
   for (const [key, items] of groups) {
     const owned = [...new Set(items.flatMap(numbersOf))].sort((a, b) => a - b)
     if (!owned.length) continue
-    const total = totals[key]
+    // Ton total l'emporte toujours sur celui trouvé en ligne.
+    const isSuggested = !totals[key] && !!suggested[key]
+    const total = totals[key] ?? suggested[key]
     const last = Math.max(total ?? 0, owned[owned.length - 1])
     const missing: number[] = []
     for (let n = 1; n <= last; n++) if (!owned.includes(n)) missing.push(n)
@@ -71,6 +79,7 @@ export function collectSeries(all: Cd[], totals: Record<string, number> = settin
       creator: mostCommon(items.map((c) => c.artist).filter((a) => !/inconnu|divers/i.test(a))),
       owned,
       ...(total ? { total } : {}),
+      ...(isSuggested ? { suggested: true } : {}),
       missing,
       items,
     })

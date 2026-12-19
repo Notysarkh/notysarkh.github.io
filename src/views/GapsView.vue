@@ -7,8 +7,12 @@ import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { mediaInfo, type MediaKind } from '../lib/media'
 import { seasonsText } from '../lib/seasons'
-import { collectSeries, GAP_MEDIA, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
-import { settings } from '../services/settings'
+import { collectSeries, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
+import { ignoreOnlineEntry, refreshOnlineGaps, type OnlineProgress } from '../services/gapsOnline'
+import { syncAge } from '../services/household'
+import { myPlatforms, saveSetting, settings } from '../services/settings'
+import { onlineGaps, type OnlineEntry, type OnlineGaps } from '../lib/gapsOnline'
+import { platformLabel } from '../lib/platforms'
 import { plural, t } from '../i18n'
 
 // « À compléter » : les numéros qui manquent dans tes séries (tomes de BD, épisodes d'une saga, saisons).
@@ -16,21 +20,93 @@ import { plural, t } from '../i18n'
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const allSeries = computed(() => collectSeries(all.value, settings.seriesTotals))
-// Filtre par univers (revue du 17/12/2026) : seuls les univers à séries (livres, films) sont proposés.
+// Filtre par univers (revue du 17/12/2026). Lot F (19/12/2026) : jeux vidéo et musique en plus, trouvés en ligne.
 const media = ref<MediaKind | 'any'>('any')
-const gapUniverses = GAP_MEDIA.map(mediaInfo)
+const UNIVERSES: MediaKind[] = ['livre', 'jeu', 'cd', 'video']
+const gapUniverses = UNIVERSES.map(mediaInfo)
+/** Séries de jeux et discographies (dernière recherche en ligne), comparées à ta collection. */
+const allOnline = computed(() => onlineGaps(all.value, settings.gapsOnline, settings.gapsIgnored, myPlatforms()))
 /** Manques par univers, affichés dans les pastilles. */
 const counts = computed(() =>
-  Object.fromEntries(GAP_MEDIA.map((m) => [m, allSeries.value.filter((s) => s.media === m).reduce((n, s) => n + s.missing.length, 0)])),
+  Object.fromEntries(
+    UNIVERSES.map((m) => [
+      m,
+      allSeries.value.filter((s) => s.media === m).reduce((n, s) => n + s.missing.length, 0) +
+        allOnline.value.filter((g) => g.media === m).reduce((n, g) => n + g.missing.length, 0),
+    ]),
+  ),
 )
-const series = computed(() => (media.value === 'any' ? allSeries.value : allSeries.value.filter((s) => s.media === media.value)))
+const inUniverse = <T extends { media: MediaKind }>(list: T[]) =>
+  media.value === 'any' ? list : list.filter((s) => s.media === media.value)
+const series = computed(() => inUniverse(allSeries.value))
+const online = computed(() => inUniverse(allOnline.value))
 const withGaps = computed(() => series.value.filter((s) => s.missing.length))
+const onlineWithGaps = computed(() => online.value.filter((g) => g.missing.length))
 const complete = computed(() => series.value.filter((s) => !s.missing.length))
 const showComplete = ref(false)
-const totalMissing = computed(() => withGaps.value.reduce((n, s) => n + s.missing.length, 0))
+const totalMissing = computed(
+  () => withGaps.value.reduce((n, s) => n + s.missing.length, 0) + onlineWithGaps.value.reduce((n, g) => n + g.missing.length, 0),
+)
+const listCount = computed(() => withGaps.value.length + onlineWithGaps.value.length)
 
-const groups = (list: SeriesGaps[]) =>
-  GAP_MEDIA.map((m) => ({ media: mediaInfo(m), series: list.filter((s) => s.media === m) })).filter((g) => g.series.length)
+const groups = (list: SeriesGaps[], lists: OnlineGaps[]) =>
+  UNIVERSES.map((m) => ({
+    media: mediaInfo(m),
+    series: list.filter((s) => s.media === m),
+    lists: lists.filter((g) => g.media === m),
+  })).filter((g) => g.series.length || g.lists.length)
+
+// Recherche en ligne (Wikidata, MusicBrainz) : à la demande, résultat gardé sur le téléphone.
+const progress = ref<OnlineProgress>()
+const onlineError = ref('')
+async function searchOnline() {
+  if (progress.value) return
+  onlineError.value = ''
+  if (!navigator.onLine) {
+    onlineError.value = t('Pas de connexion internet.')
+    return
+  }
+  progress.value = { step: 'totaux', done: 0, total: 1 }
+  try {
+    onlineError.value = (await refreshOnlineGaps(all.value, (p) => (progress.value = p))) ?? ''
+  } finally {
+    progress.value = undefined
+  }
+}
+const progressText = computed(() => {
+  const p = progress.value
+  if (!p) return ''
+  if (p.step === 'musique' && p.total) return t('Musique {done}/{total}…', { done: p.done, total: p.total })
+  return p.step === 'jeux' ? t('Jeux vidéo…') : t('Livres…')
+})
+
+/** Les titres affichés d'une liste (les 3 premiers, ou tous une fois dépliée). */
+const opened = ref(new Set<string>())
+const shown = (g: OnlineGaps) => (opened.value.has(g.key) ? g.missing : g.missing.slice(0, 3))
+function open(g: OnlineGaps) {
+  opened.value = new Set([...opened.value, g.key])
+}
+/** « N64 » pour un jeu (une de tes consoles s'il en a plusieurs), l'année pour un album. */
+function entryHint(g: OnlineGaps, e: OnlineEntry): string {
+  if (g.media === 'jeu') {
+    const mine = myPlatforms()
+    const p = mine.find((x) => e.platforms?.includes(x))
+    if (p) return platformLabel(p)
+  }
+  return e.year ? String(e.year) : ''
+}
+/** « Majora’s Mask » plutôt que « The Legend of Zelda: Majora’s Mask » : le nom de la série est déjà affiché. */
+function shortTitle(g: OnlineGaps, e: OnlineEntry): string {
+  const prefix = g.name.trim().toLowerCase()
+  const rest = e.title.slice(prefix.length).replace(/^\s*[:\-–]\s*/, '')
+  return e.title.toLowerCase().startsWith(prefix) && rest.length >= 3 && rest !== e.title.slice(prefix.length) ? rest : e.title
+}
+function ignore(g: OnlineGaps, e: OnlineEntry) {
+  void ignoreOnlineEntry(g.key, e.id)
+}
+function restoreIgnored() {
+  void saveSetting('gapsIgnored', [])
+}
 
 function setTotal(s: SeriesGaps, v: string) {
   const n = Number(v)
@@ -40,19 +116,26 @@ function setTotal(s: SeriesGaps, v: string) {
 
 <template>
   <main class="page stack">
-    <h1><Icon name="puzzle" /> {{ t('À compléter') }}</h1>
-    <UniverseChips v-if="allSeries.length" v-model="media" :options="gapUniverses" :counts="counts" />
-    <p v-if="!allSeries.length" class="notice">
+    <div class="row head">
+      <h1 class="grow"><Icon name="puzzle" /> {{ t('À compléter') }}</h1>
+      <button type="button" class="btn btn-small btn-accent" :disabled="!!progress" @click="searchOnline">
+        <Icon name="globe" /> {{ progress ? progressText : t('Chercher en ligne') }}
+      </button>
+    </div>
+    <UniverseChips v-if="allSeries.length || allOnline.length" v-model="media" :options="gapUniverses" :counts="counts" />
+    <p v-if="onlineError" class="notice notice-warn">{{ t('Recherche en ligne incomplète : {error}', { error: onlineError }) }}</p>
+    <p v-if="!allSeries.length && !allOnline.length" class="notice">
       {{ t('Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.') }}
     </p>
-    <p v-else-if="!series.length" class="notice">
-      {{ t('Aucune série numérotée dans cet univers.') }}
+    <p v-else-if="!series.length && !online.length" class="notice">
+      {{ t('Aucune série dans cet univers.') }}
     </p>
     <p v-else class="small">
-      {{ plural(totalMissing, '{n} manque', '{n} manques') }} {{ plural(withGaps.length, 'dans {n} série.', 'dans {n} séries.') }}
+      {{ plural(totalMissing, '{n} manque', '{n} manques') }} {{ plural(listCount, 'dans {n} série.', 'dans {n} séries.') }}
+      <span v-if="settings.gapsOnline.at" class="muted">{{ t('En ligne : {age}', { age: syncAge(settings.gapsOnline.at) }) }}</span>
     </p>
 
-    <section v-for="g in groups(withGaps)" :key="g.media.id" class="stack">
+    <section v-for="g in groups(withGaps, onlineWithGaps)" :key="g.media.id" class="stack">
       <h2><Icon :name="g.media.icon" /> {{ g.media.label }}</h2>
       <!-- Carte compacte (18/12/2026) : nom et auteur sur une ligne, les manques, puis ce que tu as et le total. -->
       <article v-for="s in g.series" :key="s.key" class="card serie">
@@ -74,7 +157,25 @@ function setTotal(s: SeriesGaps, v: string) {
             :aria-label="t('Nombre total de {units} de {name}', { units: unitsOf(s).many, name: s.name })"
             @change="setTotal(s, ($event.target as HTMLInputElement).value)"
           />
+          <span v-if="s.suggested" class="source">Wikidata</span>
         </label>
+      </article>
+      <!-- Séries de jeux et discographies : les titres qui manquent, ✕ pour écarter ceux qui ne t'intéressent pas. -->
+      <article v-for="l in g.lists" :key="l.key" class="card serie">
+        <span class="line"
+          ><strong>{{ l.name }}</strong
+          ><span class="small muted"> · {{ t('{owned} sur {total}', { owned: l.owned, total: l.total }) }}</span></span
+        >
+        <span class="titles">
+          <span v-for="e in shown(l)" :key="e.id" class="title-tag"
+            >{{ shortTitle(l, e) }}<template v-if="entryHint(l, e)"> · {{ entryHint(l, e) }}</template
+            ><button type="button" class="drop" :aria-label="t('Écarter {title}', { title: e.title })" @click="ignore(l, e)">
+              <Icon name="close" /></button
+          ></span>
+          <button v-if="shown(l).length < l.missing.length" type="button" class="title-tag more" @click="open(l)">
+            +{{ l.missing.length - shown(l).length }}
+          </button>
+        </span>
       </article>
     </section>
 
@@ -105,10 +206,57 @@ function setTotal(s: SeriesGaps, v: string) {
         </article>
       </template>
     </section>
+
+    <button v-if="settings.gapsIgnored.length" type="button" class="btn btn-small" @click="restoreIgnored">
+      {{ t('Rétablir les titres écartés ({n})', { n: settings.gapsIgnored.length }) }}
+    </button>
   </main>
 </template>
 
 <style scoped>
+.head {
+  flex-wrap: nowrap;
+}
+.head h1 {
+  margin: 0;
+}
+.source {
+  font-size: 0.78rem;
+  background: var(--info-bg);
+  border-radius: 8px;
+  padding: 1px 6px;
+}
+.titles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.title-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-radius: 8px;
+  padding: 1px 2px 1px 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 0;
+}
+.title-tag.more {
+  padding: 1px 8px;
+  cursor: pointer;
+}
+.drop {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 4px;
+  min-height: 0;
+  cursor: pointer;
+  display: inline-flex;
+}
 .serie {
   display: flex;
   flex-direction: column;

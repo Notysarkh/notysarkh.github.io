@@ -57,6 +57,18 @@ describe('manques', () => {
     expect(s.find((x) => x.name === 'Blacksad')).toMatchObject({ total: 3, missing: [2, 3] })
   })
 
+  it('total trouvé en ligne : suggéré, mais le tien l’emporte', () => {
+    const key = seriesKeyOf('livre', 'Blacksad')
+    expect(collectSeries(all, {}, { [key]: 3 }).find((x) => x.name === 'Blacksad')).toMatchObject({
+      total: 3,
+      suggested: true,
+      missing: [2, 3],
+    })
+    const mine = collectSeries(all, { [key]: 2 }, { [key]: 7 }).find((x) => x.name === 'Blacksad')!
+    expect(mine).toMatchObject({ total: 2, missing: [2] })
+    expect(mine.suggested).toBeUndefined()
+  })
+
   it('en brocante : ce tome complète la série, ou tu l’as déjà', () => {
     expect(gapForItem(all, { series: 'Asterix', volume: 3 }, 'livre')).toMatchObject({ completes: true, numbers: [3] })
     expect(gapForItem(all, { series: 'Astérix', volume: 2 }, 'livre')?.completes).toBe(false)

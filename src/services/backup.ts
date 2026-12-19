@@ -67,6 +67,8 @@ interface BackupFile {
   valueHistory?: ValuePoint[]
   /** Manques : nombre total de tomes / saisons par série. */
   seriesTotals?: Record<string, number>
+  /** À compléter : titres trouvés en ligne que tu as écartés. */
+  gapsIgnored?: string[]
   /** Pays et monnaie de la collection (les montants saisis sont dans cette monnaie). */
   country?: Country
   currency?: Currency
@@ -106,6 +108,7 @@ export async function buildBackup(): Promise<File> {
     soldItems: JSON.parse(JSON.stringify(settings.soldItems)),
     valueHistory: JSON.parse(JSON.stringify(settings.valueHistory)),
     seriesTotals: { ...settings.seriesTotals },
+    gapsIgnored: [...settings.gapsIgnored],
     country: settings.country,
     currency: settings.currency,
   }
@@ -258,6 +261,11 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
   // Nombres totaux des séries : ceux de cet appareil sont gardés, ceux du fichier complètent.
   if (data.seriesTotals && typeof data.seriesTotals === 'object') {
     await saveSetting('seriesTotals', { ...data.seriesTotals, ...settings.seriesTotals })
+  }
+  // Titres écartés d'« À compléter » : ceux des deux appareils.
+  if (Array.isArray(data.gapsIgnored) && data.gapsIgnored.length) {
+    const ids = data.gapsIgnored.filter((x): x is string => typeof x === 'string')
+    await saveSetting('gapsIgnored', [...new Set([...settings.gapsIgnored, ...ids])])
   }
   // Transfert complet (rangement ou règles repris) : la monnaie des montants vient avec eux.
   if (replaceRules || adoptLayout) {
