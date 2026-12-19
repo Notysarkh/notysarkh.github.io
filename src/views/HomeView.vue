@@ -89,8 +89,8 @@ const shortcuts = computed<Shortcut[]>(() => [
   { to: '/a-completer', icon: 'puzzle', label: t('À compléter') },
   { to: '/historique', icon: 'history', label: t('Historique') },
   { to: '/partager', icon: 'share', label: t('Partager') },
-  { to: '/statistiques', icon: 'chart', label: t('Statistiques') },
   { to: '/prets', icon: 'lend', label: t('Prêtés'), count: lentCount.value },
+  { to: '/statistiques', icon: 'chart', label: t('Statistiques') },
 ])
 
 // --- « Chercher dans tout » (2.0, lot C, option A) : tous les univers d'un coup, résultats à la place des tuiles. ---
