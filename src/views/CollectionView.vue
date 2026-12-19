@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { boardInfoText } from '../lib/boardGames'
 import Icon from '../components/Icon.vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import CoverImage from '../components/CoverImage.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import BackupReminder from '../components/BackupReminder.vue'
@@ -15,7 +16,8 @@ import type { Cd, CdStatus } from '../db/types'
 import { digitsOnly } from '../lib/barcode'
 import { fuzzyFilter } from '../lib/fuzzy'
 import { normalizeText } from '../lib/text'
-import { shelvedDate, withoutBarcode } from '../services/collection'
+import { ownersOf, shelvedDate, withoutBarcode } from '../services/collection'
+import { borrowersOf, deleteMany, lendMany, markShelved, setOwnerMany, toggleTrade } from '../services/bulk'
 import { shortLocation } from '../services/layout'
 import { currentMedia, layoutAppliedAtFor, rulesFor, saveSetting, settings } from '../services/settings'
 import { seriesLabel } from '../classification/engine'
@@ -26,7 +28,7 @@ import { mediaInfo, mediaOf } from '../lib/media'
 import SourceCredits from '../components/SourceCredits.vue'
 import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
 import type { PlayStatus } from '../db/types'
-import { shown, plural, t } from '../i18n'
+import { isOne, shown, plural, t } from '../i18n'
 
 // Liste de la collection, avec recherche, filtre, tri et thème.
 // (« À vérifier » est désormais un mode du Scanner.)
@@ -37,6 +39,15 @@ const cds = computed(() => all.value.filter((c) => mediaOf(c) === currentMedia()
 const media = computed(() => mediaInfo(currentMedia()))
 
 const search = ref('')
+// « Voir les N » depuis la recherche de l'accueil : la même recherche, ici.
+const route = useRoute()
+watch(
+  () => route.query.q,
+  (q) => {
+    if (typeof q === 'string') search.value = q
+  },
+  { immediate: true },
+)
 /** Un seul filtre : statut de la fiche (identifié, à vérifier, manuel), sans code-barres, ou état du rangement. */
 const filter = ref<CdStatus | 'tous' | 'sansCode' | 'aRanger' | 'ranges' | 'pretes' | 'echange' | `jeu:${PlayStatus}`>('tous')
 const sort = ref<'artiste' | 'recent' | 'rangement' | 'note' | 'prix' | 'avis'>('artiste')
@@ -193,12 +204,143 @@ const coverRatio = computed(() =>
 )
 /** Valeur de chaque objet (la mienne, sinon l'estimation Discogs). */
 const valueOf = (cd: Cd) => estimatedValue(cd)
+
+// --- Sélection de plusieurs objets (2.0, lot C, option A) : appui long sur une ligne, puis actions groupées. ---
+const selected = ref(new Set<string>())
+const selecting = computed(() => selected.value.size > 0)
+const selectedItems = computed(() => cds.value.filter((cd) => selected.value.has(cd.id)))
+const allSelected = computed(() => filtered.value.length > 0 && filtered.value.every((cd) => selected.value.has(cd.id)))
+const bulkNote = ref('')
+function toggleItem(id: string) {
+  const next = new Set(selected.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  selected.value = next
+  bulkNote.value = ''
+}
+function clearSelection() {
+  selected.value = new Set()
+  bulkNote.value = ''
+}
+function toggleAll() {
+  selected.value = allSelected.value ? new Set() : new Set(filtered.value.map((cd) => cd.id))
+}
+
+// Appui long : 500 ms sans bouger le doigt (sur PC : clic droit). Le clic qui suit n'ouvre pas la fiche.
+let pressTimer: ReturnType<typeof setTimeout> | undefined
+let pressStart: { x: number; y: number } | null = null
+let longPressed = false
+function onPressStart(e: PointerEvent, id: string) {
+  longPressed = false
+  if (e.button !== 0) return
+  pressStart = { x: e.clientX, y: e.clientY }
+  clearTimeout(pressTimer)
+  pressTimer = setTimeout(() => {
+    pressStart = null
+    longPressed = true
+    toggleItem(id)
+    navigator.vibrate?.(15)
+  }, 500)
+}
+function onPressMove(e: PointerEvent) {
+  if (pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 10) cancelPress()
+}
+function cancelPress() {
+  clearTimeout(pressTimer)
+  pressStart = null
+}
+/** Menu du navigateur (appui long sur un lien, clic droit) : remplacé par la sélection. */
+function onContextMenu(e: MouseEvent, id: string) {
+  e.preventDefault()
+  if (longPressed) return
+  cancelPress()
+  longPressed = true
+  toggleItem(id)
+}
+/** En mode sélection, un appui coche ou décoche au lieu d'ouvrir la fiche. */
+function onItemClick(e: MouseEvent, id: string) {
+  if (!longPressed && !selecting.value) return
+  e.preventDefault()
+  e.stopPropagation()
+  if (longPressed) longPressed = false
+  else toggleItem(id)
+}
+
+/** « 3 jeux », « 1 livre »… pour les messages d'annulation. */
+const items = (n: number) => (isOne(n) ? media.value.one : media.value.many)
+async function doShelve() {
+  const n = await markShelved(selectedItems.value, (k) => plural(k, '{n} {item} noté rangé', '{n} {item} notés rangés', { item: items(k) }))
+  if (n) clearSelection()
+  else bulkNote.value = t('Aucun n’a encore de place : calcule les places dans Rangement.')
+}
+async function doTrade() {
+  await toggleTrade(selectedItems.value, (k, on) =>
+    on
+      ? plural(k, '{n} {item} à échanger', '{n} {item} à échanger', { item: items(k) })
+      : plural(k, '{n} {item} retiré des échanges', '{n} {item} retirés des échanges', { item: items(k) }),
+  )
+  clearSelection()
+}
+async function doDelete() {
+  await deleteMany(selectedItems.value, (k) => plural(k, '{n} {item} supprimé', '{n} {item} supprimés', { item: items(k) }))
+  clearSelection()
+}
+
+// Petit volet « À qui » / « Prêter » : prénoms déjà utilisés en un appui, ou un nouveau.
+const sheet = ref<HTMLDialogElement>()
+const sheetMode = ref<'owner' | 'loan'>('owner')
+const sheetName = ref('')
+const owners = computed(() => ownersOf(all.value))
+const borrowers = computed(() => borrowersOf(all.value))
+const someLent = computed(() => selectedItems.value.some((cd) => cd.loan))
+function openSheet(mode: 'owner' | 'loan') {
+  sheetMode.value = mode
+  sheetName.value = ''
+  sheet.value?.showModal()
+}
+function closeSheet() {
+  sheet.value?.close()
+}
+function onSheetBackdrop(e: MouseEvent) {
+  if (e.target === sheet.value) closeSheet()
+}
+async function applyOwner(name: string) {
+  closeSheet()
+  await setOwnerMany(selectedItems.value, name, (k) =>
+    name.trim()
+      ? plural(k, '{n} {item} à {name}', '{n} {item} à {name}', { item: items(k), name: name.trim() })
+      : plural(k, '{n} {item} en commun', '{n} {item} en commun', { item: items(k) }),
+  )
+  clearSelection()
+}
+async function applyLoan(name: string) {
+  closeSheet()
+  await lendMany(selectedItems.value, name, (k) =>
+    name.trim()
+      ? plural(k, '{n} {item} prêté à {name}', '{n} {item} prêtés à {name}', { item: items(k), name: name.trim() })
+      : plural(k, '{n} {item} rendu', '{n} {item} rendus', { item: items(k) }),
+  )
+  clearSelection()
+}
+function submitSheet() {
+  if (!sheetName.value.trim()) return
+  if (sheetMode.value === 'owner') void applyOwner(sheetName.value)
+  else void applyLoan(sheetName.value)
+}
 </script>
 
 <template>
-  <main class="page page-wide stack">
+  <main class="page page-wide stack" :class="{ 'with-bulk': selecting }">
+    <!-- Mode sélection : le titre laisse la place au nombre d'objets choisis. -->
+    <div v-if="selecting" class="title-row sel-head">
+      <button type="button" class="btn btn-small" :aria-label="t('Annuler la sélection')" @click="clearSelection">
+        <Icon name="close" />
+      </button>
+      <strong class="grow">{{ plural(selected.size, '{n} sélectionné', '{n} sélectionnés') }}</strong>
+      <button type="button" class="btn btn-small" @click="toggleAll">{{ allSelected ? t('Aucun') : t('Tout') }}</button>
+    </div>
     <!-- Titre, avec les statistiques et la bascule liste / pochettes sur la même ligne. -->
-    <div class="title-row">
+    <div v-else class="title-row">
       <h1 class="grow">{{ t('Mes {many}', { many: media.many }) }}</h1>
       <RouterLink
         v-if="cds.length"
@@ -231,6 +373,7 @@ const valueOf = (cd: Cd) => estimatedValue(cd)
       </div>
     </div>
     <BackupReminder />
+    <p v-if="bulkNote" class="notice notice-warn" role="status">{{ bulkNote }}</p>
     <RouterLink v-if="counts.a_verifier" to="/a-verifier" class="notice notice-warn review-link">
       <Icon name="search" />
       <span class="grow">{{ plural(counts.a_verifier, '{n} fiche à vérifier', '{n} fiches à vérifier') }}</span>
@@ -321,9 +464,22 @@ const valueOf = (cd: Cd) => estimatedValue(cd)
       </label>
     </div>
 
-    <ul v-if="settings.collectionView === 'pochettes'" class="cover-grid">
-      <li v-for="cd in visible" :key="cd.id">
-        <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cover-card">
+    <ul v-if="settings.collectionView === 'pochettes'" class="cover-grid" :class="{ selecting }">
+      <li
+        v-for="cd in visible"
+        :key="cd.id"
+        :class="{ picked: selected.has(cd.id) }"
+        @pointerdown="onPressStart($event, cd.id)"
+        @pointermove="onPressMove"
+        @pointerup="cancelPress"
+        @pointercancel="cancelPress"
+        @contextmenu="onContextMenu($event, cd.id)"
+        @click.capture="onItemClick($event, cd.id)"
+      >
+        <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cover-card" draggable="false">
+          <span v-if="selecting" class="pick on-cover-pick" :class="{ on: selected.has(cd.id) }"
+            ><Icon v-if="selected.has(cd.id)" name="tick"
+          /></span>
           <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" fill :ratio="coverRatio" />
           <StatusBadge v-if="cd.status === 'a_verifier'" :status="cd.status" class="on-cover" />
           <strong class="title">{{ cd.title }}</strong>
@@ -337,9 +493,20 @@ const valueOf = (cd: Cd) => estimatedValue(cd)
         </RouterLink>
       </li>
     </ul>
-    <ul v-else class="cd-list">
-      <li v-for="cd in visible" :key="cd.id">
-        <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cd-row">
+    <ul v-else class="cd-list" :class="{ selecting }">
+      <li
+        v-for="cd in visible"
+        :key="cd.id"
+        :class="{ picked: selected.has(cd.id) }"
+        @pointerdown="onPressStart($event, cd.id)"
+        @pointermove="onPressMove"
+        @pointerup="cancelPress"
+        @pointercancel="cancelPress"
+        @contextmenu="onContextMenu($event, cd.id)"
+        @click.capture="onItemClick($event, cd.id)"
+      >
+        <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cd-row" draggable="false">
+          <span v-if="selecting" class="pick" :class="{ on: selected.has(cd.id) }"><Icon v-if="selected.has(cd.id)" name="tick" /></span>
           <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" />
           <div class="grow">
             <div class="title">{{ cd.title }}</div>
@@ -419,10 +586,174 @@ const valueOf = (cd: Cd) => estimatedValue(cd)
       >
       <RouterLink to="/importer" class="btn"><Icon name="file-up" /> {{ t('Importer une liste (Excel, PriceCharting…)') }}</RouterLink>
     </div>
+
+    <!-- Actions sur la sélection : au-dessus de la barre de navigation. -->
+    <nav v-if="selecting" class="bulk-bar" :aria-label="t('Actions sur la sélection')">
+      <button type="button" @click="doShelve">
+        <Icon name="pin" /><span>{{ t('Rangé') }}</span>
+      </button>
+      <button type="button" @click="openSheet('owner')">
+        <Icon name="user" /><span>{{ t('À qui') }}</span>
+      </button>
+      <button type="button" @click="doTrade">
+        <Icon name="repeat" /><span>{{ t('Échanger') }}</span>
+      </button>
+      <button type="button" @click="openSheet('loan')">
+        <Icon name="lend" /><span>{{ t('Prêter') }}</span>
+      </button>
+      <button type="button" @click="doDelete">
+        <Icon name="trash" /><span>{{ t('Supprimer') }}</span>
+      </button>
+    </nav>
+
+    <dialog ref="sheet" class="sheet" @click="onSheetBackdrop">
+      <form class="stack sheet-inner" @submit.prevent="submitSheet">
+        <div class="row">
+          <strong class="grow">
+            {{
+              sheetMode === 'owner'
+                ? t('À qui ? ({n})', { n: selected.size })
+                : plural(selected.size, 'Prêter {n} {item}', 'Prêter {n} {item}', { item: items(selected.size) })
+            }}
+          </strong>
+          <button type="button" class="btn btn-small" :aria-label="t('Fermer')" @click="closeSheet"><Icon name="close" /></button>
+        </div>
+        <div class="chips sheet-chips">
+          <template v-if="sheetMode === 'owner'">
+            <button type="button" class="chip" @click="applyOwner('')">{{ t('Commun') }}</button>
+            <button v-for="o in owners" :key="o" type="button" class="chip" @click="applyOwner(o)">{{ o }}</button>
+          </template>
+          <template v-else>
+            <button v-for="b in borrowers" :key="b" type="button" class="chip" @click="applyLoan(b)">{{ b }}</button>
+          </template>
+        </div>
+        <div class="row">
+          <input
+            v-model="sheetName"
+            class="grow"
+            type="text"
+            autocomplete="off"
+            enterkeyhint="done"
+            :placeholder="sheetMode === 'owner' ? t('Autre prénom') : t('À qui ?')"
+            :aria-label="sheetMode === 'owner' ? t('Autre prénom') : t('À qui ?')"
+          />
+          <button type="submit" class="btn btn-primary" :disabled="!sheetName.trim()">{{ t('OK') }}</button>
+        </div>
+        <button v-if="sheetMode === 'loan' && someLent" type="button" class="btn" @click="applyLoan('')">
+          <Icon name="undo" /> {{ t('Rendus') }}
+        </button>
+      </form>
+    </dialog>
   </main>
 </template>
 
 <style scoped>
+/* Sélection (appui long) : pas de sélection de texte ni de menu du navigateur sur les lignes. */
+.cd-list li,
+.cover-grid li {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.sel-head {
+  align-items: center;
+}
+.pick {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--primary-text);
+  font-size: 0.85rem;
+}
+.pick.on {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.on-cover-pick {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+}
+.cover-grid li {
+  position: relative;
+}
+.picked .cd-row {
+  box-shadow:
+    inset 0 0 0 2px var(--primary),
+    var(--shadow);
+  background: var(--info-bg);
+}
+.picked .cover-card {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+.with-bulk {
+  padding-bottom: calc(var(--nav-height) + 110px + env(safe-area-inset-bottom));
+}
+.bulk-bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 10px);
+  z-index: 40;
+  max-width: 560px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  box-shadow: var(--shadow-strong);
+}
+.bulk-bar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 54px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--primary-text);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.bulk-bar button :deep(svg) {
+  font-size: 1.25rem;
+}
+.bulk-bar button:active {
+  background: rgb(255 255 255 / 14%);
+}
+.sheet {
+  width: min(92vw, 26rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+.sheet::backdrop {
+  background: rgba(10, 14, 24, 0.55);
+}
+.sheet-inner {
+  padding: 16px;
+}
+.sheet-chips {
+  flex-wrap: wrap;
+}
+.sheet-chips:empty {
+  display: none;
+}
 .review-link {
   display: flex;
   align-items: center;

@@ -96,7 +96,8 @@ router.beforeEach((to) => {
   // Rechargement pour une mise à jour : on rouvre l'écran qui était demandé (accueil compris), pas l'écran de départ.
   const reloaded = first ? takeReloadTarget() : undefined
   if (reloaded && reloaded !== to.fullPath) return reloaded
-  if (first && !reloaded && to.name === 'accueil' && settings.lastMedia) return { name: 'collection' }
+  // (Sauf le raccourci « Chercher » de l'icône de l'appli, qui ouvre l'accueil sur la recherche.)
+  if (first && !reloaded && to.name === 'accueil' && settings.lastMedia && !to.query.chercher) return { name: 'collection' }
   // Premier passage dans l'univers Jeux vidéo : on choisit d'abord ses consoles.
   const free = [
     'accueil',

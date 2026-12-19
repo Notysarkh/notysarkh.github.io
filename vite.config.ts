@@ -84,6 +84,18 @@ export default defineConfig(({ mode }) => ({
           enctype: 'multipart/form-data',
           params: { files: [{ name: 'fichier', accept: ['application/json', '.json', 'text/plain', '.txt', 'application/octet-stream'] }] },
         },
+        // Appui long sur l'icône de l'appli installée (2.0, lot C) : Scanner, Brocante, Chercher dans tout.
+        // Les mêmes raccourcis existent dans l'appli Android (android/app/src/main/res/xml/shortcuts.xml).
+        shortcuts: [
+          { name: 'Scanner', url: './#/scan', icons: [{ src: 'shortcut-scan.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Brocante', url: './#/brocante', icons: [{ src: 'shortcut-brocante.png', sizes: '192x192', type: 'image/png' }] },
+          {
+            name: 'Chercher',
+            short_name: 'Chercher',
+            url: './#/?chercher=1',
+            icons: [{ src: 'shortcut-search.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
