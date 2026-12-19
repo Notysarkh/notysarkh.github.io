@@ -400,6 +400,21 @@ describe('exports Goodreads, Babelio, Letterboxd, CLZ', () => {
     expect(shelfLabel('Abandonné')).toBe('Abandonné')
   })
 
+  it('Ma pile : étagères Goodreads et statuts Babelio → à lire, en cours, lu', () => {
+    const gr = readTable(
+      'Book Id,Title,Author,Exclusive Shelf\n1,Livre A,X,read\n2,Livre B,X,currently-reading\n3,Livre C,X,to-read\n4,Livre D,X,abandonnes',
+    )
+    const grRows = rowsToDrafts(gr.rows, guessMapping(gr.headers, 'livre'), 'livre')
+    expect(grRows.map((r) => r.draft.pileStatus)).toEqual(['fini', 'en_cours', 'a_faire', undefined])
+    const ba = readTable(
+      'ISBN,Titre,Auteur,Statut\n9782070612758,Livre A,X,Lu\n,Livre B,X,En cours\n,Livre C,X,À lire\n,Livre D,X,Pense-bête',
+    )
+    const baRows = rowsToDrafts(ba.rows, guessMapping(ba.headers, 'livre'), 'livre')
+    expect(baRows.map((r) => r.draft.pileStatus)).toEqual(['fini', 'en_cours', 'a_faire', undefined])
+    // Gardé après la recherche en ligne.
+    expect(mergeFound(baRows[1].draft, { ...baRows[1].draft, title: 'Autre' }).pileStatus).toBe('en_cours')
+  })
+
   it('Letterboxd : films vus avec leurs notes, watchlist marquée, liste avec en-tête', () => {
     const watched = readTable(
       'Date,Name,Year,Letterboxd URI\n2024-01-02,Film Inventé,1999,https://boxd.it/aaa\n2024-01-03,Autre Film,2010,https://boxd.it/bbb',
@@ -412,11 +427,13 @@ describe('exports Goodreads, Babelio, Letterboxd, CLZ', () => {
     const rows = rowsToDrafts(tbl.rows, map, 'video')
     expect(rows[0].draft).toMatchObject({ title: 'Film Inventé', year: 1999, rating: 70 })
     expect(rows[1].draft.rating).toBeUndefined()
-    expect(rows[0].shelf).toBeUndefined()
+    expect(rows[0].shelf).toBe('watched')
+    expect(rows.every((r) => r.draft.pileStatus === 'fini')).toBe(true)
 
     const wl = letterboxdTable('watchlist.csv', watched)
     const wlRows = rowsToDrafts(wl.rows, guessMapping(wl.headers, 'video'), 'video')
     expect(wlRows.every((r) => r.shelf === 'watchlist')).toBe(true)
+    expect(wlRows.every((r) => r.draft.pileStatus === 'a_faire')).toBe(true)
 
     const list = readTable(
       'Letterboxd list export v7\nDate,Name,Tags,URL,Description\n2024-01-01,Mes DVD,,https://boxd.it/x,\n\nPosition,Name,Year,URL,Description\n1,Film Inventé,1999,https://boxd.it/aaa,\n2,Autre Film,2010,https://boxd.it/bbb,',

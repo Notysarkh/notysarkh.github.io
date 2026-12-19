@@ -11,6 +11,7 @@ import { musicSize } from '../lib/musicFormats'
 import { guessSortName } from '../lib/sortName'
 import { videoSize } from './films'
 import { gameSize } from './games'
+import { pileCell, pileStatusesFor } from './pile'
 import { key as titleKey } from './photoItems'
 import { settings } from './settings'
 import { t } from '../i18n'
@@ -392,13 +393,18 @@ export function zipCsvFiles(names: string[]): { name: string; label: string }[] 
     })
 }
 
-/** Fichier Letterboxd : on marque la watchlist (→ envies) et on ajoute à « Films vus » les notes de ratings.csv. */
+/**
+ * Fichier Letterboxd : on marque la watchlist (→ envies, ou « À voir » si on la met dans la collection) et les
+ * films vus (→ « Vu »), et on ajoute à « Films vus » les notes de ratings.csv.
+ */
 export function letterboxdTable(
   name: string,
   tbl: { headers: string[]; rows: string[][] },
   ratings?: { headers: string[]; rows: string[][] },
 ): { headers: string[]; rows: string[][] } {
-  if (/(^|\/)watchlist\.csv$/.test(name)) return { headers: [...tbl.headers, 'Shelf'], rows: tbl.rows.map((r) => [...r, 'watchlist']) }
+  const mark = (shelf: string) => ({ headers: [...tbl.headers, 'Shelf'], rows: tbl.rows.map((r) => [...r, shelf]) })
+  if (/(^|\/)watchlist\.csv$/.test(name)) return mark('watchlist')
+  if (/(^|\/)watched\.csv$/.test(name) && !tbl.headers.map(norm).includes('shelf')) tbl = mark('watched')
   const uri = tbl.headers.map(norm).indexOf('letterboxd uri')
   const rUri = ratings?.headers.map(norm).indexOf('letterboxd uri') ?? -1
   const rVal = ratings?.headers.map(norm).indexOf('rating') ?? -1
@@ -826,6 +832,9 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
     const q = Math.round(Number(cell(row, 'quantity').replace(',', '.')))
     const photo = images[i] ?? photoUrlCell(cell(row, 'photo'))
     const shelf = mapping.shelf !== undefined ? cell(row, 'shelf') : undefined
+    // Ma pile (lot E) : l'étagère de l'appli d'origine dit où j'en suis (« read » → Lu, « watchlist » → À voir…).
+    const pile = shelf ? pileCell(shelf.replace(/[-_]/g, ' ')) : undefined
+    if (pile && pileStatusesFor(media).includes(pile)) draft.pileStatus = pile
     out.push({
       line: i + 1,
       draft,
@@ -867,6 +876,7 @@ export function mergeFound(mine: CdDraft, found: CdDraft | undefined, keepFormat
     condition: mine.condition,
     region: mine.region,
     playStatus: mine.playStatus,
+    pileStatus: mine.pileStatus,
     purchase: mine.purchase,
     myValue: mine.myValue,
     notes: mine.notes,
