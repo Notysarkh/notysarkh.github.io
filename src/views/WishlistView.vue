@@ -12,6 +12,7 @@ import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { searchItems } from '../services/photoItems'
 import SourceCredits from '../components/SourceCredits.vue'
+import ShopSheet from '../components/ShopSheet.vue'
 import { sourceLabel } from '../lib/sources'
 import { money } from '../services/prices'
 import { currentMedia, settings } from '../services/settings'
@@ -123,6 +124,12 @@ function setMax(w: Wish, v: string) {
 }
 function remove(w: Wish) {
   if (window.confirm(t('Retirer « {title} » de tes envies ?', { title: w.title }))) void removeWish(w.id)
+}
+/** « Chercher chez… » : titre et créateur (et console pour un jeu), comme on le taperait dans une boutique. */
+const shopSheet = ref<InstanceType<typeof ShopSheet>>()
+function searchShops(w: Wish) {
+  const q = [w.title, w.creator, w.platform && platformLabel(w.platform)].filter(Boolean).join(' ')
+  shopSheet.value?.open({ query: q, media: w.media })
 }
 const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform)].filter(Boolean).join(' · ')
 </script>
@@ -257,6 +264,9 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
             />
             {{ currencySymbol(settings.currency) }}
           </label>
+          <button type="button" class="shop" :aria-label="t('Chercher {title} chez…', { title: w.title })" @click="searchShops(w)">
+            <Icon name="search" />
+          </button>
           <button type="button" class="remove" :aria-label="t('Retirer {title}', { title: w.title })" @click="remove(w)">
             <Icon name="close" />
           </button>
@@ -271,6 +281,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
         </p>
       </section>
     </div>
+    <ShopSheet ref="shopSheet" />
   </main>
 </template>
 
@@ -328,6 +339,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
   padding: 6px 8px;
   text-align: right;
 }
+.shop,
 .remove {
   flex: none;
   display: inline-flex;
@@ -341,6 +353,10 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
   color: var(--muted);
   font-size: 1.1rem;
   cursor: pointer;
+}
+.shop {
+  background: var(--surface-2);
+  color: var(--text);
 }
 .remove:active {
   background: var(--danger-bg);

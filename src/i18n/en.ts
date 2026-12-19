@@ -2365,4 +2365,9 @@ export const EN: Record<string, string> = {
   '{n} sélectionnés': '{n} selected',
   'Prêter {n} {item}': 'Lend {n} {item}',
   'Effacer la recherche': 'Clear search',
+  'Chercher chez…': 'Search at…',
+  'Chercher {title} chez…': 'Search for {title} at…',
+  'Prix constatés': 'Recent prices',
+  Neuf: 'New',
+  Occasion: 'Second-hand',
 }
