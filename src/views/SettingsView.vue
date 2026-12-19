@@ -24,7 +24,6 @@ import { saveSetting, settings, type Appearance } from '../services/settings'
 import type { IconName } from '../lib/icons'
 import { startProcessing } from '../services/scanQueue'
 import DiagnosticPanel from '../components/DiagnosticPanel.vue'
-import EnrichPanel from '../components/EnrichPanel.vue'
 import { useRoute } from 'vue-router'
 import { APP_VERSION } from '../version'
 import { fmtDate, locale, plural, t } from '../i18n'
@@ -304,18 +303,10 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
       </div>
     </details>
 
-    <!-- Ouvert d'office quand on arrive depuis le Classement (?ouvrir=completer). -->
-    <details class="card group" data-section="completer" :open="route.query.ouvrir === 'completer'">
-      <summary><Icon name="search" /> {{ t('Compléter mes fiches') }}</summary>
-      <div class="stack body">
-        <EnrichPanel />
-        <h2 class="sub">{{ t('Pochettes et valeurs') }}</h2>
-        <div class="row">
-          <RouterLink to="/pochettes" class="btn"><Icon name="image" /> {{ t('Trouver les pochettes manquantes') }}</RouterLink>
-          <RouterLink to="/a-coter" class="btn"><Icon name="euro" /> {{ t('Estimer les autres') }}</RouterLink>
-        </div>
-      </div>
-    </details>
+    <!-- « Compléter mes fiches » a son propre écran (raccourci de l'accueil) : ici, juste un lien, pour ne pas l'avoir en double. -->
+    <RouterLink to="/completer-fiches" class="card group link-row">
+      <Icon name="search" /> <span class="grow">{{ t('Compléter mes fiches') }}</span> <Icon name="chevron-right" />
+    </RouterLink>
 
     <details class="card group">
       <summary>
@@ -452,6 +443,15 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
   font-weight: 700;
   cursor: pointer;
   list-style-position: inside;
+}
+.link-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 16px;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
 }
 .group[open] > summary {
   border-bottom: 1px solid var(--border);

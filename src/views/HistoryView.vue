@@ -51,11 +51,7 @@ function yearSummary(byMedia: Map<MediaKind, number>): string {
     </div>
 
     <p v-if="!total" class="notice">
-      {{
-        t(
-          'Rien pour l’instant. Sur la fiche d’un objet, touche « Lu / Vu / Écouté / Joué ce soir », ou « Une fois passée » pour une fois plus ancienne.',
-        )
-      }}
+      {{ t('Rien pour l’instant.') }}
     </p>
     <p v-else class="small muted">{{ plural(total, 'Une fois en tout', '{n} fois en tout') }}</p>
 

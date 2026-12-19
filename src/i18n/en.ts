@@ -1090,7 +1090,6 @@ export const EN: Record<string, string> = {
   'Confidentialité et sources des données': 'Privacy and data sources',
   'Données de jeux : RAWG ↗': 'Game data: RAWG ↗',
   // --- Nouvelle interface (Bloc 2) ---
-  'Ta collection, rangée comme il faut.': 'Your collection, shelved just right.',
   'Vérifie en un scan si tu l’as déjà': 'Scan to check whether you already own it',
   Précédent: 'Previous',
   Suivant: 'Next',
@@ -1407,9 +1406,6 @@ export const EN: Record<string, string> = {
   'Pas encore de sauvegarde notée sur ce téléphone.': 'No backup recorded on this phone yet.',
   'Tous les univers. À l’import, un « id » connu met l’objet à jour ; sinon, il est ajouté.':
     'All collections. On import, a known "id" updates the item; otherwise it is added.',
-  'Un relevé par mois : la courbe apparaîtra au fil des mois. Premier relevé : {month}.':
-    'One record a month: the curve will appear over time. First record: {month}.',
-  'Note le prix payé sur tes fiches pour suivre tes achats ici.': 'Record the price paid on your items to follow your purchases here.',
   'Thème « Musique française » : les artistes qui chantent en français, quel que soit leur genre (sauf classique, BO, enfants, compilations)':
     '"French music" theme: artists who sing in French, whatever their genre (except classical, soundtracks, children\'s, compilations)',
   'Aucun. Pour forcer un artiste, choisis son thème dans l’écran Classement.':
@@ -1753,8 +1749,7 @@ export const EN: Record<string, string> = {
   'Comme « {title} » : {why}': 'Like "{title}": {why}',
   'Dernière fois {when}': 'Last time {when}',
   'Mon historique': 'My history',
-  'Rien pour l’instant. Sur la fiche d’un objet, touche « Lu / Vu / Écouté / Joué ce soir », ou « Une fois passée » pour une fois plus ancienne.':
-    'Nothing yet. On an item\'s page, tap "Read / Watched / Listened to / Played tonight", or "A past time" for an older one.',
+  'Rien pour l’instant.': 'Nothing yet.',
   '{n}/100': '{n}/100',
   'Une fois en tout': 'Once in total',
   '{n} fois en tout': '{n} times in total',
@@ -2099,8 +2094,6 @@ export const EN: Record<string, string> = {
   'Relire avec Claude ({n} douteux)': 'Re-read with Claude ({n} unsure)',
   'le téléphone': 'the phone',
   'Lire une photo': 'Read a photo',
-  'Une couverture, ou toute une rangée de tranches': 'One cover, or a whole row of spines',
-  'Chercher, ou saisir à la main': 'Search, or type it in',
   changer: 'change',
   'Photos lues par : {who} · {link}': 'Photos read by: {who} · {link}',
   'Lecture des photos': 'Photo reading',
@@ -2227,10 +2220,10 @@ export const EN: Record<string, string> = {
   'Exporter pour Excel': 'Export for Excel',
   'Remettre la dépense à zéro': 'Reset the spend',
   'Remettre les épaisseurs d’origine': 'Restore default thicknesses',
-  'Trouver les pochettes manquantes': 'Find missing covers',
+  'Trouver les pochettes': 'Find covers',
   'Estimer les autres': 'Value the others',
   'Enregistrer et tester': 'Save and test',
-  'Compléter mes fiches (environ {n} min)': 'Complete my records (about {n} min)',
+  'Tout compléter (environ {n} min)': 'Complete everything (about {n} min)',
   'Ta photo passe par le serveur de Mediamwa, sans y être gardée, jusqu’à Claude (Anthropic), qui l’efface sous 30 jours.':
     'Your photo goes through the Mediamwa server, without being kept there, to Claude (Anthropic), which deletes it within 30 days.',
   'Claude peut se tromper : tu vérifies avant de valider.': 'Claude can get things wrong: you check before confirming.',

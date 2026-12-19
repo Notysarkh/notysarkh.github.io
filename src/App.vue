@@ -23,7 +23,7 @@ import { t } from './i18n'
 const route = useRoute()
 /** « Compléter mes fiches » en cours, vu d'un autre écran que les Réglages : une ligne discrète en haut. */
 const enrichLine = computed(() => {
-  if (!enrichJob.running || route.name === 'reglages') return ''
+  if (!enrichJob.running || route.name === 'completer-fiches') return ''
   const lanes = [
     completion.running ? { done: completion.done, total: completion.total } : enrichJob.info.progress,
     enrichJob.prices.progress,
@@ -37,8 +37,11 @@ const media = computed(() => mediaInfo(currentMedia()))
 /** Écrans de la Brocante (barre du bas commune). */
 // Partager a quitté la Brocante pour l'onglet « Plus » (revue UX du 13/12/2026).
 const HUB = ['brocante', 'envies', 'manques']
-const onHub = computed(() => HUB.includes(String(route.name)))
-const onHome = computed(() => route.name === 'accueil' || route.name === 'partage' || onHub.value)
+/** Envies ou À compléter ouverts depuis un raccourci de l'accueil : on reste dans la navigation principale
+ *  (revue UX du 19/12/2026), au lieu de basculer sur la barre de la Brocante. */
+const hubFromHome = ref(false)
+const onHub = computed(() => HUB.includes(String(route.name)) && !hubFromHome.value)
+const onHome = computed(() => route.name === 'accueil' || route.name === 'partage' || HUB.includes(String(route.name)))
 
 // Bouton « Retour » de la Brocante : ramène à l'écran d'où on est entré dans la Brocante (Collection, Scanner…),
 // pas d'un onglet de la Brocante à l'autre. Un aller-retour vers une fiche ouverte depuis la Brocante ne compte pas.
@@ -47,6 +50,8 @@ const hubBack = ref('/')
 let excursion = ''
 let leavingByBack = false
 const stopHubWatch = useRouter().afterEach((to, from) => {
+  if (to.name === 'brocante' || !isHub(to)) hubFromHome.value = false
+  else if (!isHub(from)) hubFromHome.value = from.name === 'accueil'
   if (isHub(from) && !isHub(to)) excursion = leavingByBack ? '' : to.fullPath
   if (isHub(to) && !isHub(from) && from.matched.length && from.fullPath !== excursion) hubBack.value = from.fullPath
   leavingByBack = false
@@ -67,10 +72,23 @@ const help = ref<InstanceType<typeof HelpDialog>>()
 const hubHelp = ref<InstanceType<typeof HubHelpDialog>>()
 const hubScreen = computed(() => String(route.name) as 'brocante' | 'envies' | 'manques')
 /** Écrans ouverts depuis l'accueil (raccourcis, Réglages) : l'onglet Accueil reste allumé quand on y est. */
-const FROM_HOME = ['accueil', 'reglages', 'ce-soir', 'prets', 'historique', 'statistiques', 'partager', 'a-propos']
+const FROM_HOME = [
+  'accueil',
+  'reglages',
+  'ce-soir',
+  'prets',
+  'historique',
+  'statistiques',
+  'partager',
+  'a-propos',
+  'completer-fiches',
+  'sante',
+]
 /** Statistiques ouvertes depuis la Collection (filtrées sur l'univers) : c'est l'onglet Collection qui reste allumé. */
 const statsFromCollection = computed(() => route.name === 'statistiques' && !!route.query.univers)
-const onHomeTab = computed(() => FROM_HOME.includes(String(route.name)) && !statsFromCollection.value)
+const onHomeTab = computed(() => (FROM_HOME.includes(String(route.name)) && !statsFromCollection.value) || hubFromHome.value)
+/** Écrans qui couvrent tous les univers : le bandeau dit « Accueil » au lieu de l'univers en cours (revue UX du 19/12/2026). */
+const allUniverses = computed(() => onHomeTab.value && route.name !== 'accueil')
 /** Barre du bas principale : partout, accueil compris (revue UX du 13/12/2026), sauf Brocante, collection reçue et transfert. */
 const NO_BAR = ['partage', 'transfert', 'bienvenue-appli']
 const mainBar = computed(() => !onHub.value && !NO_BAR.includes(String(route.name)))
@@ -91,16 +109,17 @@ onBeforeUnmount(() => {
     {{ t('Hors connexion : les identifications reprendront avec le réseau.') }}
   </div>
 
-  <RouterLink v-if="enrichLine" :to="{ name: 'reglages', query: { ouvrir: 'completer' } }" class="enrich-line"
-    ><Icon name="search" /> {{ enrichLine }}</RouterLink
-  >
+  <RouterLink v-if="enrichLine" to="/completer-fiches" class="enrich-line"><Icon name="search" /> {{ enrichLine }}</RouterLink>
 
   <!-- Bandeau : l'univers à gauche (retour à l'accueil pour en changer), le tuto à droite. -->
   <header v-if="!onHome && !NO_BAR.includes(String(route.name))" class="universe-bar">
     <!-- L'univers en cours ; on en change depuis l'onglet Accueil (ce lien y mène aussi). -->
     <RouterLink to="/" class="universe" @click="clearHomeSearch">
-      <span class="universe-name" :style="{ color: `var(--uni-${media.id})` }"><Icon :name="media.icon" /> {{ media.label }}</span>
-      <span class="sr-only">{{ t('changer d’univers') }}</span>
+      <span v-if="allUniverses" class="universe-name"><Icon name="home" /> {{ t('Accueil') }}</span>
+      <template v-else>
+        <span class="universe-name" :style="{ color: `var(--uni-${media.id})` }"><Icon :name="media.icon" /> {{ media.label }}</span>
+        <span class="sr-only">{{ t('changer d’univers') }}</span>
+      </template>
     </RouterLink>
     <button type="button" class="help-btn" :aria-label="t('Comment marche Mediamwa')" @click="help?.open()">
       <Icon name="help" />
@@ -108,15 +127,18 @@ onBeforeUnmount(() => {
   </header>
   <HelpDialog v-if="!onHome" ref="help" />
   <!-- Brocante, Envies, À compléter : pas d'univers (ils les couvrent tous), mais le même bouton « ? » à droite. -->
-  <header v-if="onHub" class="universe-bar">
-    <span class="universe"
+  <header v-if="HUB.includes(String(route.name))" class="universe-bar">
+    <RouterLink v-if="hubFromHome" to="/" class="universe" @click="clearHomeSearch"
+      ><span class="universe-name"><Icon name="home" /> {{ t('Accueil') }}</span></RouterLink
+    >
+    <span v-else class="universe"
       ><span class="universe-name"><Icon name="bag" /> {{ t('Brocante') }}</span></span
     >
     <button type="button" class="help-btn" :aria-label="t('Aide de cet écran')" @click="hubHelp?.open()">
       <Icon name="help" />
     </button>
   </header>
-  <HubHelpDialog v-if="onHub" ref="hubHelp" :screen="hubScreen" />
+  <HubHelpDialog v-if="HUB.includes(String(route.name))" ref="hubHelp" :screen="hubScreen" />
   <UndoToast />
   <ShareRetry />
   <DemoLayer />

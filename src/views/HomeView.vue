@@ -133,7 +133,6 @@ async function open(media: MediaKind) {
     <header class="row top">
       <div class="grow">
         <h1 class="brand"><AppLogo class="logo" />Mediamwa</h1>
-        <p class="tagline">{{ t('Ta collection, rangée comme il faut.') }}</p>
       </div>
       <RouterLink to="/reglages" class="gear" :aria-label="t('Réglages')"><Icon name="settings" /></RouterLink>
     </header>
@@ -248,11 +247,6 @@ async function open(media: MediaKind) {
   width: 1.45em;
   height: 1.05em;
   flex: none;
-}
-.tagline {
-  margin: 2px 0 0;
-  color: var(--muted);
-  font-size: 0.95rem;
 }
 /* Univers : 2 grandes tuiles (Musique, Livres) puis 3 petites sur une ligne, sans case vide. */
 .tiles {

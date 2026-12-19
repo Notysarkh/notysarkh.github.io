@@ -15,8 +15,8 @@ import { t } from '../i18n'
     </section>
     <section class="card stack">
       <h2 class="sub">{{ t('Pochettes et valeurs') }}</h2>
-      <div class="row">
-        <RouterLink to="/pochettes" class="btn"><Icon name="image" /> {{ t('Trouver les pochettes manquantes') }}</RouterLink>
+      <div class="stack">
+        <RouterLink to="/pochettes" class="btn"><Icon name="image" /> {{ t('Trouver les pochettes') }}</RouterLink>
         <RouterLink to="/a-coter" class="btn"><Icon name="euro" /> {{ t('Estimer les autres') }}</RouterLink>
       </div>
     </section>

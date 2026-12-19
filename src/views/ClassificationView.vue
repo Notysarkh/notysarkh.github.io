@@ -166,11 +166,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
           }}
         </span>
       </section>
-      <RouterLink
-        v-if="toComplete || completion.running"
-        class="notice review-link"
-        :to="{ path: '/reglages', query: { ouvrir: 'completer' } }"
-      >
+      <RouterLink v-if="toComplete || completion.running" class="notice review-link" to="/completer-fiches">
         <Icon name="search" />
         <span class="grow">{{
           completion.running

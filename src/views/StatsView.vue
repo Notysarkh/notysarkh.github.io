@@ -59,7 +59,9 @@ const themeOf = (cd: Cd) => {
   return (id && rulesFor(single.value).themes.find((th) => th.id === id)) || UNCLASSIFIED_THEME
 }
 const byUniverse = computed<StatBar[]>(() =>
-  universes.value.map((m) => ({ key: m.id, label: m.label, n: counts.value[m.id] ?? 0 })).sort((a, b) => b.n - a.n),
+  universes.value
+    .map((m) => ({ key: m.id, label: m.label, n: counts.value[m.id] ?? 0, color: `var(--uni-${m.id})` }))
+    .sort((a, b) => b.n - a.n),
 )
 
 const formatTitle = computed(() =>
@@ -105,12 +107,6 @@ const history = computed(() =>
     ? historyFor(settings.valueHistory, single.value, settings.currency)
     : historyForAllMedia(settings.valueHistory, settings.currency),
 )
-/** Mois du premier relevé (ce mois-ci s'il n'y en a pas encore). */
-const firstRecord = computed(() => {
-  const m = history.value[0]?.month
-  const time = m ? new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1).getTime() : Date.now()
-  return fmtMonth(time, { month: 'long', year: 'numeric' })
-})
 const unvalued = computed(() => all.value.length - value.value.counted)
 
 // Jeux : état des exemplaires et où j'en suis (seulement les jeux renseignés).
@@ -175,16 +171,10 @@ const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0
         </div>
       </section>
 
-      <section class="card stack">
+      <!-- Courbe seulement à partir de deux relevés mensuels (pas de texte d'attente : règle « écrans compacts »). -->
+      <section v-if="history.length > 1" class="card stack">
         <h2>{{ t('Valeur dans le temps') }}</h2>
-        <ValueChart v-if="history.length > 1" :points="history" />
-        <p v-else class="small muted">
-          {{
-            t('Un relevé par mois : la courbe apparaîtra au fil des mois. Premier relevé : {month}.', {
-              month: firstRecord,
-            })
-          }}
-        </p>
+        <ValueChart :points="history" />
       </section>
 
       <section v-if="!single" class="card stack">
@@ -230,29 +220,22 @@ const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0
         <StatBars :bars="stats.topCreators" :total="stats.count" />
       </section>
 
-      <section class="card stack">
+      <section v-if="yearBought" class="card stack">
         <h2>{{ t('Achats des 12 derniers mois') }}</h2>
-        <template v-if="yearBought">
-          <p class="small muted">
-            {{
-              plural(yearBought, '{amount} pour {n} achat dont le prix est noté.', '{amount} pour {n} achats dont le prix est noté.', {
-                amount: money(yearSpent),
-              })
-            }}
-          </p>
-          <div class="months" role="table" :aria-label="t('Achats des 12 derniers mois')">
-            <div v-for="m in stats.months" :key="m.key" class="month" role="row" :title="`${m.label} : ${money(m.spent)} · ${m.n}`">
-              <span class="month-value" role="cell">{{ m.spent && m.spent === maxSpent ? money(m.spent) : '' }}</span>
-              <span class="col" aria-hidden="true"
-                ><span class="col-fill" :style="{ height: `${(m.spent / maxSpent) * 100}%` }"></span
-              ></span>
-              <span class="month-label" role="rowheader">{{ m.label }}</span>
-            </div>
-          </div>
-        </template>
-        <p v-else class="small muted">
-          {{ t('Note le prix payé sur tes fiches pour suivre tes achats ici.') }}
+        <p class="small muted">
+          {{
+            plural(yearBought, '{amount} pour {n} achat dont le prix est noté.', '{amount} pour {n} achats dont le prix est noté.', {
+              amount: money(yearSpent),
+            })
+          }}
         </p>
+        <div class="months" role="table" :aria-label="t('Achats des 12 derniers mois')">
+          <div v-for="m in stats.months" :key="m.key" class="month" role="row" :title="`${m.label} : ${money(m.spent)} · ${m.n}`">
+            <span class="month-value" role="cell">{{ m.spent && m.spent === maxSpent ? money(m.spent) : '' }}</span>
+            <span class="col" aria-hidden="true"><span class="col-fill" :style="{ height: `${(m.spent / maxSpent) * 100}%` }"></span></span>
+            <span class="month-label" role="rowheader">{{ m.label }}</span>
+          </div>
+        </div>
       </section>
 
       <section class="card stack">

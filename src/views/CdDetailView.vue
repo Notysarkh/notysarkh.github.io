@@ -253,6 +253,21 @@ async function saveAndClose() {
   await save()
   editing.value = false
 }
+/** Liens vers les sites sources : la ligne n'existe que si elle a quelque chose (sinon, un trou dans la fiche). */
+const hasLinks = computed(() => {
+  const e = edited.value
+  if (!e) return false
+  return !!(
+    e.mbReleaseId ||
+    e.discogsReleaseId ||
+    e.tmdbId ||
+    e.rawgId ||
+    e.googleBooksId ||
+    e.bnfArk ||
+    e.catalogNumber ||
+    (e.releaseYear && e.releaseYear !== e.year)
+  )
+})
 function openLoan() {
   loanOpen.value = true
   requestAnimationFrame(() => loanBox.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
@@ -457,7 +472,7 @@ async function remove() {
 
       <CdForm v-if="editing" v-model="edited" />
 
-      <p class="muted small links">
+      <p v-if="hasLinks" class="muted small links">
         <a v-if="edited.mbReleaseId" :href="`https://musicbrainz.org/release/${edited.mbReleaseId}`" target="_blank" rel="noopener">
           {{ t('Voir sur {site}', { site: 'MusicBrainz' }) }}
         </a>
