@@ -38,12 +38,14 @@ async function start() {
   if (settings.language === 'en') await setLanguage('en')
   createApp(App).use(router).mount('#app')
   if (Capacitor.isNativePlatform()) {
-    const { startIncomingFiles } = await import('./services/native')
+    const { startIncomingFiles, startShortcuts } = await import('./services/native')
     const { needsNativeWelcome } = await import('./services/transfer')
     // Premier lancement de l'appli native (2.0) : la collection est restée dans Chrome, on propose de la récupérer.
     if (await needsNativeWelcome()) await router.replace('/bienvenue-appli')
     // Fichiers reçus par « Partager > Mediamwa » (transfert, foyer, collection d'un proche).
     startIncomingFiles(router)
+    // Raccourcis de l'icône (appui long) : Scanner, Brocante, Chercher.
+    void startShortcuts(router)
     // Sauvegarde auto (fichier choisi une fois, Drive…) et copie pour la sauvegarde Google du téléphone.
     void import('./services/autoBackup').then((m) => m.startAutoBackup())
   }

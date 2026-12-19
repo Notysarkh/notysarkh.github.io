@@ -4,4 +4,8 @@
     <string name="title_activity_main">Mediamwa</string>
     <string name="package_name">io.github.notysarkh.mediamwa</string>
     <string name="custom_url_scheme">io.github.notysarkh.mediamwa</string>
+    <!-- Raccourcis de l'icône (appui long). -->
+    <string name="shortcut_scan">Scanner</string>
+    <string name="shortcut_brocante">Brocante</string>
+    <string name="shortcut_search">Chercher</string>
 </resources>

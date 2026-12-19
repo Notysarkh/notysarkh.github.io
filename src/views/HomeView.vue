@@ -1,10 +1,20 @@
+<script lang="ts">
+import { ref as moduleRef } from 'vue'
+/** La recherche reste tapée quand on revient d'une fiche. */
+const homeQuery = moduleRef('')
+</script>
+
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
-import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
+import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { platformLabel } from '../lib/platforms'
+import { searchAll } from '../services/globalSearch'
+import { shortLocation } from '../services/layout'
+import CoverImage from '../components/CoverImage.vue'
 import { saveSetting, settings } from '../services/settings'
 import { activeWishes } from '../services/wishlist'
 import { householdStatus, syncAge } from '../services/household'
@@ -14,7 +24,7 @@ import InstallHint from '../components/InstallHint.vue'
 import { isAppleMobile, isInstalled } from '../services/install'
 import { importBackup } from '../services/backup'
 import type { IconName } from '../lib/icons'
-import { isOne, plural, t } from '../i18n'
+import { isOne, plural, shown, t } from '../i18n'
 
 // Accueil de Mediamwa, premier onglet de la barre du bas (revue UX du 13/12/2026, option B) :
 // on y choisit l'univers, et on y trouve tout ce qui n'a pas son onglet (Ce soir, Envies, Historique,
@@ -82,6 +92,29 @@ const shortcuts = computed<Shortcut[]>(() => [
   { to: '/statistiques', icon: 'chart', label: t('Statistiques') },
 ])
 
+// --- « Chercher dans tout » (2.0, lot C, option A) : tous les univers d'un coup, résultats à la place des tuiles. ---
+const route = useRoute()
+const searchBox = ref<HTMLInputElement>()
+const groups = computed(() => searchAll(all.value, homeQuery.value))
+const searching = computed(() => homeQuery.value.trim().length > 0)
+/** Raccourci « Chercher » de l'icône de l'appli (#/?chercher=1) : le champ prend la main. */
+function focusIfAsked() {
+  if (route.query.chercher) void nextTick(() => searchBox.value?.focus())
+}
+onMounted(focusIfAsked)
+watch(() => route.query.chercher, focusIfAsked)
+/** Sous-titre d'un résultat : console ou artiste, puis place. */
+function resultLine(cd: Cd): string {
+  const who = cd.media === 'jeu' ? platformLabel(cd.platform) : shown(cd.artist)
+  const where = cd.shelvedAt ? shortLocation(cd) : cd.loan ? t('prêté à {name}', { name: cd.loan.to }) : ''
+  return [who, cd.year, where].filter(Boolean).join(' · ')
+}
+/** « Voir les N » : la liste complète de l'univers, avec la même recherche. */
+async function seeAll(media: MediaKind) {
+  await saveSetting('lastMedia', media)
+  await router.push({ path: '/collection', query: { q: homeQuery.value } })
+}
+
 async function open(media: MediaKind) {
   await saveSetting('lastMedia', media)
   await router.push('/collection')
@@ -98,7 +131,38 @@ async function open(media: MediaKind) {
       <RouterLink to="/reglages" class="gear" :aria-label="t('Réglages')"><Icon name="settings" /></RouterLink>
     </header>
 
-    <section v-if="showWelcome" class="welcome" :aria-label="t('Bienvenue')">
+    <input
+      ref="searchBox"
+      v-model="homeQuery"
+      class="home-search"
+      type="search"
+      enterkeyhint="search"
+      :placeholder="t('Chercher dans tout')"
+      :aria-label="t('Chercher dans tout')"
+    />
+    <section v-if="searching" class="results" :aria-label="t('Résultats')">
+      <p v-if="!groups.length" class="muted">{{ t('Rien trouvé.') }}</p>
+      <div v-for="g in groups" :key="g.media" class="group">
+        <h2 class="group-title result-title" :style="{ '--uni': `var(--uni-${g.media})` }">
+          <Icon :name="mediaInfo(g.media).icon" /> {{ mediaInfo(g.media).label }} · {{ g.total }}
+        </h2>
+        <ul class="cd-list">
+          <li v-for="cd in g.items" :key="cd.id">
+            <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cd-row">
+              <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" />
+              <div class="grow min0">
+                <div class="title">{{ cd.title }}</div>
+                <div class="artist">{{ resultLine(cd) }}</div>
+              </div>
+            </RouterLink>
+          </li>
+        </ul>
+        <button v-if="g.total > g.items.length" type="button" class="btn btn-small see-all" @click="seeAll(g.media)">
+          {{ t('Voir les {n}', { n: g.total }) }}
+        </button>
+      </div>
+    </section>
+    <section v-if="showWelcome && !searching" class="welcome" :aria-label="t('Bienvenue')">
       <strong class="welcome-title">{{ t('Bienvenue !') }}</strong>
       <p>{{ t('Sans compte ni serveur : ta collection reste sur ce téléphone.') }}</p>
       <ol>
@@ -115,40 +179,42 @@ async function open(media: MediaKind) {
       </div>
       <p v-if="restoreError" role="alert">{{ restoreError }}</p>
     </section>
-    <InstallHint v-if="apple" :item-count="itemCount" />
+    <template v-if="!searching">
+      <InstallHint v-if="apple" :item-count="itemCount" />
 
-    <div class="tiles">
-      <button
-        v-for="m in MEDIA"
-        :key="m.id"
-        class="tile"
-        :class="{ current: settings.lastMedia === m.id, soon: m.comingInStep }"
-        @click="open(m.id)"
-      >
-        <span class="tile-icon" :style="{ '--uni': `var(--uni-${m.id})` }"><Icon :name="m.icon" /></span>
-        <span class="tile-label">{{ m.label }}</span>
-        <span v-if="stats.get(m.id)!.total" class="tile-count">
-          {{ stats.get(m.id)!.total }} {{ isOne(stats.get(m.id)!.total) ? m.one : m.many }}
-        </span>
-        <span v-if="!stats.get(m.id)!.total && m.comingInStep" class="tile-soon">{{
-          t('Bientôt (étape {step})', { step: m.comingInStep })
-        }}</span>
-      </button>
-    </div>
+      <div class="tiles">
+        <button
+          v-for="m in MEDIA"
+          :key="m.id"
+          class="tile"
+          :class="{ current: settings.lastMedia === m.id, soon: m.comingInStep }"
+          @click="open(m.id)"
+        >
+          <span class="tile-icon" :style="{ '--uni': `var(--uni-${m.id})` }"><Icon :name="m.icon" /></span>
+          <span class="tile-label">{{ m.label }}</span>
+          <span v-if="stats.get(m.id)!.total" class="tile-count">
+            {{ stats.get(m.id)!.total }} {{ isOne(stats.get(m.id)!.total) ? m.one : m.many }}
+          </span>
+          <span v-if="!stats.get(m.id)!.total && m.comingInStep" class="tile-soon">{{
+            t('Bientôt (étape {step})', { step: m.comingInStep })
+          }}</span>
+        </button>
+      </div>
 
-    <h2 class="group-title">{{ t('Raccourcis') }}</h2>
-    <!-- 6 raccourcis en 3 lignes de 2 (demande du 13/12/2026), sans sous-texte. -->
-    <nav class="shortcuts" :aria-label="t('Raccourcis')">
-      <RouterLink v-for="r in shortcuts" :key="r.to" :to="r.to" class="entry">
-        <Icon :name="r.icon" class="entry-icon" />
-        <span class="text">
-          <strong>{{ r.label }}</strong>
-          <small v-if="r.to === '/partager' && shareNote" class="note" :class="{ due: home.pending }">{{ shareNote }}</small>
-        </span>
-        <span v-if="r.to === '/envies' && wishCount" class="count">{{ wishCount }}</span>
-      </RouterLink>
-    </nav>
-    <InstallHint v-if="!apple" :item-count="itemCount" />
+      <h2 class="group-title">{{ t('Raccourcis') }}</h2>
+      <!-- 6 raccourcis en 3 lignes de 2 (demande du 13/12/2026), sans sous-texte. -->
+      <nav class="shortcuts" :aria-label="t('Raccourcis')">
+        <RouterLink v-for="r in shortcuts" :key="r.to" :to="r.to" class="entry">
+          <Icon :name="r.icon" class="entry-icon" />
+          <span class="text">
+            <strong>{{ r.label }}</strong>
+            <small v-if="r.to === '/partager' && shareNote" class="note" :class="{ due: home.pending }">{{ shareNote }}</small>
+          </span>
+          <span v-if="r.to === '/envies' && wishCount" class="count">{{ wishCount }}</span>
+        </RouterLink>
+      </nav>
+      <InstallHint v-if="!apple" :item-count="itemCount" />
+    </template>
   </main>
 </template>
 
@@ -248,6 +314,35 @@ async function open(media: MediaKind) {
 }
 .tile.soon .tile-icon {
   opacity: 0.6;
+}
+/* « Chercher dans tout » : toujours sous le titre. */
+.home-search {
+  width: 100%;
+}
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.result-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 4px;
+}
+.result-title :deep(svg) {
+  color: var(--uni);
+}
+.min0 {
+  min-width: 0;
+}
+.see-all {
+  align-self: flex-start;
 }
 /* Premier lancement : la carte de bienvenue, sombre pour se détacher des tuiles. */
 .welcome {

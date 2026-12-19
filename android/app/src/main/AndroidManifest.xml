@@ -24,6 +24,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Raccourcis de l'icône (appui long) : Scanner, Brocante, Chercher. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+
             <!-- « Partager > Mediamwa » : transfert depuis l'ancienne version, fichier du foyer, collection d'un proche. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Appui long sur l'icône de l'appli (2.0, lot C) : Scanner, Brocante, Chercher dans tout.
+     Chaque raccourci rouvre l'appli avec une adresse io.github.notysarkh.mediamwa://… que la page suit
+     (src/services/native.ts, startShortcuts). Mêmes raccourcis que le site installé (vite.config.ts). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_scan"
+        android:shortcutShortLabel="@string/shortcut_scan">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="io.github.notysarkh.mediamwa://scan"
+            android:targetPackage="io.github.notysarkh.mediamwa"
+            android:targetClass="io.github.notysarkh.mediamwa.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="brocante"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_brocante"
+        android:shortcutShortLabel="@string/shortcut_brocante">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="io.github.notysarkh.mediamwa://brocante"
+            android:targetPackage="io.github.notysarkh.mediamwa"
+            android:targetClass="io.github.notysarkh.mediamwa.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="io.github.notysarkh.mediamwa://search"
+            android:targetPackage="io.github.notysarkh.mediamwa"
+            android:targetClass="io.github.notysarkh.mediamwa.MainActivity" />
+    </shortcut>
+</shortcuts>

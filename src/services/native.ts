@@ -74,3 +74,25 @@ export function startIncomingFiles(router: Router): void {
   void check()
   void IncomingFile.addListener('received', () => void check())
 }
+
+// --- Raccourcis de l'icône (appui long, 2.0 lot C) : android/app/src/main/res/xml/shortcuts.xml ---
+
+/** Écran ouvert par un raccourci (io.github.notysarkh.mediamwa://scan…), ou null si l'adresse n'en est pas un. */
+export function shortcutRoute(url: string | undefined): string | null {
+  const m = /^io\.github\.notysarkh\.mediamwa:\/\/([a-z]+)/.exec(url ?? '')
+  if (!m) return null
+  return ({ scan: '/scan', brocante: '/brocante', search: '/?chercher=1' } as Record<string, string>)[m[1]] ?? null
+}
+
+/** À lancer au démarrage de l'appli native : raccourci qui a ouvert l'appli, puis ceux choisis quand elle est déjà ouverte. */
+export async function startShortcuts(router: Router): Promise<void> {
+  if (!isNativeApp()) return
+  const { App } = await import('@capacitor/app')
+  const go = (url: string | undefined) => {
+    const to = shortcutRoute(url)
+    // Premier lancement de l'appli native : l'écran « Récupère ta collection » passe d'abord.
+    if (to && router.currentRoute.value.name !== 'bienvenue-appli') void router.push(to)
+  }
+  void App.addListener('appUrlOpen', (e) => go(e.url))
+  go((await App.getLaunchUrl())?.url)
+}
