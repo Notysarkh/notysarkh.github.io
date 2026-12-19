@@ -1,5 +1,8 @@
 import {
   ArrowLeft,
+  Barcode,
+  Calendar,
+  Clock,
   ArrowRight,
   Ban,
   BookOpen,
@@ -118,6 +121,9 @@ export const ICONS = {
   list: List,
   lock: Lock,
   pin: MapPin,
+  calendar: Calendar,
+  clock: Clock,
+  barcode: Barcode,
   moon: Moon,
   dice: Dices,
   music: Music,

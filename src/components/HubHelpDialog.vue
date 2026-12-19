@@ -28,7 +28,7 @@ defineExpose({ open })
       <div class="row head">
         <h2 v-if="screen === 'brocante'" class="grow"><Icon name="bag" /> {{ t('Brocante : mode d’emploi') }}</h2>
         <h2 v-else-if="screen === 'envies'" class="grow"><Icon name="star" /> {{ t('Envies : mode d’emploi') }}</h2>
-        <h2 v-else class="grow"><Icon name="puzzle" /> {{ t('À compléter : mode d’emploi') }}</h2>
+        <h2 v-else class="grow"><Icon name="puzzle" /> {{ t('Mes manques : mode d’emploi') }}</h2>
         <button type="button" class="btn btn-small close" :aria-label="t('Fermer')" @click="close"><Icon name="close" /></button>
       </div>
 
@@ -152,7 +152,7 @@ defineExpose({ open })
       </ol>
 
       <p class="small muted">
-        {{ t('Brocante, Envies et À compléter couvrent tous tes univers à la fois.') }}
+        {{ t('Brocante, Envies et Mes manques couvrent tous tes univers à la fois.') }}
       </p>
       <button type="button" class="btn" @click="close">{{ t('Fermer') }}</button>
     </div>

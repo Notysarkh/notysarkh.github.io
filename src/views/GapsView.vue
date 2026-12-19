@@ -112,7 +112,7 @@ function setTotal(s: SeriesGaps, v: string) {
 <template>
   <main class="page stack">
     <div class="row head">
-      <h1 class="grow"><Icon name="puzzle" /> {{ t('À compléter') }}</h1>
+      <h1 class="grow"><Icon name="puzzle" /> {{ t('Mes manques') }}</h1>
       <button type="button" class="btn btn-small btn-accent" :disabled="!!progress" @click="searchOnline">
         <Icon name="globe" /> {{ progress ? progressText : t('Chercher en ligne') }}
       </button>
@@ -210,10 +210,13 @@ function setTotal(s: SeriesGaps, v: string) {
 
 <style scoped>
 .head {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
+/* Titre sur une ligne ; s'il n'y a pas la place, c'est le bouton qui passe dessous. */
 .head h1 {
   margin: 0;
+  white-space: nowrap;
+  flex: 1 0 auto;
 }
 .source {
   font-size: 0.78rem;
@@ -261,6 +264,7 @@ function setTotal(s: SeriesGaps, v: string) {
 .line {
   overflow: hidden;
   white-space: nowrap;
+  flex-shrink: 0;
   text-overflow: ellipsis;
 }
 .serie-ok {

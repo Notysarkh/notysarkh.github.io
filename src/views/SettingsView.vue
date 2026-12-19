@@ -305,7 +305,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
 
     <!-- « Compléter mes fiches » a son propre écran (raccourci de l'accueil) : ici, juste un lien, pour ne pas l'avoir en double. -->
     <RouterLink to="/completer-fiches" class="card group link-row">
-      <Icon name="search" /> <span class="grow">{{ t('Compléter mes fiches') }}</span> <Icon name="chevron-right" />
+      <Icon name="search" /> <span class="grow">{{ t('Infos manquantes') }}</span> <Icon name="chevron-right" />
     </RouterLink>
 
     <details class="card group">

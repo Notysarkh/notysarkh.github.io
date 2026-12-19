@@ -86,12 +86,12 @@ const lentCount = computed(() => all.value.filter((cd) => cd.loan).length)
 const shortcuts = computed<Shortcut[]>(() => [
   { to: '/ce-soir', icon: 'moon', label: t('Ce soir ?') },
   { to: '/envies', icon: 'star', label: t('Envies'), count: wishCount.value },
-  { to: '/a-completer', icon: 'puzzle', label: t('À compléter') },
+  { to: '/a-completer', icon: 'puzzle', label: t('Mes manques') },
   { to: '/historique', icon: 'history', label: t('Historique') },
   { to: '/partager', icon: 'share', label: t('Partager') },
   { to: '/prets', icon: 'lend', label: t('Prêtés'), count: lentCount.value },
   { to: '/statistiques', icon: 'chart', label: t('Statistiques') },
-  { to: '/completer-fiches', icon: 'wrench', label: t('Compléter mes fiches') },
+  { to: '/completer-fiches', icon: 'wrench', label: t('Infos manquantes') },
 ])
 
 // --- « Chercher dans tout » (2.0, lot C, option A) : tous les univers d'un coup, résultats à la place des tuiles. ---
