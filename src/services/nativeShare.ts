@@ -21,3 +21,30 @@ export async function shareFileNatively(file: File, title: string, text?: string
     throw e
   }
 }
+
+/**
+ * Un message texte (relance d'un prêt) : menu « Partager » d'Android dans l'appli, du navigateur sur le site,
+ * sinon le texte est copié. 'copie' : à coller soi-même dans un message.
+ */
+export async function shareMessage(text: string, title: string): Promise<'partage' | 'annule' | 'copie' | undefined> {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const { Share } = await import('@capacitor/share')
+      await Share.share({ text, dialogTitle: title })
+      return 'partage'
+    }
+    if (navigator.share) {
+      await navigator.share({ text })
+      return 'partage'
+    }
+  } catch (e) {
+    if ((e instanceof DOMException && e.name === 'AbortError') || /cancel/i.test(e instanceof Error ? e.message : String(e)))
+      return 'annule'
+  }
+  try {
+    await navigator.clipboard.writeText(text)
+    return 'copie'
+  } catch {
+    return undefined
+  }
+}
