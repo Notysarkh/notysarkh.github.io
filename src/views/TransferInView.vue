@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
 import AppLogo from '../components/AppLogo.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { mediaInfo } from '../lib/media'
 import { saveSetting } from '../services/settings'
+import { readLocalBackup } from '../services/autoBackup'
 import { openSiteInBrowser, pendingTransfer } from '../services/native'
 import { importTransfer, keyLabel, summarizeTransfer, type TransferSummary } from '../services/transfer'
-import { plural, t } from '../i18n'
+import { fmtDateTime, plural, t } from '../i18n'
 
 // Premier lancement de l'appli Android native (2.0) : la collection est restée dans Chrome (ancienne appli Play).
 // 1. « Récupérer ma collection » ouvre Chrome sur #/transfert ; 2. « Envoyer vers l'appli », puis « Mediamwa » ;
 // 3. l'appli montre ce qui arrive ; rien n'est ajouté avant « Valider » ; 4. il reste à retaper les clés.
 // Secours : « J'ai un fichier de sauvegarde » (fichier choisi à la main).
+// Nouveau téléphone (2.0, lot B) : la sauvegarde Google du téléphone a remis la copie de la collection : on la propose d'abord.
 
 const router = useRouter()
 type Step = 'debut' | 'attente' | 'apercu' | 'import' | 'fini'
@@ -85,6 +87,18 @@ async function startEmpty() {
   await router.replace('/')
 }
 
+/** Copie remise par la sauvegarde Google du téléphone (nouveau téléphone). */
+const found = ref<{ text: string; summary: TransferSummary; at?: string }>()
+onMounted(async () => {
+  const local = await readLocalBackup()
+  if (!local) return
+  try {
+    found.value = { text: local, summary: summarizeTransfer(local), at: (JSON.parse(local) as { exportedAt?: string }).exportedAt }
+  } catch {
+    // Copie illisible : on propose les autres moyens.
+  }
+})
+
 const keys = computed(() => summary.value?.keys ?? [])
 </script>
 
@@ -93,6 +107,22 @@ const keys = computed(() => summary.value?.keys ?? [])
     <h1 class="brand"><AppLogo class="logo" />Mediamwa</h1>
 
     <template v-if="step === 'debut' || step === 'attente'">
+      <section v-if="found && step === 'debut'" class="card stack-tight">
+        <div class="kv">
+          <span>{{ t('Sauvegarde trouvée') }}</span><b>{{ t('Google') }}</b>
+        </div>
+        <div class="kv">
+          <span>{{ t('Objets') }}</span><b>{{ found.summary.total }}</b>
+        </div>
+        <div v-if="found.at" class="kv">
+          <span>{{ t('Date') }}</span><b>{{
+            fmtDateTime(new Date(found.at), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+          }}</b>
+        </div>
+        <button class="btn btn-primary btn-big" type="button" @click="show(found.text)">
+          <Icon name="download" /> {{ t('Reprendre ma collection') }}
+        </button>
+      </section>
       <h2>{{ t('Récupère ta collection') }}</h2>
       <p>{{ t('Elle est restée dans Chrome. On l’ouvre, tu touches « Envoyer », c’est tout.') }}</p>
       <ol class="card steps">

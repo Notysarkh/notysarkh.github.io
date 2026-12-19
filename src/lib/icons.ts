@@ -22,11 +22,13 @@ import {
   FileDown,
   FileUp,
   Flashlight,
+  FolderOpen,
   FolderTree,
   Gamepad2,
   Gift,
   Globe,
   GripVertical,
+  HeartPulse,
   History,
   House,
   ImageUp,
@@ -153,6 +155,8 @@ export const ICONS = {
   close: X,
   grip: GripVertical,
   history: History,
+  folder: FolderOpen,
+  health: HeartPulse,
 } as const
 
 export type IconName = keyof typeof ICONS

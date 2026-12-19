@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sauvegarde Google du téléphone (Android 11 et avant) : seulement la copie de la collection écrite par l'appli.
+     Les données de la page (WebView) n'y vont pas : restaurées à moitié, elles pourraient être illisibles. -->
+<full-backup-content>
+    <include domain="file" path="backup/" />
+</full-backup-content>

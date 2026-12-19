@@ -7,6 +7,7 @@ import { db, requestPersistentStorage } from '../db/database'
 import type { CdFormat } from '../db/types'
 import { DEFAULT_THICKNESS, FORMAT_LABELS } from '../lib/formats'
 import { exportBackupNow, importBackup, shareOrDownload } from '../services/backup'
+import { backupErrorText, backupPlace, chooseBackupTarget, isAutoBackupAvailable, setAutoBackup } from '../services/autoBackup'
 import { importSummary } from '../services/household'
 import { buildCsv } from '../services/csvExport'
 import { testToken } from '../services/discogs'
@@ -76,6 +77,7 @@ function resetThickness() {
 }
 
 // --- Sauvegarde ---
+const autoAvailable = isAutoBackupAvailable()
 const backupMessage = ref<{ text: string; cls: string } | null>(null)
 const replaceRules = ref(false)
 
@@ -321,6 +323,21 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <span class="muted small">({{ plural(cdCount, '{n} objet', '{n} objets') }})</span>
       </summary>
       <div class="stack body">
+        <template v-if="autoAvailable">
+          <label class="row small">
+            <input type="checkbox" :checked="settings.autoBackupOn" @change="setAutoBackup(($event.target as HTMLInputElement).checked)" />
+            {{ t('Sauvegarde auto') }}
+          </label>
+          <p v-if="settings.autoBackupUri" class="small">{{ t('Où : {place}', { place: backupPlace() }) }}</p>
+          <p v-if="settings.autoBackupOn && settings.autoBackupError" class="notice notice-warn small">
+            {{ backupErrorText(settings.autoBackupError) }}
+          </p>
+          <button class="btn" type="button" @click="chooseBackupTarget">
+            <Icon name="folder" /> {{ settings.autoBackupUri ? t('Changer l’emplacement') : t('Choisir l’emplacement') }}
+          </button>
+        </template>
+        <p v-else class="small muted">{{ t('Sauvegarde auto : appli Android') }}</p>
+        <RouterLink to="/sante" class="btn"><Icon name="health" /> {{ t('Santé de la collection') }}</RouterLink>
         <p class="small">
           {{
             settings.lastBackupAt

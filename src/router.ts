@@ -62,6 +62,7 @@ export const router = createRouter({
     { path: '/a-coter', name: 'a-coter', component: () => import('./views/RateView.vue') },
     { path: '/pochettes', name: 'pochettes', component: () => import('./views/CoversView.vue') },
     { path: '/ce-soir', name: 'ce-soir', component: () => import('./views/TonightView.vue') },
+    { path: '/sante', name: 'sante', component: () => import('./views/HealthView.vue') },
     { path: '/historique', name: 'historique', component: () => import('./views/HistoryView.vue') },
     { path: '/a-completer', name: 'manques', component: () => import('./views/GapsView.vue') },
     { path: '/manques', redirect: '/a-completer' },
