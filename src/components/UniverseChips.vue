@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import Icon from './Icon.vue'
 import type { MediaInfo, MediaKind } from '../lib/media'
 import { t } from '../i18n'
@@ -14,6 +15,8 @@ const props = defineProps<{
 }>()
 const model = defineModel<MediaKind | 'any'>({ required: true })
 const countOf = (m: MediaKind) => props.counts?.[m]
+/** Avec des nombres : les univers vides n'ont pas de pastille (sauf celui choisi, pour pouvoir en sortir). */
+const shown = computed(() => props.options.filter((m) => countOf(m.id) !== 0 || model.value === m.id))
 </script>
 
 <template>
@@ -29,7 +32,7 @@ const countOf = (m: MediaKind) => props.counts?.[m]
       {{ anyLabel ?? t('Tous') }}
     </button>
     <button
-      v-for="m in options"
+      v-for="m in shown"
       :key="m.id"
       type="button"
       class="chip"

@@ -144,7 +144,7 @@ function reasons(cd: Cd): string[] {
       <RouterLink to="/historique" class="small"><Icon name="history" /> {{ t('Mon historique') }}</RouterLink>
     </div>
 
-    <UniverseChips v-model="filters.media" :options="universes" :any-label="t('Peu importe')" />
+    <UniverseChips v-model="filters.media" :options="universes" />
 
     <!-- Filtres repliés : les 3 idées doivent tenir dans le premier écran (revue du 17/12/2026). -->
     <div class="toolbar">

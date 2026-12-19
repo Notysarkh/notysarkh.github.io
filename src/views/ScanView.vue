@@ -276,17 +276,11 @@ const missingKey = computed(() =>
     <!-- Les deux autres façons d'ajouter : une photo (un objet ou toute une rangée), ou le titre. -->
     <RouterLink to="/photo" class="btn btn-primary door">
       <Icon name="camera" />
-      <span class="stack door-text"
-        ><strong>{{ t('Lire une photo') }}</strong
-        ><span class="small">{{ t('Une couverture, ou toute une rangée de tranches') }}</span></span
-      >
+      <strong>{{ t('Lire une photo') }}</strong>
     </RouterLink>
     <RouterLink to="/ajouter" class="btn door">
       <Icon name="search" />
-      <span class="stack door-text"
-        ><strong>{{ media.id === 'video' ? t('Par titre / coffret') : t('Par titre') }}</strong
-        ><span class="small">{{ t('Chercher, ou saisir à la main') }}</span></span
-      >
+      <strong>{{ media.id === 'video' ? t('Par titre / coffret') : t('Par titre') }}</strong>
     </RouterLink>
     <!-- Astuce de clé : après les boutons, pour ne pas repousser la caméra. -->
     <p v-if="missingKey" class="small muted">
@@ -406,9 +400,6 @@ const missingKey = computed(() =>
   gap: 14px;
   padding: 12px 20px;
   border-radius: 18px;
-}
-.door-text {
-  gap: 2px;
 }
 .console-pick {
   gap: 4px;
