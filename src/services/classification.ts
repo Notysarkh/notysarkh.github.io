@@ -57,7 +57,9 @@ export async function setMyPlatforms(platforms: Platform[]): Promise<void> {
 
 /** Après une fusion de thèmes : les CD dont la fiche choisissait l'ancien thème passent dans le nouveau. */
 export async function moveCdThemeChoices(fromId: string, toId: string): Promise<void> {
-  await db.cds.filter((c) => c.themeOverride === fromId).modify({ themeOverride: toId })
+  // updatedAt : le choix de thème de la fiche passe aussi à l'autre téléphone du foyer.
+  const now = Date.now()
+  await db.cds.filter((c) => c.themeOverride === fromId).modify({ themeOverride: toId, updatedAt: now })
 }
 
 /** Force un artiste (ou une compilation) dans un thème ; `null` annule le forçage. */

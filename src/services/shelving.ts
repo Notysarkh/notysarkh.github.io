@@ -33,5 +33,7 @@ export async function setShelved(id: string, shelved: boolean): Promise<void> {
 /** Remet le compteur « rangés » à zéro (pour recommencer un rangement). */
 export async function resetShelved(media: MediaKind = 'cd'): Promise<void> {
   const ids = await db.cds.filter((c) => mediaOf(c) === media && !!c.shelvedAt).primaryKeys()
-  await db.cds.bulkUpdate(ids.map((key) => ({ key, changes: { shelvedAt: undefined } })))
+  // updatedAt : sinon l'autre téléphone du foyer ne voit pas la remise à zéro.
+  const now = Date.now()
+  await db.cds.bulkUpdate(ids.map((key) => ({ key, changes: { shelvedAt: undefined, updatedAt: now } })))
 }

@@ -1,3 +1,4 @@
+import { ref } from 'vue'
 import type { Cd } from '../db/types'
 import {
   albumsOfArtist,
@@ -26,7 +27,7 @@ import { saveSetting, settings } from './settings'
 // Le résultat est gardé sur le téléphone (réglage « gapsOnline ») ; rien n'est ajouté aux fiches.
 
 const SPARQL = 'https://query.wikidata.org/sparql'
-// Requêtes parfois longues à froid (jusqu'à ~15 s mesurées le 19/12/2026) : on attend jusqu'à 45 s.
+// Requêtes parfois longues à froid (jusqu'à ~15 s mesurées le 19/12/2026) : on attend jusqu'à 30 s.
 const throttle = new Throttle(400, { timeoutMs: 30_000 })
 
 async function sparql<T>(query: string): Promise<T[]> {
@@ -74,6 +75,9 @@ async function fetchGameSeries(all: Cd[]): Promise<OnlineList[]> {
   return pickSeries(lists, games)
 }
 
+/** Musique : après ce nombre d'artistes en échec à la suite, on arrête (service en panne). */
+export const MAX_FAILURES_IN_A_ROW = 3
+
 /** Un artiste déjà vérifié il y a moins de 30 jours n'est pas redemandé (sa discographie bouge peu). */
 export const ARTIST_RECHECK_MS = 30 * 86_400_000
 
@@ -82,13 +86,36 @@ export const ARTIST_RECHECK_MS = 30 * 86_400_000
  * - Wikidata (totaux puis jeux) et MusicBrainz (musique) en même temps : ce sont deux services distincts ;
  * - musique : une demande par artiste (1 par seconde, règle MusicBrainz), seulement pour les artistes pas vérifiés
  *   depuis 30 jours ; chaque artiste trouvé s'affiche aussitôt.
- * Une partie qui échoue garde son ancien résultat ; le premier message d'erreur est renvoyé pour être affiché.
+ * Un artiste en échec est sauté (3 échecs de suite : on arrête). Une partie qui échoue garde son ancien résultat ; le premier message d'erreur est renvoyé pour être affiché.
  */
-export async function refreshOnlineGaps(
+/** Recherche en cours (partagée par l'écran : en revenant sur À compléter, le bouton montre où elle en est). */
+export const onlineProgress = ref<OnlineProgress>()
+let running: Promise<string | undefined> | null = null
+
+export function refreshOnlineGaps(
   all: Cd[],
   onProgress: (p: OnlineProgress) => void = () => {},
   now = Date.now(),
 ): Promise<string | undefined> {
+  // Une seule recherche à la fois : en quittant l'écran puis en y revenant, un 2e appui ne lance pas
+  // une 2e recherche qui doublerait les demandes à MusicBrainz (1 par seconde) et ralentirait tout.
+  if (running) return running
+  onlineProgress.value = { wikidata: true, done: 0, total: 0 }
+  running = doRefresh(
+    all,
+    (p) => {
+      onlineProgress.value = p
+      onProgress(p)
+    },
+    now,
+  ).finally(() => {
+    running = null
+    onlineProgress.value = undefined
+  })
+  return running
+}
+
+async function doRefresh(all: Cd[], onProgress: (p: OnlineProgress) => void, now: number): Promise<string | undefined> {
   let error: string | undefined
   const fail = (e: unknown) => {
     error ??= e instanceof Error ? e.message : String(e)
@@ -111,6 +138,7 @@ export async function refreshOnlineGaps(
     const artists = artistsToCheck(all)
     const checked = { ...(settings.gapsOnline.checked ?? {}) }
     const due = artists.filter((a) => !(now - (checked[normalizeText(a.name)] ?? 0) < ARTIST_RECHECK_MS))
+    let failures = 0
     for (const [i, a] of due.entries()) {
       report({ done: i, total: due.length })
       let found: OnlineList | undefined
@@ -118,10 +146,14 @@ export async function refreshOnlineGaps(
         const { artistId, albums } = albumsOfArtist(await mb.searchArtistAlbums(a.name), a.name)
         const entries = studioAlbums(albums)
         if (artistId && entries.length >= 2) found = { key: `cd:${artistId}`, media: 'cd', name: a.name, entries }
+        failures = 0
       } catch (e) {
-        // Service saturé ou hors ligne : on s'arrête là, le reste sera demandé la prochaine fois.
+        // Un artiste qui échoue (même après les nouveaux essais) est sauté et redemandé la prochaine fois.
+        // Plusieurs échecs de suite, ou plus de connexion : le service est en panne, on s'arrête là.
         fail(e)
-        break
+        failures++
+        if (failures >= MAX_FAILURES_IN_A_ROW || (typeof navigator !== 'undefined' && !navigator.onLine)) break
+        continue
       }
       checked[normalizeText(a.name)] = now
       const others = settings.gapsOnline.lists.filter((l) => !(l.media === 'cd' && normalizeText(l.name) === normalizeText(a.name)))

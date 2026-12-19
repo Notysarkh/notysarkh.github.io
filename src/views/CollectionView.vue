@@ -242,6 +242,13 @@ function clearSelection() {
 function toggleAll() {
   selected.value = allSelected.value ? new Set() : new Set(filtered.value.map((cd) => cd.id))
 }
+// Recherche ou filtre changé pendant une sélection : on ne garde que les objets encore affichés,
+// pour qu'une action (Supprimer, Prêter…) ne touche jamais un objet qu'on ne voit plus.
+watch(filtered, (list) => {
+  if (!selected.value.size) return
+  const shown = new Set(list.map((cd) => cd.id))
+  if ([...selected.value].some((id) => !shown.has(id))) selected.value = new Set([...selected.value].filter((id) => shown.has(id)))
+})
 
 // Appui long : 500 ms sans bouger le doigt (sur PC : clic droit). Le clic qui suit n'ouvre pas la fiche.
 let pressTimer: ReturnType<typeof setTimeout> | undefined
