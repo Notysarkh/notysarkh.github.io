@@ -67,7 +67,7 @@ const help = ref<InstanceType<typeof HelpDialog>>()
 const hubHelp = ref<InstanceType<typeof HubHelpDialog>>()
 const hubScreen = computed(() => String(route.name) as 'brocante' | 'envies' | 'manques')
 /** Écrans ouverts depuis l'accueil (raccourcis, Réglages) : l'onglet Accueil reste allumé quand on y est. */
-const FROM_HOME = ['accueil', 'reglages', 'ce-soir', 'historique', 'statistiques', 'partager', 'a-propos']
+const FROM_HOME = ['accueil', 'reglages', 'ce-soir', 'prets', 'historique', 'statistiques', 'partager', 'a-propos']
 /** Statistiques ouvertes depuis la Collection (filtrées sur l'univers) : c'est l'onglet Collection qui reste allumé. */
 const statsFromCollection = computed(() => route.name === 'statistiques' && !!route.query.univers)
 const onHomeTab = computed(() => FROM_HOME.includes(String(route.name)) && !statsFromCollection.value)

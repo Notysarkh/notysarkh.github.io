@@ -28,7 +28,8 @@ import { platformLabel } from '../lib/platforms'
 import { mediaInfo, mediaOf } from '../lib/media'
 import SourceCredits from '../components/SourceCredits.vue'
 import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
-import type { PlayStatus } from '../db/types'
+import type { PileStatus, PlayStatus } from '../db/types'
+import { inPile, pileLabel, pileOf, pileStatusesFor } from '../services/pile'
 import { isOne, shown, plural, t } from '../i18n'
 
 // Liste de la collection, avec recherche, filtre, tri et thème.
@@ -55,7 +56,9 @@ watch(
 // (Après la recherche reçue de l'accueil, pour l'afficher tout de suite.)
 const query = useDebounced(search)
 /** Un seul filtre : statut de la fiche (identifié, à vérifier, manuel), sans code-barres, ou état du rangement. */
-const filter = ref<CdStatus | 'tous' | 'sansCode' | 'aRanger' | 'ranges' | 'pretes' | 'echange' | `jeu:${PlayStatus}`>('tous')
+const filter = ref<
+  CdStatus | 'tous' | 'sansCode' | 'aRanger' | 'ranges' | 'pretes' | 'echange' | `jeu:${PlayStatus}` | `pile:${PileStatus}`
+>('tous')
 const sort = ref<'artiste' | 'recent' | 'rangement' | 'note' | 'prix' | 'avis'>('artiste')
 /** Tri décroissant ; les objets sans valeur à la fin, par titre. */
 const byDesc = (x: number | undefined, y: number | undefined) => (y ?? -Infinity) - (x ?? -Infinity)
@@ -76,7 +79,10 @@ const themeColor = (id: string | undefined) => (id ? (themes.value.get(id)?.colo
 const counts = computed(() => {
   const c = { tous: cds.value.length, identifie: 0, a_verifier: 0, manuel: 0, sansCode: 0, aRanger: 0, ranges: 0, pretes: 0, echange: 0 }
   const play: Partial<Record<PlayStatus, number>> = {}
+  const pile: Partial<Record<PileStatus, number>> = {}
   for (const cd of cds.value) {
+    const p = pileOf(cd)
+    if (p) pile[p] = (pile[p] ?? 0) + 1
     c[cd.status]++
     if (cd.loan) c.pretes++
     if (cd.forTrade) c.echange++
@@ -85,8 +91,10 @@ const counts = computed(() => {
     if (cd.shelvedAt) c.ranges++
     else c.aRanger++
   }
-  return { ...c, play }
+  return { ...c, play, pile }
 })
+/** Livres et films : où j'en suis (« Ma pile »). */
+const pileKeys = computed(() => pileStatusesFor(currentMedia()))
 const playKeys = Object.keys(PLAY_LABELS) as PlayStatus[]
 
 // Texte de recherche de chaque CD, préparé une seule fois (et non à chaque lettre tapée).
@@ -121,7 +129,9 @@ const filtered = computed(() => {
                 ? cds.value.filter((cd) => !!cd.forTrade)
                 : f.startsWith('jeu:')
                   ? cds.value.filter((cd) => `jeu:${cd.playStatus}` === f)
-                  : cds.value.filter((cd) => cd.status === f)
+                  : f.startsWith('pile:')
+                    ? cds.value.filter((cd) => `pile:${pileOf(cd)}` === f)
+                    : cds.value.filter((cd) => cd.status === f)
   if (themeFilter.value !== 'tous') list = list.filter((cd) => (cd.themeId ?? 'aucun') === themeFilter.value)
   if (q) {
     // Un code-barres tapé (au moins 5 chiffres) : recherche directe sur le code.
@@ -168,6 +178,7 @@ const FILTER_LABELS = computed<Record<string, string>>(() => ({
   pretes: t('Prêtés'),
   echange: t('À échanger / à vendre'),
   ...Object.fromEntries(playKeys.map((k) => [`jeu:${k}`, PLAY_LABELS[k]])),
+  ...Object.fromEntries(pileKeys.value.map((k) => [`pile:${k}`, pileLabel(currentMedia(), k)])),
 }))
 const SORT_LABELS = computed<Record<string, string>>(() => ({
   recent: t('Derniers ajouts'),
@@ -444,6 +455,11 @@ function submitSheet() {
           <optgroup v-if="isGame" :label="t('Où j’en suis')">
             <option v-for="k in playKeys" :key="k" :value="`jeu:${k}`">{{ PLAY_LABELS[k] }} ({{ counts.play[k] ?? 0 }})</option>
           </optgroup>
+          <optgroup v-if="pileKeys.length" :label="t('Où j’en suis')">
+            <option v-for="k in pileKeys" :key="k" :value="`pile:${k}`">
+              {{ pileLabel(currentMedia(), k) }} ({{ counts.pile[k] ?? 0 }})
+            </option>
+          </optgroup>
         </select>
       </label>
       <label :class="{ on: sort !== 'artiste' }">
@@ -552,6 +568,7 @@ function submitSheet() {
             <span v-if="cd.loan" class="badge badge-warn nocode">{{ t('prêté à {name}', { name: cd.loan.to }) }}</span>
             <span v-if="cd.forTrade" class="badge badge-info nocode">{{ t('à échanger') }}</span>
             <span v-if="cd.playStatus" class="badge nocode">{{ PLAY_LABELS[cd.playStatus] }}</span>
+            <span v-if="inPile(cd)" class="badge badge-info nocode">{{ pileLabel(mediaOf(cd), cd.pileStatus!) }}</span>
           </div>
           <div class="side">
             <span class="score" :class="scoreClass(cd.rating)" :title="cd.rating === undefined ? t('Pas encore noté') : t('Ma note')">
@@ -590,7 +607,9 @@ function submitSheet() {
       <RouterLink to="/scan" class="btn btn-primary btn-big"
         ><Icon name="scan" /> {{ t('Scanner mes premiers {many}', { many: media.many }) }}</RouterLink
       >
-      <RouterLink to="/importer" class="btn"><Icon name="file-up" /> {{ t('Importer une liste (Excel, PriceCharting…)') }}</RouterLink>
+      <RouterLink to="/importer" class="btn"
+        ><Icon name="file-up" /> {{ t('Importer une liste (Excel, Goodreads, Letterboxd…)') }}</RouterLink
+      >
     </div>
 
     <!-- Actions sur la sélection : au-dessus de la barre de navigation. -->

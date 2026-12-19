@@ -55,10 +55,24 @@ export type ListField =
   | 'photo'
   | 'description'
   | 'perfectFor'
+  | 'pages'
+  | 'shelf'
 
 /** Les champs proposés, dans l'ordre de l'écran, avec les noms de colonnes qu'on reconnaît (sans accents). */
-/** `games` : jeux vidéo seulement ; `board` : jeux de société seulement ; `music` : musique seulement. */
-export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; board?: boolean; music?: boolean; names: string[] }[] = [
+/** `games` : jeux vidéo seulement ; `board` : jeux de société seulement ; `music` : musique seulement ; `books` : livres ;
+ *  `reading` : livres et films (étagères des applis de lecture et de films). */
+/** À nom égal, le premier nom de la liste l'emporte (« ISBN13 » avant « ISBN » dans l'export Goodreads). */
+type FieldDef = {
+  field: ListField
+  label: string
+  games?: boolean
+  board?: boolean
+  music?: boolean
+  books?: boolean
+  reading?: boolean
+  names: string[]
+}
+export const LIST_FIELDS: FieldDef[] = [
   {
     field: 'title',
     label: 'Titre',
@@ -83,7 +97,21 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
   {
     field: 'creator',
     label: 'Artiste, auteur, éditeur',
-    names: ['artiste', 'artist', 'auteur', 'author', 'editeur', 'publisher', 'realisateur', 'director', 'studio', 'groupe', 'band'],
+    names: [
+      'artiste',
+      'artist',
+      'auteur',
+      'author',
+      'editeur',
+      'publisher',
+      'realisateur',
+      'director',
+      // CLZ Movies, Letterboxd.
+      'directors',
+      'studio',
+      'groupe',
+      'band',
+    ],
   },
   {
     field: 'platform',
@@ -95,9 +123,29 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
     field: 'year',
     label: 'Année',
     // « Édition » : année d'édition dans l'export MyLudo.
-    names: ['annee', 'year', 'sortie', 'release year', 'date de sortie', 'release date', 'edition'],
+    // Goodreads : « Year Published » (année de ton édition) avant « Original Publication Year ».
+    names: [
+      'annee',
+      'year',
+      'sortie',
+      'release year',
+      'date de sortie',
+      'release date',
+      'edition',
+      'year published',
+      'date de publication',
+      'date de parution',
+      'parution',
+      'publication date',
+      'publication year',
+      'original publication year',
+    ],
   },
-  { field: 'barcode', label: 'Code-barres', names: ['code barres', 'code-barres', 'codebarre', 'barcode', 'ean', 'upc', 'isbn', 'gtin'] },
+  {
+    field: 'barcode',
+    label: 'Code-barres',
+    names: ['isbn13', 'code barres', 'code-barres', 'codebarre', 'barcode', 'ean', 'upc', 'isbn', 'gtin'],
+  },
   {
     field: 'catalogNumber',
     label: 'N° de catalogue',
@@ -115,7 +163,8 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
     field: 'condition',
     label: 'État',
     games: true,
-    names: ['etat', 'condition', 'condition-string', 'condition string', 'complet', 'completude', 'cib', 'state'],
+    // « Completeness » : CLZ Games.
+    names: ['etat', 'condition', 'condition-string', 'condition string', 'complet', 'completude', 'completeness', 'cib', 'state'],
   },
   { field: 'region', label: 'Région', games: true, names: ['region', 'zone', 'pal ntsc', 'version'] },
   {
@@ -145,7 +194,11 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
     label: "Date d'achat",
     names: ['date d achat', 'date d acquisition', 'achete le', 'date', 'purchase date', 'date added', 'acquired'],
   },
-  { field: 'place', label: "Lieu d'achat", names: ['lieu', 'lieu d achat', 'ou', 'magasin', 'shop', 'store', 'where', 'source'] },
+  {
+    field: 'place',
+    label: "Lieu d'achat",
+    names: ['lieu', 'lieu d achat', 'ou', 'magasin', 'shop', 'store', 'purchase store', 'where', 'source'],
+  },
   {
     field: 'playStatus',
     label: 'Où j’en suis',
@@ -153,7 +206,27 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
     names: ['statut', 'status', 'termine', 'fini', 'progression', 'progress', 'joue'],
   },
   { field: 'quantity', label: 'Quantité', names: ['quantite', 'quantity', 'qty', 'qte', 'nombre', 'exemplaires', 'count'] },
-  { field: 'notes', label: 'Notes', names: ['notes', 'note', 'remarque', 'remarques', 'commentaire', 'comments', 'comment'] },
+  // Toutes les applis : la note est ramenée sur 100 (sur 5 ou sur 10, deviné d'après les valeurs).
+  { field: 'myRating', label: 'Ma note', names: ['note personnelle', 'ma note', 'my rating', 'rating', 'my score'] },
+  {
+    field: 'notes',
+    label: 'Notes',
+    names: ['notes', 'note', 'private notes', 'remarque', 'remarques', 'commentaire', 'comments', 'comment'],
+  },
+  // Goodreads, Babelio, CLZ : étagère ou statut de lecture. Sert à choisir, à l'import, ce qui va dans la
+  // collection, dans les envies ou nulle part (pas de champ dans la fiche).
+  {
+    field: 'shelf',
+    label: 'Étagère',
+    reading: true,
+    names: ['exclusive shelf', 'statut', 'status', 'shelf', 'etagere', 'read status', 'reading status'],
+  },
+  {
+    field: 'pages',
+    label: 'Pages',
+    books: true,
+    names: ['number of pages', 'nombre de pages', 'pages', 'page count', 'nb pages'],
+  },
   // Pas de champ à part dans la fiche : ces deux colonnes vont dans les notes (choix de l'utilisateur, 15/12).
   { field: 'description', label: 'Description (dans les notes)', names: ['description', 'descriptif', 'resume', 'summary', 'synopsis'] },
   {
@@ -179,7 +252,6 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
     board: true,
     names: ['note moyenne', 'note myludo', 'note myludo sur 10', 'note ajustee'],
   },
-  { field: 'myRating', label: 'Ma note (sur 10)', board: true, names: ['note personnelle', 'ma note', 'my rating'] },
   { field: 'mechanics', label: 'Mécanismes', board: true, names: ['mecanisme s', 'mecanismes', 'mechanics', 'mechanism'] },
   // Photo de l'objet : image dans la cellule (classeur Excel) ou adresse d'une image. Sert de pochette
   // seulement si la recherche en ligne n'en trouve aucune.
@@ -187,8 +259,15 @@ export const LIST_FIELDS: { field: ListField; label: string; games?: boolean; bo
 ]
 
 /** Ce champ existe-t-il dans cet univers ? */
-export const fieldIn = (f: { games?: boolean; board?: boolean; music?: boolean }, media: MediaKind): boolean =>
-  (!f.games || media === 'jeu') && (!f.board || media === 'societe') && (!f.music || media === 'cd')
+export const fieldIn = (
+  f: { games?: boolean; board?: boolean; music?: boolean; books?: boolean; reading?: boolean },
+  media: MediaKind,
+): boolean =>
+  (!f.games || media === 'jeu') &&
+  (!f.board || media === 'societe') &&
+  (!f.music || media === 'cd') &&
+  (!f.books || media === 'livre') &&
+  (!f.reading || media === 'livre' || media === 'video')
 
 export type Mapping = Partial<Record<ListField, number>>
 
@@ -200,6 +279,11 @@ const norm = (s: string) =>
 
 /** Lit le fichier ou le texte collé : lignes et cellules (séparateur « ; », « , » ou tabulation, deviné). */
 export function readTable(text: string): { headers: string[]; rows: string[][] } {
+  // Liste Letterboxd : quelques lignes sur la liste elle-même, puis le tableau des films (« Position,Name,… »).
+  if (/^\s*Letterboxd list export/i.test(text)) {
+    const at = text.search(/^Position,/m)
+    if (at >= 0) text = text.slice(at)
+  }
   const all = parseCsv(text)
   if (!all.length) return { headers: [], rows: [] }
   return { headers: all[0].map((h) => h.trim()), rows: all.slice(1) }
@@ -213,8 +297,13 @@ export function guessMapping(headers: string[], media: MediaKind): Mapping {
   for (const f of LIST_FIELDS) {
     if (!fieldIn(f, media)) continue
     const names = f.names.map(norm)
-    // D'abord un nom exact, puis une colonne qui commence par un des noms (« Prix payé (€) »).
-    let i = hs.findIndex((h, k) => !used.has(k) && names.includes(h))
+    // D'abord un nom exact (le premier de la liste l'emporte), puis une colonne qui commence par un des noms
+    // (« Prix payé (€) »).
+    let i = -1
+    for (const n of names) {
+      i = hs.findIndex((h, k) => !used.has(k) && h === n)
+      if (i >= 0) break
+    }
     if (i < 0) i = hs.findIndex((h, k) => !used.has(k) && names.some((n) => n.length > 3 && h.startsWith(n)))
     if (i >= 0) {
       map[f.field] = i
@@ -223,7 +312,108 @@ export function guessMapping(headers: string[], media: MediaKind): Mapping {
   }
   // Pas de colonne « titre » reconnue : la première colonne.
   if (map.title === undefined && headers.length) map.title = [...Array(headers.length).keys()].find((k) => !used.has(k)) ?? 0
+  const app = knownExport(headers)
+  if (app) {
+    // La date de ces exports est celle de l'ajout dans l'appli (ou du visionnage), pas celle de l'achat.
+    delete map.date
+    // Babelio : la colonne « Note » est ta note sur 5, pas des notes écrites.
+    const note = hs.indexOf('note')
+    if (app.app === 'babelio' && note >= 0) {
+      if (map.notes === note) delete map.notes
+      map.myRating = note
+    }
+  }
   return map
+}
+
+export type KnownApp = 'goodreads' | 'babelio' | 'letterboxd'
+
+/** Export d'une appli de suivi reconnu à ses colonnes : son nom et son univers (livres ou films). */
+export function knownExport(headers: string[]): { app: KnownApp; media: MediaKind } | undefined {
+  const hs = headers.map(norm)
+  const has = (...names: string[]) => names.every((n) => hs.includes(n))
+  if (has('book id', 'exclusive shelf')) return { app: 'goodreads', media: 'livre' }
+  if (has('letterboxd uri') || has('position', 'name', 'year', 'url')) return { app: 'letterboxd', media: 'video' }
+  // Babelio (colonnes d'après la description de l'export : ISBN, titre, auteur, éditeur, date de publication,
+  // date d'entrée, statut, note ; pas vérifié sur un vrai fichier).
+  if (has('isbn', 'titre', 'statut')) return { app: 'babelio', media: 'livre' }
+  return undefined
+}
+
+/** Étagère d'envies (« to-read » Goodreads, « Pense-bête » Babelio, watchlist Letterboxd) : va dans les envies. */
+export function wishShelf(shelf: string): boolean {
+  return /^(to ?read|want to read|wish ?list|watch ?list|pense ?bete|envies?|a acheter|a voir)$/.test(
+    normalizeText(shelf).replace(/[-_]/g, ' ').trim(),
+  )
+}
+
+const SHELF_LABELS: Record<string, string> = {
+  read: 'Lu',
+  'to read': 'À lire',
+  'currently reading': 'Lecture en cours',
+  watchlist: 'À voir',
+  watched: 'Vu',
+}
+/** Nom d'une étagère à l'écran (« to-read » → « À lire »), sinon tel quel. */
+export function shelfLabel(shelf: string): string {
+  const k = normalizeText(shelf).replace(/[-_]/g, ' ').trim()
+  return SHELF_LABELS[k] ? t(SHELF_LABELS[k]) : shelf || t('Sans étagère')
+}
+
+/** ISBN-10 (« 043902348X ») → EAN-13 (978…), le code-barres imprimé sur le livre. Le reste : les chiffres. */
+export function barcodeCell(v: string): string {
+  const x = v.replace(/[\s-]/g, '').toUpperCase()
+  if (/^\d{9}[\dX]$/.test(x)) {
+    const base = `978${x.slice(0, 9)}`
+    const sum = [...base].reduce((s, d, i) => s + Number(d) * (i % 2 ? 3 : 1), 0)
+    return base + ((10 - (sum % 10)) % 10)
+  }
+  return digitsOnly(v)
+}
+
+/** Fichiers d'une archive ZIP qu'on sait lire (export Letterboxd…), avec un nom parlant, les plus utiles d'abord. */
+export function zipCsvFiles(names: string[]): { name: string; label: string }[] {
+  const order = (n: string) => (/(^|\/)watched\.csv$/.test(n) ? 0 : /(^|\/)watchlist\.csv$/.test(n) ? 1 : /lists\//.test(n) ? 2 : 3)
+  return names
+    .filter((n) => /\.(csv|tsv|txt)$/i.test(n) && !/^__MACOSX\//.test(n))
+    .filter((n) => !/(^|\/)(profile|comments|likes\/.*|deleted\/.*|orphaned\/.*)\.csv$/i.test(n))
+    .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
+    .map((name) => {
+      const base = name.replace(/^.*\//, '').replace(/\.\w+$/, '')
+      const label =
+        base === 'watched'
+          ? t('Films vus')
+          : base === 'watchlist'
+            ? t('À voir (watchlist)')
+            : /lists\//.test(name)
+              ? t('Liste : {name}', { name: base.replace(/-/g, ' ') })
+              : base
+      return { name, label }
+    })
+}
+
+/** Fichier Letterboxd : on marque la watchlist (→ envies) et on ajoute à « Films vus » les notes de ratings.csv. */
+export function letterboxdTable(
+  name: string,
+  tbl: { headers: string[]; rows: string[][] },
+  ratings?: { headers: string[]; rows: string[][] },
+): { headers: string[]; rows: string[][] } {
+  if (/(^|\/)watchlist\.csv$/.test(name)) return { headers: [...tbl.headers, 'Shelf'], rows: tbl.rows.map((r) => [...r, 'watchlist']) }
+  const uri = tbl.headers.map(norm).indexOf('letterboxd uri')
+  const rUri = ratings?.headers.map(norm).indexOf('letterboxd uri') ?? -1
+  const rVal = ratings?.headers.map(norm).indexOf('rating') ?? -1
+  if (!ratings || uri < 0 || rUri < 0 || rVal < 0 || tbl.headers.map(norm).includes('rating')) return tbl
+  const byUri = new Map(ratings.rows.map((r) => [r[rUri], r[rVal]]))
+  return { headers: [...tbl.headers, 'Rating'], rows: tbl.rows.map((r) => [...r, byUri.get(r[uri]) ?? '']) }
+}
+
+/** Texte d'un fichier : UTF-8, ou Windows-1252 (Excel, anciens exports) si ce n'en est pas. */
+export function decodeText(buffer: ArrayBuffer | Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buffer)
+  } catch {
+    return new TextDecoder('windows-1252').decode(buffer)
+  }
 }
 
 // --- Lecture des cellules ---
@@ -366,6 +556,8 @@ export interface ListRow {
   catalogNumbers?: string[]
   /** Musique : le format (boîtier, nombre de disques) vient de la liste et prime sur la recherche. */
   listFormat?: boolean
+  /** Étagère ou statut dans l'appli d'origine (« to-read », « Lu »…), pour choisir où va la ligne. */
+  shelf?: string
 }
 
 /**
@@ -530,6 +722,8 @@ export function looksLikeMusicList(headers: string[]): boolean {
 export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKind, images: (SheetImage | undefined)[] = []): ListRow[] {
   const cell = (row: string[], f: ListField) => (mapping[f] !== undefined ? (row[mapping[f]!] ?? '').replace(/^="(.*)"$/, '$1').trim() : '')
   const out: ListRow[] = []
+  // Notes sur 5 (Goodreads, Babelio, Letterboxd) ou sur 10 (MyLudo, BoardGameGeek, CLZ) : deviné d'après les valeurs.
+  const ratingScale = media === 'societe' || rows.some((r) => Number(cell(r, 'myRating').replace(',', '.')) > 5) ? 10 : 5
   rows.forEach((row, i) => {
     const title = cell(row, 'title')
     if (!title) return
@@ -537,7 +731,7 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
     const draft = baseDraft(media, title, cell(row, 'creator') || undefined, plat.platform)
     const year = Number(cell(row, 'year').match(/\b(19|20)\d{2}\b/)?.[0])
     if (year) draft.year = year
-    const code = digitsOnly(cell(row, 'barcode'))
+    const code = barcodeCell(cell(row, 'barcode'))
     if (code.length >= 8) {
       draft.barcode = code
       draft.noBarcode = undefined
@@ -602,11 +796,15 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
       // Note moyenne MyLudo, sur 10 (« 5,1 ») : rangée avec les avis extérieurs. 0 = pas de note.
       const score = Number(cell(row, 'myludoScore').replace(',', '.'))
       if (score > 0 && score <= 10) draft.scores = { myludo: Math.round(score * 10) / 10 }
-      // Note personnelle sur 10 → « Ma note » sur 100 ; 0 = pas notée (MyLudo met 0 par défaut).
-      const mine = Number(cell(row, 'myRating').replace(',', '.'))
-      if (mine > 0 && mine <= 10) draft.rating = Math.round(mine * 10)
       const designer = cell(row, 'designer')
       if (designer) draft.notes = `Auteur : ${designer}`
+    }
+    // Ma note → sur 100 ; 0 = pas notée (MyLudo et Goodreads mettent 0 par défaut).
+    const mine = Number(cell(row, 'myRating').replace(',', '.'))
+    if (mine > 0 && mine <= ratingScale) draft.rating = Math.round((mine * 100) / ratingScale)
+    if (media === 'livre') {
+      const pages = Number.parseInt(cell(row, 'pages'), 10)
+      if (pages > 0 && pages < 20000) draft.pages = pages
     }
     const paid = moneyCell(cell(row, 'paid'))
     const date = dateCell(cell(row, 'date'))
@@ -627,7 +825,15 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
     if (notes.length) draft.notes = notes.join('\n')
     const q = Math.round(Number(cell(row, 'quantity').replace(',', '.')))
     const photo = images[i] ?? photoUrlCell(cell(row, 'photo'))
-    out.push({ line: i + 1, draft, quantity: q >= 1 && q <= 50 ? q : 1, ...extra, ...(photo ? { photo } : {}) })
+    const shelf = mapping.shelf !== undefined ? cell(row, 'shelf') : undefined
+    out.push({
+      line: i + 1,
+      draft,
+      quantity: q >= 1 && q <= 50 ? q : 1,
+      ...extra,
+      ...(photo ? { photo } : {}),
+      ...(shelf !== undefined ? { shelf } : {}),
+    })
   })
   return out
 }
@@ -666,6 +872,7 @@ export function mergeFound(mine: CdDraft, found: CdDraft | undefined, keepFormat
     notes: mine.notes,
     noBox: mine.noBox,
     rating: mine.rating,
+    pages: mine.pages,
     ...(mine.year ? { year: mine.year } : {}),
     ...(mine.genres.length ? { genres: mine.genres } : {}),
     // Jeux de société : ce que dit ta liste (joueurs, durée, boîte…) l'emporte sur la recherche en ligne.

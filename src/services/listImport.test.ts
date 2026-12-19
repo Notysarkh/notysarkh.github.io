@@ -23,6 +23,13 @@ import {
   regionCell,
   rowsToDrafts,
   sameKey,
+  barcodeCell,
+  decodeText,
+  knownExport,
+  letterboxdTable,
+  shelfLabel,
+  wishShelf,
+  zipCsvFiles,
 } from './listImport'
 
 // Import d'une liste tenue dans Excel ou exportée de PriceCharting.
@@ -329,5 +336,123 @@ describe('liste de disques (Catalog#, Format, Photo)', () => {
     const found = { ...r.draft, catalogNumber: 'AUTRE', format: 'standard', discCount: 1, thicknessMm: 10.4, coverUrls: ['u'] } as CdDraft
     expect(mergeFound(r.draft, found, true)).toMatchObject({ catalogNumber: 'WIG1', format: 'digipak', discCount: 2, coverUrls: ['u'] })
     expect(mergeFound(r.draft, found, false)).toMatchObject({ catalogNumber: 'WIG1', format: 'standard', discCount: 1 })
+  })
+})
+
+// Exports d'applis de suivi (lot H). Fichiers inventés, aux colonnes des vrais exports (aucune donnée réelle).
+describe('exports Goodreads, Babelio, Letterboxd, CLZ', () => {
+  const goodreads = [
+    'Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies',
+    '1,"Le Livre Inventé (Série, #1)",Jeanne Exemple,"Exemple, Jeanne",,"=""207036822X""","=""9782070368228""",4,3.9,Gallimard,Poche,320,2001,1950,2024/03/02,2023/01/15,,,read,,,Prêté une fois,1,0',
+    '2,Un Autre Titre,Paul Modèle,"Modèle, Paul",,"=""""","=""9791234567896""",0,4.1,Folio,Broché,,2019,2019,,2023/02/01,to-read,to-read (#1),to-read,,,,0,0',
+  ].join('\n')
+
+  it('reconnaît Goodreads : livres, ISBN13, pages, note sur 5, étagère, pas de date d’achat', () => {
+    const tbl = readTable(goodreads)
+    expect(knownExport(tbl.headers)).toEqual({ app: 'goodreads', media: 'livre' })
+    const map = guessMapping(tbl.headers, 'livre')
+    expect(map.barcode).toBe(tbl.headers.indexOf('ISBN13'))
+    expect(map.year).toBe(tbl.headers.indexOf('Year Published'))
+    expect(map.shelf).toBe(tbl.headers.indexOf('Exclusive Shelf'))
+    expect(map.date).toBeUndefined()
+    const rows = rowsToDrafts(tbl.rows, map, 'livre')
+    expect(rows[0].draft).toMatchObject({ title: 'Le Livre Inventé (Série, #1)', artist: 'Jeanne Exemple', barcode: '9782070368228' })
+    expect(rows[0].draft).toMatchObject({ year: 2001, pages: 320, rating: 80, notes: 'Prêté une fois' })
+    expect(rows[0].draft.purchase).toBeUndefined()
+    expect(rows.map((r) => r.shelf)).toEqual(['read', 'to-read'])
+    // 0 étoile = pas noté.
+    expect(rows[1].draft.rating).toBeUndefined()
+  })
+
+  it('ISBN-10 → EAN-13 (le code imprimé sur le livre)', () => {
+    expect(barcodeCell('207036822X')).toBe('9782070368228')
+    expect(barcodeCell('0-439-02348-3')).toBe('9780439023481')
+    expect(barcodeCell('978 2 07 036822 8')).toBe('9782070368228')
+  })
+
+  it('reconnaît Babelio (« Note » = ma note sur 5, « Statut » = étagère)', () => {
+    const text = [
+      "ISBN;Titre;Auteur;Editeur;Date de publication;Date d'entrée;Statut;Note",
+      '9782070368228;Le Livre Inventé;Jeanne Exemple;Gallimard;01/01/2001;12/05/2023;Lu;4,5',
+      '9791234567896;Un Autre Titre;Paul Modèle;Folio;2019;13/05/2023;Pense-bête;',
+    ].join('\n')
+    const tbl = readTable(text)
+    expect(knownExport(tbl.headers)?.app).toBe('babelio')
+    const map = guessMapping(tbl.headers, 'livre')
+    expect(map.myRating).toBe(7)
+    expect(map.notes).toBeUndefined()
+    expect(map.date).toBeUndefined()
+    const rows = rowsToDrafts(tbl.rows, map, 'livre')
+    expect(rows[0].draft).toMatchObject({ year: 2001, rating: 90, barcode: '9782070368228' })
+    expect(rows.map((r) => r.shelf)).toEqual(['Lu', 'Pense-bête'])
+  })
+
+  it('lit un fichier en Windows-1252 (accents) comme en UTF-8', () => {
+    const latin1 = new Uint8Array([0x54, 0x69, 0x74, 0x72, 0x65, 0x0a, 0xc9, 0x74, 0xe9]) // « Titre\nÉté »
+    expect(decodeText(latin1)).toBe('Titre\nÉté')
+    expect(decodeText(new TextEncoder().encode('Été'))).toBe('Été')
+  })
+
+  it('étagères : envies par défaut pour to-read, pense-bête, watchlist ; noms traduits', () => {
+    expect(['to-read', 'Pense-bête', 'watchlist', 'Want to Read'].every(wishShelf)).toBe(true)
+    expect(['read', 'Lu', 'À lire', 'currently-reading', 'watched'].some(wishShelf)).toBe(false)
+    expect(shelfLabel('to-read')).toBe('À lire')
+    expect(shelfLabel('Abandonné')).toBe('Abandonné')
+  })
+
+  it('Letterboxd : films vus avec leurs notes, watchlist marquée, liste avec en-tête', () => {
+    const watched = readTable(
+      'Date,Name,Year,Letterboxd URI\n2024-01-02,Film Inventé,1999,https://boxd.it/aaa\n2024-01-03,Autre Film,2010,https://boxd.it/bbb',
+    )
+    const ratings = readTable('Date,Name,Year,Letterboxd URI,Rating\n2024-01-02,Film Inventé,1999,https://boxd.it/aaa,3.5')
+    expect(knownExport(watched.headers)).toEqual({ app: 'letterboxd', media: 'video' })
+    const tbl = letterboxdTable('watched.csv', watched, ratings)
+    const map = guessMapping(tbl.headers, 'video')
+    expect(map.date).toBeUndefined()
+    const rows = rowsToDrafts(tbl.rows, map, 'video')
+    expect(rows[0].draft).toMatchObject({ title: 'Film Inventé', year: 1999, rating: 70 })
+    expect(rows[1].draft.rating).toBeUndefined()
+    expect(rows[0].shelf).toBeUndefined()
+
+    const wl = letterboxdTable('watchlist.csv', watched)
+    const wlRows = rowsToDrafts(wl.rows, guessMapping(wl.headers, 'video'), 'video')
+    expect(wlRows.every((r) => r.shelf === 'watchlist')).toBe(true)
+
+    const list = readTable(
+      'Letterboxd list export v7\nDate,Name,Tags,URL,Description\n2024-01-01,Mes DVD,,https://boxd.it/x,\n\nPosition,Name,Year,URL,Description\n1,Film Inventé,1999,https://boxd.it/aaa,\n2,Autre Film,2010,https://boxd.it/bbb,',
+    )
+    expect(list.headers).toEqual(['Position', 'Name', 'Year', 'URL', 'Description'])
+    expect(knownExport(list.headers)?.app).toBe('letterboxd')
+    const listRows = rowsToDrafts(list.rows, guessMapping(list.headers, 'video'), 'video')
+    expect(listRows.map((r) => r.draft.title)).toEqual(['Film Inventé', 'Autre Film'])
+  })
+
+  it('archive Letterboxd : fichiers utiles d’abord, avec un nom parlant', () => {
+    const files = zipCsvFiles(['profile.csv', 'ratings.csv', 'lists/mes-dvd.csv', 'watchlist.csv', 'watched.csv', 'likes/films.csv'])
+    expect(files.map((f) => f.name)).toEqual(['watched.csv', 'watchlist.csv', 'lists/mes-dvd.csv', 'ratings.csv'])
+    expect(files[2].label).toMatch(/mes dvd$/)
+  })
+
+  it('CLZ : colonnes anglaises (Director, Cat. No., Completeness, My Rating sur 10)', () => {
+    const movies = readTable(
+      'Title,Director,Format,Release Date,Barcode,Purchase Price,Purchase Store,My Rating\nFilm Inventé,Jeanne Exemple,DVD,2005,3333297205515,"9,99",Brocante,8',
+    )
+    const map = guessMapping(movies.headers, 'video')
+    expect(knownExport(movies.headers)).toBeUndefined()
+    const d = rowsToDrafts(movies.rows, map, 'video')[0].draft
+    expect(d).toMatchObject({ artist: 'Jeanne Exemple', year: 2005, barcode: '3333297205515', rating: 80 })
+    expect(d.purchase).toMatchObject({ price: 9.99, place: 'Brocante' })
+    const games = readTable('Title,Platform,Completeness,Barcode\nJeu Inventé,PlayStation 2,Complete,')
+    expect(rowsToDrafts(games.rows, guessMapping(games.headers, 'jeu'), 'jeu')[0].draft).toMatchObject({
+      platform: 'ps2',
+      condition: 'cib',
+    })
+    const music = readTable('Artist,Title,Format,Label,Cat. No.,Barcode\nGroupe Inventé,Album,CD,Label,ABC 123,')
+    expect(guessMapping(music.headers, 'cd').catalogNumber).toBe(4)
+  })
+
+  it('MyLudo garde sa note sur 10, même si toutes les notes sont basses', () => {
+    const tbl = readTable('Titre;Note personnelle\nJeu Inventé;4')
+    expect(rowsToDrafts(tbl.rows, guessMapping(tbl.headers, 'societe'), 'societe')[0].draft.rating).toBe(40)
   })
 })

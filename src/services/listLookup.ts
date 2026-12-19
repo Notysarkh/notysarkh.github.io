@@ -4,12 +4,14 @@ import { photoToThumbnail } from '../lib/image'
 import { similarity } from '../lib/text'
 import type { SheetImage } from '../lib/xlsx'
 import { imageLoads } from './covers'
+import { identifyBook } from './books'
 import { enrichCandidate, identifyBarcode, identifyByCatalog } from './identify'
 import type { ListRow } from './listImport'
 import { resolveSeenItem } from './photoItems'
 
 // Recherche en ligne d'une ligne de tableur importée, de la plus sûre à la moins sûre :
 // - musique : code-barres, puis numéro de catalogue (MusicBrainz sans clé ; Discogs avec le jeton), puis titre ;
+// - livres : ISBN, puis titre ;
 // - autres univers : titre (comme une recherche par titre).
 // Une proposition n'est retenue que si son titre ressemble à celui de la liste.
 
@@ -26,6 +28,12 @@ export async function lookupListRow(row: ListRow, media: MediaKind): Promise<CdD
       const c = await identifyByCatalog(row.catalogNumbers, creator, d.title).catch(() => undefined)
       if (c) return c.draft
     }
+  }
+  // Livre avec ISBN (Goodreads, Babelio, CLZ) : l'ISBN désigne ton édition, plus sûr que le titre.
+  if (media === 'livre' && d.barcode) {
+    const r = await identifyBook(d.barcode).catch(() => undefined)
+    const c = r?.candidates[0]
+    if (c) return c.draft
   }
   const found = await resolveSeenItem({ title: d.title, platform: d.platform, creator, confidence: 'haute' }, media)
   return found.chosen?.draft

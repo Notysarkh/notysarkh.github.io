@@ -108,6 +108,10 @@ export interface Settings {
   backupWatchSince: number
   /** Rappel de sauvegarde : « Plus tard » jusqu'au… */
   backupSnoozedUntil: number
+  /** Prêts (2.1, lot G) : bandeau de rappel sur l'accueil après ce nombre de semaines (0 = jamais). */
+  loanRemindWeeks: number
+  /** Prêts : bandeau fermé (✕) jusqu'au… */
+  loanSnoozedUntil: number
   /** Liste d'envies (mode Brocante). */
   wishlist: Wish[]
   /** Objets vendus (sortis de la collection), du plus récent au plus ancien. */
@@ -201,6 +205,8 @@ const DEFAULTS: Settings = {
   shareId: '',
   backupWatchSince: 0,
   backupSnoozedUntil: 0,
+  loanRemindWeeks: 6,
+  loanSnoozedUntil: 0,
   wishlist: [],
   soldItems: [],
   deletedItems: [],

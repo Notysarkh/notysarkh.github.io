@@ -32,6 +32,7 @@ import { labels, lang, rawLabels, t, tEn } from '../i18n'
 import { addCd, updateCd, withoutBarcode } from './collection'
 import { locationLabel } from './layout'
 import { rulesFor, settings } from './settings'
+import { hasPile, pileCell, pileLabel, pileStatusesFor } from './pile'
 import { conditionShort, SUGGESTED_CONDITIONS } from './prices'
 
 // Export de TOUTE la collection en CSV (CD, livres, films, jeux : colonne « Univers »), à ouvrir dans
@@ -340,8 +341,14 @@ const COLUMNS: Column[] = [
   {
     header: 'Où j’en suis',
     en: 'Progress',
-    get: (c) => (c.playStatus ? PLAY_LABELS[c.playStatus] : ''),
+    // Jeux : jamais joué, en cours… ; livres et films (« Ma pile ») : à lire, en cours, lu / à voir, vu.
+    get: (c) => (c.playStatus ? PLAY_LABELS[c.playStatus] : c.pileStatus ? pileLabel(mediaOf(c), c.pileStatus) : ''),
     set: (d, v, media) => {
+      if (hasPile(media)) {
+        const p = pileCell(v)
+        if (p && pileStatusesFor(media).includes(p)) d.pileStatus = p
+        return
+      }
       const k = media === 'jeu' ? (findKey<PlayStatus>(PLAY_LABELS, v) ?? playCell(v)) : undefined
       if (k) d.playStatus = k
     },

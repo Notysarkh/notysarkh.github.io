@@ -16,6 +16,7 @@ import { householdStatus, syncAge } from '../services/household'
 import Icon from '../components/Icon.vue'
 import AppLogo from '../components/AppLogo.vue'
 import InstallHint from '../components/InstallHint.vue'
+import LoanReminder from '../components/LoanReminder.vue'
 import { isAppleMobile, isInstalled } from '../services/install'
 import { importBackup } from '../services/backup'
 import type { IconName } from '../lib/icons'
@@ -77,14 +78,19 @@ interface Shortcut {
   to: string
   icon: IconName
   label: string
+  /** Pastille à droite (envies en cours, objets prêtés). */
+  count?: number
 }
+/** Objets prêtés en ce moment. */
+const lentCount = computed(() => all.value.filter((cd) => cd.loan).length)
 const shortcuts = computed<Shortcut[]>(() => [
   { to: '/ce-soir', icon: 'moon', label: t('Ce soir ?') },
-  { to: '/envies', icon: 'star', label: t('Envies') },
+  { to: '/envies', icon: 'star', label: t('Envies'), count: wishCount.value },
   { to: '/a-completer', icon: 'puzzle', label: t('À compléter') },
   { to: '/historique', icon: 'history', label: t('Historique') },
   { to: '/partager', icon: 'share', label: t('Partager') },
   { to: '/statistiques', icon: 'chart', label: t('Statistiques') },
+  { to: '/prets', icon: 'lend', label: t('Prêtés'), count: lentCount.value },
 ])
 
 // --- « Chercher dans tout » (2.0, lot C, option A) : tous les univers d'un coup, résultats à la place des tuiles. ---
@@ -186,6 +192,7 @@ async function open(media: MediaKind) {
     </section>
     <template v-if="!searching">
       <InstallHint v-if="apple" :item-count="itemCount" />
+      <LoanReminder :all="all" />
 
       <div class="tiles">
         <button
@@ -207,7 +214,7 @@ async function open(media: MediaKind) {
       </div>
 
       <h2 class="group-title">{{ t('Raccourcis') }}</h2>
-      <!-- 6 raccourcis en 3 lignes de 2 (demande du 13/12/2026), sans sous-texte. -->
+      <!-- 8 raccourcis en 4 lignes de 2 (demande du 13/12/2026, Prêtés ajouté le 19/12), sans sous-texte. -->
       <nav class="shortcuts" :aria-label="t('Raccourcis')">
         <RouterLink v-for="r in shortcuts" :key="r.to" :to="r.to" class="entry">
           <Icon :name="r.icon" class="entry-icon" />
@@ -215,7 +222,7 @@ async function open(media: MediaKind) {
             <strong>{{ r.label }}</strong>
             <small v-if="r.to === '/partager' && shareNote" class="note" :class="{ due: home.pending }">{{ shareNote }}</small>
           </span>
-          <span v-if="r.to === '/envies' && wishCount" class="count">{{ wishCount }}</span>
+          <span v-if="r.count" class="count">{{ r.count }}</span>
         </RouterLink>
       </nav>
       <InstallHint v-if="!apple" :item-count="itemCount" />

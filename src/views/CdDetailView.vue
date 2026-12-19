@@ -9,6 +9,7 @@ import PhotoCapture from '../components/PhotoCapture.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import ScoreChips from '../components/ScoreChips.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
+import PileSwitch from '../components/PileSwitch.vue'
 import { fmtMinutes } from '../services/tonight'
 import { estimatedValue, money } from '../services/prices'
 import { db } from '../db/database'
@@ -120,6 +121,7 @@ async function save(status?: CdStatus) {
     owner: _owner,
     enjoyedAt: _enjoyedAt,
     enjoyedPast: _enjoyedPast,
+    pileStatus: _pileStatus,
     durationMin: _durationMin,
     durationCheckedAt: _durationCheckedAt,
     ...fields
@@ -136,6 +138,7 @@ async function save(status?: CdStatus) {
     'owner',
     'enjoyedAt',
     'enjoyedPast',
+    'pileStatus',
     'durationMin',
     'durationCheckedAt',
   ]
@@ -338,6 +341,7 @@ async function remove() {
             {{ t('Ma note :') }} <strong>{{ edited.rating }}</strong>/100
           </p>
           <ScoreChips :cd="edited" links />
+          <PileSwitch v-if="live" :cd="live" />
           <EnjoyButton v-if="live" :cd="live" />
           <p v-if="live && (live.myValue != null || live.market)" class="value small">
             <Icon name="euro" />

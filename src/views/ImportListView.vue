@@ -24,12 +24,20 @@ import {
 import { draftFromDiscogsItem, itemFromApi, itemsToAdd, mergeRelease, readDiscogsExport, type DiscogsItem } from '../services/discogsImport'
 import { cdsToSend, discogsRating, discogsSearchUrl, notesForDiscogs, type SendPlan } from '../services/discogsSend'
 import { isZip, readXlsx, type SheetImage } from '../lib/xlsx'
+import { openZip, type ZipArchive } from '../lib/zip'
+import { activeWishes, addWish, matchWish, wishFromDraft } from '../services/wishlist'
 import { lookupListRow, withListPhoto } from '../services/listLookup'
 import { resolveSeenItem } from '../services/photoItems'
 import {
   LIST_FIELDS,
+  decodeText,
   fieldIn,
   guessMapping,
+  knownExport,
+  letterboxdTable,
+  shelfLabel,
+  wishShelf,
+  zipCsvFiles,
   looksLikeBoardGameExport,
   looksLikeMusicList,
   mergeFound,
@@ -50,6 +58,9 @@ import { plural, t } from '../i18n'
 // Un fichier exporté par Mediamwa (Réglages → Tableur) est reconnu : il est réimporté tel quel, tous univers,
 // et met à jour les fiches qui ont le même « id ».
 // L'export de collection Discogs est reconnu aussi : musique, sans réglage des colonnes, sans doublons.
+// Goodreads, Babelio (livres) et Letterboxd (films, archive ZIP comprise) sont reconnus à leurs colonnes :
+// l'univers est choisi tout seul, et chaque étagère (« to-read », « Pense-bête », watchlist…) peut aller dans
+// la collection, dans les envies, ou nulle part.
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const media = ref<MediaKind>(currentMedia())
@@ -68,6 +79,7 @@ function load(text: string) {
   error.value = ''
   ownText.value = ''
   dgItems.value = null
+  zipChoice.value = null
   const discogsItems = readDiscogsExport(text)
   if (discogsItems) {
     dgSource.value = 'fichier'
@@ -90,8 +102,12 @@ function load(text: string) {
 }
 function useTable(tbl: NonNullable<typeof table.value>) {
   table.value = tbl
+  routes.value = {}
+  // Export Goodreads, Babelio ou Letterboxd : livres ou films.
+  const app = knownExport(tbl.headers)
+  if (app) media.value = app.media
   // Export MyLudo ou BoardGameGeek : c'est forcément l'univers Jeux de société.
-  if (looksLikeBoardGameExport(tbl.headers)) media.value = 'societe'
+  else if (looksLikeBoardGameExport(tbl.headers)) media.value = 'societe'
   // Liste de disques (« Catalog# », « Format »…) : univers Musique.
   else if (looksLikeMusicList(tbl.headers)) media.value = 'cd'
   mapping.value = withPhotoColumn(guessMapping(tbl.headers, media.value))
@@ -113,12 +129,31 @@ async function onFile(e: Event) {
       table.value = null
       return
     }
-    load(new TextDecoder().decode(buffer))
+    load(decodeText(buffer))
     return
   }
   error.value = ''
   ownText.value = ''
   dgItems.value = null
+  zipChoice.value = null
+  // Archive ZIP qui n'est pas un classeur Excel : un export en plusieurs fichiers CSV (Letterboxd…).
+  let zip: ZipArchive | undefined
+  try {
+    zip = openZip(buffer)
+  } catch {
+    zip = undefined
+  }
+  if (zip && !zip.names.includes('xl/workbook.xml')) {
+    const files = zipCsvFiles(zip.names)
+    if (!files.length) {
+      error.value = t('Aucun fichier CSV dans cette archive.')
+      table.value = null
+      return
+    }
+    zipChoice.value = { zip, files }
+    if (files.length === 1) await pickZipFile(files[0].name)
+    return
+  }
   try {
     const tbl = await readXlsx(buffer)
     if (!tbl.headers.length || !tbl.rows.length) {
@@ -131,6 +166,28 @@ async function onFile(e: Event) {
     error.value = t('Ce fichier ne se lit pas comme un classeur Excel (.xlsx).')
     table.value = null
   }
+}
+/** Archive ZIP en attente : quel fichier lire ? */
+const zipChoice = ref<{ zip: ZipArchive; files: { name: string; label: string }[]; picked?: string } | null>(null)
+async function pickZipFile(name: string) {
+  const choice = zipChoice.value
+  if (!choice) return
+  const bytes = await choice.zip.bytes(name)
+  if (!bytes) return
+  let tbl = readTable(decodeText(bytes))
+  if (knownExport(tbl.headers)?.app === 'letterboxd') {
+    const ratingsName = choice.zip.names.find((n) => /(^|\/)ratings\.csv$/.test(n))
+    const ratingsBytes = ratingsName && /(^|\/)watched\.csv$/.test(name) ? await choice.zip.bytes(ratingsName) : undefined
+    tbl = letterboxdTable(name, tbl, ratingsBytes ? readTable(decodeText(ratingsBytes)) : undefined)
+  }
+  error.value = ''
+  zipChoice.value = { ...choice, picked: name }
+  if (!tbl.headers.length || !tbl.rows.length) {
+    error.value = t('Aucune ligne trouvée : la 1re ligne doit contenir le nom des colonnes.')
+    table.value = null
+    return
+  }
+  useTable(tbl)
 }
 function setMedia(m: MediaKind) {
   media.value = m
@@ -156,7 +213,28 @@ const parsed = computed(() =>
 const withPhoto = computed(() => parsed.value.filter((r) => r.photo).length)
 const ownedKeys = computed(() => new Set(all.value.filter((c) => mediaOf(c) === media.value).map(sameKey)))
 const isOwned = (d: Parameters<typeof sameKey>[0]) => ownedKeys.value.has(sameKey(d))
-const toImport = computed(() => parsed.value.filter((r) => !skipOwned.value || !isOwned(r.draft)))
+/** Où va chaque étagère de l'appli d'origine : collection, envies ou nulle part. Par défaut, les envies
+ *  (« to-read », « Pense-bête », watchlist) vont dans les envies, le reste dans la collection. */
+type Route = 'collection' | 'envies' | 'ignorer'
+const routes = ref<Record<string, Route>>({})
+const routeOf = (shelf: string | undefined): Route =>
+  shelf === undefined ? 'collection' : (routes.value[shelf] ?? (wishShelf(shelf) ? 'envies' : 'collection'))
+/** Les étagères du fichier, avec leur nombre de lignes (seulement si la colonne « Étagère » est choisie). */
+const shelves = computed(() => {
+  const counts = new Map<string, number>()
+  for (const r of parsed.value) if (r.shelf !== undefined) counts.set(r.shelf, (counts.get(r.shelf) ?? 0) + 1)
+  return [...counts].map(([shelf, n]) => ({ shelf, n })).sort((a, b) => b.n - a.n)
+})
+function setRoute(shelf: string, v: string) {
+  routes.value = { ...routes.value, [shelf]: v as Route }
+}
+const toImport = computed(() => parsed.value.filter((r) => routeOf(r.shelf) === 'collection' && (!skipOwned.value || !isOwned(r.draft))))
+/** Lignes qui iront dans les envies : sans celles déjà en envie, ni (si coché) celles déjà dans la collection. */
+const toWish = computed(() =>
+  parsed.value.filter(
+    (r) => routeOf(r.shelf) === 'envies' && (!skipOwned.value || !isOwned(r.draft)) && !matchWish({ ...r.draft, media: media.value }),
+  ),
+)
 const total = computed(() => toImport.value.reduce((n, r) => n + r.quantity, 0))
 const ownedCount = computed(() => parsed.value.filter((r) => isOwned(r.draft)).length)
 /** Exemple de colonnes dans la zone de collage, selon l'univers choisi. */
@@ -189,15 +267,31 @@ const stop = ref(false)
 const done = ref(0)
 /** Nombre de lignes à importer, fixé au départ (la liste « à importer » rétrécit pendant l'import). */
 const runTotal = ref(0)
-const report = ref<{ added: number; completed: number; toCheck: number } | null>(null)
+const report = ref<{ added: number; completed: number; toCheck: number; wishes?: number } | null>(null)
 async function run() {
   running.value = true
   stop.value = false
   done.value = 0
   const rows = [...toImport.value]
-  runTotal.value = rows.length
-  const r = { added: 0, completed: 0, toCheck: 0 }
+  const wishRows = [...toWish.value]
+  runTotal.value = rows.length + wishRows.length
+  const r = { added: 0, completed: 0, toCheck: 0, wishes: 0 }
   try {
+    // Envies d'abord : rapides (une recherche pour l'image, sans fiche à compléter).
+    for (const row of wishRows) {
+      if (stop.value) break
+      let draft = row.draft
+      if (enrich.value && navigator.onLine) {
+        const found = await lookupListRow(row, media.value).catch(() => undefined)
+        if (found) draft = mergeFound(draft, found)
+      }
+      // Deux lignes du fichier pour la même œuvre : une seule envie.
+      if (!matchWish({ ...draft, media: media.value }, activeWishes())) {
+        await addWish(wishFromDraft(draft, media.value))
+        r.wishes++
+      }
+      done.value++
+    }
     for (const row of rows) {
       if (stop.value) break
       let draft = row.draft
@@ -436,6 +530,7 @@ function again() {
   ownReport.value = null
   ownText.value = ''
   table.value = null
+  zipChoice.value = null
   pasted.value = ''
 }
 </script>
@@ -624,6 +719,7 @@ function again() {
       <p class="notice notice-ok" role="status">
         {{ plural(report.added, '{n} fiche ajoutée.', '{n} fiches ajoutées.') }}
         <template v-if="enrich"> {{ plural(report.completed, '{n} complétée en ligne.', '{n} complétées en ligne.') }}</template>
+        <template v-if="report.wishes"> {{ plural(report.wishes, '{n} envie ajoutée.', '{n} envies ajoutées.') }}</template>
       </p>
       <p v-if="report.toCheck" class="small">
         {{ plural(report.toCheck, '{n} fiche à vérifier (Collection → À vérifier).', '{n} fiches à vérifier (Collection → À vérifier).') }}
@@ -656,10 +752,17 @@ function again() {
           <Icon name="file-up" /> {{ t('Choisir un fichier (Excel ou CSV)') }}
           <input
             type="file"
-            accept=".xlsx,.xls,.csv,.tsv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            accept=".xlsx,.xls,.csv,.tsv,.txt,.zip,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             class="sr-only"
             @change="onFile"
           />
+        </label>
+        <label v-if="zipChoice && zipChoice.files.length > 1" class="field">
+          {{ t('Fichier de l’archive') }}
+          <select :value="zipChoice.picked ?? ''" @change="pickZipFile(($event.target as HTMLSelectElement).value)">
+            <option value="" disabled>{{ t('— choisir —') }}</option>
+            <option v-for="f in zipChoice.files" :key="f.name" :value="f.name">{{ f.label }}</option>
+          </select>
         </label>
         <p class="small muted">
           {{
@@ -734,6 +837,16 @@ function again() {
       <!-- 3. Import -->
       <section v-if="table && parsed.length" class="card stack">
         <h2>{{ t('3. Import') }}</h2>
+        <div v-if="shelves.length" class="routes">
+          <label v-for="s in shelves" :key="s.shelf" class="row small">
+            <span class="grow">{{ shelfLabel(s.shelf) }} · {{ s.n }}</span>
+            <select :value="routeOf(s.shelf)" @change="setRoute(s.shelf, ($event.target as HTMLSelectElement).value)">
+              <option value="collection">{{ t('Collection') }}</option>
+              <option value="envies">{{ t('Envies') }}</option>
+              <option value="ignorer">{{ t('Ignorer') }}</option>
+            </select>
+          </label>
+        </div>
         <label v-if="ownedCount" class="row small"
           ><input v-model="skipOwned" type="checkbox" /> {{ t('Ne pas ajouter ceux que j’ai déjà') }}</label
         >
@@ -748,8 +861,10 @@ function again() {
             <button class="btn btn-small btn-stop" @click="stop = true">{{ t('Arrêter') }}</button>
           </div>
         </div>
-        <button v-else class="btn btn-primary btn-big" :disabled="!total" @click="run">
-          {{ plural(total, 'Ajouter {n} fiche', 'Ajouter {n} fiches') }}
+        <button v-else class="btn btn-primary btn-big" :disabled="!total && !toWish.length" @click="run">
+          <template v-if="total || !toWish.length">{{ plural(total, 'Ajouter {n} fiche', 'Ajouter {n} fiches') }}</template>
+          <template v-if="total && toWish.length"> · </template>
+          <template v-if="toWish.length">{{ plural(toWish.length, '{n} envie', '{n} envies') }}</template>
         </button>
       </section>
     </template>
@@ -789,6 +904,13 @@ textarea {
   font-family: inherit;
 }
 /* Zone de collage : toujours sur toute la largeur (un téléphone Android l'affichait large d'un caractère). */
+.routes {
+  display: grid;
+  gap: 0.35rem;
+}
+.routes select {
+  max-width: 9rem;
+}
 .paste {
   display: block;
   align-self: stretch;
