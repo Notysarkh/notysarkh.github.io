@@ -1,5 +1,6 @@
 import type { Cd } from '../db/types'
 import {
+  albumsOfArtist,
   artistsToCheck,
   gameSeriesQuery,
   ownedGames,
@@ -26,7 +27,7 @@ import { saveSetting, settings } from './settings'
 
 const SPARQL = 'https://query.wikidata.org/sparql'
 // Requêtes parfois longues à froid (jusqu'à ~15 s mesurées le 19/12/2026) : on attend jusqu'à 45 s.
-const throttle = new Throttle(1000, { timeoutMs: 45_000 })
+const throttle = new Throttle(400, { timeoutMs: 30_000 })
 
 async function sparql<T>(query: string): Promise<T[]> {
   const params = new URLSearchParams({ query, format: 'json' })
@@ -38,7 +39,9 @@ const chunks = <T>(list: T[], size: number) =>
   Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size))
 
 export interface OnlineProgress {
-  step: 'totaux' | 'jeux' | 'musique'
+  /** Wikidata (BD et jeux) encore en cours. */
+  wikidata: boolean
+  /** Musique : artistes vérifiés / à vérifier. */
   done: number
   total: number
 }
@@ -71,51 +74,63 @@ async function fetchGameSeries(all: Cd[]): Promise<OnlineList[]> {
   return pickSeries(lists, games)
 }
 
-/** L'identifiant MusicBrainz d'un artiste : par un de ses albums déjà reconnus, sinon par son nom exact. */
-async function artistId(name: string, items: Cd[]): Promise<string | undefined> {
-  const rg = items.find((c) => c.mbReleaseGroupId)?.mbReleaseGroupId
-  if (rg) {
-    const credits = (await mb.lookupReleaseGroup(rg).catch(() => undefined))?.['artist-credit'] ?? []
-    if (credits.length === 1 && credits[0].artist.id !== mb.VARIOUS_ARTISTS_ID) return credits[0].artist.id
-  }
-  const found = await mb.searchArtists(name)
-  return found.find((a) => (a.score ?? 0) >= 90 && normalizeText(a.name) === normalizeText(name))?.id
-}
-
-/** 3. Les albums studio des artistes dont tu as au moins 2 albums. */
-async function fetchDiscographies(all: Cd[], progress: (done: number, total: number) => void): Promise<OnlineList[]> {
-  const artists = artistsToCheck(all)
-  const out: OnlineList[] = []
-  for (const [i, a] of artists.entries()) {
-    progress(i, artists.length)
-    const id = await artistId(a.name, a.items).catch(() => undefined)
-    if (!id) continue
-    const entries = studioAlbums(await mb.browseArtistAlbums(id).catch(() => []))
-    if (entries.length >= 2) out.push({ key: `cd:${id}`, media: 'cd', name: a.name, entries })
-  }
-  progress(artists.length, artists.length)
-  return out
-}
+/** Un artiste déjà vérifié il y a moins de 30 jours n'est pas redemandé (sa discographie bouge peu). */
+export const ARTIST_RECHECK_MS = 30 * 86_400_000
 
 /**
- * Cherche tout en ligne et garde le résultat. Une partie qui échoue garde son ancien résultat
- * (le message d'erreur est renvoyé pour être affiché).
+ * Cherche tout en ligne et garde le résultat (2.1, lot F ; accéléré le 19/12/2026) :
+ * - Wikidata (totaux puis jeux) et MusicBrainz (musique) en même temps : ce sont deux services distincts ;
+ * - musique : une demande par artiste (1 par seconde, règle MusicBrainz), seulement pour les artistes pas vérifiés
+ *   depuis 30 jours ; chaque artiste trouvé s'affiche aussitôt.
+ * Une partie qui échoue garde son ancien résultat ; le premier message d'erreur est renvoyé pour être affiché.
  */
-export async function refreshOnlineGaps(all: Cd[], onProgress: (p: OnlineProgress) => void = () => {}): Promise<string | undefined> {
-  const before = settings.gapsOnline
+export async function refreshOnlineGaps(
+  all: Cd[],
+  onProgress: (p: OnlineProgress) => void = () => {},
+  now = Date.now(),
+): Promise<string | undefined> {
   let error: string | undefined
   const fail = (e: unknown) => {
     error ??= e instanceof Error ? e.message : String(e)
   }
-  onProgress({ step: 'totaux', done: 0, total: 1 })
-  const totals = await fetchTotals(all).catch((e) => (fail(e), before.totals))
-  onProgress({ step: 'jeux', done: 0, total: 1 })
-  const games = await fetchGameSeries(all).catch((e) => (fail(e), before.lists.filter((l) => l.media === 'jeu')))
-  const music = await fetchDiscographies(all, (done, total) => onProgress({ step: 'musique', done, total })).catch(
-    (e) => (fail(e), before.lists.filter((l) => l.media === 'cd')),
-  )
-  const next: GapsOnline = { at: Date.now(), totals, lists: [...games, ...music] }
-  await saveSetting('gapsOnline', JSON.parse(JSON.stringify(next)))
+  // Toujours repartir du résultat le plus récent (les deux moitiés enregistrent chacune leur part).
+  const state: OnlineProgress = { wikidata: true, done: 0, total: 0 }
+  const report = (patch: Partial<OnlineProgress>) => onProgress(Object.assign(state, patch) && { ...state })
+  const save = (patch: Partial<GapsOnline>) =>
+    saveSetting('gapsOnline', JSON.parse(JSON.stringify({ ...settings.gapsOnline, ...patch, at: now })))
+
+  const wikidata = (async () => {
+    const totals = await fetchTotals(all).catch((e) => (fail(e), settings.gapsOnline.totals))
+    await save({ totals })
+    const games = await fetchGameSeries(all).catch((e) => (fail(e), undefined))
+    if (games) await save({ lists: [...games, ...settings.gapsOnline.lists.filter((l) => l.media === 'cd')] })
+    report({ wikidata: false })
+  })()
+
+  const music = (async () => {
+    const artists = artistsToCheck(all)
+    const checked = { ...(settings.gapsOnline.checked ?? {}) }
+    const due = artists.filter((a) => !(now - (checked[normalizeText(a.name)] ?? 0) < ARTIST_RECHECK_MS))
+    for (const [i, a] of due.entries()) {
+      report({ done: i, total: due.length })
+      let found: OnlineList | undefined
+      try {
+        const { artistId, albums } = albumsOfArtist(await mb.searchArtistAlbums(a.name), a.name)
+        const entries = studioAlbums(albums)
+        if (artistId && entries.length >= 2) found = { key: `cd:${artistId}`, media: 'cd', name: a.name, entries }
+      } catch (e) {
+        // Service saturé ou hors ligne : on s'arrête là, le reste sera demandé la prochaine fois.
+        fail(e)
+        break
+      }
+      checked[normalizeText(a.name)] = now
+      const others = settings.gapsOnline.lists.filter((l) => !(l.media === 'cd' && normalizeText(l.name) === normalizeText(a.name)))
+      await save({ lists: found ? [...others, found] : others, checked })
+    }
+    report({ done: due.length, total: due.length })
+  })()
+
+  await Promise.all([wikidata, music])
   return error
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Cd } from '../db/types'
 import {
+  albumsOfArtist,
   artistsToCheck,
   gameSeriesQuery,
   onlineGapForItem,
@@ -166,6 +167,22 @@ describe('discographies', () => {
       new Date('2026-12-19'),
     )
     expect(albums.map((a) => `${a.title} ${a.year}`)).toEqual(['Angels Fall First 1997', 'Once 2004'])
+  })
+
+  it('ne garde, d’une recherche par nom, que les albums de cet artiste seul', () => {
+    const credit = (id: string, name: string) => [{ name, artist: { id, name } }]
+    const { artistId, albums } = albumsOfArtist(
+      [
+        { id: 'a', title: 'Once', 'artist-credit': credit('nw', 'Nightwish') },
+        { id: 'b', title: 'Oceanborn', 'artist-credit': credit('nw', 'Nightwish') },
+        { id: 'c', title: 'Homonyme', 'artist-credit': credit('autre', 'Nightwish') },
+        { id: 'd', title: 'Tribute', 'artist-credit': credit('x', 'Tribute to Nightwish') },
+        { id: 'e', title: 'Duo', 'artist-credit': [...credit('nw', 'Nightwish'), ...credit('y', 'Autre')] },
+      ],
+      'NIGHTWISH',
+    )
+    expect(artistId).toBe('nw')
+    expect(albums.map((a) => a.id)).toEqual(['a', 'b'])
   })
 
   it('vérifie les artistes dont tu as au moins 2 albums', () => {

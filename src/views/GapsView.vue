@@ -66,7 +66,7 @@ async function searchOnline() {
     onlineError.value = t('Pas de connexion internet.')
     return
   }
-  progress.value = { step: 'totaux', done: 0, total: 1 }
+  progress.value = { wikidata: true, done: 0, total: 0 }
   try {
     onlineError.value = (await refreshOnlineGaps(all.value, (p) => (progress.value = p))) ?? ''
   } finally {
@@ -76,8 +76,8 @@ async function searchOnline() {
 const progressText = computed(() => {
   const p = progress.value
   if (!p) return ''
-  if (p.step === 'musique' && p.total) return t('Musique {done}/{total}…', { done: p.done, total: p.total })
-  return p.step === 'jeux' ? t('Jeux vidéo…') : t('Livres…')
+  if (p.done < p.total) return t('Musique {done}/{total}…', { done: p.done, total: p.total })
+  return t('Jeux et BD…')
 })
 
 /** Les titres affichés d'une liste (les 3 premiers, ou tous une fois dépliée). */
