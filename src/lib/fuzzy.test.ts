@@ -33,4 +33,14 @@ describe('recherche tolérante', () => {
     const list = ['Blur — Parklife', 'Bluur — Démo', 'The Blues Brothers']
     expect(fuzzyFilter(list, 'blur', (x) => x)[0]).toBe('Blur — Parklife')
   })
+
+  it('donne les mêmes résultats sur une grande liste aux mots répétés (scores retenus par mot)', () => {
+    const titles = ['Beatles — Abbey Road', 'Beatles — Help', 'Rolling Stones — Aftermath', 'Beatles — Let It Be']
+    const big = Array.from({ length: 3000 }, (_, i) => `${titles[i % titles.length]} ${i}`)
+    const found = fuzzyFilter(big, 'beatls help', (x) => x)
+    expect(found).toHaveLength(750)
+    expect(found.every((x) => x.startsWith('Beatles — Help'))).toBe(true)
+    // Un mot à l'intérieur d'un autre (score 1) passe après le début de mot (score 0), pour chaque fiche.
+    expect(fuzzyFilter(['Broadway', 'Abbey Road', 'Ma route'], 'road', (x) => x)).toEqual(['Abbey Road', 'Broadway'])
+  })
 })

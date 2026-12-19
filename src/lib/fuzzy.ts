@@ -23,39 +23,73 @@ export function editDistance(a: string, b: string, max = 3): number {
 /** Fautes tolérées selon la longueur du mot tapé : aucune sous 4 lettres, 1 jusqu'à 6, 2 au-delà. */
 const allowed = (len: number) => (len < 4 ? 0 : len < 7 ? 1 : 2)
 
-/**
- * Score de ressemblance entre une recherche et un texte (plus petit = meilleur), ou null si ça ne correspond pas.
- * Chaque mot tapé doit se retrouver dans le texte : au début d'un mot (« beat » → « beatles »),
- * à l'intérieur d'un mot, ou avec une petite faute.
- */
-export function fuzzyScore(query: string, text: string): number | null {
-  const q = normalizeText(query).split(' ').filter(Boolean)
-  if (!q.length) return 0
-  const words = normalizeText(text).split(' ').filter(Boolean)
-  let score = 0
-  for (const term of q) {
-    let best = Infinity
-    for (const w of words) {
-      if (w.startsWith(term)) best = Math.min(best, 0)
-      else if (w.includes(term)) best = Math.min(best, 1)
-      else if (term.length >= 4) {
-        // Faute de frappe : on compare au mot entier, ou à son début (recherche en cours de frappe).
-        const d = Math.min(editDistance(term, w), editDistance(term, w.slice(0, term.length)))
-        if (d <= allowed(term.length)) best = Math.min(best, 2 + d)
-      }
-      if (best === 0) break
-    }
-    if (best === Infinity) return null
-    score += best
+/** Score d'un mot tapé contre un mot du texte (plus petit = meilleur), ou Infinity si ça ne correspond pas. */
+function termScore(term: string, w: string): number {
+  if (w.startsWith(term)) return 0
+  if (w.includes(term)) return 1
+  if (term.length < 4) return Infinity
+  // Faute de frappe : on compare au mot entier, ou à son début (recherche en cours de frappe).
+  // Le calcul s'arrête dès que la faute dépasse ce qui est toléré.
+  const max = allowed(term.length)
+  const d = Math.min(editDistance(term, w, max), editDistance(term, w.slice(0, term.length), max))
+  return d <= max ? 2 + d : Infinity
+}
+
+// Mots de chaque texte, découpés une seule fois (et non à chaque lettre tapée). Taille bornée.
+const wordsCache = new Map<string, string[]>()
+function wordsOf(text: string): string[] {
+  let words = wordsCache.get(text)
+  if (!words) {
+    words = [...new Set(normalizeText(text).split(' ').filter(Boolean))]
+    if (wordsCache.size >= 20_000) wordsCache.clear()
+    wordsCache.set(text, words)
   }
-  return score
+  return words
+}
+
+/**
+ * Prépare une recherche : renvoie une fonction de score (plus petit = meilleur, null si ça ne correspond pas).
+ * Chaque mot tapé doit se retrouver dans le texte : au début d'un mot (« beat » → « beatles »),
+ * à l'intérieur d'un mot, ou avec une petite faute. Le score de chaque mot rencontré est retenu :
+ * dans une collection, les mêmes mots reviennent souvent (5 000 fiches, quelques milliers de mots différents).
+ */
+function scorer(query: string): (text: string) => number | null {
+  const terms = [...new Set(normalizeText(query).split(' ').filter(Boolean))]
+  const memo = terms.map(() => new Map<string, number>())
+  return (text) => {
+    if (!terms.length) return 0
+    const words = wordsOf(text)
+    let score = 0
+    for (let k = 0; k < terms.length; k++) {
+      const seen = memo[k]
+      let best = Infinity
+      for (const w of words) {
+        let s = seen.get(w)
+        if (s === undefined) {
+          s = termScore(terms[k], w)
+          seen.set(w, s)
+        }
+        if (s < best) best = s
+        if (best === 0) break
+      }
+      if (best === Infinity) return null
+      score += best
+    }
+    return score
+  }
+}
+
+/** Score de ressemblance entre une recherche et un texte (plus petit = meilleur), ou null si ça ne correspond pas. */
+export function fuzzyScore(query: string, text: string): number | null {
+  return scorer(query)(text)
 }
 
 /** Filtre et trie une liste selon la recherche (les meilleures correspondances d'abord). */
 export function fuzzyFilter<T>(items: T[], query: string, textOf: (item: T) => string): T[] {
   if (!normalizeText(query)) return items
+  const score = scorer(query)
   return items
-    .map((item, i) => ({ item, i, score: fuzzyScore(query, textOf(item)) }))
+    .map((item, i) => ({ item, i, score: score(textOf(item)) }))
     .filter((x): x is { item: T; i: number; score: number } => x.score !== null)
     .sort((a, b) => a.score - b.score || a.i - b.i)
     .map((x) => x.item)
