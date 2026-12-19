@@ -85,9 +85,9 @@ interface Shortcut {
 const lentCount = computed(() => all.value.filter((cd) => cd.loan).length)
 const shortcuts = computed<Shortcut[]>(() => [
   { to: '/ce-soir', icon: 'moon', label: t('Ce soir ?') },
-  { to: '/envies', icon: 'star', label: t('Envies'), count: wishCount.value },
-  { to: '/a-completer', icon: 'puzzle', label: t('Mes manques') },
   { to: '/historique', icon: 'history', label: t('Historique') },
+  { to: '/a-completer', icon: 'puzzle', label: t('Mes manques') },
+  { to: '/envies', icon: 'star', label: t('Envies'), count: wishCount.value },
   { to: '/partager', icon: 'share', label: t('Partager') },
   { to: '/prets', icon: 'lend', label: t('Prêtés'), count: lentCount.value },
   { to: '/statistiques', icon: 'chart', label: t('Statistiques') },
@@ -214,7 +214,7 @@ async function open(media: MediaKind) {
       </div>
 
       <h2 class="group-title">{{ t('Raccourcis') }}</h2>
-      <!-- 8 raccourcis en 4 lignes de 2 (demande du 13/12/2026, Prêtés et « Compléter mes fiches » ajoutés le 19/12), sans sous-texte. -->
+      <!-- 8 raccourcis en 4 lignes de 2 (demande du 13/12/2026, Prêtés et « Compléter mes fiches » ajoutés le 19/12, Historique et Envies échangés le 20/12), sans sous-texte. -->
       <nav class="shortcuts" :aria-label="t('Raccourcis')">
         <RouterLink v-for="r in shortcuts" :key="r.to" :to="r.to" class="entry">
           <Icon :name="r.icon" class="entry-icon" />
