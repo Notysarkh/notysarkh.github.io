@@ -65,7 +65,7 @@ const report = computed(() =>
           (r) =>
             `  ${r.at} · ${r.how} · ${r.kb} Ko · total ${r.totalMs} ms` +
             (r.how === 'offerte'
-              ? `\n    jeton anti-robot ${r.tokenMs ?? '?'} ms · envoi photo ${r.sendMs ?? '?'} ms (reçue par le relais en ${r.uploadMs ?? '?'} ms)` +
+              ? `\n    jeton anti-robot ${r.tokenMs ?? '?'} ms (${r.tokenAgeS === undefined ? 'pas préparé' : `préparé il y a ${r.tokenAgeS} s`}) · envoi photo ${r.sendMs ?? '?'} ms (reçue par le relais en ${r.uploadMs ?? '?'} ms)` +
                 `\n    vérifications ${r.checkMs ?? '?'} ms · Claude ${r.claudeMs ?? '?'} ms · reste (réseau) ${photoReadRest(r) ?? '?'} ms`
               : ''),
         )

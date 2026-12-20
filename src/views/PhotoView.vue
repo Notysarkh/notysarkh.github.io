@@ -19,7 +19,15 @@ import { alreadyOwnedItem, draftForPhotoItem, resolveSeenItem, sameItem, type Ph
 import { saveSetting, settings } from '../services/settings'
 import { canReadWithClaude, type SeenItem } from '../services/vision'
 import { demoStepLabel } from '../services/demo'
-import { isDoubtful, mergeReread, readPhoto, readerReady, currentReader, type PhotoReader } from '../services/photoReader'
+import {
+  askDemoConsentEarly,
+  isDoubtful,
+  mergeReread,
+  readPhoto,
+  readerReady,
+  currentReader,
+  type PhotoReader,
+} from '../services/photoReader'
 import { lastOcrText } from '../services/mlkitOcr'
 import { isOne, plural, t } from '../i18n'
 
@@ -158,9 +166,11 @@ async function rereadWithClaude() {
 }
 
 // Image venue du Scanner (« Lire la boîte ») : lue tout de suite.
+// Sinon, en lecture offerte, l'accord est demandé dès l'ouverture : la vérification anti-robot se prépare pendant le cadrage.
 onMounted(() => {
   const pending = takePendingPhoto()
   if (pending && readerReady()) void onPhoto(pending)
+  else void askDemoConsentEarly()
 })
 
 function choose(row: Row, key: string) {

@@ -2,7 +2,7 @@ import type { Platform } from '../db/types'
 import type { MediaKind } from '../lib/media'
 import { saveSetting, settings } from './settings'
 import { canReadWithClaude, hasAnthropicKey, readItemsFromPhoto, type SeenItem } from './vision'
-import { demoReady, ensureDemoConsent, prefetchDemoToken } from './demo'
+import { demo, demoReady, ensureDemoConsent, prefetchDemoToken, setDemoWanted, startDemoWarmUp } from './demo'
 
 // Qui lit les photos ? Deux lecteurs, un seul point d'entrée pour tous les écrans (Scanner, Par photo, Brocante) :
 // - « téléphone » : ML Kit de Google, sur l'appareil (gratuit, sans clé, hors ligne). Seulement dans l'appli Android
@@ -49,6 +49,20 @@ export async function prepareRead(reader: PhotoReader = currentReader()): Promis
   if (!(await ensureDemoConsent())) return false
   prefetchDemoToken()
   return true
+}
+
+/** Lecture offerte utile : Claude choisi, sans clé. */
+const demoWanted = () => currentReader() === 'claude' && !hasAnthropicKey()
+
+/** Au démarrage de l'appli : la vérification anti-robot se prépare tout de suite (si l'accord est déjà donné). */
+export function warmUpPhotoReading(): void {
+  setDemoWanted(demoWanted)
+  startDemoWarmUp()
+}
+
+/** Ouverture de l'écran photo : l'accord est demandé tout de suite (1re fois), pour préparer la vérification. */
+export async function askDemoConsentEarly(): Promise<void> {
+  if (!demo.consent && demoWanted() && demoReady()) await prepareRead('claude')
 }
 
 /** Lit une photo avec le lecteur demandé (par défaut, celui des réglages). */
