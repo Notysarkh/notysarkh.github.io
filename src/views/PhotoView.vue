@@ -18,6 +18,7 @@ import { addCd } from '../services/collection'
 import { alreadyOwnedItem, draftForPhotoItem, resolveSeenItem, sameItem, type PhotoItem } from '../services/photoItems'
 import { saveSetting, settings } from '../services/settings'
 import { canReadWithClaude, type SeenItem } from '../services/vision'
+import { demoStepLabel } from '../services/demo'
 import { isDoubtful, mergeReread, readPhoto, readerReady, currentReader, type PhotoReader } from '../services/photoReader'
 import { lastOcrText } from '../services/mlkitOcr'
 import { isOne, plural, t } from '../i18n'
@@ -230,7 +231,7 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
       :label="rows.length ? t('Photo suivante') : t('Prendre la photo')"
       @photo="onPhoto"
     />
-    <p v-if="reading" class="notice small">{{ t('Lecture de la photo…') }}</p>
+    <p v-if="reading" class="notice small">{{ demoStepLabel() || t('Lecture de la photo…') }}</p>
     <p v-if="error" class="notice notice-warn small">{{ error }}</p>
     <!-- Tout le texte lu par le téléphone, pour comprendre une erreur de lecture. -->
     <details v-if="lastOcrText && lastReader === 'telephone'">

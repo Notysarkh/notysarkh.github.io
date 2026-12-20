@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { db } from '../db/database'
 import { dgThrottle } from '../services/discogs'
 import { mbThrottle } from '../services/musicbrainz'
-import { perf, resetPerf } from '../services/perf'
+import { perf, photoReadRest, resetPerf } from '../services/perf'
 import { t } from '../i18n'
 
 // Diagnostic : mesures prises sur CET appareil, à copier et envoyer en cas de lenteur.
@@ -65,7 +65,8 @@ const report = computed(() =>
           (r) =>
             `  ${r.at} · ${r.how} · ${r.kb} Ko · total ${r.totalMs} ms` +
             (r.how === 'offerte'
-              ? ` (jeton anti-robot ${r.tokenMs ?? '?'} ms · vérifications ${r.checkMs ?? '?'} ms · Claude ${r.claudeMs ?? '?'} ms)`
+              ? `\n    jeton anti-robot ${r.tokenMs ?? '?'} ms · envoi photo ${r.sendMs ?? '?'} ms (reçue par le relais en ${r.uploadMs ?? '?'} ms)` +
+                `\n    vérifications ${r.checkMs ?? '?'} ms · Claude ${r.claudeMs ?? '?'} ms · reste (réseau) ${photoReadRest(r) ?? '?'} ms`
               : ''),
         )
       : ['  aucune mesurée']),

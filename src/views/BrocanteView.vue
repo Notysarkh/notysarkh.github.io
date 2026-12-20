@@ -32,6 +32,7 @@ import { resolveSeenItem } from '../services/photoItems'
 import { conditionShort, estimatedValue, money } from '../services/prices'
 import { currentMedia, settings } from '../services/settings'
 import { readPhoto, readerReady } from '../services/photoReader'
+import { demoStepLabel } from '../services/demo'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
 import { addWish, wishFromDraft } from '../services/wishlist'
 import { unitsOf } from '../services/gaps'
@@ -381,7 +382,7 @@ function clearAll() {
             @photo="onPhoto"
           />
         </template>
-        <p v-if="message" class="notice small">{{ message }}</p>
+        <p v-if="message" class="notice small">{{ demoStepLabel() || message }}</p>
       </template>
     </section>
 

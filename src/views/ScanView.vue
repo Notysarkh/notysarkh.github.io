@@ -28,6 +28,7 @@ import {
 import { currentReader, prepareRead, readPhoto, readerReady } from '../services/photoReader'
 import { resolveSeenItem } from '../services/photoItems'
 import { setPendingPhoto } from '../services/pendingPhoto'
+import { demoStepLabel } from '../services/demo'
 import { photoToThumbnail } from '../lib/image'
 import { useRouter } from 'vue-router'
 import { isIsbn } from '../services/books'
@@ -252,7 +253,7 @@ const missingKey = computed(() =>
         }}
       </p>
       <button class="btn btn-primary" :disabled="readingBox" @click="readBox">
-        <Icon name="camera" /> {{ readingBox ? t('Lecture de la boîte…') : t('Lire la boîte') }}
+        <Icon name="camera" /> {{ readingBox ? demoStepLabel() || t('Lecture de la boîte…') : t('Lire la boîte') }}
       </button>
       <input ref="boxInput" type="file" accept="image/*" capture="environment" hidden @change="onBoxFile" />
       <ReaderSwitch
