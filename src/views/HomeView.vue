@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
-import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { MEDIA, mediaInfo, mediaOf, type MediaInfo, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { searchAll } from '../services/globalSearch'
 import { clearHomeSearch, homeQuery } from '../services/homeSearch'
@@ -65,6 +65,12 @@ const stats = computed(() => {
   for (const item of all.value) s.get(mediaOf(item))!.total++
   return s
 })
+
+/** Nom lu par les lecteurs d'écran : la tuile n'affiche que le nombre, on redonne l'unité (« Films, 6 films »). */
+function tileName(m: MediaInfo): string {
+  const n = stats.value.get(m.id)!.total
+  return n ? `${m.label}, ${n} ${isOne(n) ? m.one : m.many}` : m.label
+}
 
 /** Petit texte à droite de « Partager » : où en est la synchro du foyer (rien si le foyer n'a jamais servi). */
 const home = computed(() => householdStatus(all.value, settings))
@@ -200,13 +206,15 @@ async function open(media: MediaKind) {
           :key="m.id"
           class="tile"
           :class="{ current: settings.lastMedia === m.id, soon: m.comingInStep }"
+          :aria-label="tileName(m)"
           @click="open(m.id)"
         >
-          <span class="tile-icon" :style="{ '--uni': `var(--uni-${m.id})` }"><Icon :name="m.icon" /></span>
-          <span class="tile-label">{{ m.label }}</span>
-          <span v-if="stats.get(m.id)!.total" class="tile-count">
-            {{ stats.get(m.id)!.total }} {{ isOne(stats.get(m.id)!.total) ? m.one : m.many }}
+          <!-- 20/12/2026 : le nombre seul, à côté de l'icône, pour que le nom tienne en 2 lignes dans toutes les langues. -->
+          <span class="tile-top">
+            <span class="tile-icon" :style="{ '--uni': `var(--uni-${m.id})` }"><Icon :name="m.icon" /></span>
+            <span v-if="stats.get(m.id)!.total" class="tile-count">{{ stats.get(m.id)!.total }}</span>
           </span>
+          <span class="tile-label">{{ m.label }}</span>
           <span v-if="!stats.get(m.id)!.total && m.comingInStep" class="tile-soon">{{
             t('Bientôt (étape {step})', { step: m.comingInStep })
           }}</span>
@@ -310,11 +318,32 @@ async function open(media: MediaKind) {
   color: var(--uni);
   font-size: 1.3rem;
 }
+.tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 6px;
+}
+.tile-top .tile-icon {
+  margin-bottom: 0;
+}
 .tile-label {
   font-weight: 700;
   font-size: 1.05rem;
+  /* 2 lignes au plus, quelle que soit la langue. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.tile-count,
+.tile-count {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--muted);
+}
 .tile-soon {
   font-size: 0.82rem;
   color: var(--muted);
