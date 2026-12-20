@@ -99,13 +99,13 @@ Mediamwa
 **Description courte**
 
 ```
-Scan and shelve your CDs, books, comics, films and games. No account, no ads.
+Scan and shelve your CDs, books, comics, movies and games. No account, no ads.
 ```
 
 **Description complète**
 
 ```
-Mediamwa organises your whole collection: records, books, comics, films, video games and board games. No account, no ads, and your data stays on your phone.
+Mediamwa organises your whole collection: records, books, comics, movies, video games and board games. No account, no ads, and your data stays on your phone.
 
 SCAN IT, IT'S IDENTIFIED
 • Point the camera at the barcode: artist or author, title, year and cover are found in large public databases (MusicBrainz, BnF, Open Library, Wikidata…).
@@ -136,7 +136,7 @@ NEVER MISS A THING
 • Missing info: complete your items in a few taps.
 • Loans: who has what and since when, with a reminder and a ready-made nudge message.
 • My pile: to read, reading, read; to watch, watched.
-• "Tonight?": an idea for an album, film or game for the evening.
+• "Tonight?": an idea for an album, movie or game for the evening.
 
 MAKE IT YOURS
 • Your own tags (Signed, Limited edition, Favourite…), your rating, price paid, purchase date and place.
