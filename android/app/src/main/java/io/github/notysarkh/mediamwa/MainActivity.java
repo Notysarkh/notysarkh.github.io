@@ -12,6 +12,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(IncomingFilePlugin.class);
         // Sauvegarde automatique dans un fichier choisi une fois (Google Drive…).
         registerPlugin(BackupFilePlugin.class);
+        // Écran de démarrage clair ou sombre selon le choix fait dans l'appli (Android 13 et plus).
+        registerPlugin(SplashThemePlugin.class);
         super.onCreate(savedInstanceState);
         IncomingFilePlugin.keep(this, getIntent());
     }
