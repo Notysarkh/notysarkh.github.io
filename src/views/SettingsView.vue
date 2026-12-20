@@ -202,6 +202,42 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
       </div>
     </details>
 
+    <!-- Ordre : affichage, usage au quotidien, services, données, dépannage, effacement en dernier. -->
+    <details class="card group">
+      <summary><Icon name="settings" /> {{ t('Scan et rangement') }}</summary>
+      <div class="stack body">
+        <label class="row small">
+          <input
+            type="checkbox"
+            :checked="settings.feedback"
+            @change="saveSetting('feedback', ($event.target as HTMLInputElement).checked)"
+          />
+          {{ t('Bip et vibration à chaque code lu') }}
+        </label>
+        <label class="field">
+          {{ t('« Où le ranger » : voisins affichés') }}
+          <select :value="settings.whereWindow" @change="saveSetting('whereWindow', Number(($event.target as HTMLSelectElement).value))">
+            <option v-for="n in [1, 2, 3, 4, 5]" :key="n" :value="n">{{ t('{n} avant / {n} après', { n }) }}</option>
+          </select>
+        </label>
+        <h2 class="sub">{{ t('Épaisseur des CD par boîtier (mm)') }}</h2>
+        <div class="form-grid">
+          <label v-for="(label, key) in FORMAT_LABELS" :key="key" class="field">
+            {{ t(label) }}
+            <input
+              v-model.number="thickness[key as CdFormat]"
+              type="number"
+              step="0.1"
+              min="1"
+              inputmode="decimal"
+              @change="saveThickness"
+            />
+          </label>
+        </div>
+        <button class="btn btn-small" @click="resetThickness">{{ t('Remettre les épaisseurs d’origine') }}</button>
+      </div>
+    </details>
+
     <details class="card group" data-section="lecture" :open="route.query.ouvrir === 'lecture'">
       <summary><Icon name="camera" /> {{ t('Lecture des photos') }}</summary>
       <div class="stack body">
@@ -303,11 +339,6 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
       </div>
     </details>
 
-    <!-- « Compléter mes fiches » a son propre écran (raccourci de l'accueil) : ici, juste un lien, pour ne pas l'avoir en double. -->
-    <RouterLink to="/completer-fiches" class="card group link-row">
-      <Icon name="search" /> <span class="grow">{{ t('Infos manquantes') }}</span> <Icon name="chevron-right" />
-    </RouterLink>
-
     <details class="card group">
       <summary>
         <Icon name="save" /> {{ t('Sauvegarde et export') }}
@@ -362,41 +393,6 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
     </details>
 
     <details class="card group">
-      <summary><Icon name="settings" /> {{ t('Scan et rangement') }}</summary>
-      <div class="stack body">
-        <label class="row small">
-          <input
-            type="checkbox"
-            :checked="settings.feedback"
-            @change="saveSetting('feedback', ($event.target as HTMLInputElement).checked)"
-          />
-          {{ t('Bip et vibration à chaque code lu') }}
-        </label>
-        <label class="field">
-          {{ t('« Où le ranger » : voisins affichés') }}
-          <select :value="settings.whereWindow" @change="saveSetting('whereWindow', Number(($event.target as HTMLSelectElement).value))">
-            <option v-for="n in [1, 2, 3, 4, 5]" :key="n" :value="n">{{ t('{n} avant / {n} après', { n }) }}</option>
-          </select>
-        </label>
-        <h2 class="sub">{{ t('Épaisseur des CD par boîtier (mm)') }}</h2>
-        <div class="form-grid">
-          <label v-for="(label, key) in FORMAT_LABELS" :key="key" class="field">
-            {{ t(label) }}
-            <input
-              v-model.number="thickness[key as CdFormat]"
-              type="number"
-              step="0.1"
-              min="1"
-              inputmode="decimal"
-              @change="saveThickness"
-            />
-          </label>
-        </div>
-        <button class="btn btn-small" @click="resetThickness">{{ t('Remettre les épaisseurs d’origine') }}</button>
-      </div>
-    </details>
-
-    <details class="card group">
       <summary><Icon name="wrench" /> {{ t('Diagnostic') }}</summary>
       <div class="stack body"><DiagnosticPanel /></div>
     </details>
@@ -443,15 +439,6 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
   font-weight: 700;
   cursor: pointer;
   list-style-position: inside;
-}
-.link-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 14px 16px;
-  font-weight: 700;
-  color: inherit;
-  text-decoration: none;
 }
 .group[open] > summary {
   border-bottom: 1px solid var(--border);
