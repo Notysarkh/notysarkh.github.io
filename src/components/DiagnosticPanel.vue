@@ -65,11 +65,15 @@ const report = computed(() =>
           (r) =>
             `  ${r.at} · ${r.how} · ${r.kb} Ko · total ${r.totalMs} ms` +
             (r.how === 'offerte'
-              ? `\n    jeton anti-robot ${r.tokenMs ?? '?'} ms (${r.tokenAgeS === undefined ? 'pas préparé' : `préparé il y a ${r.tokenAgeS} s`}) · envoi photo ${r.sendMs ?? '?'} ms (reçue par le relais en ${r.uploadMs ?? '?'} ms)` +
+              ? `\n    jeton anti-robot ${r.tokenMs ?? '?'} ms (${r.tokenAgeS === undefined ? 'pas préparé' : `lancé il y a ${r.tokenAgeS} s`}) · envoi photo ${r.sendMs ?? '?'} ms (reçue par le relais en ${r.uploadMs ?? '?'} ms)` +
                 `\n    vérifications ${r.checkMs ?? '?'} ms · Claude ${r.claudeMs ?? '?'} ms · reste (réseau) ${photoReadRest(r) ?? '?'} ms`
               : ''),
         )
       : ['  aucune mesurée']),
+    `Jetons anti-robot (lectures offertes) :`,
+    ...(perf.tokens.length
+      ? perf.tokens.map((e) => `  ${e.at} · ${e.why} · ${e.result} en ${Math.round(e.ms / 100) / 10} s`)
+      : ['  aucun']),
     `Actions lentes (> 200 ms) :`,
     ...(perf.slowInteractions.length ? perf.slowInteractions.map((i) => `  ${i.at} · ${i.ms} ms · ${i.what}`) : ['  aucune mesurée']),
   ].join('\n'),

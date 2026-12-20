@@ -3,7 +3,7 @@ import type { Platform } from '../db/types'
 import type { MediaKind } from '../lib/media'
 import { plural, t } from '../i18n'
 import type { RawSeen } from './vision'
-import { recordPhotoRead } from './perf'
+import { recordPhotoRead, recordTokenEvent } from './perf'
 
 // Mode démo : quelques lectures de photos par Claude offertes, sans clé, pour essayer avant de créer sa clé Anthropic.
 // La photo passe par le relais de Mediamwa (dossier worker/, Cloudflare), qui garde la clé et compte les lectures.
@@ -179,14 +179,22 @@ async function turnstileToken(): Promise<string> {
       })
       fn()
     }
-    const failed = () => finish(() => reject(new Error(t('Vérification anti-robot impossible (connexion internet ?) : réessaie.'))))
+    // Le code d'erreur de Cloudflare est gardé pour le Diagnostic (journal des jetons).
+    const failed = (code?: unknown) =>
+      finish(() =>
+        reject(
+          Object.assign(new Error(t('Vérification anti-robot impossible (connexion internet ?) : réessaie.')), {
+            code: code === undefined ? 'délai dépassé' : String(code),
+          }),
+        ),
+      )
     id = api.render(el, {
       sitekey: TURNSTILE_SITE_KEY,
       appearance: 'interaction-only',
       language: document.documentElement.lang || 'auto',
       callback: (token: string) => finish(() => resolve(token)),
-      'error-callback': failed,
-      'timeout-callback': failed,
+      'error-callback': (code: unknown) => failed(code ?? 'erreur'),
+      'timeout-callback': () => failed(),
     })
   })
 }
@@ -208,17 +216,22 @@ export function setDemoWanted(fn: () => boolean): void {
   wanted = fn
 }
 
-function startToken(): Promise<{ token: string; at: number }> {
+/** Pourquoi un jeton est demandé (journal du Diagnostic). */
+type TokenWhy = 'démarrage' | 'retour dans l’appli' | 'écran photo' | 'renouvellement' | 'après lecture' | 'à la photo'
+
+function startToken(why: TokenWhy): Promise<{ token: string; at: number }> {
   const at = Date.now()
   const p = turnstileToken().then((token) => ({ token, at }))
   pending = p
   pendingAt = at
   p.then(
     () => {
+      recordTokenEvent({ why, ms: Date.now() - at, result: 'prêt' })
       clearTimeout(renewTimer)
       renewTimer = setTimeout(() => renew(p), Math.max(0, TOKEN_TTL - (Date.now() - at)))
     },
-    () => {
+    (e: unknown) => {
+      recordTokenEvent({ why, ms: Date.now() - at, result: `échec (${(e as { code?: string }).code ?? 'chargement'})` })
       if (pending === p) pending = undefined
     },
   )
@@ -231,23 +244,23 @@ function renew(p: Promise<unknown>): void {
   pending = undefined
   if (renewals >= MAX_RENEWALS || document.visibilityState !== 'visible') return
   renewals++
-  prefetchDemoToken()
+  prefetchDemoToken('renouvellement')
 }
 
 /** Prépare le jeton de la prochaine lecture offerte (sans effet avec une clé, sans accord, ou s'il est déjà prêt). */
-export function prefetchDemoToken(): void {
+export function prefetchDemoToken(why: TokenWhy = 'écran photo'): void {
   if (pending && Date.now() - pendingAt < TOKEN_TTL) return
   if (!demo.consent || !demoReady() || !wanted() || typeof window === 'undefined') return
-  startToken().catch(() => {})
+  startToken(why).catch(() => {})
 }
 
 /** Au démarrage : jeton préparé tout de suite, puis à chaque retour dans l'appli (après l'accord seulement). */
 export function startDemoWarmUp(): void {
-  prefetchDemoToken()
+  prefetchDemoToken('démarrage')
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return
     renewals = 0
-    prefetchDemoToken()
+    prefetchDemoToken('retour dans l’appli')
   })
 }
 
@@ -261,7 +274,7 @@ async function takeToken(): Promise<{ token: string; readyAgo?: number }> {
     const got = await ready.catch(() => undefined)
     if (got && Date.now() - got.at < TOKEN_TTL) return { token: got.token, readyAgo: Date.now() - got.at }
   }
-  const fresh = startToken()
+  const fresh = startToken('à la photo')
   pending = undefined
   return { token: (await fresh).token }
 }
@@ -380,7 +393,7 @@ async function demoRead(dataUrl: string, media: MediaKind, hint?: Platform): Pro
   const items = (out.items ?? []).filter(isRaw)
   demo.items += items.length
   save()
-  prefetchDemoToken()
+  prefetchDemoToken('après lecture')
   demo.notice = demo.left
     ? plural(demo.left, 'Lecture offerte : il t’en reste {n}.', 'Lecture offerte : il t’en reste {n}.')
     : t('C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (environ 1 centime pour 50 photos).')
