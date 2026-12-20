@@ -9,6 +9,14 @@ export interface SlowInteraction {
   at: string
 }
 
+/** Lecture offerte : un jeton anti-robot demandé à Cloudflare (pourquoi, durée, résultat). */
+export interface TokenEvent {
+  why: string
+  ms: number
+  result: string
+  at: string
+}
+
 export interface PhotoRead {
   /** Avec la clé de l'utilisateur, ou lecture offerte (relais). */
   how: 'clé' | 'offerte'
@@ -17,7 +25,7 @@ export interface PhotoRead {
   totalMs: number
   /** Lecture offerte : attente du jeton anti-robot (0 s'il était déjà prêt). */
   tokenMs?: number
-  /** Lecture offerte : le jeton avait été préparé il y a N s (absent : pas préparé, demandé après la photo). */
+  /** Lecture offerte : le jeton préparé avait été lancé il y a N s (absent : pas préparé, demandé après la photo). */
   tokenAgeS?: number
   /** Lecture offerte : envoi de la photo vu par l'appli (connexion comprise), jusqu'au dernier octet parti. */
   sendMs?: number
@@ -40,6 +48,8 @@ function fresh() {
     slowInteractions: [] as SlowInteraction[],
     /** Dernières lectures de photos par Claude (10 au plus), étape par étape. */
     photoReads: [] as PhotoRead[],
+    /** Derniers jetons anti-robot demandés (10 au plus). */
+    tokens: [] as TokenEvent[],
     startedAt: Date.now(),
   }
 }
@@ -51,7 +61,13 @@ function restore(): ReturnType<typeof fresh> {
     const saved = JSON.parse(sessionStorage.getItem(SAVED_KEY) ?? 'null') as ReturnType<typeof fresh> | null
     if (saved?.scanner && saved.longTasks && Array.isArray(saved.slowInteractions)) {
       const base = fresh()
-      return { ...base, ...saved, scanner: { ...base.scanner, ...saved.scanner }, photoReads: saved.photoReads ?? [] }
+      return {
+        ...base,
+        ...saved,
+        scanner: { ...base.scanner, ...saved.scanner },
+        photoReads: saved.photoReads ?? [],
+        tokens: saved.tokens ?? [],
+      }
     }
   } catch {
     // stockage indisponible ou illisible : on repart de zéro
@@ -138,4 +154,9 @@ export function photoReadRest(r: PhotoRead): number | undefined {
 /** Enregistre une lecture de photo par Claude (Diagnostic). */
 export function recordPhotoRead(r: Omit<PhotoRead, 'at'>): void {
   perf.photoReads = [...perf.photoReads.slice(-9), { ...r, at: new Date().toLocaleTimeString('fr-FR') }]
+}
+
+/** Enregistre un jeton anti-robot demandé (Diagnostic). */
+export function recordTokenEvent(e: Omit<TokenEvent, 'at'>): void {
+  perf.tokens = [...perf.tokens.slice(-9), { ...e, at: new Date().toLocaleTimeString('fr-FR') }]
 }
