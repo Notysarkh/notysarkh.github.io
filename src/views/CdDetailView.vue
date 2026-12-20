@@ -30,6 +30,8 @@ import { toNumber } from '../lib/formInput'
 import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
 import { lendItem, returnItem, sellItem } from '../services/sales'
 import { settings } from '../services/settings'
+import { cleanTag, tagChoices, tagCounts, tagKey, withTag, withoutTag } from '../lib/tags'
+import { starterTags } from '../services/tags'
 
 // Fiche d'un objet : lecture d'abord (« Où il est » en haut), formulaire derrière « Modifier ».
 
@@ -110,7 +112,7 @@ async function save(status?: CdStatus) {
   if (status) edited.value.status = status
   const before = original.value
   // L'emplacement, le statut « rangé » et le thème appliqué sont gérés par le rangement, le prêt et les dates
-  // « vu / lu » par leurs boutons, la durée par « Compléter mes fiches » : on ne les réécrit pas depuis le formulaire
+  // « vu / lu » par leurs boutons, les étiquettes par leur pavé, la durée par « Compléter mes fiches » : on ne les réécrit pas depuis le formulaire
   // (ils ont pu changer pendant que la fiche était ouverte).
   const {
     location: _location,
@@ -119,6 +121,7 @@ async function save(status?: CdStatus) {
     shelfOrder: _shelfOrder,
     loan: _loan,
     owner: _owner,
+    tags: _tags,
     enjoyedAt: _enjoyedAt,
     enjoyedPast: _enjoyedPast,
     pileStatus: _pileStatus,
@@ -136,6 +139,7 @@ async function save(status?: CdStatus) {
     'shelfOrder',
     'loan',
     'owner',
+    'tags',
     'enjoyedAt',
     'enjoyedPast',
     'pileStatus',
@@ -204,6 +208,43 @@ async function saveOwner() {
   if (ownerDraft.value === null) return
   await setOwner(props.id, ownerDraft.value)
   ownerDraft.value = null
+}
+// --- Étiquettes (2.2, option B) : enregistrées tout de suite, sans passer par « Modifier ». ---
+const allTags = useLiveQuery(async () => tagCounts(await db.cds.toArray()).map((x) => x.name), [] as string[])
+const tagDraft = ref('')
+/** Suggestions : mes étiquettes déjà utilisées, puis quelques idées de départ, sauf celles déjà sur la fiche. */
+const tagSuggestions = computed(() => {
+  const mine = new Set((live.value?.tags ?? []).map(tagKey))
+  return tagChoices(allTags.value, starterTags()).filter((x) => !mine.has(tagKey(x)))
+})
+async function addTag(raw: string) {
+  const tag = cleanTag(raw)
+  tagDraft.value = ''
+  if (!tag || !live.value) return
+  await updateCd(props.id, { tags: withTag(live.value.tags, tag) })
+}
+async function removeTag(tag: string) {
+  if (!live.value) return
+  const tags = withoutTag(live.value.tags, tag)
+  if (tags) await updateCd(props.id, { tags })
+  else {
+    await db.cds
+      .where('id')
+      .equals(props.id)
+      .modify((cd) => {
+        delete cd.tags
+        cd.updatedAt = Date.now()
+      })
+  }
+}
+/** Une virgule tapée valide l'étiquette en cours (comme Entrée). */
+function onTagInput() {
+  if (!tagDraft.value.includes(',')) return
+  const parts = tagDraft.value.split(',')
+  tagDraft.value = parts.pop() ?? ''
+  void (async () => {
+    for (const p of parts) await addTag(p)
+  })()
 }
 async function lend() {
   if (!lendTo.value.trim()) return
@@ -313,7 +354,8 @@ async function remove() {
     <p v-if="loaded && !edited" class="notice notice-danger">{{ t('Cet élément n’existe plus dans ta collection.') }}</p>
 
     <template v-if="edited">
-      <div class="row head">
+      <!-- En-tête : titre à côté de la photo ; le reste (statut de lecture, prix…) passe dessous, sur toute la largeur. -->
+      <div class="head">
         <div class="stack cover-col">
           <CoverImage :urls="edited.coverUrls" :photo="edited.coverPhoto" :label="edited.title" :size="120" />
           <button v-if="!photoOpen" class="btn btn-small" @click="photoOpen = true">
@@ -323,13 +365,15 @@ async function remove() {
             {{ t('Remettre l’image trouvée') }}
           </button>
         </div>
-        <div class="grow">
+        <div class="head-title">
           <h1>{{ edited.title }}</h1>
           <p class="muted">
             {{ shown(edited.artist) }}<template v-if="edited.year"> · {{ edited.year }}</template
             ><template v-if="live?.durationMin"> · {{ fmtMinutes(live.durationMin) }}</template>
           </p>
           <StatusBadge :status="edited.status" />
+        </div>
+        <div class="head-more">
           <p v-if="live?.purchase" class="small"><Icon name="cart" /> {{ purchaseText(live.purchase) }}</p>
           <p v-if="live && mediaOf(live) === 'jeu' && (gameCopyText(live) || live.playStatus)" class="small">
             <Icon name="game" /> {{ [gameCopyText(live), live.playStatus && PLAY_LABELS[live.playStatus]].filter(Boolean).join(' · ') }}
@@ -524,6 +568,45 @@ async function remove() {
         }}
       </p>
 
+      <!-- Étiquettes libres (« Dédicacé », « À revendre »…) -->
+      <details v-if="live" class="card">
+        <summary>
+          <strong>{{ t('Mes étiquettes') }}</strong>
+          <span v-if="live.tags?.length" class="small muted"> · {{ live.tags.join(', ') }}</span>
+        </summary>
+        <div class="stack tags-body">
+          <form class="tag-box" @submit.prevent="addTag(tagDraft)">
+            <button
+              v-for="tag in live.tags ?? []"
+              :key="tag"
+              type="button"
+              class="chip active tag-chip"
+              :aria-label="t('Retirer {name}', { name: tag })"
+              @click="removeTag(tag)"
+            >
+              {{ tag }} <Icon name="close" />
+            </button>
+            <input
+              v-model="tagDraft"
+              class="tag-input"
+              type="text"
+              autocomplete="off"
+              enterkeyhint="done"
+              :maxlength="30"
+              :placeholder="t('Ajouter…')"
+              :aria-label="t('Nouvelle étiquette')"
+              @input="onTagInput"
+              @blur="addTag(tagDraft)"
+            />
+          </form>
+          <div v-if="tagSuggestions.length" class="chips sheet-chips">
+            <button v-for="tag in tagSuggestions" :key="tag" type="button" class="chip" @click="addTag(tag)">
+              <Icon name="plus" /> {{ tag }}
+            </button>
+          </div>
+        </div>
+      </details>
+
       <!-- Prêt et vente -->
       <details v-if="live" ref="loanBox" class="card" :open="!!live.loan || loanOpen">
         <summary>
@@ -635,8 +718,16 @@ async function remove() {
   cursor: pointer;
 }
 .head {
-  align-items: flex-start;
-  flex-wrap: nowrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+  align-items: start;
+}
+.head-title {
+  min-width: 0;
+}
+.head-more {
+  grid-column: 1 / -1;
 }
 h1 {
   margin: 0;
@@ -648,6 +739,32 @@ h1 {
 .loan {
   color: var(--warn);
   font-weight: 700;
+}
+.tags-body {
+  margin-top: 10px;
+}
+.tag-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.tag-chip {
+  padding: 4px 10px;
+}
+.tag-input {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  border: 0;
+  background: none;
+  padding: 4px;
+}
+.sheet-chips {
+  flex-wrap: wrap;
 }
 .loan-body {
   margin-top: 8px;

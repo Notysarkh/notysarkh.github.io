@@ -352,6 +352,7 @@ const OWN_FIELDS = [
   'enjoyedAt',
   'enjoyedPast',
   'forTrade',
+  'tags',
   'condition',
   'noBox',
 ] as const

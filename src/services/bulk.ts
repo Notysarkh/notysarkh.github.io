@@ -2,11 +2,12 @@ import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { saveSetting, settings } from './settings'
 import { offerUndo } from './undo'
+import { cleanTag, hasTag, withTag, withoutTag } from '../lib/tags'
 
 // Actions sur plusieurs objets à la fois (2.0, lot C) : sélection par appui long dans Collection.
 // Chaque action met `updatedAt` à jour (synchro du foyer) et propose « Annuler » pendant 8 secondes.
 
-type Field = 'shelvedAt' | 'owner' | 'forTrade' | 'loan'
+type Field = 'shelvedAt' | 'owner' | 'forTrade' | 'loan' | 'tags'
 
 /** Copie simple (les fiches viennent d'objets réactifs Vue). */
 const plain = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T
@@ -59,6 +60,27 @@ export function toggleTrade(items: Cd[], undoText: (n: number, on: boolean) => s
     (cd) => (!!cd.forTrade === on ? null : { forTrade: on || undefined }),
     (n) => undoText(n, on),
   )
+}
+
+/**
+ * « Étiquette » : si tous l'ont déjà, on la retire à tous ; sinon on l'ajoute à ceux qui ne l'ont pas.
+ * `force` impose l'ajout (étiquette tapée) ou le retrait.
+ */
+export async function toggleTagMany(
+  items: Cd[],
+  tag: string,
+  undoText: (n: number, on: boolean) => string,
+  force?: boolean,
+): Promise<{ n: number; on: boolean }> {
+  const name = cleanTag(tag)
+  if (!name) return { n: 0, on: true }
+  const on = force ?? !items.every((cd) => hasTag(cd, name))
+  const n = await applyBulk(
+    items,
+    (cd) => (hasTag(cd, name) === on ? null : { tags: on ? withTag(cd.tags, name) : withoutTag(cd.tags, name) }),
+    (k) => undoText(k, on),
+  )
+  return { n, on }
 }
 
 /** « Prêter » à quelqu'un ; nom vide : les objets sont rendus. */

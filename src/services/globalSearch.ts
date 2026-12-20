@@ -26,6 +26,7 @@ export function searchText(cd: Cd): string {
         ...cd.styles,
         cd.year,
         ...(cd.contents ?? []),
+        ...(cd.tags ?? []),
         cd.platform ? platformLabel(cd.platform) : '',
       ].join(' '),
     )
