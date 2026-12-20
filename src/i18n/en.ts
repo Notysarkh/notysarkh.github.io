@@ -534,6 +534,17 @@ export const EN: Record<string, string> = {
   'Tu as : {list}': 'You have: {list}',
   // À compléter, recherche en ligne (lot F, 19/12/2026)
   'Chercher en ligne': 'Search online',
+  // --- Nouveautés de tes séries (20/12/2026) ---
+  Nouveautés: 'New releases',
+  'Tome {n}': 'Volume {n}',
+  Annoncée: 'Announced',
+  'Dans tes envies': 'In your wishlist',
+  'Ne plus suivre': 'Unfollow',
+  'Sortie le {date}': 'Out on {date}',
+  'Sortie en {date}': 'Out in {date}',
+  'Sorti le {date}': 'Released on {date}',
+  'Sorti en {date}': 'Released in {date}',
+  'Rétablir les nouveautés écartées ({n})': 'Restore dismissed releases ({n})',
   'Pas de connexion internet.': 'No internet connection.',
   'Musique {done}/{total}…': 'Music {done}/{total}…',
   'Jeux et BD…': 'Games and comics…',

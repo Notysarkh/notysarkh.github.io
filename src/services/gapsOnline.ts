@@ -30,7 +30,7 @@ const SPARQL = 'https://query.wikidata.org/sparql'
 // Requêtes parfois longues à froid (jusqu'à ~15 s mesurées le 19/12/2026) : on attend jusqu'à 30 s.
 const throttle = new Throttle(400, { timeoutMs: 30_000 })
 
-async function sparql<T>(query: string): Promise<T[]> {
+export async function sparql<T>(query: string): Promise<T[]> {
   const params = new URLSearchParams({ query, format: 'json' })
   const data = await throttledJson<{ results?: { bindings?: T[] } }>(throttle, `${SPARQL}?${params}`, {}, 'normal', 1)
   return data.results?.bindings ?? []

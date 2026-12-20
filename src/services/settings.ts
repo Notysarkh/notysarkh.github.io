@@ -17,6 +17,7 @@ import type { MediaKind } from '../lib/media'
 import type { Platform, SoldItem, ValuePoint } from '../db/types'
 import type { Wish } from './wishlist'
 import type { GapsOnline } from '../lib/gapsOnline'
+import type { ReleasesState } from '../lib/releases'
 import { defaultLanguage, defaultRegion, deviceTimeZone, type Country, type Currency } from '../lib/region'
 import { MY_PLATFORMS, PLATFORMS, PLATFORMS_VERSION } from '../lib/platforms'
 import { DEFAULT_LAYOUT_OPTIONS, defaultFurniture, furnitureAtV2, type Furniture, type LayoutOptions } from '../layout/furniture'
@@ -134,6 +135,10 @@ export interface Settings {
   gapsOnline: GapsOnline
   /** À compléter : titres trouvés en ligne que tu as écartés (✕ « ne m'intéresse pas »). */
   gapsIgnored: string[]
+  /** Nouveautés de tes séries (20/12/2026) : dernières vérifications et nouveautés trouvées. Propres à l'appareil. */
+  releases: ReleasesState
+  /** Nouveautés écartées (« r:<id> ») et séries que tu ne suis plus (« s:<clé> »). Gardées dans la sauvegarde. */
+  releasesIgnored: string[]
   /** « Mes consoles » réglé : 0 = à demander à la première ouverture de l'univers Jeux vidéo. */
   platformsSetupDone: number
   /** Les meubles, dans l'ordre de remplissage (le premier est rempli en premier). */
@@ -217,6 +222,8 @@ const DEFAULTS: Settings = {
   seriesTotals: {},
   gapsOnline: { at: 0, totals: {}, lists: [] },
   gapsIgnored: [],
+  releases: { checked: {}, found: [] },
+  releasesIgnored: [],
   platformsSetupDone: 0,
   furniture: defaultFurniture(),
   layout: { ...DEFAULT_LAYOUT_OPTIONS },

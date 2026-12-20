@@ -69,6 +69,7 @@ interface BackupFile {
   seriesTotals?: Record<string, number>
   /** À compléter : titres trouvés en ligne que tu as écartés. */
   gapsIgnored?: string[]
+  releasesIgnored?: string[]
   /** Pays et monnaie de la collection (les montants saisis sont dans cette monnaie). */
   country?: Country
   currency?: Currency
@@ -109,6 +110,7 @@ export async function buildBackup(): Promise<File> {
     valueHistory: JSON.parse(JSON.stringify(settings.valueHistory)),
     seriesTotals: { ...settings.seriesTotals },
     gapsIgnored: [...settings.gapsIgnored],
+    releasesIgnored: [...settings.releasesIgnored],
     country: settings.country,
     currency: settings.currency,
   }
@@ -266,6 +268,10 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
   if (Array.isArray(data.gapsIgnored) && data.gapsIgnored.length) {
     const ids = data.gapsIgnored.filter((x): x is string => typeof x === 'string')
     await saveSetting('gapsIgnored', [...new Set([...settings.gapsIgnored, ...ids])])
+  }
+  if (Array.isArray(data.releasesIgnored) && data.releasesIgnored.length) {
+    const ids = data.releasesIgnored.filter((x): x is string => typeof x === 'string')
+    await saveSetting('releasesIgnored', [...new Set([...settings.releasesIgnored, ...ids])])
   }
   // Transfert complet (rangement ou règles repris) : la monnaie des montants vient avec eux.
   if (replaceRules || adoptLayout) {
