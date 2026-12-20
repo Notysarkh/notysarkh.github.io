@@ -72,7 +72,7 @@ const report = computed(() =>
       : ['  aucune mesurée']),
     `Jetons anti-robot (lectures offertes) :`,
     ...(perf.tokens.length
-      ? perf.tokens.map((e) => `  ${e.at} · ${e.why} · ${e.result} en ${Math.round(e.ms / 100) / 10} s`)
+      ? perf.tokens.map((e) => `  ${e.at} · ${e.why} · ${e.result}${e.ms ? ` en ${Math.round(e.ms / 100) / 10} s` : ''}`)
       : ['  aucun']),
     `Actions lentes (> 200 ms) :`,
     ...(perf.slowInteractions.length ? perf.slowInteractions.map((i) => `  ${i.at} · ${i.ms} ms · ${i.what}`) : ['  aucune mesurée']),

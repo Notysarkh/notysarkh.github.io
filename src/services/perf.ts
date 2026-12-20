@@ -79,7 +79,8 @@ export const perf = reactive(restore())
 
 /** « Lancer le diagnostic » : remet toutes les mesures à zéro. */
 export function resetPerf(): void {
-  Object.assign(perf, fresh())
+  // Le journal des jetons anti-robot est gardé : il raconte ce qui s'est passé depuis l'ouverture de l'appli.
+  Object.assign(perf, { ...fresh(), tokens: perf.tokens })
 }
 
 function save() {
@@ -157,6 +158,8 @@ export function recordPhotoRead(r: Omit<PhotoRead, 'at'>): void {
 }
 
 /** Enregistre un jeton anti-robot demandé (Diagnostic). */
-export function recordTokenEvent(e: Omit<TokenEvent, 'at'>): void {
+export function recordTokenEvent(e: Omit<TokenEvent, 'at'>): TokenEvent {
   perf.tokens = [...perf.tokens.slice(-9), { ...e, at: new Date().toLocaleTimeString('fr-FR') }]
+  // L'objet réactif du tableau : le modifier (résultat, durée) met le Diagnostic à jour.
+  return perf.tokens[perf.tokens.length - 1]
 }

@@ -224,14 +224,16 @@ function startToken(why: TokenWhy): Promise<{ token: string; at: number }> {
   const p = turnstileToken().then((token) => ({ token, at }))
   pending = p
   pendingAt = at
+  // Ligne notée dès le départ (« en cours… ») : une vérification qui ne répond jamais se voit aussi.
+  const entry = recordTokenEvent({ why, ms: 0, result: 'en cours…' })
   p.then(
     () => {
-      recordTokenEvent({ why, ms: Date.now() - at, result: 'prêt' })
+      Object.assign(entry, { ms: Date.now() - at, result: 'prêt' })
       clearTimeout(renewTimer)
       renewTimer = setTimeout(() => renew(p), Math.max(0, TOKEN_TTL - (Date.now() - at)))
     },
     (e: unknown) => {
-      recordTokenEvent({ why, ms: Date.now() - at, result: `échec (${(e as { code?: string }).code ?? 'chargement'})` })
+      Object.assign(entry, { ms: Date.now() - at, result: `échec (${(e as { code?: string }).code ?? 'chargement'})` })
       if (pending === p) pending = undefined
     },
   )
@@ -250,7 +252,24 @@ function renew(p: Promise<unknown>): void {
 /** Prépare le jeton de la prochaine lecture offerte (sans effet avec une clé, sans accord, ou s'il est déjà prêt). */
 export function prefetchDemoToken(why: TokenWhy = 'écran photo'): void {
   if (pending && Date.now() - pendingAt < TOKEN_TTL) return
-  if (!demo.consent || !demoReady() || !wanted() || typeof window === 'undefined') return
+  const skip = !demo.consent
+    ? 'sans accord'
+    : !demoConfigured()
+      ? 'relais absent'
+      : demo.left <= 0
+        ? 'plus de lecture offerte'
+        : demoPaused()
+          ? 'en pause'
+          : !wanted()
+            ? 'clé ou téléphone choisi'
+            : typeof window === 'undefined'
+              ? 'hors navigateur'
+              : ''
+  if (skip) {
+    // Au démarrage, la raison est notée (Diagnostic) ; ailleurs, c'est le cas normal (clé, refus…).
+    if (why === 'démarrage') recordTokenEvent({ why, ms: 0, result: `pas lancé (${skip})` })
+    return
+  }
   startToken(why).catch(() => {})
 }
 
