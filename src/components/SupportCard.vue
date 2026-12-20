@@ -9,8 +9,10 @@ const visible = showSupport()
 
 <template>
   <section v-if="visible" class="card stack support">
-    <p>{{ t('Mediamwa est gratuit et sans publicité. Tu peux offrir un café au développeur.') }}</p>
-    <a :href="SUPPORT_URL" target="_blank" rel="noopener" class="btn btn-accent"><Icon name="coffee" /> {{ t('Offrir un café') }}</a>
+    <p>{{ t('Mediamwa est gratuit et sans publicité.') }}</p>
+    <a :href="SUPPORT_URL" target="_blank" rel="noopener" class="btn btn-accent"
+      ><Icon name="coffee" /> {{ t('Offrir un café au développeur') }}</a
+    >
   </section>
 </template>
 
@@ -19,6 +21,6 @@ const visible = showSupport()
   margin: 0;
 }
 .support .btn {
-  align-self: flex-start;
+  align-self: center;
 }
 </style>

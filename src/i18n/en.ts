@@ -1100,7 +1100,7 @@ export const EN: Record<string, string> = {
   Liste: 'List',
   Pochettes: 'Covers',
   'Icônes de l’appli (licence ISC).': 'App icons (ISC licence).',
-  'Offrir un café': 'Buy a coffee',
+  'Offrir un café au développeur': 'Buy the developer a coffee',
   // Rappel de sauvegarde
   'Pense à sauvegarder ta collection': 'Remember to back up your collection',
   'Dernière sauvegarde il y a {n} jour.': 'Last backup {n} day ago.',
@@ -1313,8 +1313,7 @@ export const EN: Record<string, string> = {
   'Jeux : Metacritic · Films : Metacritic, IMDb, Rotten Tomatoes · Musique : MusicBrainz. Garde l’écran allumé.':
     'Games: Metacritic · Movies: Metacritic, IMDb, Rotten Tomatoes · Music: MusicBrainz. Keep the screen on.',
   'Aucun rangement appliqué : onglet Rangement, « Appliquer ce rangement ».': 'No shelving applied: Shelving tab, "Apply".',
-  'Mediamwa est gratuit et sans publicité. Tu peux offrir un café au développeur.':
-    'Mediamwa is free and ad-free. You can buy the developer a coffee.',
+  'Mediamwa est gratuit et sans publicité.': 'Mediamwa is free and ad-free.',
   'Sans boîte : rangé à part, avec tes autres {many} en vrac.': 'No box: kept apart, with your other loose {many}.',
   'Pas encore d’emplacement : applique d’abord le rangement.': 'No spot yet: apply the shelving first.',
   'Ajouté après le rangement : place proposée sans rien décaler.': 'Added after shelving: suggested spot, nothing else moves.',

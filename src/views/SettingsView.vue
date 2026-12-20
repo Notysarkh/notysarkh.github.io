@@ -202,10 +202,17 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
       </div>
     </details>
 
-    <!-- Ordre : affichage, usage au quotidien, services, données, dépannage, effacement en dernier. -->
-    <details class="card group">
+    <!-- Ordre : affichage, usage au quotidien (scan, photos, rangement), services, données, dépannage, effacement en dernier. -->
+    <!-- « Lecture des photos » fusionnée ici le 20/12/2026 ; ?ouvrir=lecture ouvre toujours cette section. -->
+    <details class="card group" data-section="lecture" :open="route.query.ouvrir === 'lecture'">
       <summary><Icon name="settings" /> {{ t('Scan et rangement') }}</summary>
       <div class="stack body">
+        <h2 class="sub">{{ t('Lecture des photos') }}</h2>
+        <p class="small">
+          {{ t('Qui lit les titres sur tes photos ?') }}
+        </p>
+        <ReaderSwitch no-prefetch :why="t('Claude lit les couvertures et les rangées de tranches, même les titres stylisés.')" />
+        <h2 class="sub">{{ t('Scan et rangement') }}</h2>
         <label class="row small">
           <input
             type="checkbox"
@@ -235,16 +242,6 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           </label>
         </div>
         <button class="btn btn-small" @click="resetThickness">{{ t('Remettre les épaisseurs d’origine') }}</button>
-      </div>
-    </details>
-
-    <details class="card group" data-section="lecture" :open="route.query.ouvrir === 'lecture'">
-      <summary><Icon name="camera" /> {{ t('Lecture des photos') }}</summary>
-      <div class="stack body">
-        <p class="small">
-          {{ t('Qui lit les titres sur tes photos ?') }}
-        </p>
-        <ReaderSwitch no-prefetch :why="t('Claude lit les couvertures et les rangées de tranches, même les titres stylisés.')" />
       </div>
     </details>
 
