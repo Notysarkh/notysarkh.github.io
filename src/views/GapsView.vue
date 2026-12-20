@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
 import UniverseChips from '../components/UniverseChips.vue'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
@@ -13,7 +13,10 @@ import { syncAge } from '../services/household'
 import { myPlatforms, saveSetting, settings } from '../services/settings'
 import { onlineGaps, type OnlineEntry, type OnlineGaps } from '../lib/gapsOnline'
 import { platformLabel } from '../lib/platforms'
-import { plural, t } from '../i18n'
+import { fmtDate, plural, t } from '../i18n'
+import { isUpcoming, visibleReleases, wishFromRelease, type Release } from '../lib/releases'
+import { checkReleases, dismissRelease, unfollowSeries } from '../services/releases'
+import { addWish, matchWish } from '../services/wishlist'
 
 // « À compléter » : les numéros qui manquent dans tes séries (tomes de BD, épisodes d'une saga, saisons).
 // À consulter avant d'aller en brocante ; le mode Brocante te signale aussi un objet qui complète une série.
@@ -66,7 +69,8 @@ async function searchOnline() {
     onlineError.value = t('Pas de connexion internet.')
     return
   }
-  onlineError.value = (await refreshOnlineGaps(all.value)) ?? ''
+  const [error] = await Promise.all([refreshOnlineGaps(all.value), checkReleases(all.value, Date.now(), true)])
+  onlineError.value = error ?? ''
 }
 const progressText = computed(() => {
   const p = progress.value
@@ -103,6 +107,51 @@ function restoreIgnored() {
   void saveSetting('gapsIgnored', [])
 }
 
+// Nouveautés de tes séries (20/12/2026) : tomes (BnF), saisons (TVmaze), jeux et films annoncés (Wikidata).
+// Vérifiées toutes seules (au plus une fois par jour) ; « Chercher en ligne » les revérifie aussi.
+const todayIso = () => new Date().toISOString().slice(0, 10)
+const allReleases = computed(() => visibleReleases(settings.releases.found, settings.releasesIgnored, all.value, todayIso()))
+const releases = computed(() => inUniverse(allReleases.value))
+const releaseIcon = (r: Release) => mediaInfo(r.media).icon
+/** « Tome 25 », « Saison 3 », ou le nom du jeu / film. */
+function releaseHead(r: Release): string {
+  if (!r.number) return r.title
+  return r.media === 'livre' ? t('Tome {n}', { n: r.number }) : t('Saison {n}', { n: r.number })
+}
+/** « Sortie le 19/11/2026 », « Sortie en 2028 », « Annoncée », « Sorti en 2025 ». */
+function releaseWhen(r: Release): string {
+  if (!r.date) return t('Annoncée')
+  const exact =
+    r.date.length === 10
+      ? fmtDate(new Date(`${r.date}T12:00:00`))
+      : r.date.length === 7
+        ? `${r.date.slice(5)}/${r.date.slice(0, 4)}`
+        : r.date
+  const day = r.date.length === 10
+  if (isUpcoming(r, todayIso())) return day ? t('Sortie le {date}', { date: exact }) : t('Sortie en {date}', { date: exact })
+  return day ? t('Sorti le {date}', { date: exact }) : t('Sorti en {date}', { date: exact })
+}
+const wishOf = (r: Release) => wishFromRelease(r, { volume: t('tome'), season: t('saison') })
+const isWished = (r: Release) => {
+  const w = wishOf(r)
+  return !!matchWish({ ...w, artist: w.creator ?? '' })
+}
+function wish(r: Release) {
+  void addWish(wishOf(r))
+}
+function dismiss(r: Release) {
+  void dismissRelease(r)
+}
+function unfollow(r: Release) {
+  void unfollowSeries(r.series)
+}
+function restoreReleases() {
+  void saveSetting('releasesIgnored', [])
+}
+onMounted(() => {
+  void db.cds.toArray().then((list) => checkReleases(list))
+})
+
 function setTotal(s: SeriesGaps, v: string) {
   const n = Number(v)
   void setSeriesTotal(s.key, v.trim() && n > 0 ? n : undefined)
@@ -129,6 +178,31 @@ function setTotal(s: SeriesGaps, v: string) {
       {{ plural(totalMissing, '{n} manque', '{n} manques') }} {{ plural(listCount, 'dans {n} série.', 'dans {n} séries.') }}
       <span v-if="settings.gapsOnline.at" class="muted">{{ t('En ligne : {age}', { age: syncAge(settings.gapsOnline.at) }) }}</span>
     </p>
+
+    <section v-if="releases.length" class="stack">
+      <h2><Icon name="new" /> {{ t('Nouveautés') }}</h2>
+      <article v-for="r in releases" :key="r.id" class="card release">
+        <span class="line"
+          ><Icon :name="releaseIcon(r)" /> <strong>{{ r.seriesName }}</strong> · <span class="head-num">{{ releaseHead(r) }}</span></span
+        >
+        <span v-if="r.number && r.title" class="small line">{{ r.title }}</span>
+        <span class="row small when">
+          <span class="grow" :class="{ soon: isUpcoming(r, todayIso()) }">{{ releaseWhen(r) }}</span>
+          <a v-if="r.source === 'tvmaze' && r.url" class="source" :href="r.url" target="_blank" rel="noopener">TVmaze</a>
+          <span v-else-if="r.source === 'wikidata'" class="source">Wikidata</span>
+          <span v-else class="source">BnF</span>
+        </span>
+        <span class="row actions">
+          <button v-if="!isWished(r)" type="button" class="btn btn-small" @click="wish(r)"><Icon name="star" /> {{ t('Envies') }}</button>
+          <span v-else class="small muted"><Icon name="check" /> {{ t('Dans tes envies') }}</span>
+          <span class="grow"></span>
+          <button type="button" class="btn btn-small" @click="unfollow(r)">{{ t('Ne plus suivre') }}</button>
+          <button type="button" class="drop" :aria-label="t('Écarter {title}', { title: releaseHead(r) })" @click="dismiss(r)">
+            <Icon name="close" />
+          </button>
+        </span>
+      </article>
+    </section>
 
     <section v-for="g in groups(withGaps, onlineWithGaps)" :key="g.media.id" class="stack">
       <h2><Icon :name="g.media.icon" /> {{ g.media.label }}</h2>
@@ -202,6 +276,9 @@ function setTotal(s: SeriesGaps, v: string) {
       </template>
     </section>
 
+    <button v-if="settings.releasesIgnored.length" type="button" class="btn btn-small" @click="restoreReleases">
+      {{ t('Rétablir les nouveautés écartées ({n})', { n: settings.releasesIgnored.length }) }}
+    </button>
     <button v-if="settings.gapsIgnored.length" type="button" class="btn btn-small" @click="restoreIgnored">
       {{ t('Rétablir les titres écartés ({n})', { n: settings.gapsIgnored.length }) }}
     </button>
@@ -269,6 +346,22 @@ function setTotal(s: SeriesGaps, v: string) {
 }
 .serie-ok {
   padding: 10px 14px;
+}
+.release {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+}
+.head-num {
+  font-weight: 700;
+}
+.when .soon {
+  font-weight: 700;
+}
+.actions {
+  align-items: center;
+  gap: 6px;
 }
 .missing {
   font-weight: 700;

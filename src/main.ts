@@ -5,7 +5,7 @@ import { router } from './router'
 import { loadSettings, settings } from './services/settings'
 import { setLanguage } from './services/languageDefaults'
 import { recoverQueue } from './services/scanQueue'
-import { requestPersistentStorage } from './db/database'
+import { db, requestPersistentStorage } from './db/database'
 import { startPerfMonitoring } from './services/perf'
 import { startAppearance } from './services/appearance'
 import { listenForPreloadErrors, reloadOnNewVersion } from './services/updates'
@@ -57,6 +57,8 @@ async function start() {
   void recoverQueue()
   // Demande au navigateur de ne pas effacer nos données.
   void requestPersistentStorage()
+  // Nouveautés de tes séries (tomes, saisons, jeux, films) : vérifiées toutes seules, sans clé, au plus une fois par jour.
+  void import('./services/releases').then((m) => m.startReleaseChecks(() => db.cds.toArray()))
   // Valeur de la collection relevée chaque mois (courbe des Statistiques).
   startValueHistory()
   // Lecture sans clé PaddleOCR retirée (13/12/2026) : son moteur et ses modèles (≈ 25 Mo) libèrent la place.
