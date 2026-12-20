@@ -34,6 +34,7 @@ import { locationLabel } from './layout'
 import { rulesFor, settings } from './settings'
 import { hasPile, pileCell, pileLabel, pileStatusesFor } from './pile'
 import { conditionShort, SUGGESTED_CONDITIONS } from './prices'
+import { withTag } from '../lib/tags'
 
 // Export de TOUTE la collection en CSV (CD, livres, films, jeux : colonne « Univers »), à ouvrir dans
 // Excel / LibreOffice, et import d'un CSV.
@@ -370,6 +371,15 @@ const COLUMNS: Column[] = [
     header: 'À échanger / à vendre',
     get: (c) => yesNo(c.forTrade),
     set: (d, v) => (d.forTrade = yes(v) || undefined),
+  },
+  {
+    header: 'Étiquettes',
+    en: 'Tags',
+    get: (c) => c.tags?.join(', '),
+    set: (d, v) => {
+      const tags = v.split(/[,;]/).reduce<string[]>((list, x) => withTag(list, x), [])
+      d.tags = tags.length ? tags : undefined
+    },
   },
   {
     header: 'Hauteur (cm)',

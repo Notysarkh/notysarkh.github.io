@@ -18,7 +18,9 @@ import { fuzzyFilter } from '../lib/fuzzy'
 import { useDebounced } from '../composables/useDebounced'
 import { normalizeText } from '../lib/text'
 import { ownersOf, shelvedDate, withoutBarcode } from '../services/collection'
-import { borrowersOf, deleteMany, lendMany, markShelved, setOwnerMany, toggleTrade } from '../services/bulk'
+import { borrowersOf, deleteMany, lendMany, markShelved, setOwnerMany, toggleTagMany, toggleTrade } from '../services/bulk'
+import { cleanTag, hasTag, tagChoices, tagCounts, tagKey } from '../lib/tags'
+import { starterTags } from '../services/tags'
 import { shortLocation } from '../services/layout'
 import { currentMedia, layoutAppliedAtFor, rulesFor, saveSetting, settings } from '../services/settings'
 import { seriesLabel } from '../classification/engine'
@@ -57,7 +59,16 @@ watch(
 const query = useDebounced(search)
 /** Un seul filtre : statut de la fiche (identifié, à vérifier, manuel), sans code-barres, ou état du rangement. */
 const filter = ref<
-  CdStatus | 'tous' | 'sansCode' | 'aRanger' | 'ranges' | 'pretes' | 'echange' | `jeu:${PlayStatus}` | `pile:${PileStatus}`
+  | CdStatus
+  | 'tous'
+  | 'sansCode'
+  | 'aRanger'
+  | 'ranges'
+  | 'pretes'
+  | 'echange'
+  | `jeu:${PlayStatus}`
+  | `pile:${PileStatus}`
+  | `tag:${string}`
 >('tous')
 const sort = ref<'artiste' | 'recent' | 'rangement' | 'note' | 'prix' | 'avis'>('artiste')
 /** Tri décroissant ; les objets sans valeur à la fin, par titre. */
@@ -96,6 +107,8 @@ const counts = computed(() => {
 /** Livres et films : où j'en suis (« Ma pile »). */
 const pileKeys = computed(() => pileStatusesFor(currentMedia()))
 const playKeys = Object.keys(PLAY_LABELS) as PlayStatus[]
+/** Étiquettes de cet univers, avec leur nombre d'objets (groupe « Étiquettes » du filtre). */
+const tagList = computed(() => tagCounts(cds.value))
 
 // Texte de recherche de chaque CD, préparé une seule fois (et non à chaque lettre tapée).
 const haystacks = computed(
@@ -104,7 +117,18 @@ const haystacks = computed(
       cds.value.map((cd) => [
         cd.id,
         normalizeText(
-          [cd.artist, cd.artistSort, cd.title, cd.series, cd.label, ...cd.genres, ...cd.styles, cd.year, ...(cd.contents ?? [])].join(' '),
+          [
+            cd.artist,
+            cd.artistSort,
+            cd.title,
+            cd.series,
+            cd.label,
+            ...cd.genres,
+            ...cd.styles,
+            cd.year,
+            ...(cd.contents ?? []),
+            ...(cd.tags ?? []),
+          ].join(' '),
         ),
       ]),
     ),
@@ -131,7 +155,9 @@ const filtered = computed(() => {
                   ? cds.value.filter((cd) => `jeu:${cd.playStatus}` === f)
                   : f.startsWith('pile:')
                     ? cds.value.filter((cd) => `pile:${pileOf(cd)}` === f)
-                    : cds.value.filter((cd) => cd.status === f)
+                    : f.startsWith('tag:')
+                      ? cds.value.filter((cd) => hasTag(cd, f.slice(4)))
+                      : cds.value.filter((cd) => cd.status === f)
   if (themeFilter.value !== 'tous') list = list.filter((cd) => (cd.themeId ?? 'aucun') === themeFilter.value)
   if (q) {
     // Un code-barres tapé (au moins 5 chiffres) : recherche directe sur le code.
@@ -189,7 +215,8 @@ const SORT_LABELS = computed<Record<string, string>>(() => ({
 }))
 const activeParts = computed(() => {
   const parts: string[] = []
-  if (filter.value !== 'tous') parts.push(FILTER_LABELS.value[filter.value] ?? filter.value)
+  if (filter.value.startsWith('tag:')) parts.push(filter.value.slice(4))
+  else if (filter.value !== 'tous') parts.push(FILTER_LABELS.value[filter.value] ?? filter.value)
   if (sort.value !== 'artiste') parts.push(t('Tri : {name}', { name: SORT_LABELS.value[sort.value] }))
   if (themeFilter.value !== 'tous')
     parts.push(
@@ -236,6 +263,7 @@ function toggleItem(id: string) {
   bulkNote.value = ''
 }
 function clearSelection() {
+  moreOpen.value = false
   selected.value = new Set()
   bulkNote.value = ''
 }
@@ -305,19 +333,26 @@ async function doTrade() {
   )
   clearSelection()
 }
+/** Menu « Plus » de la barre de sélection : Étiquette, Supprimer. */
+const moreOpen = ref(false)
+function toggleMore() {
+  moreOpen.value = !moreOpen.value
+}
 async function doDelete() {
+  moreOpen.value = false
   await deleteMany(selectedItems.value, (k) => plural(k, '{n} {item} supprimé', '{n} {item} supprimés', { item: items(k) }))
   clearSelection()
 }
 
 // Petit volet « À qui » / « Prêter » : prénoms déjà utilisés en un appui, ou un nouveau.
 const sheet = ref<HTMLDialogElement>()
-const sheetMode = ref<'owner' | 'loan'>('owner')
+const sheetMode = ref<'owner' | 'loan' | 'tags'>('owner')
 const sheetName = ref('')
 const owners = computed(() => ownersOf(all.value))
 const borrowers = computed(() => borrowersOf(all.value))
 const someLent = computed(() => selectedItems.value.some((cd) => cd.loan))
-function openSheet(mode: 'owner' | 'loan') {
+function openSheet(mode: 'owner' | 'loan' | 'tags') {
+  moreOpen.value = false
   sheetMode.value = mode
   sheetName.value = ''
   sheet.value?.showModal()
@@ -346,9 +381,34 @@ async function applyLoan(name: string) {
   )
   clearSelection()
 }
+// Étiquettes de la sélection : toutes mes étiquettes (tous univers) puis des idées ; un appui ajoute ou retire.
+const sheetTags = computed(() =>
+  tagChoices(
+    tagCounts(all.value).map((x) => x.name),
+    starterTags(),
+  ),
+)
+/** Nombre d'objets sélectionnés qui portent l'étiquette. */
+const taggedCount = (tag: string) => selectedItems.value.filter((cd) => hasTag(cd, tag)).length
+async function applyTag(tag: string, force?: boolean) {
+  const name = cleanTag(tag)
+  if (!name) return
+  sheetName.value = ''
+  // Le volet reste ouvert : on peut mettre plusieurs étiquettes de suite à la même sélection.
+  await toggleTagMany(
+    selectedItems.value,
+    name,
+    (k, on) =>
+      on
+        ? plural(k, '« {tag} » ajoutée à {n} {item}', '« {tag} » ajoutée à {n} {item}', { item: items(k), tag: name })
+        : plural(k, '« {tag} » retirée de {n} {item}', '« {tag} » retirée de {n} {item}', { item: items(k), tag: name }),
+    force,
+  )
+}
 function submitSheet() {
   if (!sheetName.value.trim()) return
-  if (sheetMode.value === 'owner') void applyOwner(sheetName.value)
+  if (sheetMode.value === 'tags') void applyTag(sheetName.value, true)
+  else if (sheetMode.value === 'owner') void applyOwner(sheetName.value)
   else void applyLoan(sheetName.value)
 }
 </script>
@@ -461,6 +521,9 @@ function submitSheet() {
           </optgroup>
           <optgroup v-if="isGame" :label="t('Où j’en suis')">
             <option v-for="k in playKeys" :key="k" :value="`jeu:${k}`">{{ PLAY_LABELS[k] }} ({{ counts.play[k] ?? 0 }})</option>
+          </optgroup>
+          <optgroup v-if="tagList.length" :label="t('Mes étiquettes')">
+            <option v-for="tg in tagList" :key="tagKey(tg.name)" :value="`tag:${tg.name}`">{{ tg.name }} ({{ tg.n }})</option>
           </optgroup>
           <optgroup v-if="pileKeys.length" :label="t('Où j’en suis')">
             <option v-for="k in pileKeys" :key="k" :value="`pile:${k}`">
@@ -633,9 +696,13 @@ function submitSheet() {
       <button type="button" @click="openSheet('loan')">
         <Icon name="lend" /><span>{{ t('Prêter') }}</span>
       </button>
-      <button type="button" @click="doDelete">
-        <Icon name="trash" /><span>{{ t('Supprimer') }}</span>
+      <button type="button" :aria-expanded="moreOpen" @click="toggleMore">
+        <Icon name="more" /><span>{{ t('Plus') }}</span>
       </button>
+      <div v-if="moreOpen" class="more-menu" role="menu">
+        <button type="button" role="menuitem" @click="openSheet('tags')"><Icon name="tag" /> {{ t('Étiquette…') }}</button>
+        <button type="button" role="menuitem" class="danger" @click="doDelete"><Icon name="trash" /> {{ t('Supprimer') }}</button>
+      </div>
     </nav>
 
     <dialog ref="sheet" class="sheet" @click="onSheetBackdrop">
@@ -645,13 +712,29 @@ function submitSheet() {
             {{
               sheetMode === 'owner'
                 ? t('À qui ? ({n})', { n: selected.size })
-                : plural(selected.size, 'Prêter {n} {item}', 'Prêter {n} {item}', { item: items(selected.size) })
+                : sheetMode === 'tags'
+                  ? t('Étiquettes ({n})', { n: selected.size })
+                  : plural(selected.size, 'Prêter {n} {item}', 'Prêter {n} {item}', { item: items(selected.size) })
             }}
           </strong>
           <button type="button" class="btn btn-small" :aria-label="t('Fermer')" @click="closeSheet"><Icon name="close" /></button>
         </div>
         <div class="chips sheet-chips">
-          <template v-if="sheetMode === 'owner'">
+          <template v-if="sheetMode === 'tags'">
+            <button
+              v-for="tg in sheetTags"
+              :key="tagKey(tg)"
+              type="button"
+              class="chip"
+              :class="{ active: taggedCount(tg) === selected.size, partial: taggedCount(tg) > 0 && taggedCount(tg) < selected.size }"
+              :aria-pressed="taggedCount(tg) === selected.size"
+              @click="applyTag(tg)"
+            >
+              <Icon v-if="taggedCount(tg) === selected.size" name="tick" /> {{ tg
+              }}<template v-if="taggedCount(tg) && taggedCount(tg) < selected.size"> · {{ taggedCount(tg) }}/{{ selected.size }}</template>
+            </button>
+          </template>
+          <template v-else-if="sheetMode === 'owner'">
             <button type="button" class="chip" @click="applyOwner('')">{{ t('Commun') }}</button>
             <button v-for="o in owners" :key="o" type="button" class="chip" @click="applyOwner(o)">{{ o }}</button>
           </template>
@@ -666,8 +749,9 @@ function submitSheet() {
             type="text"
             autocomplete="off"
             enterkeyhint="done"
-            :placeholder="sheetMode === 'owner' ? t('Autre prénom') : t('À qui ?')"
-            :aria-label="sheetMode === 'owner' ? t('Autre prénom') : t('À qui ?')"
+            :maxlength="sheetMode === 'tags' ? 30 : undefined"
+            :placeholder="sheetMode === 'tags' ? t('Nouvelle étiquette') : sheetMode === 'owner' ? t('Autre prénom') : t('À qui ?')"
+            :aria-label="sheetMode === 'tags' ? t('Nouvelle étiquette') : sheetMode === 'owner' ? t('Autre prénom') : t('À qui ?')"
           />
           <button type="submit" class="btn btn-primary" :disabled="!sheetName.trim()">{{ t('OK') }}</button>
         </div>
@@ -782,6 +866,33 @@ function submitSheet() {
 }
 .sheet-chips {
   flex-wrap: wrap;
+}
+.sheet-chips .chip.partial {
+  border-color: var(--primary);
+}
+.more-menu {
+  position: absolute;
+  right: 6px;
+  bottom: calc(100% + 8px);
+  min-width: 190px;
+  padding: 6px 0;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-strong);
+}
+.bulk-bar .more-menu button {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 0;
+  color: var(--text);
+  font-size: 1rem;
+}
+.bulk-bar .more-menu button.danger {
+  color: var(--danger);
 }
 .sheet-chips:empty {
   display: none;

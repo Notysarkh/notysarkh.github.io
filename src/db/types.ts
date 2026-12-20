@@ -315,6 +315,8 @@ export interface Cd {
   durationCheckedAt?: number
   /** Double ou objet dont je veux me séparer : apparaît dans la liste « À échanger / à vendre » à partager. */
   forTrade?: boolean
+  /** Mes étiquettes libres (« Dédicacé », « Édition limitée »…), 2.2. Absent : aucune. */
+  tags?: string[]
   /** Livre trouvé sur Google Books : son identifiant (lien vers sa page, exigé par Google). */
   googleBooksId?: string
   createdAt: number

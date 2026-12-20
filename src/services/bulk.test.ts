@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
-import { borrowersOf, deleteMany, lendMany, markShelved, setOwnerMany, toggleTrade } from './bulk'
+import { borrowersOf, deleteMany, lendMany, markShelved, setOwnerMany, toggleTagMany, toggleTrade } from './bulk'
 import { saveSetting, settings } from './settings'
 import { runUndo, undoOffer } from './undo'
 import { searchAll, searchItems } from './globalSearch'
@@ -85,6 +85,25 @@ describe('actions groupées', () => {
     expect((await get(a.id))!.forTrade).toBeUndefined()
   })
 
+  it('« Étiquette » : ajoutée à ceux qui ne l’ont pas, puis retirée à tous ; « Annuler » remet comme avant', async () => {
+    const [a, b] = await put(item({ tags: ['dedicace'] }), item({ tags: ['Collector'] }))
+    let res = await toggleTagMany([a, b], 'Dédicacé', text)
+    expect(res).toEqual({ n: 1, on: true })
+    expect((await get(a.id))!.tags).toEqual(['dedicace'])
+    expect((await get(b.id))!.tags).toEqual(['Collector', 'Dédicacé'])
+    expect((await get(b.id))!.updatedAt).toBeGreaterThan(0)
+    await runUndo()
+    expect((await get(b.id))!.tags).toEqual(['Collector'])
+    const both = [(await get(a.id))!, (await get(b.id))!]
+    await toggleTagMany(both, 'Dédicacé', text)
+    res = await toggleTagMany([(await get(a.id))!, (await get(b.id))!], 'dédicacé', text)
+    expect(res).toEqual({ n: 2, on: false })
+    expect((await get(a.id))!.tags).toBeUndefined()
+    expect((await get(b.id))!.tags).toEqual(['Collector'])
+    // Étiquette tapée : toujours un ajout, même si tous l'ont déjà.
+    expect((await toggleTagMany([(await get(b.id))!], 'Collector', text, true)).n).toBe(0)
+  })
+
   it('« Prêter » puis « Rendus »', async () => {
     const [a, b] = await put(item({}), item({ loan: { to: 'Tom', at: 1 } }))
     expect(await lendMany([a, b], 'Léa', text)).toBe(2)
@@ -127,6 +146,9 @@ describe('recherche dans tous les univers', () => {
     const [g] = searchAll(many, 'asterix', 5)
     expect(g.items).toHaveLength(5)
     expect(g.total).toBe(8)
+  })
+  it('trouve par étiquette', () => {
+    expect(searchItems([...all, item({ title: 'Signé', tags: ['Dédicacé'] })], 'dedicace').map((c) => c.title)).toEqual(['Signé'])
   })
   it('trouve par code-barres et par console', () => {
     expect(searchItems(all, '4549642027').map((c) => c.title)).toEqual(['The Legend of Zelda'])
