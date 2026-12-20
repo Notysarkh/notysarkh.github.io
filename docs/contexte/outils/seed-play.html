@@ -1,77 +1,148 @@
 <!doctype html>
 <html><body><p id="s">…</p>
 <script type="module">
-// Collection FICTIVE pour les captures de la fiche Google Play : titres inventés, pochettes dessinées ici.
+// Collection FICTIVE pour les captures de la fiche Google Play (version 2) : titres, noms et pochettes inventés.
 // À copier dans public/maquettes/ (exclu de git) le temps du test, puis à supprimer.
+// Paramètres : ?lang=fr|en&media=cd&view=liste|pochettes
 import { addCd } from '/src/services/collection.ts'
 import { db } from '/src/db/database.ts'
-import { loadSettings, saveSetting } from '/src/services/settings.ts'
+import { loadSettings, saveSetting, settings } from '/src/services/settings.ts'
+import { addWish } from '/src/services/wishlist.ts'
 const q = new URLSearchParams(location.search)
+const en = q.get('lang') === 'en'
 await loadSettings()
 
 const PAL = [
   ['#1d2740', '#e8b04b'], ['#7a2e3a', '#f2d0a4'], ['#0f5257', '#9ee6cf'], ['#3d2c8d', '#f7a1c4'],
   ['#e85d3f', '#2b1b17'], ['#264653', '#e9c46a'], ['#5f0f40', '#fb8b24'], ['#023047', '#8ecae6'],
   ['#2d6a4f', '#d8f3dc'], ['#6d597a', '#eaac8b'], ['#1b263b', '#e0e1dd'], ['#9d0208', '#ffba08'],
+  ['#f4f1de', '#e07a5f'], ['#22223b', '#c9ada7'], ['#ffb703', '#023047'], ['#3a5a40', '#dad7cd'],
 ]
-function cover(i, title, sub, ratio) {
+function cover(i, title, sub, ratio, serif) {
   const w = 480, h = Math.round(w * ratio)
   const c = document.createElement('canvas'); c.width = w; c.height = h
   const g = c.getContext('2d')
   const [a, b] = PAL[i % PAL.length]
-  const grad = g.createLinearGradient(0, 0, w, h); grad.addColorStop(0, a); grad.addColorStop(1, a + 'cc')
+  const grad = g.createLinearGradient(0, 0, w, h); grad.addColorStop(0, a); grad.addColorStop(1, a + 'bb')
   g.fillStyle = grad; g.fillRect(0, 0, w, h)
+  g.fillStyle = b; g.strokeStyle = b
+  const k = i % 7
+  if (k === 0) { g.beginPath(); g.arc(w * 0.62, h * 0.4, w * 0.26, 0, Math.PI * 2); g.fill() }
+  if (k === 1) { for (let j = 0; j < 6; j++) g.fillRect(0, h * (0.14 + j * 0.08), w * (0.3 + j * 0.1), h * 0.035) }
+  if (k === 2) { g.beginPath(); g.moveTo(w * 0.15, h * 0.66); g.lineTo(w * 0.5, h * 0.1); g.lineTo(w * 0.85, h * 0.66); g.closePath(); g.fill() }
+  if (k === 3) { g.globalAlpha = 0.85; g.lineWidth = 14; for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(w * 0.5, h * 0.4, w * (0.34 - j * 0.08), 0, Math.PI * 2); g.stroke() } g.globalAlpha = 1 }
+  if (k === 4) { for (let x = 0; x < 5; x++) for (let y = 0; y < 4; y++) { g.globalAlpha = ((x + y) % 3) / 3 + 0.25; g.fillRect(w * (0.1 + x * 0.16), h * (0.1 + y * 0.13), w * 0.12, h * 0.1) } g.globalAlpha = 1 }
+  if (k === 5) { g.beginPath(); g.moveTo(0, h * 0.7); for (let x = 0; x <= w; x += 20) g.lineTo(x, h * (0.45 + 0.12 * Math.sin(x / 50))); g.lineTo(w, h * 0.7); g.closePath(); g.fill(); g.beginPath(); g.arc(w * 0.75, h * 0.2, w * 0.08, 0, 7); g.fill() }
+  if (k === 6) { g.lineWidth = 10; for (let j = 0; j < 7; j++) { g.beginPath(); g.moveTo(w * j * 0.18 - w * 0.2, h * 0.7); g.lineTo(w * j * 0.18 + w * 0.2, h * 0.08); g.stroke() } }
   g.fillStyle = b
-  const k = i % 4
-  if (k === 0) { g.beginPath(); g.arc(w * 0.62, h * 0.42, w * 0.26, 0, Math.PI * 2); g.fill() }
-  if (k === 1) { for (let j = 0; j < 6; j++) g.fillRect(0, h * (0.18 + j * 0.09), w * (0.3 + j * 0.1), h * 0.04) }
-  if (k === 2) { g.beginPath(); g.moveTo(w * 0.15, h * 0.7); g.lineTo(w * 0.5, h * 0.12); g.lineTo(w * 0.85, h * 0.7); g.closePath(); g.fill() }
-  if (k === 3) { g.globalAlpha = 0.85; for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(w * 0.5, h * 0.42, w * (0.36 - j * 0.08), 0, Math.PI * 2); g.lineWidth = 14; g.strokeStyle = b; g.stroke() } g.globalAlpha = 1 }
-  g.fillStyle = b
-  g.font = `800 ${Math.round(w * 0.085)}px system-ui, sans-serif`
-  g.fillText(title.toUpperCase().slice(0, 18), w * 0.07, h * 0.86)
-  g.font = `500 ${Math.round(w * 0.05)}px system-ui, sans-serif`
-  g.fillText(sub.slice(0, 26), w * 0.07, h * 0.93)
-  return c.toDataURL('image/jpeg', 0.85)
+  const fam = serif ? 'DejaVu Serif, serif' : 'Inter, sans-serif'
+  let size = Math.round(w * 0.088)
+  g.font = `800 ${size}px ${fam}`
+  const T = title.toUpperCase()
+  while (g.measureText(T).width > w * 0.86 && size > 18) { size -= 2; g.font = `800 ${size}px ${fam}` }
+  g.fillText(T, w * 0.07, h * 0.85)
+  g.font = `500 ${Math.round(w * 0.05)}px ${fam}`
+  g.fillText(sub.slice(0, 28), w * 0.07, h * 0.93)
+  return c.toDataURL('image/jpeg', 0.86)
 }
+let ean = 3700000000000
+const chk = (d12) => d12 + ((10 - ([...d12].reduce((s, c, i) => s + +c * (i % 2 ? 3 : 1), 0) % 10)) % 10)
+const code = () => chk(String(ean += 7919).slice(0, 12))
+let isb = 2000000000
+const isbn = () => chk('978' + String(isb += 104729).slice(0, 9))
+const DAY = 86400000, now = Date.now()
 
-const base = { styles: [], format: 'standard', discCount: 1, thicknessMm: 10, coverUrls: [], isCompilation: false, status: 'identifie', confidence: 95, confidenceReasons: [], source: 'manuel' }
+const base = { styles: [], format: 'standard', discCount: 1, thicknessMm: 10, coverUrls: [], isCompilation: false, status: 'identifie', confidence: 96, confidenceReasons: [], source: 'scan' }
+const T = (fr, e) => (en ? e : fr)
+const tagSigned = T('Dédicacé', 'Signed'), tagLimited = T('Édition limitée', 'Limited edition'), tagFav = T('Coup de cœur', 'Favourite')
+
 const music = [
-  ['Les Lucioles', 'Nuits de juillet', ['Pop'], 2019], ['Marta Celeste', 'Atlas intérieur', ['Jazz'], 2016],
-  ['Orage Mécanique', 'Courant alternatif', ['Rock'], 2008], ['Nora Vale', 'Glass Rivers', ['Electronic'], 2021],
-  ['Quatuor Ardent', 'Saisons nouvelles', ['Classical'], 2012], ['Les Passants', 'Rue des Étoiles', ['Chanson'], 1998],
-  ['Kito Mbaye', 'Soleil de Dakar', ['World'], 2014], ['Neon Harbor', 'Late Signals', ['Electronic'], 2018],
-  ['Sam Ortiz Trio', 'Blue Corners', ['Jazz'], 2005], ['Velvet Atlas', 'Paper Planets', ['Rock'], 2011],
-  ['Iris Delmas', 'Ligne claire', ['Pop'], 2023], ['Les Frères Brume', 'Cap au Nord', ['Folk'], 2009],
-  ['Hana Ito', 'Morning Tide', ['Electronic'], 2020], ['Gaspard Roche', 'Le Grand Bal', ['Chanson'], 1987],
+  ['Les Lucioles', 'Nuits de juillet', 'Pop', 2019], ['Marta Celeste', 'Atlas intérieur', 'Jazz', 2016],
+  ['Orage Mécanique', 'Courant alternatif', 'Rock', 2008], ['Nora Vale', 'Glass Rivers', 'Electronic', 2021],
+  ['Quatuor Ardent', 'Saisons nouvelles', 'Classical', 2012], ['Les Passants', 'Rue des Étoiles', 'Chanson', 1998],
+  ['Kito Mbaye', 'Soleil de Dakar', 'World', 2014], ['Neon Harbor', 'Late Signals', 'Electronic', 2018],
+  ['Sam Ortiz Trio', 'Blue Corners', 'Jazz', 2005], ['Velvet Atlas', 'Paper Planets', 'Rock', 2011],
+  ['Iris Delmas', 'Ligne claire', 'Pop', 2023], ['Les Frères Brume', 'Cap au Nord', 'Folk', 2009],
+  ['Hana Ito', 'Morning Tide', 'Electronic', 2020], ['Gaspard Roche', 'Le Grand Bal', 'Chanson', 1987],
+  ['Velvet Atlas', 'Northern Lights', 'Rock', 2015], ['Marta Celeste', 'Lumière bleue', 'Jazz', 2022],
+  ['Ruby Kane', 'Wild Honey', 'Soul', 2017], ['Orage Mécanique', 'Haute tension', 'Rock', 2012],
 ]
 const books = [
-  ['Claire Fontaine', 'Fontaine, Claire', 'Le Jardin des heures', 'livre'], ['Jonas Mercier', 'Mercier, Jonas', 'La Cité des vents', 'livre'],
-  ['Inès Barral', 'Barral, Inès', 'Les Cartographes', 'livre'], ['Théo Lamarck', 'Lamarck, Théo', 'Capitaine Comète', 'bd'],
-  ['Théo Lamarck', 'Lamarck, Théo', 'Capitaine Comète', 'bd'], ['Mia Sato', 'Sato, Mia', 'Kumo no Michi', 'manga'],
-  ['Lucien Arnaud', 'Arnaud, Lucien', 'Histoire du ciel', 'livre'], ['Ada Kerr', 'Kerr, Ada', 'Silent Orbit', 'livre'],
+  // auteur, tri, titre, type, série, tome, statut pile
+  ['Claire Fontaine', 'Fontaine, Claire', 'Le Jardin des heures', 'livre', null, null, 'fini'],
+  ['Jonas Mercier', 'Mercier, Jonas', 'La Cité des vents', 'livre', null, null, 'en_cours'],
+  ['Inès Barral', 'Barral, Inès', 'Les Cartographes', 'livre', null, null, 'a_faire'],
+  ['Théo Lamarck', 'Lamarck, Théo', 'Capitaine Comète', 'bd', 'Capitaine Comète', 1, 'fini'],
+  ['Théo Lamarck', 'Lamarck, Théo', 'Capitaine Comète', 'bd', 'Capitaine Comète', 2, 'fini'],
+  ['Théo Lamarck', 'Lamarck, Théo', 'Capitaine Comète', 'bd', 'Capitaine Comète', 3, 'fini'],
+  ['Théo Lamarck', 'Lamarck, Théo', 'Capitaine Comète', 'bd', 'Capitaine Comète', 5, 'a_faire'],
+  ['Mia Sato', 'Sato, Mia', 'Kumo no Michi', 'manga', 'Kumo no Michi', 3, null],
+  ['Mia Sato', 'Sato, Mia', 'Kumo no Michi', 'manga', 'Kumo no Michi', 4, null],
+  ['Mia Sato', 'Sato, Mia', 'Kumo no Michi', 'manga', 'Kumo no Michi', 5, null],
+  ['Lucien Arnaud', 'Arnaud, Lucien', 'Histoire du ciel', 'livre', null, null, null],
+  ['Ada Kerr', 'Kerr, Ada', 'Silent Orbit', 'livre', null, null, 'a_faire'],
+  ['Elsa Varin', 'Varin, Elsa', 'Le Dernier Phare', 'livre', null, null, 'fini'],
+  ['Noah Brennan', 'Brennan, Noah', 'The Salt Road', 'livre', null, null, null],
 ]
 const films = [
   ['Léa Moreau', 'Les Hirondelles', 'bluray', 2017], ['Paolo Ricci', 'Ultima Estate', 'dvd', 2009],
   ['Ana Silva', 'Horizon Zero Point', 'uhd', 2022], ['Hugo Blanc', 'Le Phare', 'bluray', 2014],
   ['Kenji Mori', 'Tokyo Rain', 'dvd', 2003], ['Léa Moreau', 'Été indien', 'bluray', 2020],
+  ['Ana Silva', 'Horizon Zero Point 2', 'uhd', 2025], ['Tom Hale', 'Paper Moon City', 'bluray', 2011],
 ]
 const games = [
-  ['Studio Lumen', 'Sky Gardens', 'switch'], ['Pixel Forge', 'Iron Tides', 'ps5'], ['Studio Lumen', 'Sky Gardens 2', 'switch'],
-  ['Moon Owl', 'Lantern Quest', 'ps4'], ['Arcadia Works', 'Turbo Valley', 'xone'], ['Pixel Forge', 'Deep Field', 'ps5'],
+  ['Studio Lumen', 'Sky Gardens', 'switch', 'termine'], ['Pixel Forge', 'Iron Tides', 'ps5', 'en_cours'],
+  ['Studio Lumen', 'Sky Gardens 2', 'switch', 'jamais'], ['Moon Owl', 'Lantern Quest', 'ps4', 'cent'],
+  ['Arcadia Works', 'Turbo Valley', 'switch', 'termine'], ['Pixel Forge', 'Deep Field', 'ps5', 'jamais'],
+  ['Moon Owl', 'Hollow Pines', 'ps4', 'termine'], ['Arcadia Works', 'Kart Comet', 'switch', 'en_cours'],
+]
+const board = [
+  ['Atelier Dé', 'Les Îles flottantes', 2, 4, 10, 45], ['Ludo Nova', 'Cargo Express', 2, 5, 8, 30],
+  ['Atelier Dé', 'Mille Lanternes', 1, 4, 12, 60], ['Ludo Nova', 'Tiny Dragons', 2, 6, 6, 20],
+  ['Maison Pion', 'Le Grand Marché', 3, 5, 10, 50], ['Maison Pion', 'Renard & Lièvre', 2, 2, 7, 15],
 ]
 
 if (!(await db.cds.count())) {
   let i = 0
-  for (const [artist, title, genres, year] of music)
-    await addCd({ ...base, media: 'cd', musicFormat: i % 5 === 4 ? 'vinyle' : 'cd', artist, artistSort: artist, title, genres, year, rating: 60 + ((i * 7) % 40), coverPhoto: cover(i++, title, artist, 1) })
-  let v = 1
-  for (const [artist, sort, title, kind] of books)
-    await addCd({ ...base, media: 'livre', bookKind: kind, artist, artistSort: sort, title, genres: [], year: 2000 + i, ...(kind !== 'livre' ? { series: title, volume: v++ } : {}), coverPhoto: cover(i++, title, artist, 1.5) })
+  for (const [artist, title, genre, year] of music) {
+    const k = i
+    await addCd({ ...base, media: 'cd', barcode: code(), musicFormat: 'cd', artist, artistSort: artist, title, genres: [genre], year, label: 'Indigo Records',
+      rating: 60 + ((k * 7) % 40), ...(k === 1 ? { tags: [tagSigned] } : {}), ...(k === 3 ? { tags: [tagLimited, tagFav] } : {}),
+      ...(k === 9 ? { loan: { to: 'Julie', at: now - 5 * 7 * DAY } } : {}),
+      purchase: { price: 8 + (k % 6) * 3 }, coverPhoto: cover(i++, title, artist, 1) })
+  }
+  for (const [artist, sort, title, kind, series, volume, pile] of books)
+    await addCd({ ...base, media: 'livre', barcode: isbn(), bookKind: kind, artist, artistSort: sort, title: volume ? `${title} T${volume}` : title, genres: [], year: 2008 + (i % 15),
+      label: kind === 'livre' ? 'Éditions du Quai' : 'Studio Bulle', ...(series ? { series, volume } : {}), ...(pile ? { pileStatus: pile } : {}),
+      ...(title === 'Le Dernier Phare' ? { tags: [tagSigned], loan: { to: 'Marc', at: now - 3 * 7 * DAY } } : {}),
+      coverPhoto: cover(i++, volume ? `${title} ${volume}` : title, artist, 1.45, kind === 'livre') })
   for (const [artist, title, videoFormat, year] of films)
-    await addCd({ ...base, media: 'video', videoFormat, artist, artistSort: artist, title, genres: [], year, coverPhoto: cover(i++, title, artist, 1.5) })
-  for (const [artist, title, platform] of games)
-    await addCd({ ...base, media: 'jeu', platform, artist, artistSort: artist, title, genres: [], year: 2018 + (i % 6), coverPhoto: cover(i++, title, artist, 1.2) })
+    await addCd({ ...base, media: 'video', barcode: code(), videoFormat, artist, artistSort: artist, title, genres: [], year, durationMin: 95 + (i % 5) * 11,
+      pileStatus: i % 3 === 0 ? 'a_faire' : 'fini', ...(title === 'Tokyo Rain' ? { loan: { to: 'Sophie', at: now - 12 * DAY } } : {}),
+      ...(title === 'Les Hirondelles' ? { series: 'Horizon', volume: 1 } : {}), coverPhoto: cover(i++, title, artist, 1.4) })
+  for (const [artist, title, platform, playStatus] of games)
+    await addCd({ ...base, media: 'jeu', barcode: code(), platform, playStatus, condition: 'cib', region: 'pal', artist, artistSort: artist, title, genres: [], year: 2018 + (i % 7), coverPhoto: cover(i++, title, artist, platform === 'switch' ? 1.6 : 1.25) })
+  for (const [artist, title, playersMin, playersMax, minAge, durationMin] of board)
+    await addCd({ ...base, media: 'societe', barcode: code(), boardCondition: 'complet', artist, artistSort: artist, title, playersMin, playersMax, minAge, durationMin, genres: [], year: 2015 + (i % 9),
+      thicknessMm: 70, heightCm: 30, widthCm: 30, coverPhoto: cover(i++, title, artist, 1) })
+
+  await saveSetting('myPlatforms', ['switch', 'ps5', 'ps4'])
+  await saveSetting('platformsSetupDone', 1)
+  await saveSetting('welcomeDone', Date.now())
+  const wishes = [
+    { media: 'livre', title: 'Capitaine Comète T4', creator: 'Théo Lamarck', maxPrice: 12 },
+    { media: 'cd', title: 'Fire Garden', creator: 'Ruby Kane', maxPrice: 10 },
+    { media: 'jeu', title: 'Lantern Quest 2', creator: 'Moon Owl', platform: 'switch', maxPrice: 35 },
+    { media: 'societe', title: 'Cargo Express : Extension', creator: 'Ludo Nova' },
+  ]
+  for (const w of wishes) await addWish(w)
+  await saveSetting('releases', {
+    checked: {},
+    found: [
+      { id: 'bnf:livre:capitaine comete:6', series: 'livre:capitaine comete', media: 'livre', source: 'bnf', seriesName: 'Capitaine Comète', title: T('La Comète noire', 'La Comète noire'), number: 6, date: '2027-02-12', creator: 'Théo Lamarck' },
+      { id: 'bnf:livre:kumo no michi:6', series: 'livre:kumo no michi', media: 'livre', source: 'bnf', seriesName: 'Kumo no Michi', title: '', number: 6, date: '2027-01-08', creator: 'Mia Sato' },
+    ],
+  })
 }
 await saveSetting('lastMedia', q.get('media') ?? 'cd')
 if (q.get('lang')) await saveSetting('language', q.get('lang'))

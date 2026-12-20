@@ -31,44 +31,64 @@ Mediamwa
 **Description courte** (80 caractères max)
 
 ```
-Scanne tes CD, livres, films et jeux : ils sont identifiés, classés et rangés.
+Scanne et range tes CD, livres, BD, films et jeux. Sans compte, sans pub.
 ```
 
 **Description complète** (4 000 caractères max)
 
 ```
-Mediamwa range ta collection de disques, livres, BD, films et jeux vidéo, sans compte et sans publicité.
+Mediamwa range toute ta collection : disques, livres, BD, films, jeux vidéo et jeux de société. Sans compte, sans publicité, et tes données restent sur ton téléphone.
 
 SCANNE, C'EST IDENTIFIÉ
-Vise le code-barres avec l'appareil photo : Mediamwa retrouve l'artiste ou l'auteur, le titre, l'année et la pochette dans de grandes bases publiques (MusicBrainz, BnF, Open Library, Wikidata…). Pas de code-barres ? Cherche par titre.
+• Vise le code-barres : artiste ou auteur, titre, année et pochette sont retrouvés dans de grandes bases publiques (MusicBrainz, BnF, Open Library, Wikidata…).
+• Pas de code-barres ? Photographie la couverture, ou toute une rangée de tranches : chaque titre est lu et reconnu d'un coup.
+• La lecture des photos se fait directement sur le téléphone, gratuitement et sans clé.
+• Ou cherche simplement par titre.
 
-QUATRE UNIVERS
+CINQ UNIVERS
 • Musique : CD, vinyles, cassettes…
-• Livres & BD : romans, bandes dessinées, mangas, comics, avec le suivi des séries et des tomes.
-• Films : DVD, Blu-ray, 4K…
-• Jeux vidéo : rangés par console.
+• Livres & BD : romans, BD, mangas, comics, avec le suivi des séries et des tomes.
+• Films : DVD, Blu-ray, 4K, coffrets et séries.
+• Jeux vidéo : rangés par console, avec l'état et ta progression.
+• Jeux de société : joueurs, durée, âge, extensions, pièces manquantes.
 
-CLASSÉE ET RANGÉE
-• Mediamwa classe ta collection par thèmes (rock, jazz, chanson…) avec des règles que tu peux modifier.
-• Décris tes meubles et leurs étagères : l'appli te dit où ranger chaque objet, case par case.
+CHAQUE OBJET A SA PLACE
+• Décris tes meubles et leurs étagères : l'appli calcule où ranger chaque objet, case par case.
+• Classement par thèmes (rock, jazz, polar, manga…) avec des règles que tu modifies.
 • Imprime le plan de rangement et des étiquettes intercalaires.
 
 EN BROCANTE
-Un scan suffit pour savoir si tu as déjà le disque ou le livre. Garde une liste d'envies et vois ce qui manque à tes séries.
+• Un scan suffit pour savoir si tu as déjà le disque, le livre ou le jeu.
+• Ta liste d'envies, avec un prix maximum.
+• Liens « Chercher chez… » vers les grands sites marchands, sans commission.
+
+NE RIEN RATER
+• Mes manques : les tomes qui manquent à tes séries.
+• Nouveautés : les prochains tomes et saisons de tes séries, vérifiés tout seuls.
+• Infos manquantes : complète tes fiches en quelques touches.
+• Prêts : qui a quoi, depuis quand, avec un rappel et un message de relance tout prêt.
+• Ma pile : à lire, en cours, lu ; à voir, vu.
+• « Ce soir ? » : une idée de disque, film ou jeu pour la soirée.
 
 À TOI
-• Ta note, le prix payé, la date et le lieu d'achat.
-• Vue en liste ou en grandes pochettes, mode clair ou sombre.
-• Sauvegarde et import/export CSV.
-• Consultation hors connexion.
+• Tes étiquettes perso (Dédicacé, Édition limitée, Coup de cœur…), ta note, le prix payé, la date et le lieu d'achat.
+• Recherche dans toute la collection, même avec des fautes de frappe, et actions sur plusieurs objets à la fois.
+• Statistiques, historique, valeur de la collection.
+• Import depuis Goodreads, Babelio, Letterboxd, MyLudo ou un tableur ; export CSV.
+• Mode clair ou sombre, consultation hors connexion.
+
+PARTAGE ET FOYER
+• Envoie ta collection à tes proches pour les cadeaux : ils voient ce que tu as déjà et tes envies, sans installer l'appli.
+• Mon foyer : la même collection sur plusieurs téléphones.
+• Sauvegarde automatique dans un dossier du téléphone (synchronisable avec Google Drive).
 
 TES DONNÉES RESTENT CHEZ TOI
-Ta collection est enregistrée uniquement sur ton téléphone. Pas de compte, pas de statistiques, pas de publicité. Pour reconnaître un objet, l'appli n'envoie que son code-barres ou le titre que tu tapes.
+Ta collection est enregistrée uniquement sur ton téléphone. Pas de compte, pas de statistiques d'usage, pas de publicité. Pour reconnaître un objet, l'appli n'envoie que son code-barres ou son titre (et la photo, si tu choisis la lecture par Claude).
 
-Certaines sources facultatives (Discogs, TMDB, OMDb, RAWG) demandent une clé gratuite, à saisir dans les Réglages.
+Certaines sources facultatives (Discogs, TMDB, OMDb, RAWG, Claude) demandent une clé gratuite ou personnelle, à saisir dans les Réglages.
 ```
 
-### En anglais (ajoute une traduction « Anglais – en-US », puis « Anglais – en-GB » si tu veux)
+### En anglais (traduction « Anglais – en-GB », puis « Anglais – en-US » si tu veux)
 
 **Nom**
 
@@ -79,41 +99,61 @@ Mediamwa
 **Description courte**
 
 ```
-Scan your CDs, books, movies and games: identified, sorted and shelved.
+Scan and shelve your CDs, books, comics, films and games. No account, no ads.
 ```
 
 **Description complète**
 
 ```
-Mediamwa organises your collection of records, books, comics, movies and video games, with no account and no ads.
+Mediamwa organises your whole collection: records, books, comics, films, video games and board games. No account, no ads, and your data stays on your phone.
 
 SCAN IT, IT'S IDENTIFIED
-Point the camera at the barcode: Mediamwa finds the artist or author, title, year and cover in large public databases (MusicBrainz, Open Library, Wikidata…). No barcode? Search by title.
+• Point the camera at the barcode: artist or author, title, year and cover are found in large public databases (MusicBrainz, BnF, Open Library, Wikidata…).
+• No barcode? Snap the cover, or a whole row of spines: every title is read and recognised in one go.
+• Photos are read right on your phone, free of charge and with no key needed.
+• Or simply search by title.
 
-FOUR UNIVERSES
+FIVE UNIVERSES
 • Music: CDs, vinyl, cassettes…
 • Books & Comics: novels, comics, manga, with series and volumes kept in order.
-• Movies: DVD, Blu-ray, 4K…
-• Video games: shelved by console.
+• Movies: DVD, Blu-ray, 4K, box sets and TV series.
+• Video games: shelved by console, with condition and progress.
+• Board games: players, playing time, age, expansions, missing pieces.
 
-SORTED AND SHELVED
-• Mediamwa sorts your collection by theme (rock, jazz, pop…) with rules you can edit.
-• Describe your furniture and shelves: the app tells you where each item goes, slot by slot.
+A PLACE FOR EVERYTHING
+• Describe your furniture and shelves: the app works out where each item goes, slot by slot.
+• Sorting by theme (rock, jazz, crime, manga…) with rules you can edit.
 • Print the shelving plan and divider labels.
 
-AT THE FLEA MARKET
-One scan tells you whether you already own that record or book. Keep a wishlist and see what your series are missing.
+OUT BARGAIN HUNTING
+• One scan tells you whether you already own that record, book or game.
+• Your wishlist, with a maximum price.
+• "Search at…" links to the big online shops, with no commission.
+
+NEVER MISS A THING
+• My gaps: the volumes missing from your series.
+• New releases: upcoming volumes and seasons of your series, checked automatically.
+• Missing info: complete your items in a few taps.
+• Loans: who has what and since when, with a reminder and a ready-made nudge message.
+• My pile: to read, reading, read; to watch, watched.
+• "Tonight?": an idea for an album, film or game for the evening.
 
 MAKE IT YOURS
-• Your rating, price paid, purchase date and place.
-• List view or big covers, light or dark mode.
-• Backup and CSV import/export.
-• Works offline for browsing.
+• Your own tags (Signed, Limited edition, Favourite…), your rating, price paid, purchase date and place.
+• Search across the whole collection, typos and all, and act on several items at once.
+• Statistics, history, collection value.
+• Import from Goodreads, Babelio, Letterboxd, MyLudo or a spreadsheet; CSV export.
+• Light or dark mode, browsing works offline.
+
+SHARE AND HOUSEHOLD
+• Send your collection to family and friends for gift ideas: they see what you already own and your wishlist, without installing the app.
+• My household: the same collection on several phones.
+• Automatic backup to a folder on your phone (can be synced with Google Drive).
 
 YOUR DATA STAYS WITH YOU
-Your collection is stored only on your phone. No account, no analytics, no ads. To recognise an item, the app only sends its barcode or the title you type.
+Your collection is stored only on your phone. No account, no usage analytics, no ads. To recognise an item, the app only sends its barcode or title (and the photo, if you choose reading by Claude).
 
-Some optional sources (Discogs, TMDB, OMDb, RAWG) need a free key, entered in Settings.
+Some optional sources (Discogs, TMDB, OMDb, RAWG, Claude) need a free or personal key, entered in Settings.
 ```
 
 ### Éléments graphiques
@@ -124,7 +164,7 @@ Some optional sources (Discogs, TMDB, OMDb, RAWG) need a free key, entered in Se
 | Image de présentation (1024 × 500) | `banniere-fr.png` (fiche française), `banniere-en.png` (fiche anglaise) |
 | Captures d'écran du téléphone (2 à 8) | les 8 images de `captures-fr/` (fiche française) et de `captures-en/` (fiche anglaise), dans l'ordre 1 → 8 |
 
-Les captures montrent une collection **fictive** (titres et pochettes inventés), pour éviter tout problème de droits d'auteur.
+Les captures (version 2, 20/12/2026) montrent une collection **fictive** (titres, noms et pochettes inventés), pour éviter tout problème de droits d'auteur. Elles sont faites avec `docs/contexte/outils/seed-play.html` : 1 Accueil, 2 Photo de tranches, 3 Livres en pochettes, 4 Où ranger, 5 Brocante, 6 Mes manques et nouveautés, 7 Prêtés, 8 Partager.
 Ne remplis pas « Tablette » ni « Chromebook » : ce n'est pas obligatoire.
 
 ---
