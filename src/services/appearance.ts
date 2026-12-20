@@ -1,5 +1,5 @@
 import { watch } from 'vue'
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { settings, type Appearance } from './settings'
 
 // Apparence claire ou sombre. Le choix est recopié dans le stockage du navigateur pour que la toute
@@ -9,6 +9,9 @@ import { settings, type Appearance } from './settings'
 const STORAGE_KEY = 'mediamwa-appearance'
 /** Couleur de la barre d'état du téléphone : celle du fond de l'appli. */
 const BAR_COLOR = { light: '#f5f2ea', dark: '#12151d' }
+
+/** Module maison de l'appli Android : garde le mode pour l'écran de démarrage suivant (Android 13 et plus). */
+const SplashTheme = registerPlugin<{ set(o: { mode: Appearance }): Promise<void> }>('SplashTheme')
 
 const darkQuery = typeof matchMedia === 'undefined' ? undefined : matchMedia('(prefers-color-scheme: dark)')
 
@@ -25,6 +28,7 @@ function apply(a: Appearance) {
   // Appli Android native : icônes de la barre d'état claires sur fond sombre, foncées sur fond clair.
   if (Capacitor.isNativePlatform())
     void SystemBars.setStyle({ style: isDark(a) ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
+  if (Capacitor.isNativePlatform()) void SplashTheme.set({ mode: a }).catch(() => {})
   try {
     localStorage.setItem(STORAGE_KEY, a)
   } catch {

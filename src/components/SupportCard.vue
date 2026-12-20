@@ -19,6 +19,7 @@ const visible = showSupport()
 <style scoped>
 .support p {
   margin: 0;
+  text-align: center;
 }
 .support .btn {
   align-self: center;
