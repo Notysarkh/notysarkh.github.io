@@ -152,7 +152,10 @@ export async function handleRead(request: Request, env: Env, p: Prompts, deps: D
   const origin = allowedOrigin(request.headers.get('Origin'), env)
   const cors = corsHeaders(origin)
   if (!origin) return fail('origin', 403, cors)
+  // Réception de la photo : le relais démarre dès l'en-tête reçu, la photo arrive ensuite (réseau mobile faible = lent).
+  const tBody = Date.now()
   const body = await request.json().catch(() => undefined)
+  const upload = Date.now() - tBody
   const r = parseReadRequest(body, p)
   if (!r) return fail('bad_request', 400, cors)
   const ip = request.headers.get('CF-Connecting-IP') ?? ''
@@ -169,7 +172,7 @@ export async function handleRead(request: Request, env: Env, p: Prompts, deps: D
   const t1 = Date.now()
 
   const res = await deps.callClaude(claudeParams(r, p))
-  const timing = { check: t1 - t0, claude: Date.now() - t1 }
+  const timing = { upload, check: t1 - t0, claude: Date.now() - t1 }
   if (!res.ok) {
     // Rien n'a été lu (panne, surcharge, plafond de dépense atteint) : la lecture est rendue.
     await deps.refund(key)
@@ -179,7 +182,7 @@ export async function handleRead(request: Request, env: Env, p: Prompts, deps: D
   if (res.stop === 'max_tokens') return fail('too_many', 422, cors, seat.remaining)
   const items = parseItems(res.text)
   if (!items) return fail('upstream', 502, cors, seat.remaining)
-  // timing : durées en millisecondes (vérifications, lecture par Claude), affichées dans le Diagnostic de l'appli.
+  // timing : durées en millisecondes (réception de la photo, vérifications, lecture par Claude), affichées dans le Diagnostic de l'appli.
   return Response.json({ items, remaining: seat.remaining, timing }, { headers: cors })
 }
 

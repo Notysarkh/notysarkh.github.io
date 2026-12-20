@@ -63,7 +63,26 @@ export const demo = reactive({
   asking: false,
   /** Message bref après une lecture offerte (« il t'en reste 4 »). */
   notice: '',
+  /** Étape de la lecture offerte en cours, affichée pendant l'attente (vide sinon). */
+  step: '' as DemoStep,
 })
+
+/** Étapes d'une lecture offerte : vérification anti-robot, envoi de la photo, lecture par Claude. */
+export type DemoStep = '' | 'check' | 'send' | 'read'
+
+/** Libellé très court de l'étape en cours d'une lecture offerte, ou '' hors lecture offerte. */
+export function demoStepLabel(): string {
+  switch (demo.step) {
+    case 'check':
+      return t('Vérification…')
+    case 'send':
+      return t('Envoi…')
+    case 'read':
+      return t('Lecture…')
+    default:
+      return ''
+  }
+}
 
 function save(): void {
   const { device, left, items, consent, pausedUntil } = demo
@@ -237,35 +256,76 @@ const isRaw = (i: unknown): i is RawSeen => {
   return !!x && typeof x.title === 'string' && typeof x.creator === 'string' && typeof x.format === 'string' && typeof x.volume === 'string'
 }
 
+interface RelayAnswer {
+  items?: unknown[]
+  remaining?: number
+  error?: string
+  /** Durées mesurées par le relais (ms) : réception de la photo, vérifications, lecture par Claude. */
+  timing?: { upload?: number; check?: number; claude?: number }
+}
+
+/**
+ * Envoie la demande au relais. XMLHttpRequest plutôt que fetch : il dit quand la photo est entièrement partie,
+ * pour passer de « Envoi… » à « Lecture… » et mesurer le temps d'envoi (Diagnostic).
+ */
+function postToRelay(body: string, onSent: () => void): Promise<{ ok: boolean; out: RelayAnswer }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${RELAY_URL}/lire`)
+    xhr.setRequestHeader('content-type', 'application/json')
+    xhr.upload.onload = onSent
+    xhr.onload = () => {
+      let out: RelayAnswer = {}
+      try {
+        out = JSON.parse(xhr.responseText) as RelayAnswer
+      } catch {
+        // réponse illisible : traitée comme une panne du relais
+      }
+      resolve({ ok: xhr.status >= 200 && xhr.status < 300, out })
+    }
+    xhr.onerror = () => reject(new Error('network'))
+    xhr.ontimeout = xhr.onerror
+    xhr.send(body)
+  })
+}
+
 /** Lit une photo (data URL) avec une lecture offerte. Renvoie les lignes brutes de Claude. */
 export async function readWithDemo(dataUrl: string, media: MediaKind, hint?: Platform): Promise<RawSeen[]> {
   if (!(await ensureDemoConsent())) throw new Error(t('Lecture annulée.'))
+  try {
+    return await demoRead(dataUrl, media, hint)
+  } finally {
+    demo.step = ''
+  }
+}
+
+async function demoRead(dataUrl: string, media: MediaKind, hint?: Platform): Promise<RawSeen[]> {
   const started = performance.now()
+  demo.step = 'check'
   const token = await takeToken()
   const tokenMs = Math.round(performance.now() - started)
   const [header, image] = dataUrl.split(',', 2)
   const mediaType = /image\/png/.test(header) ? 'image/png' : 'image/jpeg'
-  let res: Response
+  demo.step = 'send'
+  const sendStart = performance.now()
+  let sendMs: number | undefined
+  let res: { ok: boolean; out: RelayAnswer }
   try {
-    res = await fetch(`${RELAY_URL}/lire`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ device: demo.device, token, media, ...(hint ? { hint } : {}), mediaType, image }),
+    res = await postToRelay(JSON.stringify({ device: demo.device, token, media, ...(hint ? { hint } : {}), mediaType, image }), () => {
+      sendMs = Math.round(performance.now() - sendStart)
+      demo.step = 'read'
     })
   } catch {
     throw new Error(t('La lecture de photos a besoin d’internet : vérifie ta connexion, puis réessaie.'))
   }
-  const out = (await res.json().catch(() => ({}))) as {
-    items?: unknown[]
-    remaining?: number
-    error?: string
-    timing?: { check?: number; claude?: number }
-  }
+  const out = res.out
   recordPhotoRead({
     how: 'offerte',
     kb: Math.round((image.length * 3) / 4 / 1024),
     totalMs: Math.round(performance.now() - started),
     tokenMs,
+    sendMs,
+    uploadMs: out.timing?.upload,
     checkMs: out.timing?.check,
     claudeMs: out.timing?.claude,
   })

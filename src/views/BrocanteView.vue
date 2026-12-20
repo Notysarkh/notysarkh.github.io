@@ -33,6 +33,7 @@ import { resolveSeenItem } from '../services/photoItems'
 import { conditionShort, estimatedValue, money } from '../services/prices'
 import { currentMedia, settings } from '../services/settings'
 import { readPhoto, readerReady } from '../services/photoReader'
+import { demoStepLabel } from '../services/demo'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
 import ShopSheet from '../components/ShopSheet.vue'
 import { addWish, wishFromDraft } from '../services/wishlist'
@@ -389,7 +390,7 @@ function searchShops(item: BrocanteItem) {
             @photo="onPhoto"
           />
         </template>
-        <p v-if="message" class="notice small">{{ message }}</p>
+        <p v-if="message" class="notice small">{{ demoStepLabel() || message }}</p>
       </template>
     </section>
 

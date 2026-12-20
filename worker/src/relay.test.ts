@@ -52,7 +52,7 @@ describe('relais du mode démo', () => {
     expect(await res.json()).toMatchObject({
       items: [{ title: 'Astérix', creator: 'Goscinny', format: '', volume: '3', confidence: 'haute' }],
       remaining: 6,
-      timing: { check: expect.any(Number), claude: expect.any(Number) },
+      timing: { upload: expect.any(Number), check: expect.any(Number), claude: expect.any(Number) },
     })
   })
 

@@ -17,6 +17,10 @@ export interface PhotoRead {
   totalMs: number
   /** Lecture offerte : attente du jeton anti-robot (0 s'il était déjà prêt). */
   tokenMs?: number
+  /** Lecture offerte : envoi de la photo vu par l'appli (connexion comprise), jusqu'au dernier octet parti. */
+  sendMs?: number
+  /** Lecture offerte : réception de la photo vue par le relais. */
+  uploadMs?: number
   /** Lecture offerte : vérifications du relais (anti-robot, compteurs). */
   checkMs?: number
   /** Temps de Claude (mesuré par le relais pour une lecture offerte). */
@@ -116,6 +120,17 @@ export function startPerfMonitoring(): void {
   } catch {
     // non disponible sur ce navigateur
   }
+}
+
+/**
+ * Lecture offerte : temps non expliqué par les étapes mesurées (retour de la réponse, réseau). undefined si une étape manque.
+ * L'envoi vu par l'appli est préféré ; à défaut, la réception vue par le relais.
+ */
+export function photoReadRest(r: PhotoRead): number | undefined {
+  const send = r.sendMs ?? r.uploadMs
+  if (r.how !== 'offerte' || r.tokenMs === undefined || send === undefined || r.checkMs === undefined || r.claudeMs === undefined)
+    return undefined
+  return Math.max(0, r.totalMs - r.tokenMs - send - r.checkMs - r.claudeMs)
 }
 
 /** Enregistre une lecture de photo par Claude (Diagnostic). */
