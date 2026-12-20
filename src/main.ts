@@ -14,7 +14,7 @@ import { startValueHistory } from './services/valueHistory'
 import { listenForInstall } from './services/install'
 import { resumeEnrichIfInterrupted } from './services/enrichJob'
 import { Capacitor } from '@capacitor/core'
-import { registerPhoneReader } from './services/photoReader'
+import { registerPhoneReader, warmUpPhotoReading } from './services/photoReader'
 import './styles.css'
 
 // Point de départ de l'appli : on charge les réglages, puis on affiche l'interface.
@@ -37,6 +37,8 @@ async function start() {
   // Appli en anglais : les thèmes et meubles encore à leur nom par défaut prennent leur nom anglais (sans effet s'ils l'ont déjà).
   if (settings.language === 'en') await setLanguage('en')
   createApp(App).use(router).mount('#app')
+  // Lecture offerte : la vérification anti-robot (lente sur certains téléphones) se prépare dès l'ouverture.
+  warmUpPhotoReading()
   if (Capacitor.isNativePlatform()) {
     const { startIncomingFiles, startShortcuts } = await import('./services/native')
     const { needsNativeWelcome } = await import('./services/transfer')

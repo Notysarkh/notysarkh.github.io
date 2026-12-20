@@ -191,39 +191,79 @@ async function turnstileToken(): Promise<string> {
   })
 }
 
-// Jeton préparé à l'avance (dès l'écran photo ouvert, puis après chaque lecture) : la vérification anti-robot,
-// la partie la plus lente d'une lecture offerte, se fait pendant qu'on cadre la photo. Un jeton vaut 5 minutes.
+// Jeton préparé à l'avance (dès l'ouverture de l'appli et de l'écran photo, puis après chaque lecture) : la vérification
+// anti-robot, la partie la plus lente d'une lecture offerte (9 à 13 s mesurées sur un Android 10), se fait avant la photo.
+// Un jeton vaut 5 minutes : il est renouvelé tant que l'appli est à l'écran (6 fois au plus sans lecture, soit ~27 min).
 // Seulement après l'accord : avant, rien n'est envoyé à Cloudflare.
 const TOKEN_TTL = 270_000
+const MAX_RENEWALS = 6
 let pending: Promise<{ token: string; at: number }> | undefined
+let pendingAt = 0
+let renewals = 0
+let renewTimer: ReturnType<typeof setTimeout> | undefined
+
+/** La lecture offerte peut servir ici (Claude choisi, sans clé) : réglé par photoReader.ts. */
+let wanted: () => boolean = () => true
+export function setDemoWanted(fn: () => boolean): void {
+  wanted = fn
+}
 
 function startToken(): Promise<{ token: string; at: number }> {
   const at = Date.now()
   const p = turnstileToken().then((token) => ({ token, at }))
   pending = p
-  p.catch(() => {
-    if (pending === p) pending = undefined
-  })
+  pendingAt = at
+  p.then(
+    () => {
+      clearTimeout(renewTimer)
+      renewTimer = setTimeout(() => renew(p), Math.max(0, TOKEN_TTL - (Date.now() - at)))
+    },
+    () => {
+      if (pending === p) pending = undefined
+    },
+  )
   return p
+}
+
+/** Jeton préparé mais pas utilisé à temps : un nouveau, si l'appli est à l'écran. */
+function renew(p: Promise<unknown>): void {
+  if (pending !== p) return
+  pending = undefined
+  if (renewals >= MAX_RENEWALS || document.visibilityState !== 'visible') return
+  renewals++
+  prefetchDemoToken()
 }
 
 /** Prépare le jeton de la prochaine lecture offerte (sans effet avec une clé, sans accord, ou s'il est déjà prêt). */
 export function prefetchDemoToken(): void {
-  if (pending || !demo.consent || !demoReady() || typeof window === 'undefined') return
+  if (pending && Date.now() - pendingAt < TOKEN_TTL) return
+  if (!demo.consent || !demoReady() || !wanted() || typeof window === 'undefined') return
   startToken().catch(() => {})
 }
 
-/** Le jeton préparé s'il est encore valable, sinon un nouveau. */
-async function takeToken(): Promise<string> {
+/** Au démarrage : jeton préparé tout de suite, puis à chaque retour dans l'appli (après l'accord seulement). */
+export function startDemoWarmUp(): void {
+  prefetchDemoToken()
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return
+    renewals = 0
+    prefetchDemoToken()
+  })
+}
+
+/** Le jeton préparé s'il est encore valable, sinon un nouveau. `readyAgo` : âge du jeton préparé (Diagnostic). */
+async function takeToken(): Promise<{ token: string; readyAgo?: number }> {
   const ready = pending
   pending = undefined
+  renewals = 0
+  clearTimeout(renewTimer)
   if (ready) {
     const got = await ready.catch(() => undefined)
-    if (got && Date.now() - got.at < TOKEN_TTL) return got.token
+    if (got && Date.now() - got.at < TOKEN_TTL) return { token: got.token, readyAgo: Date.now() - got.at }
   }
   const fresh = startToken()
   pending = undefined
-  return (await fresh).token
+  return { token: (await fresh).token }
 }
 
 // --- Lecture offerte ---
@@ -302,7 +342,7 @@ export async function readWithDemo(dataUrl: string, media: MediaKind, hint?: Pla
 async function demoRead(dataUrl: string, media: MediaKind, hint?: Platform): Promise<RawSeen[]> {
   const started = performance.now()
   demo.step = 'check'
-  const token = await takeToken()
+  const { token, readyAgo } = await takeToken()
   const tokenMs = Math.round(performance.now() - started)
   const [header, image] = dataUrl.split(',', 2)
   const mediaType = /image\/png/.test(header) ? 'image/png' : 'image/jpeg'
@@ -324,6 +364,7 @@ async function demoRead(dataUrl: string, media: MediaKind, hint?: Platform): Pro
     kb: Math.round((image.length * 3) / 4 / 1024),
     totalMs: Math.round(performance.now() - started),
     tokenMs,
+    tokenAgeS: readyAgo === undefined ? undefined : Math.round(readyAgo / 1000),
     sendMs,
     uploadMs: out.timing?.upload,
     checkMs: out.timing?.check,

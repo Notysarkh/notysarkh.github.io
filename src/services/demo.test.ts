@@ -86,3 +86,51 @@ describe('mode démo : étapes et mesures', () => {
     expect(photoReadRest(base)).toBeUndefined()
   })
 })
+
+// Le jeton anti-robot est préparé avant la photo, puis renouvelé tant que l'appli est à l'écran (6 fois au plus).
+describe('mode démo : jeton préparé à l’avance', () => {
+  it('se renouvelle toutes les 4 min 30 à l’écran, puis s’arrête', async () => {
+    // Relais « configuré » (adresse factice, jamais appelée) : module rechargé avec ces valeurs.
+    vi.stubEnv('VITE_DEMO_RELAY_URL', 'http://localhost:0')
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'local-test-placeholder')
+    vi.resetModules()
+    const { demo, prefetchDemoToken } = await import('./demo')
+    vi.useFakeTimers()
+    let renders = 0
+    vi.stubGlobal('window', {
+      turnstile: {
+        render: (_el: unknown, o: { callback: (token: string) => void }) => {
+          renders++
+          o.callback(`jeton-${renders}`)
+          return 'id'
+        },
+        remove: () => {},
+      },
+    })
+    const host = { appendChild: () => {} }
+    vi.stubGlobal('document', {
+      getElementById: () => host,
+      createElement: () => ({ remove: () => {} }),
+      body: host,
+      documentElement: { lang: 'fr' },
+      visibilityState: 'visible',
+    })
+    demo.consent = true
+    demo.left = 7
+    demo.pausedUntil = 0
+    try {
+      prefetchDemoToken()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(renders).toBe(1)
+      prefetchDemoToken() // déjà prêt : rien de plus
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(renders).toBe(1)
+      await vi.advanceTimersByTimeAsync(270_000 * 10)
+      expect(renders).toBe(7)
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+      vi.unstubAllEnvs()
+    }
+  })
+})

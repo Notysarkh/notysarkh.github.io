@@ -17,6 +17,8 @@ export interface PhotoRead {
   totalMs: number
   /** Lecture offerte : attente du jeton anti-robot (0 s'il était déjà prêt). */
   tokenMs?: number
+  /** Lecture offerte : le jeton avait été préparé il y a N s (absent : pas préparé, demandé après la photo). */
+  tokenAgeS?: number
   /** Lecture offerte : envoi de la photo vu par l'appli (connexion comprise), jusqu'au dernier octet parti. */
   sendMs?: number
   /** Lecture offerte : réception de la photo vue par le relais. */
