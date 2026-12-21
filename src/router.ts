@@ -86,8 +86,8 @@ router.beforeEach(() => {
   return false
 })
 
-// Au démarrage, on rouvre directement le dernier univers utilisé (l'accueil reste accessible
-// par le bouton en haut de l'écran). Les réglages sont déjà chargés (main.ts).
+// Au démarrage, l'appli s'ouvre sur l'Accueil (demande du 21/12/2026 ; avant : la Collection du dernier univers).
+// Les réglages sont déjà chargés (main.ts).
 let firstNavigation = true
 router.beforeEach((to) => {
   // Anciens modes du Scanner, devenus des écrans : « Ranger ma pile » (Rangement) et « À vérifier » (Collection).
@@ -98,8 +98,6 @@ router.beforeEach((to) => {
   // Rechargement pour une mise à jour : on rouvre l'écran qui était demandé (accueil compris), pas l'écran de départ.
   const reloaded = first ? takeReloadTarget() : undefined
   if (reloaded && reloaded !== to.fullPath) return reloaded
-  // (Sauf le raccourci « Chercher » de l'icône de l'appli, qui ouvre l'accueil sur la recherche.)
-  if (first && !reloaded && to.name === 'accueil' && settings.lastMedia && !to.query.chercher) return { name: 'collection' }
   // Premier passage dans l'univers Jeux vidéo : on choisit d'abord ses consoles.
   const free = [
     'accueil',
