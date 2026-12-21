@@ -7,6 +7,8 @@ import { cachedCoverUrl } from '../services/coverCache'
 // à défaut, on affiche les initiales de l'album.
 // Pochette gardée sur le téléphone (services/coverCache.ts) : on montre la vignette locale (marche hors ligne).
 
+// Emplacement par défaut (facultatif) : un bouton posé sur l'image ; il reçoit `empty` (aucune image à montrer),
+// et remplace alors les initiales.
 // fill : prend toute la largeur disponible (grille de pochettes), avec le rapport largeur / hauteur ratio.
 const props = withDefaults(
   defineProps<{ urls?: string[]; photo?: string; label?: string; size?: number; fill?: boolean; ratio?: string }>(),
@@ -63,12 +65,14 @@ const initials = computed(
       loading="lazy"
       @error="index++"
     />
-    <span v-else-if="!looking" aria-hidden="true">{{ initials }}</span>
+    <span v-else-if="!looking && !$slots.default" aria-hidden="true">{{ initials }}</span>
+    <slot :empty="!current && !looking" />
   </div>
 </template>
 
 <style scoped>
 .cover {
+  position: relative;
   flex: none;
   border-radius: 12px;
   overflow: hidden;
