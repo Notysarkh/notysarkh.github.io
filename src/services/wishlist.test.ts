@@ -25,6 +25,25 @@ describe('liste d’envies', () => {
     expect(matchWish({ title: 'Abbey Road', artist: 'The Beatles' }, [wish({ creator: 'The Beatles', removedAt: 1 })])).toBeUndefined()
   })
 
+  it('un tome ou une saison choisi dans Mes manques : reconnu par sa série et son numéro, même sous son vrai titre', async () => {
+    const list = [
+      wish({ id: 't2', media: 'livre', title: 'XIII, tome 2', series: 'XIII', volume: 2, creator: 'Van Hamme' }),
+      wish({ id: 's3', media: 'video', title: 'Friends, saison 3', series: 'Friends', volume: 3 }),
+    ]
+    const indien = { media: 'livre' as const, title: 'Là où va l’Indien', artist: 'Vance', series: 'XIII' }
+    expect(matchWish({ ...indien, volume: 2 }, list)?.id).toBe('t2')
+    expect(matchWish({ ...indien, volume: 3 }, list)).toBeUndefined()
+    expect(matchWish({ ...indien, series: 'XIII Mystery', volume: 2 }, list)).toBeUndefined()
+    // Un coffret qui contient la saison voulue.
+    expect(matchWish({ media: 'video', title: 'Friends, coffret', artist: '', series: 'Friends', seasons: [3, 4] }, list)?.id).toBe('s3')
+    // Deux tomes de la même série : deux envies.
+    settings.wishlist = []
+    await addWish({ media: 'livre', title: 'XIII, tome 2', series: 'XIII', volume: 2 })
+    await addWish({ media: 'livre', title: 'XIII, tome 3', series: 'XIII', volume: 3 })
+    expect(activeWishes()).toHaveLength(2)
+    settings.wishlist = []
+  })
+
   it('fusion à l’import : chaque envie garde sa version la plus récente (une envie retirée ne revient pas)', () => {
     const local = [wish({ id: 'x', removedAt: 5, updatedAt: 5 }), wish({ id: 'y', updatedAt: 1, maxPrice: 3 })]
     const incoming = [wish({ id: 'x', updatedAt: 2 }), wish({ id: 'y', updatedAt: 4, maxPrice: 8 }), wish({ id: 'z', updatedAt: 1 })]

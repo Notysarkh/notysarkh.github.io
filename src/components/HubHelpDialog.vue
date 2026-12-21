@@ -123,7 +123,7 @@ defineExpose({ open })
             ><strong>{{ t('Chercher en ligne') }}</strong>
             {{
               t(
-                'Le bouton trouve les jeux de tes séries (sur tes consoles), les albums studio des artistes dont tu as 2 albums ou plus, et le nombre de tomes des grandes séries de BD. Choisis d’abord un univers pour ne chercher que lui. La recherche continue si tu changes d’écran, et reprend toute seule après une coupure de connexion. Touche ☆ pour mettre un titre dans tes envies, ✕ pour l’écarter. La ✕ en haut d’une carte arrête de suivre toute la série ou l’artiste ; tu les retrouves en bas de l’écran.',
+                'Le bouton trouve les jeux de tes séries (sur tes consoles), les albums studio des artistes dont tu as 2 albums ou plus, et le nombre de tomes des grandes séries de BD. Choisis d’abord un univers pour ne chercher que lui. La recherche continue si tu changes d’écran, et reprend toute seule après une coupure de connexion. Touche ☆ pour mettre un titre dans tes envies, ✕ pour l’écarter ; pour une série numérotée, ☆ ouvre les numéros à choisir. La ✕ en haut d’une carte arrête de suivre toute la série ou l’artiste ; tu les retrouves en bas de l’écran.',
               )
             }}</span
           >

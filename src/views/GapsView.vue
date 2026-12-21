@@ -129,8 +129,46 @@ async function toggleWish(g: OnlineGaps, e: OnlineEntry) {
     await addWish({ ...entryWish(g, e), ...(coverUrl ? { coverUrl } : {}) })
     return
   }
+  await dropWish(hit)
+}
+async function dropWish(hit: Wish) {
   await removeWish(hit.id)
   offerUndo(t('« {title} » retiré de tes envies', { title: hit.title }), () => updateWish(hit.id, { removedAt: undefined }))
+}
+/** Tomes, saisons, films numérotés (22/12/2026) : l'étoile de la carte ouvre les numéros, chacun avec la sienne. */
+const picking = ref(new Set<string>())
+const numberWish = (s: SeriesGaps, n: number) => ({
+  media: s.media,
+  title: `${s.name}, ${unitsOf(s).one} ${n}`,
+  series: s.name,
+  volume: n,
+  ...(s.media === 'livre' && s.creator ? { creator: s.creator } : {}),
+})
+const wishedNumbers = computed(() => {
+  const out = new Map<string, Map<number, Wish>>()
+  const list = activeWishes().filter((w) => w.media === 'livre' || w.media === 'video')
+  if (!list.length) return out
+  for (const s of withGaps.value) {
+    const hits = new Map<number, Wish>()
+    for (const n of s.missing) {
+      const w = numberWish(s, n)
+      const hit = matchWish({ ...w, artist: w.creator ?? '' }, list)
+      if (hit) hits.set(n, hit)
+    }
+    if (hits.size) out.set(s.key, hits)
+  }
+  return out
+})
+const isNumberWished = (s: SeriesGaps, n: number) => !!wishedNumbers.value.get(s.key)?.has(n)
+function togglePicking(s: SeriesGaps) {
+  const next = new Set(picking.value)
+  if (!next.delete(s.key)) next.add(s.key)
+  picking.value = next
+}
+async function toggleNumber(s: SeriesGaps, n: number) {
+  const hit = wishedNumbers.value.get(s.key)?.get(n)
+  if (hit) await dropWish(hit)
+  else await addWish(numberWish(s, n))
 }
 function restoreIgnored() {
   void saveSetting('gapsIgnored', [])
@@ -298,10 +336,36 @@ function setTotal(s: SeriesGaps, v: string) {
             <Icon name="close" />
           </button>
         </span>
-        <span class="missing"
-          >{{ s.missing.length > 1 ? t('Manquent :') : t('Manque :') }} {{ unitsOf(s)[s.missing.length > 1 ? 'many' : 'one'] }}
-          {{ seasonsText(s.missing) }}</span
-        >
+        <span class="title-row">
+          <span class="missing grow"
+            >{{ s.missing.length > 1 ? t('Manquent :') : t('Manque :') }} {{ unitsOf(s)[s.missing.length > 1 ? 'many' : 'one'] }}
+            {{ seasonsText(s.missing) }}</span
+          >
+          <button
+            type="button"
+            class="drop star corner"
+            :class="{ on: wishedNumbers.has(s.key) }"
+            :aria-expanded="picking.has(s.key)"
+            :aria-label="t('Mes envies : {title}', { title: s.name })"
+            @click="togglePicking(s)"
+          >
+            <Icon name="star" />
+          </button>
+        </span>
+        <span v-if="picking.has(s.key)" class="titles">
+          <button
+            v-for="n in s.missing"
+            :key="n"
+            type="button"
+            class="title-tag number star"
+            :class="{ on: isNumberWished(s, n) }"
+            :aria-pressed="isNumberWished(s, n)"
+            :aria-label="t('Mes envies : {title}', { title: numberWish(s, n).title })"
+            @click="toggleNumber(s, n)"
+          >
+            <Icon name="star" /> {{ n }}
+          </button>
+        </span>
         <label class="row small muted total">
           <span class="grow">{{ t('Tu as : {list}', { list: seasonsText(s.owned) }) }}</span>
           {{ t('sur') }}
@@ -451,6 +515,7 @@ function setTotal(s: SeriesGaps, v: string) {
   color: var(--warn);
   border-radius: 8px;
   padding: 0;
+  font-family: inherit;
   font-size: 0.85rem;
   font-weight: 700;
   border: 0;
@@ -468,6 +533,18 @@ function setTotal(s: SeriesGaps, v: string) {
   min-height: 0;
   cursor: pointer;
   display: inline-flex;
+}
+/* Un numéro (tome, saison) : toute la pastille est le bouton. */
+.title-tag.number {
+  min-width: 52px;
+  min-height: 36px;
+  padding: 1px 9px;
+  gap: 5px;
+  justify-content: center;
+  cursor: pointer;
+}
+.title-tag.number:not(.on) :deep(svg) {
+  color: var(--muted);
 }
 /* Deux boutons par titre : assez grands pour le pouce, étoile à gauche et croix à droite. */
 .title-tag .drop {
