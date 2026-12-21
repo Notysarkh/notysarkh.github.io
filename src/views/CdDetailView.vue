@@ -27,7 +27,7 @@ import { mediaOf } from '../lib/media'
 import { lang, shown, fmtDate, plural, t } from '../i18n'
 import { currencySymbol } from '../lib/region'
 import { toNumber } from '../lib/formInput'
-import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
+import { gameCopyText } from '../lib/gameInfo'
 import { lendItem, returnItem, sellItem } from '../services/sales'
 import { settings } from '../services/settings'
 import { cleanTag, tagChoices, tagCounts, tagKey, withTag, withoutTag } from '../lib/tags'
@@ -357,10 +357,22 @@ async function remove() {
       <!-- En-tête : titre à côté de la photo ; le reste (statut de lecture, prix…) passe dessous, sur toute la largeur. -->
       <div class="head">
         <div class="stack cover-col">
-          <CoverImage :urls="edited.coverUrls" :photo="edited.coverPhoto" :label="edited.title" :size="120" />
-          <button v-if="!photoOpen" class="btn btn-small" @click="photoOpen = true">
-            <Icon name="camera" /> {{ edited.coverPhoto ? t('Changer ma photo') : t('Ajouter ma photo') }}
-          </button>
+          <CoverImage :urls="edited.coverUrls" :photo="edited.coverPhoto" :label="edited.title" :size="120">
+            <template #default="{ empty }">
+              <!-- Pas d'image : l'appareil photo au milieu du cadre ; sinon, un petit bouton dans le coin. -->
+              <button
+                v-if="!photoOpen"
+                type="button"
+                class="photo-btn"
+                :class="empty ? 'photo-empty' : 'photo-corner'"
+                :aria-label="edited.coverPhoto ? t('Changer ma photo') : t('Ajouter ma photo')"
+                :title="edited.coverPhoto ? t('Changer ma photo') : t('Ajouter ma photo')"
+                @click="photoOpen = true"
+              >
+                <Icon name="camera" />
+              </button>
+            </template>
+          </CoverImage>
           <button v-if="edited.coverPhoto && !photoOpen && edited.coverUrls.length" class="linkish small" @click="setPhoto(undefined)">
             {{ t('Remettre l’image trouvée') }}
           </button>
@@ -373,11 +385,11 @@ async function remove() {
           </p>
           <StatusBadge :status="edited.status" />
         </div>
+        <!-- Où j'en suis (À lire / À voir…) : juste sous la photo, sur toute la largeur pour ne pas serrer le titre. -->
+        <PileSwitch v-if="live" :cd="live" class="head-pile" />
         <div class="head-more">
           <p v-if="live?.purchase" class="small"><Icon name="cart" /> {{ purchaseText(live.purchase) }}</p>
-          <p v-if="live && mediaOf(live) === 'jeu' && (gameCopyText(live) || live.playStatus)" class="small">
-            <Icon name="game" /> {{ [gameCopyText(live), live.playStatus && PLAY_LABELS[live.playStatus]].filter(Boolean).join(' · ') }}
-          </p>
+          <p v-if="live && mediaOf(live) === 'jeu' && gameCopyText(live)" class="small"><Icon name="game" /> {{ gameCopyText(live) }}</p>
           <p v-if="live && mediaOf(live) === 'societe' && boardDetails(live)" class="small">
             <Icon name="dice" /> {{ boardDetails(live) }}
           </p>
@@ -400,7 +412,6 @@ async function remove() {
             {{ t('Ma note :') }} <strong>{{ edited.rating }}</strong>/100
           </p>
           <ScoreChips :cd="edited" links />
-          <PileSwitch v-if="live" :cd="live" />
           <EnjoyButton v-if="live" :cd="live" />
           <p v-if="live && (live.myValue != null || live.market)" class="value small">
             <Icon name="euro" />
@@ -697,6 +708,37 @@ async function remove() {
   gap: 6px;
   align-items: center;
   flex: none;
+}
+.photo-btn {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+/* Cadre vide : tout le cadre est cliquable, l'appareil photo au milieu. */
+.photo-empty {
+  inset: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 2rem;
+}
+.photo-corner {
+  right: 6px;
+  bottom: 6px;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.head-pile {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 0;
 }
 .free-place p {
   margin: 0;

@@ -1267,7 +1267,7 @@ export const EN: Record<string, string> = {
   'NTSC-U (Amérique)': 'NTSC-U (Americas)',
   'NTSC-J (Japon)': 'NTSC-J (Japan)',
   'Jamais joué': 'Never played',
-  'En cours': 'Playing',
+  'En cours': 'In progress',
   Terminé: 'Finished',
   'Fini à 100 %': '100% completed',
   'Artiste, auteur, éditeur': 'Artist, author, publisher',
