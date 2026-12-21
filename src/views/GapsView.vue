@@ -8,7 +8,7 @@ import type { Cd } from '../db/types'
 import { mediaInfo, type MediaKind } from '../lib/media'
 import { seasonsText } from '../lib/seasons'
 import { collectSeries, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
-import { ignoreOnlineEntry, onlineProgress, refreshOnlineGaps } from '../services/gapsOnline'
+import { gapsJob, ignoreOnlineEntry, refreshOnlineGaps, stopOnlineGaps, type Lane } from '../services/gapsOnline'
 import { syncAge } from '../services/household'
 import { myPlatforms, saveSetting, settings } from '../services/settings'
 import { onlineGaps, type OnlineEntry, type OnlineGaps } from '../lib/gapsOnline'
@@ -29,13 +29,14 @@ const UNIVERSES: MediaKind[] = ['livre', 'jeu', 'cd', 'video']
 const gapUniverses = UNIVERSES.map(mediaInfo)
 /** Séries de jeux et discographies (dernière recherche en ligne), comparées à ta collection. */
 const allOnline = computed(() => onlineGaps(all.value, settings.gapsOnline, settings.gapsIgnored, myPlatforms()))
-/** Manques par univers, affichés dans les pastilles. */
+/** Manques par univers, affichés dans les pastilles. Un univers sans manque garde sa pastille (sans nombre) :
+ *  on peut le choisir pour y lancer « Chercher en ligne » seul (21/12/2026). */
 const counts = computed(() =>
   Object.fromEntries(
     UNIVERSES.map((m) => [
       m,
       allSeries.value.filter((s) => s.media === m).reduce((n, s) => n + s.missing.length, 0) +
-        allOnline.value.filter((g) => g.media === m).reduce((n, g) => n + g.missing.length, 0),
+        allOnline.value.filter((g) => g.media === m).reduce((n, g) => n + g.missing.length, 0) || undefined,
     ]),
   ),
 )
@@ -59,25 +60,22 @@ const groups = (list: SeriesGaps[], lists: OnlineGaps[]) =>
     lists: lists.filter((g) => g.media === m),
   })).filter((g) => g.series.length || g.lists.length)
 
-// Recherche en ligne (Wikidata, MusicBrainz) : à la demande, résultat gardé sur le téléphone.
-const progress = onlineProgress
-const onlineError = ref('')
-async function searchOnline() {
-  if (progress.value) return
-  onlineError.value = ''
-  if (!navigator.onLine) {
-    onlineError.value = t('Pas de connexion internet.')
-    return
-  }
-  const [error] = await Promise.all([refreshOnlineGaps(all.value), checkReleases(all.value, Date.now(), true)])
-  onlineError.value = error ?? ''
+// Recherche en ligne (Wikidata, MusicBrainz) : à la demande, en tâche de fond (services/gapsOnline.ts),
+// sur l'univers choisi dans les pastilles (21/12/2026) ; résultat gardé sur le téléphone.
+const job = gapsJob
+const offline = ref(false)
+function searchOnline() {
+  if (job.running) return
+  offline.value = !navigator.onLine
+  if (offline.value) return
+  void refreshOnlineGaps(all.value, { scope: media.value })
 }
-const progressText = computed(() => {
-  const p = progress.value
-  if (!p) return ''
-  if (p.done < p.total) return t('Musique {done}/{total}…', { done: p.done, total: p.total })
-  return t('Jeux et BD…')
-})
+/** « Chercher en ligne », ou « Chercher en ligne : Musique » quand un univers est choisi. */
+const searchLabel = computed(() =>
+  media.value === 'any' ? t('Chercher en ligne') : t('Chercher en ligne : {label}', { label: mediaInfo(media.value).label }),
+)
+/** Progression d'une file, ex. « 12 / 80 ». */
+const laneText = (l: Lane | null) => (l ? `${l.done} / ${l.total}` : '')
 
 /** Les titres affichés d'une liste (les 3 premiers, ou tous une fois dépliée). */
 const opened = ref(new Set<string>())
@@ -162,12 +160,40 @@ function setTotal(s: SeriesGaps, v: string) {
   <main class="page stack">
     <div class="row head">
       <h1 class="grow"><Icon name="puzzle" /> {{ t('Mes manques') }}</h1>
-      <button type="button" class="btn btn-small btn-accent" :disabled="!!progress" @click="searchOnline">
-        <Icon name="globe" /> {{ progress ? progressText : t('Chercher en ligne') }}
+      <button v-if="!job.running" type="button" class="btn btn-small btn-accent" @click="searchOnline">
+        <Icon name="globe" /> {{ searchLabel }}
       </button>
     </div>
-    <UniverseChips v-if="allSeries.length || allOnline.length" v-model="media" :options="gapUniverses" :counts="counts" />
-    <p v-if="onlineError" class="notice notice-warn">{{ t('Recherche en ligne incomplète : {error}', { error: onlineError }) }}</p>
+    <UniverseChips v-if="all.length" v-model="media" :options="gapUniverses" :counts="counts" />
+    <!-- Recherche en cours (21/12/2026) : une barre par service, elle continue si tu changes d'écran. -->
+    <div v-if="job.running" class="card stack job" role="status">
+      <p v-if="job.resumed" class="notice small">{{ t('Repris là où il s’était arrêté.') }}</p>
+      <template v-if="job.wikidata">
+        <p class="small">
+          <strong>{{ t('BD et jeux (Wikidata)') }}</strong> · {{ laneText(job.wikidata) }}
+        </p>
+        <progress :value="job.wikidata.done" :max="job.wikidata.total || 1"></progress>
+      </template>
+      <template v-if="job.music">
+        <p class="small">
+          <strong>{{ t('Musique (MusicBrainz)') }}</strong> · {{ laneText(job.music) }}
+        </p>
+        <progress :value="job.music.done" :max="job.music.total || 1"></progress>
+      </template>
+      <template v-if="job.releases">
+        <p class="small">
+          <strong>{{ t('Nouveautés de tes séries') }}</strong>
+        </p>
+        <progress></progress>
+      </template>
+      <p v-if="job.waiting" class="notice notice-warn small">{{ t('Connexion perdue : reprise dès son retour.') }}</p>
+      <button type="button" class="btn btn-small btn-stop" @click="stopOnlineGaps">{{ t('Arrêter') }}</button>
+    </div>
+    <p v-if="offline" class="notice notice-warn">{{ t('Pas de connexion internet.') }}</p>
+    <p v-if="!job.running && job.error" class="notice notice-warn">
+      {{ t('Recherche en ligne incomplète : {error}', { error: t(job.error) }) }}
+    </p>
+    <p v-else-if="!job.running && job.result" class="notice notice-ok small">{{ job.result }}</p>
     <p v-if="!allSeries.length && !allOnline.length" class="notice">
       {{ t('Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.') }}
     </p>
@@ -288,6 +314,16 @@ function setTotal(s: SeriesGaps, v: string) {
 <style scoped>
 .head {
   flex-wrap: wrap;
+}
+.job {
+  padding: 10px 14px;
+  gap: 4px;
+}
+.job p {
+  margin: 0;
+}
+.job progress {
+  width: 100%;
 }
 /* Titre sur une ligne ; s'il n'y a pas la place, c'est le bouton qui passe dessous. */
 .head h1 {

@@ -14,6 +14,7 @@ import UndoToast from './components/UndoToast.vue'
 import ShareRetry from './components/ShareRetry.vue'
 import DemoLayer from './components/DemoLayer.vue'
 import { enrichJob } from './services/enrichJob'
+import { gapsJob } from './services/gapsOnline'
 import { clearHomeSearch } from './services/homeSearch'
 import { completion } from './services/classification'
 import { t } from './i18n'
@@ -31,6 +32,14 @@ const enrichLine = computed(() => {
   const done = lanes.reduce((n, p) => n + (p?.done ?? 0), 0)
   const total = lanes.reduce((n, p) => n + (p?.total ?? 0), 0)
   return total ? t('Infos manquantes : {done} / {total}', { done, total }) : t('Infos manquantes : en cours…')
+})
+/** « Chercher en ligne » de Mes manques en cours, vu d'un autre écran : la même ligne discrète (21/12/2026). */
+const gapsLine = computed(() => {
+  if (!gapsJob.running || route.name === 'manques') return ''
+  const lanes = [gapsJob.wikidata, gapsJob.music]
+  const done = lanes.reduce((n, p) => n + (p?.done ?? 0), 0)
+  const total = lanes.reduce((n, p) => n + (p?.total ?? 0), 0)
+  return total ? t('Mes manques : {done} / {total}', { done, total }) : t('Mes manques : en cours…')
 })
 const media = computed(() => mediaInfo(currentMedia()))
 /** Écrans sans bandeau d'univers ni barre du bas : l'accueil, le mode Brocante (tous univers) et la collection partagée. */
@@ -110,6 +119,7 @@ onBeforeUnmount(() => {
   </div>
 
   <RouterLink v-if="enrichLine" to="/completer-fiches" class="enrich-line"><Icon name="search" /> {{ enrichLine }}</RouterLink>
+  <RouterLink v-if="gapsLine" to="/a-completer" class="enrich-line"><Icon name="globe" /> {{ gapsLine }}</RouterLink>
 
   <!-- Bandeau : l'univers à gauche (retour à l'accueil pour en changer), le tuto à droite. -->
   <header v-if="!onHome && !NO_BAR.includes(String(route.name))" class="universe-bar">

@@ -546,8 +546,6 @@ export const EN: Record<string, string> = {
   'Sorti en {date}': 'Released in {date}',
   'Rétablir les nouveautés écartées ({n})': 'Restore dismissed releases ({n})',
   'Pas de connexion internet.': 'No internet connection.',
-  'Musique {done}/{total}…': 'Music {done}/{total}…',
-  'Jeux et BD…': 'Games and comics…',
   'Recherche en ligne incomplète : {error}': 'Online search incomplete: {error}',
   'Aucune série dans cet univers.': 'No series in this universe.',
   'En ligne : {age}': 'Online: {age}',
@@ -555,8 +553,8 @@ export const EN: Record<string, string> = {
   'Écarter {title}': 'Dismiss {title}',
   'Rétablir les titres écartés ({n})': 'Restore dismissed titles ({n})',
   'Complète ta discographie de « {name} »': 'Completes your “{name}” discography',
-  'Le bouton trouve les jeux de tes séries (sur tes consoles), les albums studio des artistes dont tu as 2 albums ou plus, et le nombre de tomes des grandes séries de BD. Touche ✕ pour écarter un titre.':
-    'The button finds the games in your series (on your consoles), the studio albums of artists you own 2 or more albums by, and the number of volumes of major comic series. Tap ✕ to dismiss a title.',
+  'Le bouton trouve les jeux de tes séries (sur tes consoles), les albums studio des artistes dont tu as 2 albums ou plus, et le nombre de tomes des grandes séries de BD. Choisis d’abord un univers pour ne chercher que lui. La recherche continue si tu changes d’écran, et reprend toute seule après une coupure de connexion. Touche ✕ pour écarter un titre.':
+    'The button finds the games in your series (on your consoles), the studio albums of artists you own 2 or more albums by, and the number of volumes of major comic series. Pick a universe first to search only that one. The search keeps going if you switch screens, and resumes on its own after a connection drop. Tap ✕ to dismiss a title.',
   'Nombre total de {units}': 'Total number of {units}',
   'Nombre total de {units} de {name}': 'Total number of {units} of {name}',
   'Masquer les séries sans trou ({n})': 'Hide series without gaps ({n})',
@@ -2455,4 +2453,12 @@ export const EN: Record<string, string> = {
   '« {tag} » ajoutée à {n} {item}': '“{tag}” added to {n} {item}',
   '« {tag} » retirée de {n} {item}': '“{tag}” removed from {n} {item}',
   'Mes étiquettes': 'My tags',
+  'Chercher en ligne : {label}': 'Search online: {label}',
+  'BD et jeux (Wikidata)': 'Comics and games (Wikidata)',
+  'Musique (MusicBrainz)': 'Music (MusicBrainz)',
+  'Nouveautés de tes séries': 'New in your series',
+  'Connexion perdue : reprise dès son retour.': 'Connection lost: resuming as soon as it is back.',
+  'Recherche en ligne terminée.': 'Online search finished.',
+  'Mes manques : {done} / {total}': 'My gaps: {done} / {total}',
+  'Mes manques : en cours…': 'My gaps: in progress…',
 }

@@ -55,6 +55,8 @@ async function start() {
   void import('./services/coverCache').then((m) => m.startCoverKeeping())
   // « Compléter mes fiches » interrompu (appli fermée ou arrêtée par Android) : il reprend tout seul.
   resumeEnrichIfInterrupted()
+  // « Chercher en ligne » de Mes manques interrompu : il reprend aussi tout seul (les artistes déjà vérifiés sont sautés).
+  void import('./services/gapsOnline').then((m) => m.resumeOnlineGapsIfInterrupted(() => db.cds.toArray()))
   // Reprend les identifications laissées en suspens à la dernière fermeture.
   void recoverQueue()
   // Demande au navigateur de ne pas effacer nos données.
