@@ -1,7 +1,9 @@
 import { newId } from '../db/database'
 import type { Cd, CdDraft, Platform } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
+import { sameSeries } from '../lib/releases'
 import { normalizeText, similarity } from '../lib/text'
+import { numbersOf } from './gaps'
 import { key } from './photoItems'
 import { saveSetting, settings } from './settings'
 
@@ -24,6 +26,10 @@ export interface Wish {
   /** Musique : l'album MusicBrainz (toutes ses éditions). */
   mbReleaseGroupId?: string
   coverUrl?: string
+  /** Un numéro précis d'une série (étoile de Mes manques) : reconnu en brocante même sous son vrai titre. */
+  series?: string
+  /** Tome, saison ou épisode voulu. */
+  volume?: number
   /** Prix maximum que je suis prêt à payer (euros). */
   maxPrice?: number
   note?: string
@@ -55,9 +61,14 @@ export function activeWishes(list: Wish[] = settings.wishlist): Wish[] {
 }
 
 /** Ce qu'on compare à une envie : l'objet trouvé (fiche) ou une fiche de la collection. */
-export type WishTarget = Pick<CdDraft, 'title' | 'artist' | 'platform' | 'barcode' | 'mbReleaseGroupId'> & { media?: MediaKind }
+export type WishTarget = Pick<
+  CdDraft,
+  'title' | 'artist' | 'platform' | 'barcode' | 'mbReleaseGroupId' | 'series' | 'volume' | 'seasons'
+> & {
+  media?: MediaKind
+}
 
-/** L'envie qui correspond à cet objet : même code-barres, même album MusicBrainz, ou même œuvre (titre + auteur / console). */
+/** L'envie qui correspond à cet objet : même code-barres, même album MusicBrainz, même numéro d'une série, ou même œuvre (titre + auteur / console). */
 export function matchWish(target: WishTarget, list: Wish[] = activeWishes()): Wish | undefined {
   const media = mediaOf(target)
   const t = workKey(target.title)
@@ -65,6 +76,7 @@ export function matchWish(target: WishTarget, list: Wish[] = activeWishes()): Wi
     if (w.removedAt || w.media !== media) return false
     if (w.barcode && target.barcode) return w.barcode === target.barcode
     if (w.mbReleaseGroupId && target.mbReleaseGroupId) return w.mbReleaseGroupId === target.mbReleaseGroupId
+    if (w.series && w.volume && target.series && numbersOf(target).includes(w.volume) && sameSeries(w.series, target.series)) return true
     if (!t || workKey(w.title) !== t) return false
     if (media === 'jeu') return !w.platform || !target.platform || w.platform === target.platform
     return sameCreator(w.creator, target.artist)
