@@ -344,6 +344,13 @@ export function onlineGaps(all: Cd[], online: Pick<GapsOnline, 'lists'>, ignored
   return out.sort((a, b) => b.missing.length - a.missing.length || a.name.localeCompare(b.name, 'fr'))
 }
 
+/** L'envie créée depuis un manque (étoile) : le jeu sur la console affichée, ou l'album de cet artiste. */
+export function wishFromEntry(list: Pick<OnlineGaps, 'media' | 'name'>, e: OnlineEntry, platform?: Platform) {
+  return list.media === 'jeu'
+    ? { media: list.media, title: e.title, ...(platform ? { platform } : {}) }
+    : { media: list.media, title: e.title, creator: list.name, mbReleaseGroupId: e.id }
+}
+
 /** En brocante : ce jeu ou cet album est-il un titre qui te manque dans une de tes listes ? */
 export function onlineGapForItem(
   gaps: OnlineGaps[],

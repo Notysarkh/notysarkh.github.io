@@ -27,6 +27,7 @@ vi.mock('./discogs', async (orig) => ({
 
 import {
   checkBarcode,
+  checkFound,
   lotSummary,
   splitLotPrice,
   findSameWork,
@@ -39,6 +40,7 @@ import {
   versusMine,
   type BrocanteItem,
 } from './brocante'
+import { followAgain, unfollowSeries } from './releases'
 
 const none = { state: 'introuvable', candidates: [] }
 const cd = (extra: Partial<Cd>): Cd =>
@@ -95,6 +97,16 @@ describe('mode Brocante', () => {
     ).toEqual(['j1'])
     expect(ownedAs(all[1])).toBe('en Vinyle 33 tours')
     expect(ownedAs(all[2])).toBe('sur PlayStation 2')
+  })
+
+  it('une série que tu ne suis plus n’est plus signalée, jusqu’à ce que tu la reprennes', async () => {
+    await db.cds.add(cd({ id: 'x1', media: 'livre', title: 'Le jour du soleil noir', series: 'XIII', volume: 1 }))
+    const draft = cd({ title: 'Là où va l’Indien', series: 'XIII', volume: 2 }) as CdDraft
+    expect((await checkFound(draft, 'livre', 1)).gap?.completes).toBe(true)
+    await unfollowSeries('livre:xiii')
+    expect((await checkFound(draft, 'livre', 2)).gap).toBeUndefined()
+    await followAgain('livre:xiii')
+    expect((await checkFound(draft, 'livre', 3)).gap?.completes).toBe(true)
   })
 
   it('verdict : exact, même œuvre, nouveau, inconnu', () => {

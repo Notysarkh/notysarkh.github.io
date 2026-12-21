@@ -341,6 +341,15 @@ export function gameReleases(
 /** Ignorer : une nouveauté (« r:<id> ») ou toute une série (« s:<clé> », « Ne plus suivre »). */
 export const ignoreKey = { release: (id: string) => `r:${id}`, series: (key: string) => `s:${key}` }
 
+/** Les séries et artistes que tu ne suis plus (21/12/2026) : ni nouveautés, ni manques, ni alerte en brocante. */
+export const unfollowedKeys = (ignored: string[]) => ignored.filter((x) => x.startsWith('s:')).map((x) => x.slice(2))
+
+/** Ne garde que les séries, jeux et artistes encore suivis. */
+export function followedOnly<T extends { key: string }>(list: T[], ignored: string[]): T[] {
+  const skip = new Set(unfollowedKeys(ignored))
+  return skip.size ? list.filter((s) => !skip.has(s.key)) : list
+}
+
 /**
  * Les nouveautés à montrer : ni écartées, ni d'une série que tu ne suis plus, ni déjà dans ta collection (tome ou saison
  * ajouté depuis). Les plus proches d'abord : à venir par date, puis celles sans date, puis celles déjà sorties.

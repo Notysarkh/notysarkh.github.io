@@ -196,10 +196,19 @@ export async function dismissRelease(r: Release): Promise<void> {
   if (!settings.releasesIgnored.includes(id)) await saveSetting('releasesIgnored', [...settings.releasesIgnored, id])
 }
 
-/** « Ne plus suivre » : plus aucune nouveauté de cette série. */
+/** « Ne plus suivre » : ni manques ni nouveautés de cette série (ou de cet artiste). */
 export async function unfollowSeries(seriesKey: string): Promise<void> {
   const id = ignoreKey.series(seriesKey)
   if (!settings.releasesIgnored.includes(id)) await saveSetting('releasesIgnored', [...settings.releasesIgnored, id])
+}
+
+/** Reprend le suivi d'une série ou d'un artiste. */
+export async function followAgain(seriesKey: string): Promise<void> {
+  const id = ignoreKey.series(seriesKey)
+  await saveSetting(
+    'releasesIgnored',
+    settings.releasesIgnored.filter((x) => x !== id),
+  )
 }
 
 /** Vérification automatique, quelques secondes après l'ouverture (pour ne pas ralentir le démarrage). */
