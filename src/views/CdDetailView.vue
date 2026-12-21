@@ -27,7 +27,7 @@ import { mediaOf } from '../lib/media'
 import { lang, shown, fmtDate, plural, t } from '../i18n'
 import { currencySymbol } from '../lib/region'
 import { toNumber } from '../lib/formInput'
-import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
+import { gameCopyText } from '../lib/gameInfo'
 import { lendItem, returnItem, sellItem } from '../services/sales'
 import { settings } from '../services/settings'
 import { cleanTag, tagChoices, tagCounts, tagKey, withTag, withoutTag } from '../lib/tags'
@@ -389,9 +389,7 @@ async function remove() {
         <PileSwitch v-if="live" :cd="live" class="head-pile" />
         <div class="head-more">
           <p v-if="live?.purchase" class="small"><Icon name="cart" /> {{ purchaseText(live.purchase) }}</p>
-          <p v-if="live && mediaOf(live) === 'jeu' && (gameCopyText(live) || live.playStatus)" class="small">
-            <Icon name="game" /> {{ [gameCopyText(live), live.playStatus && PLAY_LABELS[live.playStatus]].filter(Boolean).join(' · ') }}
-          </p>
+          <p v-if="live && mediaOf(live) === 'jeu' && gameCopyText(live)" class="small"><Icon name="game" /> {{ gameCopyText(live) }}</p>
           <p v-if="live && mediaOf(live) === 'societe' && boardDetails(live)" class="small">
             <Icon name="dice" /> {{ boardDetails(live) }}
           </p>
