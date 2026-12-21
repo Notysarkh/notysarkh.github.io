@@ -11,24 +11,29 @@ import { collectSeries, setSeriesTotal, unitsOf, type SeriesGaps } from '../serv
 import { gapsJob, ignoreOnlineEntry, refreshOnlineGaps, stopOnlineGaps, type Lane } from '../services/gapsOnline'
 import { syncAge } from '../services/household'
 import { myPlatforms, saveSetting, settings } from '../services/settings'
-import { onlineGaps, type OnlineEntry, type OnlineGaps } from '../lib/gapsOnline'
+import { onlineGaps, wishFromEntry, type OnlineEntry, type OnlineGaps } from '../lib/gapsOnline'
 import { platformLabel } from '../lib/platforms'
 import { fmtDate, plural, t } from '../i18n'
-import { isUpcoming, visibleReleases, wishFromRelease, type Release } from '../lib/releases'
-import { checkReleases, dismissRelease, unfollowSeries } from '../services/releases'
-import { addWish, matchWish } from '../services/wishlist'
+import { followedOnly, ignoreKey, isUpcoming, unfollowedKeys, visibleReleases, wishFromRelease, type Release } from '../lib/releases'
+import { checkReleases, dismissRelease, followAgain, unfollowSeries } from '../services/releases'
+import { coverArtUrls } from '../services/musicbrainz'
+import { offerUndo } from '../services/undo'
+import { activeWishes, addWish, matchWish, removeWish, updateWish, type Wish } from '../services/wishlist'
 
 // « À compléter » : les numéros qui manquent dans tes séries (tomes de BD, épisodes d'une saga, saisons).
 // À consulter avant d'aller en brocante ; le mode Brocante te signale aussi un objet qui complète une série.
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
-const allSeries = computed(() => collectSeries(all.value, settings.seriesTotals))
+const everySeries = computed(() => collectSeries(all.value, settings.seriesTotals))
+const allSeries = computed(() => followedOnly(everySeries.value, settings.releasesIgnored))
 // Filtre par univers (revue du 17/12/2026). Lot F (19/12/2026) : jeux vidéo et musique en plus, trouvés en ligne.
 const media = ref<MediaKind | 'any'>('any')
 const UNIVERSES: MediaKind[] = ['livre', 'jeu', 'cd', 'video']
 const gapUniverses = UNIVERSES.map(mediaInfo)
 /** Séries de jeux et discographies (dernière recherche en ligne), comparées à ta collection. */
-const allOnline = computed(() => onlineGaps(all.value, settings.gapsOnline, settings.gapsIgnored, myPlatforms()))
+const allOnline = computed(() =>
+  followedOnly(onlineGaps(all.value, settings.gapsOnline, settings.gapsIgnored, myPlatforms()), settings.releasesIgnored),
+)
 /** Manques par univers, affichés dans les pastilles. Un univers sans manque garde sa pastille (sans nombre) :
  *  on peut le choisir pour y lancer « Chercher en ligne » seul (21/12/2026). */
 const counts = computed(() =>
@@ -83,13 +88,13 @@ const shown = (g: OnlineGaps) => (opened.value.has(g.key) ? g.missing : g.missin
 function open(g: OnlineGaps) {
   opened.value = new Set([...opened.value, g.key])
 }
+/** Jeu : une de tes consoles où il existe. */
+const entryPlatform = (g: OnlineGaps, e: OnlineEntry) =>
+  g.media === 'jeu' ? myPlatforms().find((x) => e.platforms?.includes(x)) : undefined
 /** « N64 » pour un jeu (une de tes consoles s'il en a plusieurs), l'année pour un album. */
 function entryHint(g: OnlineGaps, e: OnlineEntry): string {
-  if (g.media === 'jeu') {
-    const mine = myPlatforms()
-    const p = mine.find((x) => e.platforms?.includes(x))
-    if (p) return platformLabel(p)
-  }
+  const p = entryPlatform(g, e)
+  if (p) return platformLabel(p)
   return e.year ? String(e.year) : ''
 }
 /** « Majora’s Mask » plutôt que « The Legend of Zelda: Majora’s Mask » : le nom de la série est déjà affiché. */
@@ -100,6 +105,32 @@ function shortTitle(g: OnlineGaps, e: OnlineEntry): string {
 }
 function ignore(g: OnlineGaps, e: OnlineEntry) {
   void ignoreOnlineEntry(g.key, e.id)
+}
+const entryWish = (g: OnlineGaps, e: OnlineEntry) => wishFromEntry(g, e, entryPlatform(g, e))
+const entryId = (g: OnlineGaps, e: OnlineEntry) => `${g.key}/${e.id}`
+/** Les titres affichés déjà dans tes envies (étoile pleine). */
+const wished = computed(() => {
+  const out = new Map<string, Wish>()
+  const list = activeWishes()
+  if (!list.length) return out
+  for (const g of onlineWithGaps.value)
+    for (const e of shown(g)) {
+      const w = entryWish(g, e)
+      const hit = matchWish({ ...w, artist: w.creator ?? '' }, list)
+      if (hit) out.set(entryId(g, e), hit)
+    }
+  return out
+})
+/** Étoile : ajoute le titre à tes envies ; un 2e appui le retire. */
+async function toggleWish(g: OnlineGaps, e: OnlineEntry) {
+  const hit = wished.value.get(entryId(g, e))
+  if (!hit) {
+    const coverUrl = g.media === 'cd' ? coverArtUrls(undefined, e.id)[0] : undefined
+    await addWish({ ...entryWish(g, e), ...(coverUrl ? { coverUrl } : {}) })
+    return
+  }
+  await removeWish(hit.id)
+  offerUndo(t('« {title} » retiré de tes envies', { title: hit.title }), () => updateWish(hit.id, { removedAt: undefined }))
 }
 function restoreIgnored() {
   void saveSetting('gapsIgnored', [])
@@ -140,11 +171,30 @@ function wish(r: Release) {
 function dismiss(r: Release) {
   void dismissRelease(r)
 }
-function unfollow(r: Release) {
-  void unfollowSeries(r.series)
+/** « Ne plus suivre » une série ou un artiste (21/12/2026) : ses manques et ses nouveautés disparaissent. */
+async function unfollow(key: string, name: string) {
+  await unfollowSeries(key)
+  offerUndo(t('« {name} » n’est plus suivi', { name }), () => followAgain(key))
 }
+/** Ce que tu ne suis plus, pour pouvoir le reprendre un par un. */
+const showUnfollowed = ref(false)
+const unfollowed = computed(() => {
+  const names = new Map<string, string>()
+  for (const r of settings.releases.found) names.set(r.series, r.seriesName)
+  for (const l of settings.gapsOnline.lists) names.set(l.key, l.name)
+  for (const s of everySeries.value) names.set(s.key, s.name)
+  return unfollowedKeys(settings.releasesIgnored)
+    .map((key) => ({ key, media: key.split(':')[0] as MediaKind, name: names.get(key) ?? key.slice(key.indexOf(':') + 1) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+})
+/** Nouveautés écartées une par une (sans les séries que tu ne suis plus). */
+const dismissed = computed(() => settings.releasesIgnored.filter((x) => x.startsWith(ignoreKey.release(''))))
 function restoreReleases() {
-  void saveSetting('releasesIgnored', [])
+  const gone = new Set(dismissed.value)
+  void saveSetting(
+    'releasesIgnored',
+    settings.releasesIgnored.filter((x) => !gone.has(x)),
+  )
 }
 onMounted(() => {
   void db.cds.toArray().then((list) => checkReleases(list))
@@ -222,7 +272,7 @@ function setTotal(s: SeriesGaps, v: string) {
           <button v-if="!isWished(r)" type="button" class="btn btn-small" @click="wish(r)"><Icon name="star" /> {{ t('Envies') }}</button>
           <span v-else class="small muted"><Icon name="check" /> {{ t('Dans tes envies') }}</span>
           <span class="grow"></span>
-          <button type="button" class="btn btn-small" @click="unfollow(r)">{{ t('Ne plus suivre') }}</button>
+          <button type="button" class="btn btn-small" @click="unfollow(r.series, r.seriesName)">{{ t('Ne plus suivre') }}</button>
           <button type="button" class="drop" :aria-label="t('Écarter {title}', { title: releaseHead(r) })" @click="dismiss(r)">
             <Icon name="close" />
           </button>
@@ -234,10 +284,20 @@ function setTotal(s: SeriesGaps, v: string) {
       <h2><Icon :name="g.media.icon" /> {{ g.media.label }}</h2>
       <!-- Carte compacte (18/12/2026) : nom et auteur sur une ligne, les manques, puis ce que tu as et le total. -->
       <article v-for="s in g.series" :key="s.key" class="card serie">
-        <span class="line"
-          ><strong>{{ s.name }}</strong
-          ><span v-if="s.creator" class="small muted"> · {{ s.creator }}</span></span
-        >
+        <span class="title-row">
+          <span class="line grow"
+            ><strong>{{ s.name }}</strong
+            ><span v-if="s.creator" class="small muted"> · {{ s.creator }}</span></span
+          >
+          <button
+            type="button"
+            class="drop corner"
+            :aria-label="t('Ne plus suivre {name}', { name: s.name })"
+            @click="unfollow(s.key, s.name)"
+          >
+            <Icon name="close" />
+          </button>
+        </span>
         <span class="missing"
           >{{ s.missing.length > 1 ? t('Manquent :') : t('Manque :') }} {{ unitsOf(s)[s.missing.length > 1 ? 'many' : 'one'] }}
           {{ seasonsText(s.missing) }}</span
@@ -255,15 +315,35 @@ function setTotal(s: SeriesGaps, v: string) {
           <span v-if="s.suggested" class="source">Wikidata</span>
         </label>
       </article>
-      <!-- Séries de jeux et discographies : les titres qui manquent, ✕ pour écarter ceux qui ne t'intéressent pas. -->
+      <!-- Séries de jeux et discographies : les titres qui manquent ; ☆ pour les mettre dans tes envies, ✕ pour les écarter. -->
       <article v-for="l in g.lists" :key="l.key" class="card serie">
-        <span class="line"
-          ><strong>{{ l.name }}</strong
-          ><span class="small muted"> · {{ t('{owned} sur {total}', { owned: l.owned, total: l.total }) }}</span></span
-        >
+        <span class="title-row">
+          <span class="line grow"
+            ><strong>{{ l.name }}</strong
+            ><span class="small muted"> · {{ t('{owned} sur {total}', { owned: l.owned, total: l.total }) }}</span></span
+          >
+          <button
+            type="button"
+            class="drop corner"
+            :aria-label="t('Ne plus suivre {name}', { name: l.name })"
+            @click="unfollow(l.key, l.name)"
+          >
+            <Icon name="close" />
+          </button>
+        </span>
         <span class="titles">
           <span v-for="e in shown(l)" :key="e.id" class="title-tag"
-            >{{ shortTitle(l, e) }}<template v-if="entryHint(l, e)"> · {{ entryHint(l, e) }}</template
+            ><button
+              type="button"
+              class="drop star"
+              :class="{ on: wished.has(entryId(l, e)) }"
+              :aria-pressed="wished.has(entryId(l, e))"
+              :aria-label="t('Mes envies : {title}', { title: e.title })"
+              @click="toggleWish(l, e)"
+            >
+              <Icon name="star" /></button
+            ><span
+              >{{ shortTitle(l, e) }}<template v-if="entryHint(l, e)"> · {{ entryHint(l, e) }}</template></span
             ><button type="button" class="drop" :aria-label="t('Écarter {title}', { title: e.title })" @click="ignore(l, e)">
               <Icon name="close" /></button
           ></span>
@@ -302,8 +382,28 @@ function setTotal(s: SeriesGaps, v: string) {
       </template>
     </section>
 
-    <button v-if="settings.releasesIgnored.length" type="button" class="btn btn-small" @click="restoreReleases">
-      {{ t('Rétablir les nouveautés écartées ({n})', { n: settings.releasesIgnored.length }) }}
+    <section v-if="unfollowed.length" class="stack">
+      <button type="button" class="btn btn-small" :aria-expanded="showUnfollowed" @click="showUnfollowed = !showUnfollowed">
+        {{ t('Plus suivis ({n})', { n: unfollowed.length }) }}
+      </button>
+      <template v-if="showUnfollowed">
+        <article v-for="u in unfollowed" :key="u.key" class="card title-row gone">
+          <span class="line grow"
+            ><Icon :name="mediaInfo(u.media).icon" /> <strong>{{ u.name }}</strong></span
+          >
+          <button
+            type="button"
+            class="btn btn-small"
+            :aria-label="t('Suivre à nouveau {name}', { name: u.name })"
+            @click="followAgain(u.key)"
+          >
+            <Icon name="undo" /> {{ t('Suivre') }}
+          </button>
+        </article>
+      </template>
+    </section>
+    <button v-if="dismissed.length" type="button" class="btn btn-small" @click="restoreReleases">
+      {{ t('Rétablir les nouveautés écartées ({n})', { n: dismissed.length }) }}
     </button>
     <button v-if="settings.gapsIgnored.length" type="button" class="btn btn-small" @click="restoreIgnored">
       {{ t('Rétablir les titres écartés ({n})', { n: settings.gapsIgnored.length }) }}
@@ -350,13 +450,14 @@ function setTotal(s: SeriesGaps, v: string) {
   background: var(--warn-bg);
   color: var(--warn);
   border-radius: 8px;
-  padding: 1px 2px 1px 8px;
+  padding: 0;
   font-size: 0.85rem;
   font-weight: 700;
   border: 0;
 }
 .title-tag.more {
-  padding: 1px 8px;
+  padding: 1px 10px;
+  min-height: 34px;
   cursor: pointer;
 }
 .drop {
@@ -367,6 +468,41 @@ function setTotal(s: SeriesGaps, v: string) {
   min-height: 0;
   cursor: pointer;
   display: inline-flex;
+}
+/* Deux boutons par titre : assez grands pour le pouce, étoile à gauche et croix à droite. */
+.title-tag .drop {
+  min-width: 34px;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.star.on {
+  color: var(--warn);
+}
+.star.on :deep(svg) {
+  fill: currentColor;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.title-row .line {
+  min-width: 0;
+  flex-shrink: 1;
+}
+/* Croix de toute la série, dans le coin de la carte (elle déborde sur la marge pour rester facile à toucher). */
+.corner {
+  min-width: 40px;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin: -8px -12px -6px 0;
+}
+.gone {
+  padding: 8px 14px;
 }
 .serie {
   display: flex;

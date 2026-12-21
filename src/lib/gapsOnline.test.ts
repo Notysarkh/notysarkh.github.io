@@ -15,6 +15,7 @@ import {
   titleVariants,
   totalsQuery,
   type OnlineList,
+  wishFromEntry,
 } from './gapsOnline'
 
 // À compléter, recherche en ligne (lot F) : tout ce qui se passe sans réseau.
@@ -228,5 +229,23 @@ describe('discographies', () => {
     expect(sameTitle('Legend of Zelda : Ocarina of Time', { title: 'The Legend of Zelda: Ocarina of Time' })).toBe(true)
     expect(sameTitle('Final Fantasy X', { title: 'Final Fantasy XII' })).toBe(false)
     expect(sameTitle('Zelda', { title: 'X', alt: ['zelda'] })).toBe(true)
+  })
+})
+
+describe('wishFromEntry', () => {
+  it('jeu : la console affichée ; album : l’artiste et l’album MusicBrainz', () => {
+    const e = { id: 'x', title: 'Dragon Quest II' }
+    expect(wishFromEntry({ media: 'jeu', name: 'Dragon Quest' }, e, 'snes')).toEqual({
+      media: 'jeu',
+      title: 'Dragon Quest II',
+      platform: 'snes',
+    })
+    expect(wishFromEntry({ media: 'jeu', name: 'Dragon Quest' }, e)).toEqual({ media: 'jeu', title: 'Dragon Quest II' })
+    expect(wishFromEntry({ media: 'cd', name: 'Nightwish' }, { id: 'rg', title: 'Once' })).toEqual({
+      media: 'cd',
+      title: 'Once',
+      creator: 'Nightwish',
+      mbReleaseGroupId: 'rg',
+    })
   })
 })

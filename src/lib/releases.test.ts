@@ -17,6 +17,8 @@ import {
   wishFromRelease,
   type FollowedSeries,
   type Release,
+  followedOnly,
+  unfollowedKeys,
 } from './releases'
 
 const cd = (p: Partial<Cd>): Cd => ({ id: Math.random().toString(36), title: 'x', artist: 'a', genres: [], ...p }) as Cd
@@ -321,5 +323,16 @@ describe('wishFromRelease', () => {
       media: 'video',
       title: 'The Last of Us, saison 3',
     })
+  })
+})
+
+describe('ne plus suivre', () => {
+  it('retire la série ou l’artiste, pas une nouveauté écartée du même nom', () => {
+    const ignored = [ignoreKey.series('jeu:Q1'), ignoreKey.release('cd:abc')]
+    expect(unfollowedKeys(ignored)).toEqual(['jeu:Q1'])
+    expect(followedOnly([{ key: 'jeu:Q1' }, { key: 'cd:abc' }, { key: 'livre:xiii' }], ignored).map((s) => s.key)).toEqual([
+      'cd:abc',
+      'livre:xiii',
+    ])
   })
 })
