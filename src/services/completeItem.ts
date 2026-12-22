@@ -3,6 +3,7 @@ import { db } from '../db/database'
 import { isValidGtin } from '../lib/barcode'
 import { mediaOf } from '../lib/media'
 import { normalizeText } from '../lib/text'
+import type { Priority } from '../lib/throttle'
 import { identifyBook, isIsbn } from './books'
 import { knownCreator } from './covers'
 import { refreshDurationOf } from './durations'
@@ -32,19 +33,19 @@ export interface ItemQuery {
   byCode: boolean
 }
 
-async function searchByCode(cd: Cd): Promise<Candidate[]> {
+export async function searchByCode(cd: Cd, priority: Priority = 'high'): Promise<Candidate[]> {
   const code = cd.barcode
   if (!code) return []
   const media = mediaOf(cd)
-  if (media === 'livre') return isIsbn(code) ? (await identifyBook(code, 'high')).candidates : []
+  if (media === 'livre') return isIsbn(code) ? (await identifyBook(code, priority)).candidates : []
   if (!isValidGtin(code)) return []
   if (media === 'cd') return (await identifyBarcode(code)).candidates
-  if (media === 'video') return (await identifyFilm(code, 'high')).candidates
-  if (media === 'jeu') return (await identifyGame(code, cd.platform, 'high')).candidates
+  if (media === 'video') return (await identifyFilm(code, priority)).candidates
+  if (media === 'jeu') return (await identifyGame(code, cd.platform, priority)).candidates
   return []
 }
 
-async function searchByTitle(cd: Cd, q: ItemQuery): Promise<Candidate[]> {
+export async function searchByTitle(cd: Cd, q: ItemQuery): Promise<Candidate[]> {
   const media = mediaOf(cd)
   const title = q.title.trim()
   const creator = knownCreator(q.creator) ? q.creator.trim() : undefined

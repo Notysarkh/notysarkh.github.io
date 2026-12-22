@@ -70,6 +70,14 @@ export function coverMatch(cands: Candidate[], cd: Pick<Cd, 'title' | 'artist' |
 
 /** Tous les résultats sûrs, du plus ressemblant au moins ressemblant (si la pochette du premier ne se charge pas). */
 export function coverMatches(cands: Candidate[], cd: Pick<Cd, 'title' | 'artist' | 'media'>): Candidate[] {
+  return sureMatches(
+    cands.filter((c) => c.draft.coverUrls.length),
+    cd,
+  )
+}
+
+/** Les résultats qui sont sûrement le même objet, avec ou sans pochette. */
+export function sureMatches(cands: Candidate[], cd: Pick<Cd, 'title' | 'artist' | 'media'>): Candidate[] {
   const k = key(cd.title)
   const media = mediaOf(cd)
   const creator = media === 'cd' || media === 'livre' ? knownCreator(cd.artist) : undefined
@@ -78,12 +86,9 @@ export function coverMatches(cands: Candidate[], cd: Pick<Cd, 'title' | 'artist'
   if (k.replace(/ /g, '').length < 3) {
     const full = normalizeText(cd.title)
     if (!creator || !full) return []
-    return cands.filter(
-      (c) => c.draft.coverUrls.length && normalizeText(c.draft.title) === full && similarity(normalizeText(c.draft.artist), creator) >= 0.8,
-    )
+    return cands.filter((c) => normalizeText(c.draft.title) === full && similarity(normalizeText(c.draft.artist), creator) >= 0.8)
   }
-  const withCover = cands.filter((c) => c.draft.coverUrls.length)
-  const scored = withCover
+  const scored = cands
     .map((c) => {
       const ck = key(c.draft.title)
       const title = ck === k ? 1 : similarity(ck, k)

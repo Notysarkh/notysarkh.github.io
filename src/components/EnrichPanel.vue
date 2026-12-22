@@ -15,11 +15,15 @@ import {
 } from '../services/classification'
 import { hasDiscogsToken } from '../services/discogs'
 import { canPrice, needsPrice } from '../services/prices'
+import { needsInfo } from '../services/missingSearch'
+import { hasRawgKey } from '../services/rawg'
+import { hasTmdbKey } from '../services/tmdb'
 import { needsScores, scoresAvailable } from '../services/scores'
 import { needsDuration } from '../services/durations'
 import { fmtTime, plural, t } from '../i18n'
 
 // « Compléter mes fiches » : un seul bouton pour tout ce que l'appli peut aller chercher en ligne, à la suite :
+// 0. images, genres, années, auteurs… qui manquent, dans tous les univers (services/missingSearch.ts) ;
 // 1. genres et noms de tri de la musique (MusicBrainz, Discogs), pour un classement plus juste ;
 // 2. avis extérieurs (Metacritic, IMDb, Rotten Tomatoes, MusicBrainz) ;
 // 3. durées des films et des albums (pour « Ce soir ? ») ;
@@ -30,6 +34,14 @@ const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const everything = ref(enrichJob.everything)
 
 // --- Ce qui reste à faire ---
+const infos = computed(() => all.value.filter((c) => needsInfo(c, everything.value)))
+const keyNotes = computed(() => {
+  const media = new Set(infos.value.map(mediaOf))
+  return [
+    ...(media.has('video') && !hasTmdbKey() ? [t('Films : avec une clé TMDB (gratuite), bien plus d’affiches sont trouvées.')] : []),
+    ...(media.has('jeu') && !hasRawgKey() ? [t('Jeux : avec une clé RAWG (gratuite), bien plus de jaquettes sont trouvées.')] : []),
+  ]
+})
 const missingArtists = useLiveQuery(async () => (await missingArtistIds()).length, 0)
 const missingDiscogs = useLiveQuery(async () => (await cdsWithoutDiscogs()).length, 0)
 const missingDetails = useLiveQuery(async () => (await cdsWithoutReleaseDetails()).length, 0)
@@ -53,16 +65,19 @@ const scoresCount = computed(() => scoresToDo.value.filter((u) => u.available).r
 const durations = computed(() => all.value.filter((c) => needsDuration(c, everything.value)).length)
 const prices = computed(() => all.value.filter((c) => canPrice(c) && (everything.value || needsPrice(c))).length)
 const hasMusic = computed(() => all.value.some((c) => mediaOf(c) === 'cd'))
-const total = computed(() => genres.value + scoresCount.value + durations.value + prices.value)
+const total = computed(() => infos.value.length + genres.value + scoresCount.value + durations.value + prices.value)
 /**
- * Durée approximative : ≈ 1,1 s par élément MusicBrainz (genres, durées), 1,5 s par note, 2,5 à 5 s par prix (Discogs).
+ * Durée approximative : ≈ 4 s par fiche à compléter (plusieurs bases), 1,1 s par élément MusicBrainz (genres, durées), 1,5 s par note, 2,5 à 5 s par prix (Discogs).
  * Les prix avancent en même temps que le reste : c'est la plus longue des deux files qui compte.
  */
 const minutes = computed(() =>
   Math.max(
     1,
     Math.round(
-      Math.max(genres.value * 1.1 + scoresCount.value * 1.5 + durations.value * 1.1, prices.value * (hasDiscogsToken() ? 5 : 2.5)) / 60,
+      Math.max(
+        infos.value.length * 4 + genres.value * 1.1 + scoresCount.value * 1.5 + durations.value * 1.1,
+        prices.value * (hasDiscogsToken() ? 5 : 2.5),
+      ) / 60,
     ),
   ),
 )
@@ -77,6 +92,9 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
 <template>
   <div class="stack">
     <ul class="small todo">
+      <li v-if="infos.length">
+        {{ plural(infos.length, '{n} fiche à compléter (image, genre, année…)', '{n} fiches à compléter (image, genre, année…)') }}
+      </li>
       <li v-if="genres">
         {{
           plural(
@@ -103,6 +121,10 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
       </li>
       <li v-if="!total" class="muted">{{ t('✓ Rien à compléter pour l’instant.') }}</li>
     </ul>
+    <p v-for="n in keyNotes" :key="n" class="small notice">
+      {{ n }}
+      <RouterLink :to="{ path: '/reglages', query: { ouvrir: 'cles' } }">{{ t('Ajouter la clé dans les Réglages') }}</RouterLink>
+    </p>
     <label class="row small"
       ><input v-model="everything" type="checkbox" :disabled="running" />
       {{ t('Tout remettre à jour (notes et prix déjà connus aussi)') }}</label

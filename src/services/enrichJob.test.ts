@@ -15,6 +15,7 @@ vi.mock('./classification', () => ({
     calls.push('genres:fin')
   },
 }))
+vi.mock('./missingSearch', () => ({ refreshInfo: async () => ({ found: 3 }) }))
 vi.mock('./scores', () => ({ scoresAvailable: () => false, refreshScores: async () => ({ found: 0 }) }))
 vi.mock('./durations', () => ({ refreshDurations: async () => ({ found: 2 }) }))
 vi.mock('./discogs', () => ({ hasDiscogsToken: () => true }))
@@ -51,7 +52,8 @@ describe('Compléter mes fiches', () => {
     const { enrichJob, startEnrich } = await import('./enrichJob')
     const done = startEnrich(false)
     await tick()
-    expect(calls).toEqual(['genres:début', 'prix:début'])
+    // (les genres partent juste après la recherche des infos : l'ordre des deux files ne compte pas)
+    expect([...calls].sort()).toEqual(['genres:début', 'prix:début'])
     expect(enrichJob.running).toBe(true)
     expect(store.size).toBe(1)
     releasePrices()

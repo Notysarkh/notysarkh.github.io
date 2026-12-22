@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CompleteOnline from '../components/CompleteOnline.vue'
 import { canCompleteOnline, type Applied } from '../services/completeItem'
+import { searchTermsChanged } from '../services/missingSearch'
 import CdForm from '../components/CdForm.vue'
 import CoverImage from '../components/CoverImage.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
@@ -142,9 +143,11 @@ async function save(status?: CdStatus) {
     pileStatus: _pileStatus,
     durationMin: _durationMin,
     durationCheckedAt: _durationCheckedAt,
+    infoSearched: _infoSearched,
     ...fields
   } = edited.value
   await updateCd(props.id, fields)
+  if (searchTermsChanged(before, edited.value)) await db.cds.update(props.id, { infoSearched: undefined })
   // Champs vidés ou cases décochées (« Sans code-barres », « Sans boîte »…) : on les efface vraiment
   // (une valeur vide n'est pas transmise par updateCd).
   const MANAGED = [
@@ -160,6 +163,7 @@ async function save(status?: CdStatus) {
     'pileStatus',
     'durationMin',
     'durationCheckedAt',
+    'infoSearched',
   ]
   const cleared = Object.keys(before).filter(
     (k) => !MANAGED.includes(k) && before[k as keyof Cd] !== undefined && fields[k as keyof typeof fields] === undefined,
@@ -344,9 +348,8 @@ watch(
 const readInfo = computed(() => {
   const cd = live.value
   if (!cd) return []
-  const book = mediaOf(cd) === 'livre'
   const rows: { label: string; value: string | undefined }[] = [
-    { label: book ? t('Éditeur') : t('Label'), value: cd.label },
+    { label: mediaOf(cd) === 'cd' ? t('Label') : t('Éditeur'), value: cd.label },
     { label: t('Genres'), value: [...cd.genres, ...cd.styles].join(', ') },
     { label: t('Code-barres'), value: cd.barcode },
     { label: t('Notes'), value: cd.notes },

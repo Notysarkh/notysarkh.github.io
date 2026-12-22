@@ -239,6 +239,8 @@ export interface Cd {
   notes?: string
   /** Date de la dernière recherche automatique de pochette restée sans résultat (pas recherchée à nouveau d’office). */
   coverSearchedAt?: number
+  /** Dernière recherche automatique des infos manquantes ; `key` : faite avec la clé facultative de l'univers. */
+  infoSearched?: { at: number; key: boolean }
 
   // --- Livres & BD (v2) : « artist » = auteur, « artistSort » = « Nom, Prénom », « label » = éditeur ---
   /** Livre, BD, manga ou comics. */
