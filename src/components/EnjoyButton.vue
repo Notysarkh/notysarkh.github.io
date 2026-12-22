@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Cd } from '../db/types'
+import { db } from '../db/database'
+import { offerUndo } from '../services/undo'
 import { mediaOf } from '../lib/media'
 import { markEnjoyed, undoEnjoyed } from '../services/tonight'
 import { addPastEnjoyment, enjoymentsOf, removeEnjoyment, whenLabel, type Enjoyment } from '../services/history'
@@ -83,8 +85,13 @@ const listed = computed(() => {
   const recent = [...times.value].reverse()
   return showAll.value ? recent : recent.slice(0, 6)
 })
-function remove(e: Enjoyment) {
-  if (window.confirm(t('Effacer « {when} » de l’historique ?', { when: whenLabel(e) }))) void removeEnjoyment(props.cd.id, e)
+async function remove(e: Enjoyment) {
+  const id = props.cd.id
+  const { enjoyedAt, enjoyedPast } = JSON.parse(JSON.stringify(props.cd)) as Pick<Cd, 'enjoyedAt' | 'enjoyedPast'>
+  await removeEnjoyment(id, e)
+  offerUndo(t('« {when} » effacé de l’historique', { when: whenLabel(e) }), async () => {
+    await db.cds.update(id, { enjoyedAt, enjoyedPast, updatedAt: Date.now() })
+  })
 }
 </script>
 

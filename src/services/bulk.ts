@@ -1,6 +1,7 @@
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { saveSetting, settings } from './settings'
+import { closeGaps, openGaps } from './shelfGaps'
 import { offerUndo } from './undo'
 import { cleanTag, hasTag, withTag, withoutTag } from '../lib/tags'
 
@@ -101,9 +102,11 @@ export async function deleteMany(items: Cd[], undoText: (n: number) => string): 
   const ids = new Set(copies.map((c) => c.id))
   const now = Date.now()
   await db.cds.bulkDelete([...ids])
+  await closeGaps(copies.map((c) => c.location))
   await saveSetting('deletedItems', [...settings.deletedItems.filter((d) => !ids.has(d.id)), ...[...ids].map((id) => ({ id, at: now }))])
   offerUndo(undoText(copies.length), async () => {
     const at = Date.now()
+    await openGaps(copies.map((c) => c.location))
     await db.cds.bulkPut(copies.map((c) => ({ ...c, updatedAt: at })))
     await saveSetting(
       'deletedItems',

@@ -31,6 +31,7 @@ import {
 import { brocante, putItem } from '../services/brocanteStore'
 import { resolveSeenItem } from '../services/photoItems'
 import { conditionShort, estimatedValue, money } from '../services/prices'
+import { offerUndo } from '../services/undo'
 import { currentMedia, settings } from '../services/settings'
 import { readPhoto, readerReady } from '../services/photoReader'
 import { demoStepLabel } from '../services/demo'
@@ -303,7 +304,10 @@ async function wishIt(item: BrocanteItem) {
 }
 
 function clearAll() {
-  if (window.confirm(t('Effacer la liste ? (Ta collection ne change pas.)'))) brocante.items.splice(0)
+  const before = brocante.items.splice(0)
+  offerUndo(t('Liste effacée'), () => {
+    brocante.items.push(...before)
+  })
 }
 
 /** « Chercher chez… » : même recherche que les liens de prix (titre, artiste, console…), sinon le code-barres. */

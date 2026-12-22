@@ -15,6 +15,7 @@ import SourceCredits from '../components/SourceCredits.vue'
 import ShopSheet from '../components/ShopSheet.vue'
 import { sourceLabel } from '../lib/sources'
 import { money } from '../services/prices'
+import { offerUndo } from '../services/undo'
 import { currentMedia, settings } from '../services/settings'
 import { activeWishes, addWish, ownedForWish, removeWish, updateWish, wishFromDraft, type Wish } from '../services/wishlist'
 import { fmtDate, shown, t } from '../i18n'
@@ -124,7 +125,8 @@ function setMax(w: Wish, v: string) {
   void updateWish(w.id, { maxPrice: toNumber(v) })
 }
 function remove(w: Wish) {
-  if (window.confirm(t('Retirer « {title} » de tes envies ?', { title: w.title }))) void removeWish(w.id)
+  void removeWish(w.id)
+  offerUndo(t('« {title} » retiré de tes envies', { title: w.title }), () => updateWish(w.id, { removedAt: undefined }))
 }
 /** « Chercher chez… » : titre et créateur (et console pour un jeu), comme on le taperait dans une boutique. */
 const shopSheet = ref<InstanceType<typeof ShopSheet>>()
