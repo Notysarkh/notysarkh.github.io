@@ -13,10 +13,8 @@ import HubHelpDialog from './components/HubHelpDialog.vue'
 import UndoToast from './components/UndoToast.vue'
 import ShareRetry from './components/ShareRetry.vue'
 import DemoLayer from './components/DemoLayer.vue'
-import { enrichJob } from './services/enrichJob'
-import { gapsJob } from './services/gapsOnline'
+import { enrichProgress, gapsProgress } from './services/jobLines'
 import { clearHomeSearch } from './services/homeSearch'
-import { completion } from './services/classification'
 import { isItemScreen, screenKey, stepsBackTo } from './services/screenState'
 import { t } from './i18n'
 
@@ -25,24 +23,9 @@ import { t } from './i18n'
 const route = useRoute()
 const router = useRouter()
 /** « Compléter mes fiches » en cours, vu d'un autre écran que les Réglages : une ligne discrète en haut. */
-const enrichLine = computed(() => {
-  if (!enrichJob.running || route.name === 'completer-fiches') return ''
-  const lanes = [
-    completion.running ? { done: completion.done, total: completion.total } : enrichJob.info.progress,
-    enrichJob.prices.progress,
-  ]
-  const done = lanes.reduce((n, p) => n + (p?.done ?? 0), 0)
-  const total = lanes.reduce((n, p) => n + (p?.total ?? 0), 0)
-  return total ? t('Infos manquantes : {done} / {total}', { done, total }) : t('Infos manquantes : en cours…')
-})
+const enrichLine = computed(() => (route.name === 'completer-fiches' ? '' : enrichProgress.value?.text))
 /** « Chercher en ligne » de Mes manques en cours, vu d'un autre écran : la même ligne discrète (21/12/2026). */
-const gapsLine = computed(() => {
-  if (!gapsJob.running || route.name === 'manques') return ''
-  const lanes = [gapsJob.wikidata, gapsJob.music]
-  const done = lanes.reduce((n, p) => n + (p?.done ?? 0), 0)
-  const total = lanes.reduce((n, p) => n + (p?.total ?? 0), 0)
-  return total ? t('Mes manques : {done} / {total}', { done, total }) : t('Mes manques : en cours…')
-})
+const gapsLine = computed(() => (route.name === 'manques' ? '' : gapsProgress.value?.text))
 const media = computed(() => mediaInfo(currentMedia()))
 /** Écrans sans bandeau d'univers ni barre du bas : l'accueil, le mode Brocante (tous univers) et la collection partagée. */
 /** Écrans de la Brocante (barre du bas commune). */

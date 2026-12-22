@@ -48,6 +48,8 @@ async function start() {
     startIncomingFiles(router)
     // Raccourcis de l'icône (appui long) : Scanner, Brocante, Chercher.
     void startShortcuts(router)
+    // Recherches longues : elles continuent quand l'appli est réduite (notification permanente).
+    ;(await import('./services/backgroundWork')).startBackgroundWork()
     // Sauvegarde auto (fichier choisi une fois, Drive…) et copie pour la sauvegarde Google du téléphone.
     void import('./services/autoBackup').then((m) => m.startAutoBackup())
   }

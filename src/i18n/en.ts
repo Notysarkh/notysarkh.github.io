@@ -2466,6 +2466,7 @@ export const EN: Record<string, string> = {
   'Recherche en ligne terminée.': 'Online search finished.',
   'Mes manques : {done} / {total}': 'My gaps: {done} / {total}',
   'Mes manques : en cours…': 'My gaps: in progress…',
+  'Recherches en cours': 'Searches in progress',
   'Compléter en ligne': 'Complete online',
   'Compléter la fiche': 'Complete this item',
   'Fiche complétée': 'Item completed',
