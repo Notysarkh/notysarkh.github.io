@@ -1,6 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { settings } from './services/settings'
 import type { MediaKind } from './lib/media'
+import { restoreScreen, trackScreens } from './services/screenState'
 import { recoverFromStaleChunk, reloadIfUpdatePending, setNavigationTarget, takeReloadTarget } from './services/updates'
 
 // Les écrans de l'appli. Le « # » dans l'adresse (ex. …/#/scan) permet à l'appli
@@ -73,8 +74,14 @@ export const router = createRouter({
     { path: '/consoles', name: 'consoles', component: () => import('./views/ConsolesView.vue'), meta: { onlyFor: ['jeu'] } },
   ],
   // Haut de l'écran, sauf arrivée sur une section précise des Réglages (?ouvrir=cles) : sous le bandeau collant.
-  scrollBehavior: (to) => (typeof to.query.ouvrir === 'string' ? { el: `[data-section="${to.query.ouvrir}"]`, top: 64 } : { top: 0 }),
+  // Bouton Retour : l'écran est rendu là où on l'avait laissé (services/screenState.ts).
+  scrollBehavior: (to, _from, saved) => {
+    if (saved) return void restoreScreen(saved.top)
+    return typeof to.query.ouvrir === 'string' ? { el: `[data-section="${to.query.ouvrir}"]`, top: 64 } : { top: 0 }
+  },
 })
+
+trackScreens(router)
 
 // Fenêtre ouverte (aide « ? ») pendant un changement d'écran, par exemple avec le bouton Retour d'Android :
 // on ferme la fenêtre et on reste sur l'écran, comme dans une appli native. Les boutons de la fenêtre qui

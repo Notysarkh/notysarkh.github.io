@@ -10,24 +10,26 @@ import { findCover, firstLoading, wantsCover } from '../services/covers'
 import { hasRawgKey } from '../services/rawg'
 import { hasTmdbKey } from '../services/tmdb'
 import { plural, shown, t } from '../i18n'
+import { kept } from '../services/screenState'
+import BackLink from '../components/BackLink.vue'
 
 // « Pochettes manquantes » : les fiches des 4 univers sans pochette (aucune adresse, ou aucune qui donne une image),
 // complétées automatiquement. Une fiche restée sans résultat est notée et n'est plus recherchée d'office.
 
 type Phase = 'checking' | 'ready' | 'running' | 'done'
-const phase = ref<Phase>('checking')
+const phase = kept('phase', ref<Phase>('checking'))
 const checked = ref(0)
 const toCheck = ref(0)
-const missing = ref<Cd[]>([])
-const retry = ref(false)
+const missing = kept('missing', ref<Cd[]>([]))
+const retry = kept('retry', ref(false))
 const stop = ref(false)
 const current = ref<Cd>()
-const done = ref(0)
-const runTotal = ref(0)
-const found = ref<Cd[]>([])
-const notFound = ref<Cd[]>([])
+const done = kept('done', ref(0))
+const runTotal = kept('runTotal', ref(0))
+const found = kept('found', ref<Cd[]>([]))
+const notFound = kept('notFound', ref<Cd[]>([]))
 /** Une base n'a pas répondu pour ces fiches : pas notées « cherchées », elles seront reprises la prochaine fois. */
-const later = ref(0)
+const later = kept('later', ref(0))
 const offline = ref(!navigator.onLine)
 
 const fresh = computed(() => missing.value.filter((c) => !c.coverSearchedAt))
@@ -36,7 +38,7 @@ const todo = computed(() => (retry.value ? missing.value : fresh.value))
 const perMedia = computed(() =>
   MEDIA.map((m) => ({ m, n: missing.value.filter((c) => mediaOf(c) === m.id).length })).filter((x) => x.n || has(x.m.id)),
 )
-const all = ref<Cd[]>([])
+const all = kept('all', ref<Cd[]>([]))
 const has = (id: MediaKind) => all.value.some((c) => mediaOf(c) === id)
 /** Environ 4 secondes par fiche (les bases demandent d'espacer les recherches). */
 const minutes = computed(() => Math.max(1, Math.round((todo.value.length * 4) / 60)))
@@ -111,7 +113,11 @@ async function run() {
   }
 }
 
-onMounted(check)
+onMounted(() => {
+  // Retour depuis une fiche : le bilan de la recherche est toujours là (quitter l'écran l'avait arrêtée).
+  if (phase.value === 'running') phase.value = 'done'
+  if (phase.value === 'checking') void check()
+})
 onBeforeUnmount(() => {
   stop.value = true
 })
@@ -119,7 +125,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="page stack">
-    <RouterLink to="/reglages" class="small"><Icon name="arrow-left" /> {{ t('Retour aux réglages') }}</RouterLink>
+    <BackLink to="/reglages" class="small"><Icon name="arrow-left" /> {{ t('Retour aux réglages') }}</BackLink>
     <h1><Icon name="image" /> {{ t('Pochettes manquantes') }}</h1>
 
     <section v-if="phase === 'checking'" class="card stack" role="status">

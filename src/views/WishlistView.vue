@@ -18,6 +18,7 @@ import { money } from '../services/prices'
 import { currentMedia, settings } from '../services/settings'
 import { activeWishes, addWish, ownedForWish, removeWish, updateWish, wishFromDraft, type Wish } from '../services/wishlist'
 import { fmtDate, shown, t } from '../i18n'
+import { kept } from '../services/screenState'
 
 // « Mes envies » : ce que tu cherches, avec le prix maximum que tu es prêt à payer.
 // En mode Brocante, l'appli te prévient quand tu tombes dessus.
@@ -31,7 +32,7 @@ const found = computed(() =>
     .slice(0, 10),
 )
 /** Filtre par univers de « Ma liste », comme À compléter (18/12/2026). */
-const filter = ref<MediaKind | 'any'>('any')
+const filter = kept('filter', ref<MediaKind | 'any'>('any'))
 const counts = computed(() => Object.fromEntries(MEDIA.map((m) => [m.id, wishes.value.filter((w) => w.media === m.id).length])))
 const foundShown = computed(() => (filter.value === 'any' ? found.value : found.value.filter((w) => w.media === filter.value)))
 const groups = computed(() =>
@@ -44,7 +45,7 @@ const groups = computed(() =>
 )
 
 // Deux onglets (revue du 17/12/2026) : la liste de mes envies, et l'ajout d'une nouvelle envie.
-const tab = ref<'liste' | 'ajouter'>(activeWishes(settings.wishlist).length ? 'liste' : 'ajouter')
+const tab = kept('tab', ref<'liste' | 'ajouter'>(activeWishes(settings.wishlist).length ? 'liste' : 'ajouter'))
 
 // --- Ajouter ---
 const media = ref<MediaKind>(currentMedia())

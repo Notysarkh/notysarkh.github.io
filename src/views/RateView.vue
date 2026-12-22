@@ -16,6 +16,7 @@ import { updateCd } from '../services/collection'
 import { estimatedValue, money } from '../services/prices'
 import { settings } from '../services/settings'
 import { plural, t } from '../i18n'
+import { kept } from '../services/screenState'
 
 // « À coter » : les objets de l'univers qui n'ont pas encore de valeur, un par un. Pour chacun, les liens vers
 // les ventes réelles (PriceCharting pour les jeux, eBay vendus…) ; tu tapes la valeur et l'appli passe au suivant.
@@ -23,8 +24,8 @@ import { plural, t } from '../i18n'
 const { media } = useMedia()
 const all = useLiveQuery(() => itemsOf(media.value), [] as Cd[])
 /** Passés pour cette fois (ils reviendront à la prochaine ouverture). */
-const skipped = ref(new Set<string>())
-const done = ref(0)
+const skipped = kept('skipped', ref(new Set<string>()))
+const done = kept('done', ref(0))
 const todo = computed(() =>
   all.value
     .filter((c) => !estimatedValue(c) && !skipped.value.has(c.id))

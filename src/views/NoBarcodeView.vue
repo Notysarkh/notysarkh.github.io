@@ -15,6 +15,8 @@ import { layoutAppliedAtFor, rulesFor } from '../services/settings'
 import { useMedia } from '../composables/useMedia'
 import { platformLabel } from '../lib/platforms'
 import { t } from '../i18n'
+import { kept } from '../services/screenState'
+import BackLink from '../components/BackLink.vue'
 
 // CD sans code-barres : méthode de la « pile triée ».
 // 1) L'appli affiche ces CD dans l'ordre exact du rangement final ; tu tries ta pile physique dans cet ordre.
@@ -28,16 +30,16 @@ const artistInfos = useLiveQuery(
 )
 const plan = computed(() => buildPlan(all.value, rulesFor(media.value), artistInfos.value))
 
-const step = ref<'trier' | 'ranger'>('trier')
-const themeFilter = ref('tous')
-const showShelved = ref(false)
-const filtersOpen = ref(false)
+const step = kept('step', ref<'trier' | 'ranger'>('trier'))
+const themeFilter = kept('themeFilter', ref('tous'))
+const showShelved = kept('showShelved', ref(false))
+const filtersOpen = kept('filtersOpen', ref(false))
 function toggleFilters() {
   filtersOpen.value = !filtersOpen.value
 }
 /** Nombre de filtres choisis (thème, rangés affichés), sur le bouton « Filtres ». */
 const activeFilters = computed(() => Number(themeFilter.value !== 'tous') + Number(showShelved.value))
-const search = ref('')
+const search = kept('search', ref(''))
 
 const themeOf = (cd: Cd) => {
   // CD pas encore placé : le thème du classement actuel (son thème appliqué a pu changer depuis).
@@ -77,7 +79,7 @@ const themesPresent = computed(() => {
 })
 
 // --- Étape « Ranger » : le CD en cours et le passage automatique au suivant ---
-const currentId = ref<string>()
+const currentId = kept('currentId', ref<string>())
 const current = computed(() => {
   const list = pile.value
   return list.find((e) => e.cd.id === currentId.value) ?? list.find((e) => !e.cd.shelvedAt)
@@ -114,7 +116,7 @@ function next(done: Cd) {
 
 <template>
   <main class="page stack">
-    <RouterLink to="/rangement" class="small">{{ t('← Retour au rangement') }}</RouterLink>
+    <BackLink to="/rangement" class="small">{{ t('← Retour au rangement') }}</BackLink>
     <h1>{{ t('{Many} sans code-barres', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) }) }}</h1>
     <p class="small muted">
       {{ t('{n} à ranger sur {total}.', { n: toShelve, total: noBarcode.length }) }}

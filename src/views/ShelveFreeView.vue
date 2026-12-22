@@ -3,6 +3,7 @@ import { reactive } from 'vue'
 import type { Cd as CdItem } from '../db/types'
 import type { MediaKind as Kind } from '../lib/media'
 import type { ScanOutcome as Outcome } from '../services/freeShelving'
+import BackLink from '../components/BackLink.vue'
 
 /**
  * Le niveau en cours, gardé tant que l'appli est ouverte : ouvrir une fiche depuis la liste puis revenir
@@ -265,7 +266,7 @@ const lastText = computed(() => {
 
 <template>
   <main class="page stack">
-    <RouterLink to="/rangement/meubles" class="small"><Icon name="arrow-left" /> {{ t('Mes meubles') }}</RouterLink>
+    <BackLink to="/rangement/meubles" class="small"><Icon name="arrow-left" /> {{ t('Mes meubles') }}</BackLink>
     <h1><Icon name="layers" /> {{ t('Rangement sur place') }}</h1>
 
     <!-- Aucun meuble rangé sur place -->

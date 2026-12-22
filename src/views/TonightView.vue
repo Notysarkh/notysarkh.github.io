@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
 import Icon from '../components/Icon.vue'
@@ -23,15 +23,16 @@ import {
   type TonightFilters,
 } from '../services/tonight'
 import { plural, shown as shownName, t } from '../i18n'
+import { kept } from '../services/screenState'
 
 // « Que lire, voir, écouter ou jouer ce soir ? » : 3 suggestions, et « Autre chose » pour en tirer 3 autres.
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
-const loaded = ref(false)
+const loaded = kept('loaded', ref(false))
 /** La base a été lue au moins une fois (collection vide comprise : on affiche alors l'état vide). */
 const ready = ref(false)
 // L'univers en cours est présélectionné (sinon « Ce soir » propose des jeux vidéo depuis la Musique).
-const filters = reactive<TonightFilters>({ media: currentMedia(), genre: '', time: 'any', mood: 'any', minRating: 0 })
+const filters = kept('filters', ref<TonightFilters>({ media: currentMedia(), genre: '', time: 'any', mood: 'any', minRating: 0 })).value
 
 /** Univers présents dans la collection (les autres ne sont pas proposés). */
 const universes = computed(() => MEDIA.filter((m) => all.value.some((c) => mediaOf(c) === m.id)))
@@ -47,9 +48,9 @@ const PLAYER_CHOICES = [1, 2, 3, 4, 5, 6, 8]
 const found = computed(() => candidates(all.value, filters))
 
 // Les suggestions : des identifiants, lus dans la collection à jour (le bouton « Vu ce soir » les modifie).
-const pickedIds = ref<string[]>([])
-const shownIds = new Set<string>()
-const restarted = ref(false)
+const pickedIds = kept('pickedIds', ref<string[]>([]))
+const shownIds = new Set<string>(pickedIds.value)
+const restarted = kept('restarted', ref(false))
 const byId = computed(() => new Map(all.value.map((c) => [c.id, c])))
 const picks = computed(() => pickedIds.value.map((id) => byId.value.get(id)).filter((c): c is Cd => !!c))
 
@@ -97,7 +98,7 @@ const timeHelp = computed(() => {
 })
 
 // --- Filtres repliés ---
-const filtersOpen = ref(false)
+const filtersOpen = kept('filtersOpen', ref(false))
 const MOOD_LABELS = computed<Record<string, string>>(() => ({
   new: t('Jamais vu, lu, écouté…'),
   loved: t('Déjà aimé'),

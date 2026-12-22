@@ -17,11 +17,13 @@ import { enrichJob } from './services/enrichJob'
 import { gapsJob } from './services/gapsOnline'
 import { clearHomeSearch } from './services/homeSearch'
 import { completion } from './services/classification'
+import { isItemScreen, screenKey, stepsBackTo } from './services/screenState'
 import { t } from './i18n'
 
 // Cadre général : le bandeau de l'univers en haut, l'écran courant, la barre de navigation en bas.
 
 const route = useRoute()
+const router = useRouter()
 /** « Compléter mes fiches » en cours, vu d'un autre écran que les Réglages : une ligne discrète en haut. */
 const enrichLine = computed(() => {
   if (!enrichJob.running || route.name === 'completer-fiches') return ''
@@ -58,7 +60,7 @@ const isHub = (r: RouteLocationNormalized) => HUB.includes(String(r.name))
 const hubBack = ref('/')
 let excursion = ''
 let leavingByBack = false
-const stopHubWatch = useRouter().afterEach((to, from) => {
+const stopHubWatch = router.afterEach((to, from) => {
   if (to.name === 'brocante' || !isHub(to)) hubFromHome.value = false
   else if (!isHub(from)) hubFromHome.value = from.name === 'accueil'
   if (isHub(from) && !isHub(to)) excursion = leavingByBack ? '' : to.fullPath
@@ -66,7 +68,21 @@ const stopHubWatch = useRouter().afterEach((to, from) => {
   leavingByBack = false
 })
 onBeforeUnmount(stopHubWatch)
-const markBack = () => (leavingByBack = true)
+function leaveHub(e: MouseEvent) {
+  leavingByBack = true
+  backInstead(e, hubBack.value, () => true)
+}
+/** Onglet Collection depuis une fiche ouverte dans la Collection : retour à la liste telle qu'on l'avait laissée. */
+function toCollection(e: MouseEvent) {
+  if (isItemScreen(route.path)) backInstead(e, '/collection', isItemScreen)
+}
+/** Remonte l'historique jusqu'à l'écran `path` s'il est derrière nous ; sinon, le lien s'ouvre normalement. */
+function backInstead(e: MouseEvent, path: string, skip: (path: string) => boolean) {
+  const steps = stepsBackTo(path, skip)
+  if (!steps) return
+  e.preventDefault()
+  router.go(steps)
+}
 /** Envies en cours (pastille de l'onglet Envies). */
 const wishCount = computed(() => activeWishes(settings.wishlist).length)
 /** Écran qui ne concerne pas l'univers en cours (ex. Consoles hors Jeux vidéo). */
@@ -162,14 +178,21 @@ onBeforeUnmount(() => {
       <RouterLink to="/" class="btn">{{ t('← Choisir un autre univers') }}</RouterLink>
     </div>
   </main>
-  <RouterView v-else />
+  <!-- Un écran neuf à chaque étape de l'historique ; le bouton Retour rend sa mémoire (services/screenState.ts). -->
+  <RouterView v-else v-slot="{ Component }"><component :is="Component" v-if="Component" :key="screenKey" /></RouterView>
 
   <nav v-if="mainBar" class="tabbar" :aria-label="t('Navigation principale')">
     <RouterLink to="/" class="tab" :class="{ active: onHomeTab }" @click="clearHomeSearch">
       <span class="icon"><Icon name="home" /></span>
       <span>{{ t('Accueil') }}</span>
     </RouterLink>
-    <RouterLink to="/collection" class="tab" exact-active-class="active" :class="{ active: statsFromCollection }">
+    <RouterLink
+      to="/collection"
+      class="tab"
+      exact-active-class="active"
+      :class="{ active: statsFromCollection }"
+      @click.capture="toCollection"
+    >
       <span class="icon"><Icon name="collection" /></span>
       <span>{{ t('Collection') }}</span>
       <span v-if="toReview" class="count" :title="t('{n} à vérifier', { n: toReview })">{{ toReview }}</span>
@@ -193,7 +216,7 @@ onBeforeUnmount(() => {
 
   <!-- Brocante, Envies, À compléter, Partager : même barre du bas, avec le retour à l'écran d'avant la Brocante. -->
   <nav v-if="onHub" class="tabbar" :aria-label="t('Navigation Brocante')">
-    <RouterLink :to="hubBack" class="tab" @click="markBack">
+    <RouterLink :to="hubBack" class="tab" @click.capture="leaveHub">
       <span class="icon"><Icon name="arrow-left" /></span>
       <span>{{ t('Retour') }}</span>
     </RouterLink>

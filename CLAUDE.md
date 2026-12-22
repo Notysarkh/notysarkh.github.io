@@ -52,4 +52,5 @@ npx vitest run
 - Un objet tiré de `settings` (réactif Vue) doit être copié en JSON avant `db.cds.add`, sinon on obtient une DataCloneError.
 - **Claude (lecture de photos)** : un seul point d'appel, `src/services/vision.ts`. Il utilise `claude-haiku-5-5`, le modèle le moins cher, avec un effort `low` et une sortie structurée. La clé est celle de l'utilisateur, sur son appareil.
 - **Synchro du foyer** : toute modification d'une fiche (place comprise) met `updatedAt` à jour, sinon elle ne passe pas à l'autre téléphone. Une suppression passe par `deleteCd` (elle est retenue dans `deletedItems`).
+- **Retour et changement d'écran** (`services/screenState.ts`) : le bouton Retour rend un écran tel qu'on l'avait laissé, un onglet ou une tuile l'ouvre à neuf. Dans un écran, chaque filtre, tri ou recherche s'écrit `kept('nom', ref(...))` ; un lien « ← Retour » utilise `BackLink.vue`.
 - Le routeur est en mode hash (`/#/scan`). Les écrans sont dans `src/views`, la logique dans `src/services`, les outils purs dans `src/lib`.

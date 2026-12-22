@@ -3,7 +3,7 @@ import Icon from '../components/Icon.vue'
 import StatBars from '../components/StatBars.vue'
 import ValueChart from '../components/ValueChart.vue'
 import UniverseChips from '../components/UniverseChips.vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { buildPlan, UNCLASSIFIED_THEME } from '../classification/engine'
 import { useLiveQuery } from '../composables/useLiveQuery'
@@ -23,6 +23,8 @@ import { CONDITION_LABELS, PLAY_LABELS, conditionOf } from '../lib/gameInfo'
 import { salesSummary } from '../services/sales'
 import { settings } from '../services/settings'
 import { historyFor, historyForAllMedia, recordValues } from '../services/valueHistory'
+import { kept } from '../services/screenState'
+import BackLink from '../components/BackLink.vue'
 
 // Statistiques : chiffres-clés, répartitions, achats des 12 derniers mois.
 // Depuis l'Accueil : toute la collection, avec un filtre par univers. Depuis la Collection (?univers=cd) :
@@ -31,11 +33,7 @@ import { historyFor, historyForAllMedia, recordValues } from '../services/valueH
 const route = useRoute()
 const isMedia = (v: unknown): v is MediaKind => MEDIA.some((m) => m.id === v)
 const fromCollection = computed(() => isMedia(route.query.univers))
-const filter = ref<MediaKind | 'any'>(isMedia(route.query.univers) ? route.query.univers : 'any')
-watch(
-  () => route.query.univers,
-  (u) => (filter.value = isMedia(u) ? u : 'any'),
-)
+const filter = kept('filter', ref<MediaKind | 'any'>(isMedia(route.query.univers) ? route.query.univers : 'any'))
 /** Univers de calcul des répartitions propres à un univers (thèmes, supports) ; 'any' = toute la collection. */
 const media = computed(() => filter.value)
 const single = computed(() => (filter.value === 'any' ? undefined : filter.value))
@@ -132,9 +130,7 @@ const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0
 
 <template>
   <main class="page stack">
-    <RouterLink v-if="fromCollection" to="/collection" class="small"
-      ><Icon name="arrow-left" /> {{ t('Retour à la collection') }}</RouterLink
-    >
+    <BackLink v-if="fromCollection" to="/collection" class="small"><Icon name="arrow-left" /> {{ t('Retour à la collection') }}</BackLink>
     <h1><Icon name="chart" /> {{ t('Statistiques') }}</h1>
     <UniverseChips v-if="universes.length" v-model="filter" :options="universes" :counts="counts" />
 

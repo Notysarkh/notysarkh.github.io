@@ -19,6 +19,7 @@ import { checkReleases, dismissRelease, followAgain, unfollowSeries } from '../s
 import { coverArtUrls } from '../services/musicbrainz'
 import { offerUndo } from '../services/undo'
 import { activeWishes, addWish, matchWish, removeWish, updateWish, type Wish } from '../services/wishlist'
+import { kept } from '../services/screenState'
 
 // « À compléter » : les numéros qui manquent dans tes séries (tomes de BD, épisodes d'une saga, saisons).
 // À consulter avant d'aller en brocante ; le mode Brocante te signale aussi un objet qui complète une série.
@@ -27,7 +28,7 @@ const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const everySeries = computed(() => collectSeries(all.value, settings.seriesTotals))
 const allSeries = computed(() => followedOnly(everySeries.value, settings.releasesIgnored))
 // Filtre par univers (revue du 17/12/2026). Lot F (19/12/2026) : jeux vidéo et musique en plus, trouvés en ligne.
-const media = ref<MediaKind | 'any'>('any')
+const media = kept('media', ref<MediaKind | 'any'>('any'))
 const UNIVERSES: MediaKind[] = ['livre', 'jeu', 'cd', 'video']
 const gapUniverses = UNIVERSES.map(mediaInfo)
 /** Séries de jeux et discographies (dernière recherche en ligne), comparées à ta collection. */
@@ -52,7 +53,7 @@ const online = computed(() => inUniverse(allOnline.value))
 const withGaps = computed(() => series.value.filter((s) => s.missing.length))
 const onlineWithGaps = computed(() => online.value.filter((g) => g.missing.length))
 const complete = computed(() => series.value.filter((s) => !s.missing.length))
-const showComplete = ref(false)
+const showComplete = kept('showComplete', ref(false))
 const totalMissing = computed(
   () => withGaps.value.reduce((n, s) => n + s.missing.length, 0) + onlineWithGaps.value.reduce((n, g) => n + g.missing.length, 0),
 )
@@ -83,7 +84,7 @@ const searchLabel = computed(() =>
 const laneText = (l: Lane | null) => (l ? `${l.done} / ${l.total}` : '')
 
 /** Les titres affichés d'une liste (les 3 premiers, ou tous une fois dépliée). */
-const opened = ref(new Set<string>())
+const opened = kept('opened', ref(new Set<string>()))
 const shown = (g: OnlineGaps) => (opened.value.has(g.key) ? g.missing : g.missing.slice(0, 3))
 function open(g: OnlineGaps) {
   opened.value = new Set([...opened.value, g.key])
@@ -136,7 +137,7 @@ async function dropWish(hit: Wish) {
   offerUndo(t('« {title} » retiré de tes envies', { title: hit.title }), () => updateWish(hit.id, { removedAt: undefined }))
 }
 /** Tomes, saisons, films numérotés (22/12/2026) : l'étoile de la carte ouvre les numéros, chacun avec la sienne. */
-const picking = ref(new Set<string>())
+const picking = kept('picking', ref(new Set<string>()))
 const numberWish = (s: SeriesGaps, n: number) => ({
   media: s.media,
   title: `${s.name}, ${unitsOf(s).one} ${n}`,
@@ -215,7 +216,7 @@ async function unfollow(key: string, name: string) {
   offerUndo(t('« {name} » n’est plus suivi', { name }), () => followAgain(key))
 }
 /** Ce que tu ne suis plus, pour pouvoir le reprendre un par un. */
-const showUnfollowed = ref(false)
+const showUnfollowed = kept('showUnfollowed', ref(false))
 const unfollowed = computed(() => {
   const names = new Map<string, string>()
   for (const r of settings.releases.found) names.set(r.series, r.seriesName)
