@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { beginLongWork, LONG_ENOUGH } from '../services/longWork'
 import Icon from '../components/Icon.vue'
 import { currencySymbol } from '../lib/region'
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import CoverImage from '../components/CoverImage.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
@@ -132,20 +133,28 @@ async function searchTitle() {
 async function onPhoto(dataUrl: string) {
   busy.value = true
   message.value = t('Lecture de la photo…')
+  let end: (() => void) | undefined
   try {
     const seen = await readPhoto(dataUrl, media.value, media.value === 'jeu' ? platform.value : undefined)
     message.value = seen.length
       ? plural(seen.length, '{n} objet lu : recherche…', '{n} objets lus : recherche…')
       : t('Rien de reconnu sur la photo.')
+    const progress = reactive({ done: 0, total: seen.length })
+    if (seen.length >= LONG_ENOUGH)
+      end = beginLongWork({
+        line: () => ({ ...progress, text: t('Objets de la photo : {done} / {total}', progress) }),
+      })
     for (const s of seen) {
       const r = await resolveSeenItem(s, media.value)
       const draft = r.chosen?.draft ?? typedDraft(s.title, s.creator, media.value, s.platform)
       putItem(await checkFound(draft, media.value, brocante.nextId++))
+      progress.done++
     }
     if (seen.length) message.value = ''
   } catch (e) {
     message.value = e instanceof Error ? t(e.message) : t('Lecture impossible.')
   } finally {
+    end?.()
     busy.value = false
   }
 }

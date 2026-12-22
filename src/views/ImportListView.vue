@@ -22,6 +22,7 @@ import {
   setInstanceField,
 } from '../services/discogs'
 import { draftFromDiscogsItem, itemFromApi, itemsToAdd, mergeRelease, readDiscogsExport, type DiscogsItem } from '../services/discogsImport'
+import { beginLongWork } from '../services/longWork'
 import { cdsToSend, discogsRating, discogsSearchUrl, notesForDiscogs, type SendPlan } from '../services/discogsSend'
 import { isZip, readXlsx, type SheetImage } from '../lib/xlsx'
 import { openZip, type ZipArchive } from '../lib/zip'
@@ -268,6 +269,15 @@ const done = ref(0)
 /** Nombre de lignes à importer, fixé au départ (la liste « à importer » rétrécit pendant l'import). */
 const runTotal = ref(0)
 const report = ref<{ added: number; completed: number; toCheck: number; wishes?: number } | null>(null)
+/** Import ou envoi en cours : l'écran reste allumé ; dans l'appli Android, le travail continue appli réduite. */
+const beginRun = (line: (p: { done: number; total: number }) => string) =>
+  beginLongWork({
+    line: () => {
+      const p = { done: done.value, total: runTotal.value }
+      return { ...p, text: line(p) }
+    },
+    stop: () => (stop.value = true),
+  })
 async function run() {
   running.value = true
   stop.value = false
@@ -276,6 +286,7 @@ async function run() {
   const wishRows = [...toWish.value]
   runTotal.value = rows.length + wishRows.length
   const r = { added: 0, completed: 0, toCheck: 0, wishes: 0 }
+  const end = beginRun((p) => t('Import : {done} / {total}', p))
   try {
     // Envies d'abord : rapides (une recherche pour l'image, sans fiche à compléter).
     for (const row of wishRows) {
@@ -309,6 +320,7 @@ async function run() {
       done.value++
     }
   } finally {
+    end()
     running.value = false
     report.value = r
   }
@@ -425,6 +437,7 @@ async function runSend() {
   runTotal.value = list.length
   const r = { user: state.user, sent: 0, already: 0, stopped: false, notFound: [] as Cd[], error: '' }
   let failures = 0
+  const end = beginRun((p) => t('Envoi à Discogs : {done} / {total}', p))
   try {
     for (const cd of list) {
       if (stop.value) {
@@ -472,6 +485,7 @@ async function runSend() {
       done.value++
     }
   } finally {
+    end()
     running.value = false
     sendReport.value = r
     sendState.value = null
@@ -486,6 +500,7 @@ async function runDiscogs() {
   const items = [...dgPlan.value.add]
   runTotal.value = items.length
   const r = { added: 0, completed: 0, toCheck: 0 }
+  const end = beginRun((p) => t('Import : {done} / {total}', p))
   try {
     for (const item of items) {
       if (stop.value) break
@@ -516,6 +531,7 @@ async function runDiscogs() {
       done.value++
     }
   } finally {
+    end()
     running.value = false
     report.value = r
     dgItems.value = null

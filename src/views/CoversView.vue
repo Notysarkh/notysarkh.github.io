@@ -12,6 +12,8 @@ import { hasTmdbKey } from '../services/tmdb'
 import { plural, shown, t } from '../i18n'
 import { kept } from '../services/screenState'
 import BackLink from '../components/BackLink.vue'
+import { beginLongWork } from '../services/longWork'
+import { isNativeApp } from '../services/native'
 
 // « Pochettes manquantes » : les fiches des 4 univers sans pochette (aucune adresse, ou aucune qui donne une image),
 // complétées automatiquement. Une fiche restée sans résultat est notée et n'est plus recherchée d'office.
@@ -71,7 +73,6 @@ async function check() {
   phase.value = 'ready'
 }
 
-let wakeLock: { release: () => Promise<void> } | undefined
 async function run() {
   const list = [...todo.value]
   phase.value = 'running'
@@ -81,10 +82,15 @@ async function run() {
   found.value = []
   notFound.value = []
   later.value = 0
-  // L'écran reste allumé pendant la recherche (sinon le téléphone se met en veille et elle s'arrête).
-  wakeLock = await (navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<typeof wakeLock> } }).wakeLock
-    ?.request('screen')
-    .catch(() => undefined)
+  // L'écran reste allumé pendant la recherche ; dans l'appli Android, elle continue aussi appli réduite.
+  const end = beginLongWork({
+    line: () => ({
+      text: t('Pochettes manquantes : {done} / {total}', { done: done.value, total: runTotal.value }),
+      done: done.value,
+      total: runTotal.value,
+    }),
+    stop: () => (stop.value = true),
+  })
   try {
     for (const c of list) {
       if (stop.value || !navigator.onLine) break
@@ -108,8 +114,7 @@ async function run() {
     current.value = undefined
     offline.value = !navigator.onLine
     phase.value = 'done'
-    await wakeLock?.release().catch(() => undefined)
-    wakeLock = undefined
+    end()
   }
 }
 
@@ -167,7 +172,7 @@ onBeforeUnmount(() => {
             </span>
             <button class="btn btn-small btn-stop" @click="stop = true">{{ t('Arrêter') }}</button>
           </div>
-          <p class="small muted">{{ t('Garde l’écran allumé et l’appli ouverte pendant la recherche.') }}</p>
+          <p v-if="!isNativeApp()" class="small muted">{{ t('Garde l’écran allumé et l’appli ouverte pendant la recherche.') }}</p>
         </div>
         <template v-else>
           <p v-if="offline" class="small notice notice-warn">{{ t('Hors connexion : la recherche reprendra avec le réseau.') }}</p>

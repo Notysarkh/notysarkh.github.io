@@ -3,12 +3,28 @@ import { nextTick } from 'vue'
 import { startBackgroundWork, workNotice } from './backgroundWork'
 import { enrichJob } from './enrichJob'
 import { gapsJob } from './gapsOnline'
+import { beginLongWork, longWorks } from './longWork'
 
 // Notification de l'appli Android pendant les longues recherches.
 
 afterEach(() => {
   enrichJob.running = false
   gapsJob.running = false
+})
+
+describe('Autres travaux en série', () => {
+  it('un import s’affiche, « Arrêter » l’arrête ; un travail sans arrêt n’a pas de bouton', () => {
+    const stop = vi.fn()
+    const end = beginLongWork({ line: () => ({ text: 'Import : 1 / 8', done: 1, total: 8 }), stop })
+    expect(longWorks).toHaveLength(1)
+    expect(workNotice(longWorks.map((w) => w.line()))).toMatchObject({ title: 'Import : 1 / 8', done: 1, total: 8 })
+    longWorks[0].stop?.()
+    expect(stop).toHaveBeenCalled()
+    end()
+    end()
+    expect(longWorks).toHaveLength(0)
+    expect(workNotice([{ text: 'Photo', done: 0, total: 6 }], false)?.stopLabel).toBe('')
+  })
 })
 
 describe('Recherches quand l’appli est réduite', () => {

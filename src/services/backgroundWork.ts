@@ -4,8 +4,9 @@ import { t } from '../i18n'
 import { stopEnrich } from './enrichJob'
 import { stopOnlineGaps } from './gapsOnline'
 import { enrichProgress, gapsProgress, type JobLine } from './jobLines'
+import { longWorks } from './longWork'
 
-// Appli Android : les longues recherches (« Infos manquantes », « Mes manques ») continuent quand l'appli est réduite
+// Appli Android : toutes les recherches en série (« Infos manquantes », « Mes manques », pochettes, imports, scans…) continuent quand l'appli est réduite
 // ou l'écran éteint (22/12/2026). Tant qu'une recherche tourne, une notification permanente (BackgroundWorkPlugin.java)
 // demande à Android de laisser l'appli travailler ; elle montre l'avancement et un bouton « Arrêter ».
 // Limite d'Android 15 et plus : 6 h par 24 h, remise à zéro à chaque retour dans l'appli. Au-delà, ou si l'appli est
@@ -16,7 +17,7 @@ export interface WorkNotice {
   text: string
   done: number
   total: number
-  /** Bouton de la notification. */
+  /** Bouton de la notification (vide : pas de bouton). */
   stopLabel: string
   /** Nom de la catégorie dans les réglages Android des notifications. */
   channel: string
@@ -33,15 +34,18 @@ interface BackgroundWorkPlugin {
 const BackgroundWork = registerPlugin<BackgroundWorkPlugin>('BackgroundWork')
 
 /** Le contenu de la notification, ou null si aucune recherche ne tourne. */
-export function workNotice(lines: (JobLine | null)[]): WorkNotice | null {
+export function workNotice(lines: (JobLine | null)[], canStop = true): WorkNotice | null {
   const active = lines.filter((l) => l !== null)
   if (!active.length) return null
   return {
     title: active[0].text,
-    text: active[1]?.text ?? '',
+    text: active
+      .slice(1)
+      .map((l) => l.text)
+      .join(' · '),
     done: active.reduce((n, l) => n + l.done, 0),
     total: active.reduce((n, l) => n + l.total, 0),
-    stopLabel: t('Arrêter'),
+    stopLabel: canStop ? t('Arrêter') : '',
     channel: t('Recherches en cours'),
   }
 }
@@ -54,10 +58,15 @@ export function startBackgroundWork(plugin: BackgroundWorkPlugin = BackgroundWor
     plugin.addListener('stop', () => {
       stopEnrich()
       stopOnlineGaps()
+      for (const w of [...longWorks]) w.stop?.()
     }),
   )
   watch(
-    () => workNotice([enrichProgress.value, gapsProgress.value]),
+    () =>
+      workNotice(
+        [enrichProgress.value, gapsProgress.value, ...longWorks.map((w) => w.line())],
+        !!enrichProgress.value || !!gapsProgress.value || longWorks.some((w) => w.stop),
+      ),
     (now, before) => {
       if (!now) {
         if (before) quietly(plugin.hide())

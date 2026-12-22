@@ -36,6 +36,16 @@ Le keystore ne va **jamais** sur GitHub : c'est toi qui signes, sur ton PC.
 
 - **Sécurité des données** : l'appli utilise la **caméra** (scan, photos). La lecture sans clé se fait **sur le
   téléphone** (ML Kit) : rien n'est envoyé pour ça.
+- **Services de premier plan** (Contenu de l'application, avant le premier envoi qui contient la notification de
+  recherche) : Google demande de déclarer le type « Synchronisation des données » (`dataSync`).
+  - Cas d'usage : **Transfert réseau : importation ou téléchargement**.
+  - Description à coller : « L'utilisateur lance lui-même une recherche en ligne pour compléter les fiches de sa
+    collection (image, genre, année, prix). La recherche peut durer plusieurs dizaines de minutes ; une notification
+    montre l'avancement et permet de l'arrêter. »
+  - Conséquence si c'est interrompu : « La recherche s'arrête et les fiches restent incomplètes jusqu'à la
+    prochaine ouverture de l'appli. »
+  - **Vidéo obligatoire** (lien, par exemple YouTube non répertorié) : ouvrir Infos manquantes, toucher « Tout
+    compléter », réduire l'appli, montrer la notification qui avance, toucher « Arrêter ».
 - Le numéro de version (versionCode) augmente tout seul à chaque construction (minutes depuis le 1/1/2026).
 
 ## Passage des testeurs (ancienne appli → 2.0)

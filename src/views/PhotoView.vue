@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { beginLongWork, LONG_ENOUGH } from '../services/longWork'
 import KeyPrompt from '../components/KeyPrompt.vue'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
 import Icon from '../components/Icon.vue'
@@ -120,16 +121,28 @@ async function addRows(seen: SeenItem[], m: typeof media.value) {
     rows.push(row)
     return row
   })
-  for (const row of fresh) {
-    const r = await resolveSeenItem(row.seen, m)
-    row.candidates = r.candidates
-    row.chosen = r.chosen
-    row.error = r.error
-    row.platform ??= r.chosen?.draft.platform
-    row.owned = alreadyOwnedItem(all.value, m, keyOf(row))
-    row.twin = rows.some((o) => o !== row && !o.resolving && sameItem(keyOf(o), keyOf(row)))
-    row.add = !row.owned && !row.twin && (!!row.chosen || row.seen.confidence !== 'basse')
-    row.resolving = false
+  const progress = reactive({ done: 0, total: fresh.length })
+  const end =
+    fresh.length >= LONG_ENOUGH
+      ? beginLongWork({
+          line: () => ({ ...progress, text: t('Objets de la photo : {done} / {total}', progress) }),
+        })
+      : undefined
+  try {
+    for (const row of fresh) {
+      const r = await resolveSeenItem(row.seen, m)
+      row.candidates = r.candidates
+      row.chosen = r.chosen
+      row.error = r.error
+      row.platform ??= r.chosen?.draft.platform
+      row.owned = alreadyOwnedItem(all.value, m, keyOf(row))
+      row.twin = rows.some((o) => o !== row && !o.resolving && sameItem(keyOf(o), keyOf(row)))
+      row.add = !row.owned && !row.twin && (!!row.chosen || row.seen.confidence !== 'basse')
+      row.resolving = false
+      progress.done++
+    }
+  } finally {
+    end?.()
   }
 }
 
