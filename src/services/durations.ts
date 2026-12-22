@@ -38,6 +38,18 @@ async function durationOf(cd: Cd): Promise<number | undefined> {
   return s?.runtimeMin
 }
 
+/** Durée d'une seule fiche, juste après l'avoir complétée (sans attendre ; une erreur est ignorée). */
+export async function refreshDurationOf(id: string): Promise<void> {
+  const cd = await db.cds.get(id)
+  if (!cd || cd.durationMin || !canFindDuration(cd)) return
+  try {
+    const min = await durationOf(cd)
+    await db.cds.update(id, { ...(min ? { durationMin: min, updatedAt: Date.now() } : {}), durationCheckedAt: Date.now() })
+  } catch {
+    // Source injoignable : « Infos manquantes » pourra le refaire.
+  }
+}
+
 export interface DurationsProgress {
   done: number
   total: number

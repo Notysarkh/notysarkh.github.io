@@ -3,6 +3,8 @@ import { BOARD_CONDITION_LABELS, boardInfoText, boardSearchLink } from '../lib/b
 import Icon from '../components/Icon.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import CompleteOnline from '../components/CompleteOnline.vue'
+import { canCompleteOnline, type Applied } from '../services/completeItem'
 import CdForm from '../components/CdForm.vue'
 import CoverImage from '../components/CoverImage.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
@@ -59,18 +61,30 @@ const edited = ref<Cd | null>(null)
 const loaded = ref(false)
 const saved = ref(false)
 
-watch(
-  () => props.id,
-  async (id) => {
-    const cd = await db.cds.get(id)
-    // Une autre fiche a été ouverte pendant la lecture : on ignore ce résultat périmé.
-    if (id !== props.id) return
-    original.value = cd ?? null
-    edited.value = original.value ? clone(original.value) : null
-    loaded.value = true
-  },
-  { immediate: true },
-)
+async function load(id: string) {
+  const cd = await db.cds.get(id)
+  // Une autre fiche a été ouverte pendant la lecture : on ignore ce résultat périmé.
+  if (id !== props.id) return
+  original.value = cd ?? null
+  edited.value = original.value ? clone(original.value) : null
+  loaded.value = true
+}
+watch(() => props.id, load, { immediate: true })
+
+// --- « Compléter en ligne » : relancer la recherche d'une fiche saisie à la main ou sans image ---
+const completing = ref(false)
+async function onCompleted({ more, undo }: Applied) {
+  const id = props.id
+  completing.value = false
+  await load(id)
+  offerUndo(t('Fiche complétée'), async () => {
+    await undo()
+    if (id === props.id) await load(id)
+  })
+  // Avis et durée arrivés en arrière-plan : on les montre, sauf pendant une modification.
+  await more
+  if (id === props.id && !editing.value) await load(id)
+}
 
 // --- Emplacement dans les meubles (lu en direct : se met à jour après « C'est rangé ») ---
 const live = useLiveQuery(
@@ -285,6 +299,7 @@ const whereOpen = ref(false)
 const loanOpen = ref(false)
 const loanBox = ref<HTMLDetailsElement>()
 function startEdit() {
+  completing.value = false
   editing.value = true
 }
 function cancelEdit() {
@@ -319,6 +334,7 @@ watch(
   () => props.id,
   () => {
     editing.value = false
+    completing.value = false
     whereOpen.value = false
     loanOpen.value = false
   },
@@ -501,6 +517,11 @@ async function remove() {
         <button class="btn grow" @click="openLoan"><Icon name="lend" /> {{ live?.loan ? t('Prêt') : t('Prêter') }}</button>
         <button class="btn btn-danger" :aria-label="t('Supprimer')" :title="t('Supprimer')" @click="remove"><Icon name="trash" /></button>
       </div>
+
+      <CompleteOnline v-if="live && completing" :key="live.id" :cd="live" @close="completing = false" @done="onCompleted" />
+      <button v-else-if="live && !editing && canCompleteOnline(live)" class="btn" @click="completing = true">
+        <Icon name="search" /> {{ t('Compléter en ligne') }}
+      </button>
 
       <dl v-if="!editing && readInfo.length" class="card read-info">
         <template v-for="r in readInfo" :key="r.label">

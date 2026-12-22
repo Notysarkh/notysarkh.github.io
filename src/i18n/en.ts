@@ -2468,4 +2468,10 @@ export const EN: Record<string, string> = {
   'Recherche en ligne terminée.': 'Online search finished.',
   'Mes manques : {done} / {total}': 'My gaps: {done} / {total}',
   'Mes manques : en cours…': 'My gaps: in progress…',
+  'Compléter en ligne': 'Complete online',
+  'Compléter la fiche': 'Complete this item',
+  'Fiche complétée': 'Item completed',
+  'Rien de nouveau dans ce résultat.': 'Nothing new in this result.',
+  'Avec une clé RAWG, les images des jeux sont trouvées.': 'With a RAWG key, game pictures are found.',
+  'Avec une clé TMDB, les affiches sont trouvées.': 'With a TMDB key, posters are found.',
 }

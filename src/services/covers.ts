@@ -52,7 +52,7 @@ export async function firstLoading(urls: string[], loads: Loader = imageLoads): 
 const NOBODY =
   /^(inconnu|artiste inconnu|auteur inconnu|realisateur inconnu|editeur inconnu|various( artists)?|divers|createurs divers|realisateurs divers|compilation|unknown( artist)?)$/
 
-function knownCreator(name: string | undefined): string | undefined {
+export function knownCreator(name: string | undefined): string | undefined {
   const n = normalizeText(name ?? '')
   return n && !NOBODY.test(n) ? n : undefined
 }
