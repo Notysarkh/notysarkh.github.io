@@ -2477,4 +2477,5 @@ export const EN: Record<string, string> = {
   '{n} fiches à compléter (image, genre, année…)': '{n} items to complete (picture, genre, year…)',
   'Terminé : {infos} avec des infos en plus, {scores} avec une note, {durations} avec une durée, {prices} avec un prix.':
     'Done: {infos} with new details, {scores} with a rating, {durations} with a length, {prices} with a price.',
+  'Compléter : {label} (≈ {n} min)': 'Complete: {label} (≈ {n} min)',
 }

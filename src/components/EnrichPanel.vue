@@ -5,7 +5,7 @@ import { enrichJob, startEnrich, stopEnrich } from '../services/enrichJob'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
-import { mediaOf, type MediaKind } from '../lib/media'
+import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import {
   artistsToCheckSortName,
   cdsWithoutDiscogs,
@@ -30,7 +30,10 @@ import { fmtTime, plural, t } from '../i18n'
 // 4. prix de la musique (Discogs).
 // Par défaut, seulement ce qui manque ; la case « Tout remettre à jour » relit aussi notes et prix déjà connus.
 
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+/** Univers choisi en haut de l'écran : on ne compte et on ne cherche que lui (absent : tous). */
+const props = defineProps<{ media?: MediaKind }>()
+const everyItem = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = computed(() => (props.media ? everyItem.value.filter((c) => mediaOf(c) === props.media) : everyItem.value))
 const everything = ref(enrichJob.everything)
 
 // --- Ce qui reste à faire ---
@@ -46,7 +49,9 @@ const missingArtists = useLiveQuery(async () => (await missingArtistIds()).lengt
 const missingDiscogs = useLiveQuery(async () => (await cdsWithoutDiscogs()).length, 0)
 const missingDetails = useLiveQuery(async () => (await cdsWithoutReleaseDetails()).length, 0)
 const missingSorts = useLiveQuery(async () => (await artistsToCheckSortName()).length, 0)
-const genres = computed(() => missingArtists.value + missingDiscogs.value + missingDetails.value + missingSorts.value)
+const genres = computed(() =>
+  props.media && props.media !== 'cd' ? 0 : missingArtists.value + missingDiscogs.value + missingDetails.value + missingSorts.value,
+)
 
 // Libellés en français, traduits à l'affichage.
 const SCORE_UNIVERSES: { id: MediaKind; label: string; need: string }[] = [
@@ -84,7 +89,14 @@ const minutes = computed(() =>
 
 // --- Lancement : le travail tourne dans services/enrichJob.ts (il continue si tu changes d'écran) ---
 const running = computed(() => enrichJob.running)
-const run = () => void startEnrich(everything.value)
+const run = () => void startEnrich(everything.value, props.media)
+const runLabel = computed(() =>
+  props.media
+    ? t('Compléter : {label} (≈ {n} min)', { label: mediaInfo(props.media).label, n: minutes.value })
+    : t('Tout compléter (environ {n} min)', { n: minutes.value }),
+)
+/** Univers du travail en cours ou fini (l'écran peut en montrer un autre). */
+const jobLabel = computed(() => (enrichJob.media ? `${mediaInfo(enrichJob.media).label} · ` : ''))
 /** Progression de la file « genres, avis, durées » : celle des genres (état partagé) ou celle de l'étape en cours. */
 const infoShown = computed(() => (completion.running ? { done: completion.done, total: completion.total } : enrichJob.info.progress))
 </script>
@@ -134,7 +146,8 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
       <p v-if="enrichJob.resumed" class="notice small">{{ t('Repris là où il s’était arrêté.') }}</p>
       <template v-if="enrichJob.info.step">
         <p class="small">
-          <strong>{{ enrichJob.info.step }}</strong><template v-if="infoShown"> · {{ infoShown.done }} / {{ infoShown.total }}</template>
+          <strong>{{ jobLabel }}{{ enrichJob.info.step }}</strong
+          ><template v-if="infoShown"> · {{ infoShown.done }} / {{ infoShown.total }}</template>
         </p>
         <progress :value="infoShown?.done ?? 0" :max="infoShown?.total || 1"></progress>
       </template>
@@ -155,11 +168,9 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
       </p>
       <button class="btn btn-small btn-stop" @click="stopEnrich">{{ t('Arrêter') }}</button>
     </template>
-    <button v-else class="btn btn-primary" :disabled="!total" @click="run">
-      <Icon name="search" /> {{ t('Tout compléter (environ {n} min)', { n: minutes }) }}
-    </button>
+    <button v-else class="btn btn-primary" :disabled="!total" @click="run"><Icon name="search" /> {{ runLabel }}</button>
 
-    <p v-if="enrichJob.result" class="notice notice-ok small" role="status">{{ enrichJob.result }}</p>
+    <p v-if="enrichJob.result" class="notice notice-ok small" role="status">{{ jobLabel }}{{ enrichJob.result }}</p>
     <p v-if="enrichJob.priceRefused" class="notice notice-warn small">
       {{ t('Prix conseillé refusé : remplis tes paramètres de vendeur Discogs. Les prix les plus bas continuent.') }}
       <a href="https://www.discogs.com/settings/seller" target="_blank" rel="noopener">{{ t('Mes paramètres de vendeur Discogs ↗') }}</a>

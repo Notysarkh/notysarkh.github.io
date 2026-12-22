@@ -176,13 +176,16 @@ export interface InfoProgress {
   found: number
 }
 
-/** Passe toutes les fiches incomplètes ; `since` : reprise d'un « tout remettre à jour » interrompu. */
+/** Passe toutes les fiches incomplètes (d'un univers : `media`) ; `since` : reprise d'un « tout remettre à jour » interrompu. */
 export async function refreshInfo(
   onProgress: (p: InfoProgress) => void,
-  options: { all?: boolean; shouldStop?: () => boolean; since?: number; loads?: Loader } = {},
+  options: { all?: boolean; shouldStop?: () => boolean; since?: number; media?: MediaKind; loads?: Loader } = {},
 ): Promise<InfoProgress> {
   const items = (await db.cds.toArray()).filter(
-    (c) => needsInfo(c, options.all) && !(options.since && (c.infoSearched?.at ?? 0) >= options.since),
+    (c) =>
+      (!options.media || mediaOf(c) === options.media) &&
+      needsInfo(c, options.all) &&
+      !(options.since && (c.infoSearched?.at ?? 0) >= options.since),
   )
   const p: InfoProgress = { done: 0, total: items.length, found: 0 }
   onProgress({ ...p })
