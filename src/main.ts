@@ -50,6 +50,7 @@ async function start() {
     void startShortcuts(router)
     // Recherches longues : elles continuent quand l'appli est réduite (notification permanente).
     ;(await import('./services/backgroundWork')).startBackgroundWork()
+    void (await import('./lib/appVisible')).watchNativeVisibility()
     // Sauvegarde auto (fichier choisi une fois, Drive…) et copie pour la sauvegarde Google du téléphone.
     void import('./services/autoBackup').then((m) => m.startAutoBackup())
   }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isAppHidden, onAppVisibility } from '../lib/appVisible'
 import Icon from './Icon.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { canonicalBarcode, isValidGtin } from '../lib/barcode'
@@ -166,7 +167,7 @@ async function tick() {
   const v = video.value
   const native = perf.scanner.engine === 'natif'
   let delay = native ? 50 : 200
-  if (!props.paused && v && v.readyState >= 2 && v.videoWidth && Date.now() >= pausedUntil && !document.hidden) {
+  if (!props.paused && v && v.readyState >= 2 && v.videoWidth && Date.now() >= pausedUntil && !isAppHidden()) {
     const start = performance.now()
     let grabMs = 0
     try {
@@ -221,11 +222,12 @@ async function toggleTorch() {
 
 // On coupe la caméra quand l'appli passe en arrière-plan (économie de batterie), et on la rallume au retour.
 let resumeOnVisible = false
+let stopVisibility = () => {}
 function onVisibility() {
-  if (document.hidden && status.value === 'running') {
+  if (isAppHidden() && status.value === 'running') {
     resumeOnVisible = true
     stop()
-  } else if (!document.hidden && resumeOnVisible) {
+  } else if (!isAppHidden() && resumeOnVisible) {
     resumeOnVisible = false
     // Petite pause : l'appareil photo du téléphone met parfois un instant à relâcher la caméra.
     setTimeout(() => void start(), 400)
@@ -233,11 +235,11 @@ function onVisibility() {
 }
 
 onMounted(() => {
-  document.addEventListener('visibilitychange', onVisibility)
+  stopVisibility = onAppVisibility(onVisibility)
   document.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true })
 })
 onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', onVisibility)
+  stopVisibility()
   document.removeEventListener('pointerdown', onPointerDown, { capture: true })
   stop()
 })

@@ -1,3 +1,4 @@
+import { isAppHidden, onAppVisibility } from '../lib/appVisible'
 import { db } from '../db/database'
 import type { Cd, ValuePoint } from '../db/types'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
@@ -59,8 +60,8 @@ export async function recordValues(now = Date.now()): Promise<void> {
 export function startValueHistory(): void {
   const run = () => void recordValues().catch((e) => console.error('Relevé de la valeur impossible', e))
   setTimeout(run, 5000)
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') run()
+  onAppVisibility(() => {
+    if (isAppHidden()) run()
   })
 }
 

@@ -1,3 +1,4 @@
+import { isAppHidden, onAppVisibility } from '../lib/appVisible'
 import { reactive } from 'vue'
 import type { Platform } from '../db/types'
 import type { MediaKind } from '../lib/media'
@@ -244,7 +245,7 @@ function startToken(why: TokenWhy): Promise<{ token: string; at: number }> {
 function renew(p: Promise<unknown>): void {
   if (pending !== p) return
   pending = undefined
-  if (renewals >= MAX_RENEWALS || document.visibilityState !== 'visible') return
+  if (renewals >= MAX_RENEWALS || isAppHidden()) return
   renewals++
   prefetchDemoToken('renouvellement')
 }
@@ -276,8 +277,8 @@ export function prefetchDemoToken(why: TokenWhy = 'écran photo'): void {
 /** Au démarrage : jeton préparé tout de suite, puis à chaque retour dans l'appli (après l'accord seulement). */
 export function startDemoWarmUp(): void {
   prefetchDemoToken('démarrage')
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return
+  onAppVisibility(() => {
+    if (isAppHidden()) return
     renewals = 0
     prefetchDemoToken('retour dans l’appli')
   })

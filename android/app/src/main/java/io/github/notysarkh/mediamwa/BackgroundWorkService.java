@@ -38,6 +38,11 @@ public class BackgroundWorkService extends Service {
     /** Service démarré (ou en train de démarrer). */
     static boolean running = false;
 
+    static void setRunning(boolean value) {
+        running = value;
+        BackgroundWorkPlugin.workChanged(value);
+    }
+
     private static BackgroundWorkService instance;
 
     private static final String CHANNEL = "recherches";
@@ -97,7 +102,7 @@ public class BackgroundWorkService extends Service {
             return START_NOT_STICKY;
         }
         // (le service précédent, en train de se fermer, a pu remettre ce témoin à faux)
-        running = true;
+        setRunning(true);
         if (wakeLock == null) {
             // Écran éteint : le processeur reste éveillé, au plus le temps qu'Android accorde.
             wakeLock = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mediamwa:recherche");
@@ -113,7 +118,7 @@ public class BackgroundWorkService extends Service {
     }
 
     private void finish() {
-        running = false;
+        setRunning(false);
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
@@ -124,7 +129,7 @@ public class BackgroundWorkService extends Service {
         wakeLock = null;
         if (instance == this) {
             instance = null;
-            running = false;
+            setRunning(false);
         }
         super.onDestroy();
     }

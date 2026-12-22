@@ -1,13 +1,17 @@
 // Essai jetable : la recherche avance-t-elle appli réduite, puis écran éteint ? (émulateur Android de GitHub)
 import { execFileSync } from 'node:child_process'
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs'
 const [scenario, minutes = '7'] = process.argv.slice(2)
 const PKG = 'io.github.notysarkh.mediamwa.essai'
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 5e7 })
 const sh = (c) => adb('shell', c).toString()
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 mkdirSync('sortie', { recursive: true })
-const shot = (n) => writeFileSync(`sortie/${n}.png`, adb('exec-out', 'screencap', '-p'))
+const shot = (n) => {
+  writeFileSync(`sortie/${n}.png`, adb('exec-out', 'screencap', '-p'))
+  execFileSync('convert', [`sortie/${n}.png`, '-resize', '420x', '-quality', '60', `sortie/${n}.jpg`])
+  console.log(`IMG ${n} ${readFileSync(`sortie/${n}.jpg`).toString('base64')}`)
+}
 const open = () => sh(`am start -W -n ${PKG}/io.github.notysarkh.mediamwa.MainActivity`)
 
 async function page(code) {
@@ -25,14 +29,18 @@ async function page(code) {
   return res.result.result.value
 }
 const notice = () => {
-  const d = sh('dumpsys notification --noredact').split('NotificationRecord(').find((x) => x.includes(PKG)) ?? ''
+  const d = sh('dumpsys notification --noredact').split('NotificationRecord(').find((x) => x.includes(`pkg=${PKG} `)) ?? ''
   return { title: d.match(/android\.title=.*?\((.*)\)/)?.[1], progress: d.match(/android\.progress=.*?\((\d+)\)/)?.[1] }
 }
 const tapText = (re) => {
-  sh('uiautomator dump /sdcard/u.xml')
+  for (let i = 0; i < 4; i++) {
+    const r = sh('uiautomator dump /sdcard/u.xml 2>&1 || true')
+    if (/dumped/.test(r)) break
+    console.log('uiautomator', r.trim())
+  }
   const m = [...sh('cat /sdcard/u.xml').matchAll(/<node [^>]*>/g)].map((x) => x[0]).find((n) => re.test(n))
   const b = m?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
-  if (!b) return false
+  if (!b) return (console.log('ecran :', [...sh('cat /sdcard/u.xml').matchAll(/(?:text|resource-id)="([^"]+)"/g)].map((x) => x[1]).slice(0, 40).join(' | ')), false)
   sh(`input tap ${(+b[1] + +b[3]) / 2} ${(+b[2] + +b[4]) / 2}`)
   return true
 }
@@ -57,11 +65,11 @@ await page(`window.__log = []; (function beat() { __log.push([Date.now(), docume
   [...document.querySelectorAll('.enrich button')].find(b => /Tout compléter|Complete/.test(b.textContent)).click()`)
 await wait(5000)
 shot('1-demande')
-console.log('accord des notifications :', tapText(/permission_allow_button/))
+console.log('accord des notifications :', tapText(/permission_allow_button/) || tapText(/text="(Allow|Autoriser)"/))
 await wait(5000)
 shot('2-recherche')
 const marks = {}
-const phase = async (name, start) => {
+const phase = async (name, start, minutes) => {
   start()
   marks[name] = Date.now()
   for (let i = 0; i < +minutes * 2; i++) {
@@ -69,7 +77,7 @@ const phase = async (name, start) => {
     console.log(name, `${(i + 1) / 2} min`, JSON.stringify(notice()), 'appli vivante :', !!sh(`pidof ${PKG} || true`).trim())
   }
 }
-await phase('reduite', () => sh('input keyevent 3'))
+await phase('reduite', () => sh('input keyevent 3'), minutes)
 sh('cmd statusbar expand-notifications')
 await wait(2500)
 shot('3-notification')
@@ -78,7 +86,7 @@ await phase('ecran eteint + veille profonde', () => {
   sh('input keyevent 223')
   sh('dumpsys battery unplug')
   console.log(sh('dumpsys deviceidle force-idle'))
-})
+}, 5)
 console.log(sh(`dumpsys activity services ${PKG} | grep -iE "isForeground|types=" || true`))
 const end = Date.now()
 sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent 224; wm dismiss-keyguard')

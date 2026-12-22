@@ -9,6 +9,8 @@ import { longWorks } from './longWork'
 // Appli Android : toutes les recherches en série (« Infos manquantes », « Mes manques », pochettes, imports, scans…) continuent quand l'appli est réduite
 // ou l'écran éteint (22/12/2026). Tant qu'une recherche tourne, une notification permanente (BackgroundWorkPlugin.java)
 // demande à Android de laisser l'appli travailler ; elle montre l'avancement et un bouton « Arrêter ».
+// Pendant ce temps, la page se croit toujours affichée (WorkWebView.java), sinon Android la ralentit puis la gèle :
+// pour savoir si l'appli est à l'écran, utiliser lib/appVisible.ts, pas document.hidden.
 // Limite d'Android 15 et plus : 6 h par 24 h, remise à zéro à chaque retour dans l'appli. Au-delà, ou si l'appli est
 // fermée, la recherche reprend à la prochaine ouverture, comme avant. Sur le site et l'iPhone, rien de tout ça n'existe.
 

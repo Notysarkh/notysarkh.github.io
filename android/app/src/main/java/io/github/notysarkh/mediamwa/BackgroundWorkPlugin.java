@@ -84,9 +84,16 @@ public class BackgroundWorkPlugin extends Plugin {
         Context context = getContext();
         try {
             ContextCompat.startForegroundService(context, new Intent(context, BackgroundWorkService.class));
-            BackgroundWorkService.running = true;
+            BackgroundWorkService.setRunning(true);
         } catch (IllegalStateException | SecurityException e) {
             // Refusé par Android : la recherche continue tant que l'appli est à l'écran, nouvel essai au prochain retour.
+        }
+    }
+
+    /** Service démarré ou arrêté : la page ne ralentit pas tant qu'il tourne. */
+    static void workChanged(boolean working) {
+        if (current != null && current.getBridge().getWebView() instanceof WorkWebView) {
+            ((WorkWebView) current.getBridge().getWebView()).setWorking(working);
         }
     }
 
@@ -110,7 +117,7 @@ public class BackgroundWorkPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         if (current != this) return;
-        current = null;
         BackgroundWorkService.end();
+        current = null;
     }
 }
