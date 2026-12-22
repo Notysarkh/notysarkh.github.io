@@ -1625,8 +1625,6 @@ export const EN: Record<string, string> = {
   'Joué une fois, le {date}': 'Played once, on {date}',
   'Joué {n} fois, la dernière le {date}': 'Played {n} times, last on {date}',
   'Durées des films et des albums': 'Movie and album lengths',
-  'Terminé : {scores} avec une note, {durations} avec une durée, {prices} avec un prix.':
-    'Done: {scores} with a rating, {durations} with a length, {prices} with a price.',
   '{n} durée à chercher (films, albums)': '{n} length to look up (movies, albums)',
   '{n} durées à chercher (films, albums)': '{n} lengths to look up (movies, albums)',
   '{n} min': '{n} min',
@@ -2468,4 +2466,15 @@ export const EN: Record<string, string> = {
   'Recherche en ligne terminée.': 'Online search finished.',
   'Mes manques : {done} / {total}': 'My gaps: {done} / {total}',
   'Mes manques : en cours…': 'My gaps: in progress…',
+  'Compléter en ligne': 'Complete online',
+  'Compléter la fiche': 'Complete this item',
+  'Fiche complétée': 'Item completed',
+  'Rien de nouveau dans ce résultat.': 'Nothing new in this result.',
+  'Avec une clé RAWG, les images des jeux sont trouvées.': 'With a RAWG key, game pictures are found.',
+  'Avec une clé TMDB, les affiches sont trouvées.': 'With a TMDB key, posters are found.',
+  'Images, genres, années…': 'Pictures, genres, years…',
+  '{n} fiche à compléter (image, genre, année…)': '{n} item to complete (picture, genre, year…)',
+  '{n} fiches à compléter (image, genre, année…)': '{n} items to complete (picture, genre, year…)',
+  'Terminé : {infos} avec des infos en plus, {scores} avec une note, {durations} avec une durée, {prices} avec un prix.':
+    'Done: {infos} with new details, {scores} with a rating, {durations} with a length, {prices} with a price.',
 }

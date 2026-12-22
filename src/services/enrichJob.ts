@@ -5,12 +5,13 @@ import type { MediaKind } from '../lib/media'
 import { completeCollection, completion } from './classification'
 import { hasDiscogsToken } from './discogs'
 import { refreshDurations } from './durations'
+import { refreshInfo } from './missingSearch'
 import { refreshPrices, type PricesProgress } from './prices'
 import { refreshScores, scoresAvailable } from './scores'
 
 // « Compléter mes fiches » : le travail tourne ici, hors de l'écran des Réglages, pour continuer quand
 // on change d'écran. Deux files en même temps, car elles interrogent des services différents :
-// - musique et films : genres et noms de tri (MusicBrainz, Discogs), avis, durées ;
+// - tous les univers : images, genres, années… qui manquent ; puis genres et noms de tri de la musique, avis, durées ;
 // - prix de la musique (Discogs), le plus long.
 // L'écran reste allumé pendant le travail. Si l'appli est fermée ou tuée par Android avant la fin, le travail
 // reprend tout seul à la prochaine ouverture (il saute ce qui est déjà fait).
@@ -81,11 +82,17 @@ export async function startEnrich(everything: boolean, resume?: Saved): Promise<
     prices: { step: '', progress: null },
   })
   const release = keepScreenOn()
-  const found = { scores: 0, prices: 0, durations: 0 }
+  const found = { infos: 0, scores: 0, prices: 0, durations: 0 }
   const shouldStop = () => stop
 
   const infoLane = async () => {
     const lane = enrichJob.info
+    // En premier : les identifiants trouvés ici servent aux genres, aux avis et aux durées qui suivent.
+    lane.step = t('Images, genres, années…')
+    const infos = await refreshInfo((x) => (lane.progress = x), { all: everything, shouldStop, since }).catch(() => undefined)
+    found.infos = infos?.found ?? 0
+    lane.progress = null
+    if (stop) return
     lane.step = t('Genres de la musique (MusicBrainz, Discogs)')
     await completeCollection()
     lane.progress = null
@@ -123,7 +130,7 @@ export async function startEnrich(everything: boolean, resume?: Saved): Promise<
     ])
     enrichJob.result = stop
       ? t('Arrêté. Le reste sera fait la prochaine fois.')
-      : t('Terminé : {scores} avec une note, {durations} avec une durée, {prices} avec un prix.', found)
+      : t('Terminé : {infos} avec des infos en plus, {scores} avec une note, {durations} avec une durée, {prices} avec un prix.', found)
   } finally {
     release()
     // Arrêté ou fini : pas de reprise automatique. (Appli fermée en route : on n'arrive pas ici, la reprise reste prévue.)
