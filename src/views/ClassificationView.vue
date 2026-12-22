@@ -21,6 +21,7 @@ import {
 import { appliedAtFor, currentMedia, rulesFor } from '../services/settings'
 import { hasTmdbKey } from '../services/tmdb'
 import { shown, fmtDateTime, isOne, plural, t } from '../i18n'
+import { kept } from '../services/screenState'
 
 // Écran « Classement » : l'appli propose un plan (thème → artiste → albums), tu l'ajustes ici.
 // Il s'applique en même temps que le rangement (bouton « Appliquer » de l'écran Rangement), en une seule fois.
@@ -56,7 +57,7 @@ const realThemes = computed(() => plan.value.themes.filter((t) => t.theme.id !==
 const appliedAt = computed(() => (appliedAtFor(media.value) ? fmtDateTime(appliedAtFor(media.value)) : null))
 
 // --- Recherche d'un artiste dans le plan ---
-const search = ref('')
+const search = kept('search', ref(''))
 function visibleArtists(pt: PlanTheme): PlanArtist[] {
   if (!normalizeText(search.value)) return pt.artists
   // Tolérant : majuscules, accents et petites fautes de frappe (« beatls » trouve The Beatles).
@@ -64,8 +65,8 @@ function visibleArtists(pt: PlanTheme): PlanArtist[] {
 }
 
 // --- Thèmes dépliés ---
-const open = ref(new Set<string>())
-const showOrder = ref(new Set<string>())
+const open = kept('open', ref(new Set<string>()))
+const showOrder = kept('showOrder', ref(new Set<string>()))
 function toggle(set: Set<string>, id: string) {
   if (set.has(id)) set.delete(id)
   else set.add(id)

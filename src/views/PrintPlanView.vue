@@ -15,6 +15,8 @@ import { settings } from '../services/settings'
 import { withoutBarcode } from '../services/collection'
 import { useRoute } from 'vue-router'
 import { fmtDate, t, plural } from '../i18n'
+import { kept } from '../services/screenState'
+import BackLink from '../components/BackLink.vue'
 
 // Plan de rangement imprimable : meuble par meuble, rangée par rangée, la liste ordonnée des CD.
 // Il s'appuie sur les emplacements ENREGISTRÉS (dernier rangement appliqué + CD insérés depuis).
@@ -25,10 +27,10 @@ import { fmtDate, t, plural } from '../i18n'
 const route = useRoute()
 const { media, w } = useMedia()
 const all = useLiveQuery(() => itemsOf(media.value), [] as Cd[])
-const showYears = ref(true)
-const pagePerFurniture = ref(true)
-const noBarcodeOnly = ref(route.query.sansCode === '1')
-const includeShelved = ref(false)
+const showYears = kept('showYears', ref(true))
+const pagePerFurniture = kept('pagePerFurniture', ref(true))
+const noBarcodeOnly = kept('noBarcodeOnly', ref(route.query.sansCode === '1'))
+const includeShelved = kept('includeShelved', ref(false))
 const cds = computed(() =>
   noBarcodeOnly.value ? all.value.filter((cd) => withoutBarcode(cd) && (includeShelved.value || !cd.shelvedAt)) : all.value,
 )
@@ -88,10 +90,10 @@ const print = () => window.print()
 <template>
   <main class="page print-plan">
     <div class="no-print stack controls">
-      <RouterLink v-if="route.query.sansCode === '1'" to="/sans-code" class="small">{{
+      <BackLink v-if="route.query.sansCode === '1'" to="/sans-code" class="small">{{
         t('← Retour aux {many} sans code-barres', { many: w.many })
-      }}</RouterLink>
-      <RouterLink v-else to="/rangement" class="small">{{ t('← Retour au rangement') }}</RouterLink>
+      }}</BackLink>
+      <BackLink v-else to="/rangement" class="small">{{ t('← Retour au rangement') }}</BackLink>
       <div class="row">
         <button class="btn btn-primary" @click="print"><Icon name="printer" /> {{ t('Imprimer / enregistrer en PDF') }}</button>
         <label class="row small"><input v-model="showYears" type="checkbox" /> {{ t('Années') }}</label>

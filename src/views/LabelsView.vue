@@ -11,6 +11,8 @@ import type { Cd } from '../db/types'
 import { buildLabels, type LabelMode } from '../layout/labels'
 import { settings } from '../services/settings'
 import { t, plural } from '../i18n'
+import { kept } from '../services/screenState'
+import BackLink from '../components/BackLink.vue'
 
 // Étiquettes intercalaires imprimables : « Rock — A à D », d'après les emplacements enregistrés.
 //
@@ -21,9 +23,9 @@ import { t, plural } from '../i18n'
 
 const { media, w } = useMedia()
 const cds = useLiveQuery(() => itemsOf(media.value), [] as Cd[])
-const mode = ref<LabelMode>('rangee')
-const format = ref<'etiquette' | 'intercalaire'>('etiquette')
-const showWhere = ref(true)
+const mode = kept('mode', ref<LabelMode>('rangee'))
+const format = kept('format', ref<'etiquette' | 'intercalaire'>('etiquette'))
+const showWhere = kept('showWhere', ref(true))
 
 const themes = computed(() => new Map(rulesFor(media.value).themes.map((t) => [t.id, t])))
 const labels = computed(() =>
@@ -47,7 +49,7 @@ const MODES: Record<LabelMode, string> = {
 <template>
   <main class="page">
     <div class="no-print stack controls">
-      <RouterLink to="/rangement" class="small">{{ t('← Retour au rangement') }}</RouterLink>
+      <BackLink to="/rangement" class="small">{{ t('← Retour au rangement') }}</BackLink>
       <h1>{{ t('Étiquettes intercalaires') }}</h1>
       <div class="form-grid">
         <label class="field">

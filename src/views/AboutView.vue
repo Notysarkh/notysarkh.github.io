@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import { APP_VERSION } from '../version'
 import googleLogo from '../assets/logos/powered-by-google.png'
 import tmdbLogo from '../assets/logos/tmdb.svg'
+import BackLink from '../components/BackLink.vue'
 
 // Confidentialité et sources des données (préparation publique, étape 3).
 // La liste des services vient du code (adresses appelées par l'appli, vérifiées le 05/12/2026).
@@ -38,7 +39,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
 
 <template>
   <main class="page stack">
-    <RouterLink to="/reglages" class="small">{{ t('← Réglages') }}</RouterLink>
+    <BackLink to="/reglages" class="small">{{ t('← Réglages') }}</BackLink>
     <h1><Icon name="lock" /> {{ t('Confidentialité et sources') }}</h1>
 
     <section class="card stack">

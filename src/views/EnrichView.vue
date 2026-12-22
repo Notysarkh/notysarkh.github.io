@@ -10,13 +10,14 @@ import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import type { IconName } from '../lib/icons'
 import { MISSING_KEYS, summarizeMissing, type MissingKey } from '../services/missingInfo'
 import { plural, t } from '../i18n'
+import { kept } from '../services/screenState'
 
 // « Infos manquantes » (option A du 19/12/2026) : le score des fiches complètes, le bouton « Tout compléter »
 // (recherche en ligne), puis une ligne par info avec le nombre de fiches où elle manque. Une ligne ouverte
 // montre ces fiches, et le bouton qui aide à les remplir quand il existe (pochettes, valeurs, rangement).
 
 const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
-const filter = ref<MediaKind | 'any'>('any')
+const filter = kept('filter', ref<MediaKind | 'any'>('any'))
 const counts = computed(() => {
   const out: Partial<Record<MediaKind, number>> = {}
   for (const c of all.value) out[mediaOf(c)] = (out[mediaOf(c)] ?? 0) + 1

@@ -17,6 +17,7 @@ import {
 import { currentMedia, saveSetting, settings } from '../services/settings'
 import { MEDIA, mediaInfo, type MediaKind } from '../lib/media'
 import { locale, t } from '../i18n'
+import BackLink from '../components/BackLink.vue'
 
 // Configurateur de meubles : dimensions, nombre de niveaux, double rangée, univers de chaque case
 // (CD, livres, films, jeux, ou réservée à autre chose), ordre de remplissage.
@@ -125,7 +126,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
 
 <template>
   <main class="page stack">
-    <RouterLink to="/rangement" class="small">{{ t('← Rangement') }}</RouterLink>
+    <BackLink to="/rangement" class="small">{{ t('← Rangement') }}</BackLink>
     <h1><ShelfIcon /> {{ t('Mes meubles') }}</h1>
     <p class="small muted">
       {{ t('Capacité : ≈ {n} CD.', { n: total }) }}

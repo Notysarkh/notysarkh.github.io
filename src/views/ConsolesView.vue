@@ -7,6 +7,7 @@ import { byMaker, PLATFORMS, platformLabel } from '../lib/platforms'
 import { setMyPlatforms } from '../services/classification'
 import { settings } from '../services/settings'
 import { t } from '../i18n'
+import BackLink from '../components/BackLink.vue'
 
 // « Mes consoles » : les consoles dont tu as des jeux, dans l'ordre de rangement.
 // Demandé à la première ouverture de l'univers Jeux vidéo (chaque personne a ses propres consoles),
@@ -132,7 +133,7 @@ async function save() {
 
 <template>
   <main class="page stack">
-    <RouterLink v-if="!firstTime" to="/classement/themes" class="small">{{ t('← Retour aux thèmes') }}</RouterLink>
+    <BackLink v-if="!firstTime" to="/classement/themes" class="small">{{ t('← Retour aux thèmes') }}</BackLink>
     <h1><Icon name="game" /> {{ t('Mes consoles') }}</h1>
     <p v-if="firstTime" class="notice">
       {{ t('Bienvenue ! Choisis tes consoles, dans l’ordre voulu : chacune aura sa place dans tes meubles.') }}

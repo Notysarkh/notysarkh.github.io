@@ -19,6 +19,8 @@ import { normalizeText } from '../lib/text'
 import { moveCdThemeChoices, resetRules, saveRules } from '../services/classification'
 import { currentMedia, rulesFor } from '../services/settings'
 import { t } from '../i18n'
+import { kept } from '../services/screenState'
+import BackLink from '../components/BackLink.vue'
 
 // Écran « Thèmes et règles » : renommer, réordonner, fusionner, scinder les thèmes,
 // régler les regroupements automatiques et gérer les artistes forcés.
@@ -56,7 +58,7 @@ const artistNames = computed(() => {
   return m
 })
 
-const open = ref<string | null>(null)
+const open = kept('open', ref<string | null>(null))
 const nameOf = (id: string | undefined) => rules.themes.find((t) => t.id === id)?.name ?? '—'
 
 // --- Ordre ---
@@ -232,7 +234,7 @@ const SORTS: Record<ThemeSort, string> =
 
 <template>
   <main class="page stack">
-    <RouterLink to="/classement" class="small">{{ t('← Retour au classement') }}</RouterLink>
+    <BackLink to="/classement" class="small">{{ t('← Retour au classement') }}</BackLink>
     <h1>
       {{ t('Thèmes et règles') }} <span class="muted small">· <Icon :name="info.icon" /> {{ info.label }}</span>
     </h1>

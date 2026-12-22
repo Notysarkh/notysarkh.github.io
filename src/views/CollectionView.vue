@@ -33,6 +33,7 @@ import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
 import type { PileStatus, PlayStatus } from '../db/types'
 import { inPile, pileLabel, pileOf, pileStatusesFor } from '../services/pile'
 import { isOne, shown, plural, t } from '../i18n'
+import { kept } from '../services/screenState'
 
 // Liste de la collection, avec recherche, filtre, tri et thème.
 // (« À vérifier » est désormais un mode du Scanner.)
@@ -42,40 +43,34 @@ const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
 const cds = computed(() => all.value.filter((c) => mediaOf(c) === currentMedia()))
 const media = computed(() => mediaInfo(currentMedia()))
 
-const search = ref('')
 // « Voir les N » depuis la recherche de l'accueil : la même recherche, ici.
-const route = useRoute()
-watch(
-  () => route.query.q,
-  (q, old) => {
-    if (typeof q === 'string') search.value = q
-    // Onglet Collection touché après « Voir les N » : la liste complète revient.
-    else if (typeof old === 'string') search.value = ''
-  },
-  { immediate: true },
-)
+const { q } = useRoute().query
+const search = kept('search', ref(typeof q === 'string' ? q : ''))
 // La liste suit la recherche après une courte pause de frappe : pas de saccade sur une grosse collection.
 // (Après la recherche reçue de l'accueil, pour l'afficher tout de suite.)
 const query = useDebounced(search)
 /** Un seul filtre : statut de la fiche (identifié, à vérifier, manuel), sans code-barres, ou état du rangement. */
-const filter = ref<
-  | CdStatus
-  | 'tous'
-  | 'sansCode'
-  | 'aRanger'
-  | 'ranges'
-  | 'pretes'
-  | 'echange'
-  | `jeu:${PlayStatus}`
-  | `pile:${PileStatus}`
-  | `tag:${string}`
->('tous')
-const sort = ref<'artiste' | 'recent' | 'rangement' | 'note' | 'prix' | 'avis'>('artiste')
+const filter = kept(
+  'filter',
+  ref<
+    | CdStatus
+    | 'tous'
+    | 'sansCode'
+    | 'aRanger'
+    | 'ranges'
+    | 'pretes'
+    | 'echange'
+    | `jeu:${PlayStatus}`
+    | `pile:${PileStatus}`
+    | `tag:${string}`
+  >('tous'),
+)
+const sort = kept('sort', ref<'artiste' | 'recent' | 'rangement' | 'note' | 'prix' | 'avis'>('artiste'))
 /** Tri décroissant ; les objets sans valeur à la fin, par titre. */
 const byDesc = (x: number | undefined, y: number | undefined) => (y ?? -Infinity) - (x ?? -Infinity)
 /** Couleur de ma note : verte à partir de 80, bleue de 50 à 79, orange en dessous ; grise sans note. */
 const scoreClass = (r: number | undefined) => (r === undefined ? 'none' : r >= 80 ? 'high' : r >= 50 ? 'mid' : 'low')
-const themeFilter = ref<string>('tous')
+const themeFilter = kept('themeFilter', ref<string>('tous'))
 
 // Thèmes (nom et couleur) attribués lors du dernier classement appliqué.
 const themeList = computed(() => rulesFor(currentMedia()).themes)
@@ -189,7 +184,7 @@ function sorted(list: Cd[]): Cd[] {
 }
 
 // --- Filtre, tri et thème repliés derrière le bouton « Filtres » ---
-const controlsOpen = ref(false)
+const controlsOpen = kept('controlsOpen', ref(false))
 function toggleControls() {
   controlsOpen.value = !controlsOpen.value
 }
@@ -240,7 +235,7 @@ function clearControls() {
 }
 
 // Affichage progressif : 100 CD d'abord, puis « afficher plus » (fluide même avec 750 CD).
-const limit = ref(100)
+const limit = kept('limit', ref(100))
 const visible = computed(() => filtered.value.slice(0, limit.value))
 /** Grandes pochettes : livres et films en format portrait, disques et jeux presque carrés. */
 const coverRatio = computed(() =>

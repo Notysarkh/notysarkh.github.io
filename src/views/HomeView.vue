@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
@@ -110,7 +110,6 @@ function focusIfAsked() {
   if (route.query.chercher) void nextTick(() => searchBox.value?.focus())
 }
 onMounted(focusIfAsked)
-watch(() => route.query.chercher, focusIfAsked)
 /** Bouton ✕ du champ : retour aux tuiles, le champ garde la main pour une autre recherche. */
 function clearSearch() {
   clearHomeSearch()

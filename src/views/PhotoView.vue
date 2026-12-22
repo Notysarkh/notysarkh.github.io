@@ -30,6 +30,7 @@ import {
 } from '../services/photoReader'
 import { lastOcrText } from '../services/mlkitOcr'
 import { isOne, plural, t } from '../i18n'
+import BackLink from '../components/BackLink.vue'
 
 // Identification par photo, dans tous les univers : une couverture / jaquette / pochette, ou une rangée vue par la
 // tranche. Claude lit les titres (et l'auteur, l'artiste, la console ou le support), l'appli cherche chaque objet
@@ -208,7 +209,7 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
   <main class="page stack">
     <!-- En-tête sur une ligne (retour + titre) : l'aperçu de la caméra commence plus haut. -->
     <div class="row head">
-      <RouterLink to="/scan" class="back" :aria-label="t('Retour au scanner')"><Icon name="arrow-left" /></RouterLink>
+      <BackLink to="/scan" class="back" :aria-label="t('Retour au scanner')"><Icon name="arrow-left" /></BackLink>
       <h1><Icon name="camera" /> {{ t('{label} par photo', { label: w.label }) }}</h1>
     </div>
     <!-- Qui lit : le téléphone ou Claude. Sans clé ou hors de l'appli Android, l'écran reste là et explique. -->

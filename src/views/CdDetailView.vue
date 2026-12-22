@@ -32,6 +32,7 @@ import { lendItem, returnItem, sellItem } from '../services/sales'
 import { settings } from '../services/settings'
 import { cleanTag, tagChoices, tagCounts, tagKey, withTag, withoutTag } from '../lib/tags'
 import { starterTags } from '../services/tags'
+import { leaveItemTo } from '../services/screenState'
 
 // Fiche d'un objet : lecture d'abord (« Où il est » en haut), formulaire derrière « Modifier ».
 
@@ -345,7 +346,7 @@ async function remove() {
   offerUndo(t('« {title} » supprimé', { title: before.title }), async () => {
     await restoreCd(before)
   })
-  await router.push('/collection')
+  await leaveItemTo(router, '/collection')
 }
 </script>
 

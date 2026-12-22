@@ -22,6 +22,7 @@ import {
 } from '../services/sharedCollection'
 import { importHousehold, importSummary, isHouseholdText } from '../services/household'
 import { useRoute, useRouter } from 'vue-router'
+import { kept } from '../services/screenState'
 
 // « Collection partagée » : la page que le proche ouvre avec le fichier reçu (WhatsApp, mail…).
 // Lecture seule : on cherche si un objet y est déjà (par titre, ou en scannant le code-barres en magasin),
@@ -30,14 +31,14 @@ import { useRoute, useRouter } from 'vue-router'
 const PAGE = 100
 
 const collections = ref<ReceivedCollection[]>([])
-const selectedId = ref('')
+const selectedId = kept('selectedId', ref(''))
 const loaded = ref(false)
 const current = computed(() => collections.value.find((c) => c.id === selectedId.value) ?? collections.value[0])
 
-const tab = ref<'collection' | 'idees'>('collection')
-const query = ref('')
-const media = ref<MediaKind | ''>('')
-const limit = ref(PAGE)
+const tab = kept('tab', ref<'collection' | 'idees'>('collection'))
+const query = kept('query', ref(''))
+const media = kept('media', ref<MediaKind | ''>(''))
+const limit = kept('limit', ref(PAGE))
 const searchInput = ref<HTMLInputElement>()
 
 const message = ref('')
@@ -55,17 +56,13 @@ onMounted(async () => {
   await openReceived()
 })
 // Arrivée par « Partager > Mediamwa » (WhatsApp, Fichiers…) : le fichier est ouvert tout seul.
-// (Appli Android native : un fichier peut aussi arriver alors que cette page est déjà ouverte.)
+// (Appli Android native : un fichier peut aussi arriver alors que cette page est déjà ouverte ; elle est alors recréée.)
 async function openReceived() {
   if (!route.query.recu) return
   void router.replace({ query: {} })
   const text = await takeSharedFile()
   if (text) await openText(text)
 }
-watch(
-  () => route.query.recu,
-  () => void openReceived(),
-)
 
 // Changer de collection, de recherche ou d'univers : on repart des premiers résultats.
 watch([selectedId, query, media], () => (limit.value = PAGE))

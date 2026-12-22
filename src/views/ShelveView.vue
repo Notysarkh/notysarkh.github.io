@@ -6,6 +6,7 @@ import ShelvingPanel from '../components/ShelvingPanel.vue'
 import { signal, unlockAudio } from '../lib/feedback'
 import { addScan } from '../services/scanQueue'
 import { t } from '../i18n'
+import BackLink from '../components/BackLink.vue'
 
 // « Ranger ma pile » (depuis l'écran Rangement) : chaque objet scanné affiche sa place dans les meubles,
 // « Rangé ✓ » passe au suivant. Un code inconnu part dans la file du Scanner pour être ajouté.
@@ -36,7 +37,7 @@ async function addUnknown(code: string) {
 
 <template>
   <main class="page stack">
-    <RouterLink to="/rangement" class="small">{{ t('← Retour au rangement') }}</RouterLink>
+    <BackLink to="/rangement" class="small">{{ t('← Retour au rangement') }}</BackLink>
     <h1 class="head">{{ t('Ranger ma pile') }}</h1>
     <BarcodeScanner :paused="paused" compact @detected="onCode" @resume="paused = false" />
     <form class="row" @submit.prevent="submitTyped">

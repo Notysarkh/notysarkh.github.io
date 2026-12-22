@@ -15,6 +15,7 @@ import { itemLabel } from '../lib/media'
 import { useMedia } from '../composables/useMedia'
 import { applyLayout, computeLayout, countMoves, insertionFor, placeCd } from '../services/layout'
 import { layoutAppliedAtFor, layoutOptionsFor, layoutOptionsKey, rulesFor, saveSetting, settings } from '../services/settings'
+import { kept } from '../services/screenState'
 
 // Écran « Rangement » : répartition des objets de l'univers en cours dans ses meubles, case par case.
 // « Appliquer » enregistre en une fois le classement (thèmes, écran Classement) et les emplacements.
@@ -79,7 +80,7 @@ const moveParts = computed(() => {
 })
 
 // --- Rangée sélectionnée (détail des CD) ---
-const selected = ref<string>()
+const selected = kept('selected', ref<string>())
 const selectedContent = computed(() => layout.value.slots.find((s) => s.slot.id === selected.value))
 function select(id: string) {
   selected.value = selected.value === id ? undefined : id
