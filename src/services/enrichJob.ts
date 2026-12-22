@@ -24,6 +24,8 @@ export interface Lane {
 export const enrichJob = reactive({
   running: false,
   everything: false,
+  /** Univers complété (absent : tous). */
+  media: undefined as MediaKind | undefined,
   info: { step: '', progress: null } as Lane,
   prices: { step: '', progress: null } as Lane,
   pausedUntil: undefined as number | undefined,
@@ -43,6 +45,7 @@ const KEY = 'mediamwa-completer-en-cours'
 interface Saved {
   everything: boolean
   startedAt: number
+  media?: MediaKind
 }
 function save(s: Saved | null) {
   try {
@@ -63,17 +66,19 @@ function saved(): Saved | null {
 
 let stop = false
 
-/** Lance le travail. `resume` : reprise d'un travail interrompu (commencé à cette date). */
-export async function startEnrich(everything: boolean, resume?: Saved): Promise<void> {
+/** Lance le travail, sur un univers ou sur tous. `resume` : reprise d'un travail interrompu (commencé à cette date). */
+export async function startEnrich(everything: boolean, media?: MediaKind, resume?: Saved): Promise<void> {
   if (enrichJob.running) return
   stop = false
   const startedAt = resume?.startedAt ?? Date.now()
   // Une reprise d'un « tout remettre à jour » saute ce qui a déjà été relu depuis le début.
   const since = everything ? startedAt : undefined
-  save({ everything, startedAt })
+  save({ everything, startedAt, media })
+  const includes = (...ids: MediaKind[]) => !media || ids.includes(media)
   Object.assign(enrichJob, {
     running: true,
     everything,
+    media,
     result: '',
     priceRefused: false,
     pausedUntil: undefined,
@@ -89,26 +94,28 @@ export async function startEnrich(everything: boolean, resume?: Saved): Promise<
     const lane = enrichJob.info
     // En premier : les identifiants trouvés ici servent aux genres, aux avis et aux durées qui suivent.
     lane.step = t('Images, genres, années…')
-    const infos = await refreshInfo((x) => (lane.progress = x), { all: everything, shouldStop, since }).catch(() => undefined)
+    const infos = await refreshInfo((x) => (lane.progress = x), { all: everything, shouldStop, since, media }).catch(() => undefined)
     found.infos = infos?.found ?? 0
     lane.progress = null
     if (stop) return
-    lane.step = t('Genres de la musique (MusicBrainz, Discogs)')
-    await completeCollection()
-    lane.progress = null
-    for (const u of SCORE_MEDIA.filter((x) => scoresAvailable(x.id))) {
+    if (includes('cd')) {
+      lane.step = t('Genres de la musique (MusicBrainz, Discogs)')
+      await completeCollection()
+      lane.progress = null
+    }
+    for (const u of SCORE_MEDIA.filter((x) => includes(x.id) && scoresAvailable(x.id))) {
       if (stop) return
       lane.step = t('Avis : {label}', { label: t(u.label) })
       const p = await refreshScores(u.id, (x) => (lane.progress = x), { all: everything, shouldStop, since })
       found.scores += p.found
     }
-    if (stop) return
+    if (stop || !includes('cd', 'video')) return
     lane.step = t('Durées des films et des albums')
-    const p = await refreshDurations((x) => (lane.progress = x), { all: everything, shouldStop, since })
+    const p = await refreshDurations((x) => (lane.progress = x), { all: everything, shouldStop, since, media })
     found.durations = p.found
   }
   const pricesLane = async () => {
-    if (!hasDiscogsToken()) return
+    if (!includes('cd') || !hasDiscogsToken()) return
     const lane = enrichJob.prices
     lane.step = t('Prix de la musique (Discogs)')
     const p = await refreshPrices(
@@ -153,7 +160,7 @@ export function resumeEnrichIfInterrupted(delayMs = 4000): void {
   // Abandon au-delà d'une semaine : ce n'est plus une interruption, c'est un oubli.
   if (Date.now() - s.startedAt > 7 * 24 * 3600_000) return save(null)
   const go = () => {
-    if (navigator.onLine) void startEnrich(s.everything, s)
+    if (navigator.onLine) void startEnrich(s.everything, s.media, s)
     else window.addEventListener('online', go, { once: true })
   }
   setTimeout(go, delayMs)

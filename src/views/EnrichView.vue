@@ -60,7 +60,7 @@ const SHOWN = 30
         <strong class="pct">{{ pct }} %</strong>
       </div>
       <div class="bar" aria-hidden="true"><span class="fill" :style="{ width: `${pct}%` }"></span></div>
-      <EnrichPanel />
+      <EnrichPanel :media="filter === 'any' ? undefined : filter" />
     </section>
 
     <section v-if="rows.length" class="card infos">

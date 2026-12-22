@@ -1,6 +1,6 @@
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
-import { mediaOf } from '../lib/media'
+import { mediaOf, type MediaKind } from '../lib/media'
 import { releaseLengthMin } from './musicbrainz'
 import { hasOmdbKey, omdbScores } from './omdb'
 import { hasTmdbKey, tmdbMovieDetails } from './tmdb'
@@ -59,11 +59,14 @@ export interface DurationsProgress {
 /** Cherche les durées qui manquent ; une erreur réseau laisse la fiche à refaire la prochaine fois. */
 export async function refreshDurations(
   onProgress: (p: DurationsProgress) => void,
-  options: { all?: boolean; shouldStop?: () => boolean; since?: number } = {},
+  options: { all?: boolean; shouldStop?: () => boolean; since?: number; media?: MediaKind } = {},
 ): Promise<DurationsProgress> {
   // since : reprise d'un « tout remettre à jour » interrompu, sans relire ce qui l'a déjà été depuis.
   const items = (await db.cds.toArray()).filter(
-    (c) => needsDuration(c, options.all) && !(options.since && (c.durationCheckedAt ?? 0) >= options.since),
+    (c) =>
+      (!options.media || mediaOf(c) === options.media) &&
+      needsDuration(c, options.all) &&
+      !(options.since && (c.durationCheckedAt ?? 0) >= options.since),
   )
   const p: DurationsProgress = { done: 0, total: items.length, found: 0 }
   onProgress({ ...p })

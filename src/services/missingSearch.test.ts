@@ -136,6 +136,11 @@ describe('refreshInfo', () => {
     expect(after.updatedAt).toBeGreaterThan(1)
     expect((await refreshInfo(() => {}, { loads: yes })).total).toBe(0)
   })
+  it('un seul univers : les autres fiches ne sont pas cherchées', async () => {
+    await db.cds.add(cd())
+    expect((await refreshInfo(() => {}, { loads: yes, media: 'livre' })).total).toBe(0)
+    expect(m.title).not.toHaveBeenCalled()
+  })
   it('une année tapée pendant la recherche est gardée', async () => {
     await db.cds.add(cd())
     m.code.mockResolvedValue([])

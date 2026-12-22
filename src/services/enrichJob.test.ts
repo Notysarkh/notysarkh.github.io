@@ -6,6 +6,7 @@ const calls: string[] = []
 let releaseInfo: () => void = () => {}
 let releasePrices: () => void = () => {}
 const pricesOptions: unknown[] = []
+const infoMedia: unknown[] = []
 
 vi.mock('./classification', () => ({
   completion: { running: false, done: 0, total: 0, cancelled: false },
@@ -15,7 +16,12 @@ vi.mock('./classification', () => ({
     calls.push('genres:fin')
   },
 }))
-vi.mock('./missingSearch', () => ({ refreshInfo: async () => ({ found: 3 }) }))
+vi.mock('./missingSearch', () => ({
+  refreshInfo: async (_p: unknown, o: { media?: string }) => {
+    infoMedia.push(o.media)
+    return { found: 3 }
+  },
+}))
 vi.mock('./scores', () => ({ scoresAvailable: () => false, refreshScores: async () => ({ found: 0 }) }))
 vi.mock('./durations', () => ({ refreshDurations: async () => ({ found: 2 }) }))
 vi.mock('./discogs', () => ({ hasDiscogsToken: () => true }))
@@ -33,6 +39,7 @@ const store = new Map<string, string>()
 beforeEach(() => {
   calls.length = 0
   pricesOptions.length = 0
+  infoMedia.length = 0
   store.clear()
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => store.get(k) ?? null,
@@ -77,6 +84,23 @@ describe('Compléter mes fiches', () => {
     releasePrices()
     releaseInfo()
     await vi.advanceTimersByTimeAsync(10)
+  })
+  it('un seul univers : les jeux ne lancent ni les genres ni les prix de la musique', async () => {
+    const { enrichJob, startEnrich } = await import('./enrichJob')
+    await startEnrich(false, 'jeu')
+    expect(infoMedia).toEqual(['jeu'])
+    expect(calls).toEqual([])
+    expect(enrichJob.media).toBe('jeu')
+  })
+  it('interrompu sur un univers : la reprise reste sur cet univers', async () => {
+    vi.useFakeTimers()
+    const { resumeEnrichIfInterrupted } = await import('./enrichJob')
+    store.set('mediamwa-completer-en-cours', JSON.stringify({ everything: false, startedAt: Date.now(), media: 'livre' }))
+    vi.stubGlobal('window', { addEventListener: () => {} })
+    resumeEnrichIfInterrupted(10)
+    await vi.advanceTimersByTimeAsync(20)
+    expect(infoMedia).toEqual(['livre'])
+    expect(calls).toEqual([])
   })
   it('un travail abandonné depuis plus d’une semaine ne reprend pas', async () => {
     const { resumeEnrichIfInterrupted } = await import('./enrichJob')
