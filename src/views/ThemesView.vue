@@ -17,6 +17,7 @@ import { PLATFORMS } from '../lib/platforms'
 import type { ArtistInfo, Cd } from '../db/types'
 import { normalizeText } from '../lib/text'
 import { moveCdThemeChoices, resetRules, saveRules } from '../services/classification'
+import { offerUndo } from '../services/undo'
 import { currentMedia, rulesFor } from '../services/settings'
 import { t } from '../i18n'
 import { kept } from '../services/screenState'
@@ -161,12 +162,8 @@ function addTheme() {
   void commit()
 }
 function remove(th: ThemeDef) {
-  if (
-    !window.confirm(
-      t('Supprimer le thème « {name} » ? Ses {many} seront reclassés ailleurs (ou « À classer »).', { name: th.name, many: info.many }),
-    )
-  )
-    return
+  const before = JSON.parse(JSON.stringify(rules)) as ClassificationRules
+  offerUndo(t('Thème « {name} » supprimé', { name: th.name }), () => saveRules(before, media))
   rules.themes = rules.themes.filter((x) => x.id !== th.id)
   for (const map of [rules.artistOverrides, rules.cdOverrides]) {
     for (const k of Object.keys(map)) if (map[k] === th.id) delete map[k]

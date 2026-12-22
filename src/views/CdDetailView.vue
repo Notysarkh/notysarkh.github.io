@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { BOARD_CONDITION_LABELS, boardInfoText, boardSearchLink } from '../lib/boardGames'
 import Icon from '../components/Icon.vue'
-import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import CompleteOnline from '../components/CompleteOnline.vue'
 import { canCompleteOnline, type Applied } from '../services/completeItem'
 import { searchTermsChanged } from '../services/missingSearch'
@@ -17,8 +17,9 @@ import { fmtMinutes } from '../services/tonight'
 import { estimatedValue, money } from '../services/prices'
 import { db } from '../db/database'
 import type { Cd, CdStatus } from '../db/types'
-import { deleteCd, ownersOf, restoreCd, setOwner, shelvedDate, updateCd } from '../services/collection'
+import { addTags, deleteCd, ownersOf, restoreCd, setOwner, shelvedDate, updateCd } from '../services/collection'
 import { offerUndo } from '../services/undo'
+import { closeGaps } from '../services/shelfGaps'
 import WhereToShelve from '../components/WhereToShelve.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { computePlan } from '../services/classification'
@@ -33,7 +34,7 @@ import { toNumber } from '../lib/formInput'
 import { gameCopyText } from '../lib/gameInfo'
 import { lendItem, returnItem, sellItem } from '../services/sales'
 import { settings } from '../services/settings'
-import { cleanTag, tagChoices, tagCounts, tagKey, withTag, withoutTag } from '../lib/tags'
+import { cleanTag, tagChoices, tagCounts, tagKey, withoutTag } from '../lib/tags'
 import { starterTags } from '../services/tags'
 import { leaveItemTo } from '../services/screenState'
 
@@ -169,12 +170,14 @@ async function save(status?: CdStatus) {
     (k) => !MANAGED.includes(k) && before[k as keyof Cd] !== undefined && fields[k as keyof typeof fields] === undefined,
   )
   // Passé « sans boîte » : il quitte sa place dans les meubles (rangé à part désormais).
-  const leaves = edited.value.noBox && !before.noBox && !!live.value?.location
+  const place = live.value?.location
+  const leaves = edited.value.noBox && !before.noBox && !!place
   if (cleared.length || leaves) {
     await db.cds.update(props.id, {
       ...Object.fromEntries(cleared.map((k) => [k, undefined])),
       ...(leaves ? { location: undefined, shelvedAt: undefined } : {}),
     })
+    if (leaves) await closeGaps([JSON.parse(JSON.stringify(place))])
   }
   // Nom de tri corrigé : on l'applique à tous les CD de l'artiste (sinon il serait coupé en deux groupes).
   sortSpread.value = 0
@@ -237,10 +240,8 @@ const tagSuggestions = computed(() => {
   return tagChoices(allTags.value, starterTags()).filter((x) => !mine.has(tagKey(x)))
 })
 async function addTag(raw: string) {
-  const tag = cleanTag(raw)
   tagDraft.value = ''
-  if (!tag || !live.value) return
-  await updateCd(props.id, { tags: withTag(live.value.tags, tag) })
+  if (cleanTag(raw)) await addTags(props.id, [raw])
 }
 async function removeTag(tag: string) {
   if (!live.value) return
@@ -261,9 +262,7 @@ function onTagInput() {
   if (!tagDraft.value.includes(',')) return
   const parts = tagDraft.value.split(',')
   tagDraft.value = parts.pop() ?? ''
-  void (async () => {
-    for (const p of parts) await addTag(p)
-  })()
+  void addTags(props.id, parts)
 }
 async function lend() {
   if (!lendTo.value.trim()) return
@@ -314,6 +313,16 @@ async function saveAndClose() {
   await save()
   editing.value = false
 }
+// Modification en cours : on ne perd pas la saisie sans le dire (autre écran, bouton Retour, fenêtre fermée).
+const unsaved = () => editing.value && dirty.value
+const mayLeave = () => !unsaved() || window.confirm(t('Quitter sans enregistrer tes modifications ?'))
+onBeforeRouteLeave(mayLeave)
+onBeforeRouteUpdate(mayLeave)
+function beforeUnload(e: BeforeUnloadEvent) {
+  if (unsaved()) e.preventDefault()
+}
+onMounted(() => window.addEventListener('beforeunload', beforeUnload))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
 /** Liens vers les sites sources : la ligne n'existe que si elle a quelque chose (sinon, un trou dans la fiche). */
 const hasLinks = computed(() => {
   const e = edited.value
@@ -361,6 +370,7 @@ const readInfo = computed(() => {
 async function remove() {
   const before = await db.cds.get(props.id)
   if (!before) return
+  editing.value = false
   await deleteCd(props.id)
   offerUndo(t('« {title} » supprimé', { title: before.title }), async () => {
     await restoreCd(before)

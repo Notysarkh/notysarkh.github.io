@@ -22,7 +22,8 @@ import ApiKeyField from '../components/ApiKeyField.vue'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
 import { saveSetting, settings, type Appearance } from '../services/settings'
 import type { IconName } from '../lib/icons'
-import { startProcessing } from '../services/scanQueue'
+import { offerUndo } from '../services/undo'
+import { recoverQueue, startProcessing } from '../services/scanQueue'
 import DiagnosticPanel from '../components/DiagnosticPanel.vue'
 import { useRoute } from 'vue-router'
 import { APP_VERSION } from '../version'
@@ -97,7 +98,7 @@ async function importData(event: Event) {
   input.value = ''
   if (!file) return
   try {
-    const r = await importBackup(file, replaceRules.value)
+    const r = await importBackup(file, replaceRules.value, true)
     backupMessage.value = {
       text: importSummary(r),
       cls: 'notice-ok',
@@ -131,9 +132,13 @@ async function askPersist() {
 
 // --- Effacement ---
 async function clearQueue() {
-  if (window.confirm(t('Vider la file d’attente ? Ta collection ne change pas.'))) {
-    await db.scans.clear()
-  }
+  const before = await db.scans.toArray()
+  if (!before.length) return
+  await db.scans.clear()
+  offerUndo(t('File de scan vidée'), async () => {
+    await db.scans.bulkPut(before)
+    await recoverQueue()
+  })
 }
 async function wipeAll() {
   const answer = window.prompt(t('Efface TOUTE la collection de cet appareil (exporte une sauvegarde avant). Tape EFFACER pour confirmer.'))

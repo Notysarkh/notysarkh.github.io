@@ -3,7 +3,9 @@ import { db, newId } from '../db/database'
 import type { Cd, CdDraft } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
 import { guessSortName } from '../lib/sortName'
+import { withTag } from '../lib/tags'
 import { saveSetting, settings } from './settings'
+import { closeGaps, openGaps } from './shelfGaps'
 
 // Opérations sur la collection de CD.
 
@@ -32,14 +34,86 @@ export async function updateCd(id: string, changes: Partial<Cd>): Promise<void> 
   await db.cds.update(id, { ...clean, updatedAt: Date.now() })
 }
 
+/** Infos qui décrivent l'œuvre ou l'édition : remplacées en bloc quand on corrige une fiche mal identifiée. */
+const IDENTITY_FIELDS = [
+  'artistOriginal',
+  'sortCheckedAt',
+  'year',
+  'releaseYear',
+  'label',
+  'catalogNumber',
+  'country',
+  'market',
+  'scores',
+  'scoresAt',
+  'imdbId',
+  'musicFormat',
+  'composer',
+  'language',
+  'releaseTypes',
+  'mbReleaseId',
+  'mbReleaseGroupId',
+  'mbArtistId',
+  'discogsReleaseId',
+  'discogsMasterId',
+  'mbDetailsCheckedAt',
+  'discogsCheckedAt',
+  'discogsUnknownBarcode',
+  'coverSearchedAt',
+  'infoSearched',
+  'bookKind',
+  'series',
+  'volume',
+  'pages',
+  'bookCollection',
+  'bnfArk',
+  'googleBooksId',
+  'boxSet',
+  'contents',
+  'seasons',
+  'tmdbId',
+  'rawgId',
+  'playersMin',
+  'playersMax',
+  'minAge',
+  'isExpansion',
+  'bggId',
+  'durationMin',
+  'durationCheckedAt',
+] as const satisfies readonly (keyof Cd)[]
+
+/**
+ * Corrige une fiche mal identifiée : la bonne œuvre remplace l'ancienne en entier (une info absente de la nouvelle
+ * est effacée : série, tome, année…). Ce qui est propre à ton exemplaire reste : place, achat, note, prêt, étiquettes…
+ */
+export async function replaceIdentity(id: string, draft: CdDraft): Promise<void> {
+  const clean = JSON.parse(JSON.stringify(draft)) as Partial<Cd>
+  if (clean.barcode) clean.barcode = canonicalBarcode(clean.barcode)
+  const cleared = Object.fromEntries(IDENTITY_FIELDS.filter((k) => clean[k] === undefined).map((k) => [k, undefined]))
+  await db.cds.update(id, { ...cleared, ...clean, updatedAt: Date.now() })
+}
+
+/** Ajoute des étiquettes à une fiche, en une seule fois (plusieurs collées d'un coup ne s'écrasent pas). */
+export async function addTags(id: string, tags: string[]): Promise<void> {
+  await db.transaction('rw', db.cds, async () => {
+    const cd = await db.cds.get(id)
+    if (!cd) return
+    const next = tags.reduce<string[]>((list, tag) => withTag(list, tag), cd.tags ?? [])
+    if (next.length !== (cd.tags ?? []).length) await db.cds.update(id, { tags: next, updatedAt: Date.now() })
+  })
+}
+
 export async function deleteCd(id: string): Promise<void> {
+  const cd = await db.cds.get(id)
   await db.cds.delete(id)
+  await closeGaps([cd?.location])
   // Retenue pour la synchro du foyer : l'autre téléphone la supprimera aussi.
   await saveSetting('deletedItems', [...settings.deletedItems.filter((d) => d.id !== id), { id, at: Date.now() }])
 }
 
 /** Annule une suppression : la fiche revient telle quelle et n'est plus retenue comme supprimée pour le foyer. */
 export async function restoreCd(cd: Cd): Promise<void> {
+  if (!(await db.cds.get(cd.id))) await openGaps([cd.location])
   await db.cds.put({ ...JSON.parse(JSON.stringify(cd)), updatedAt: Date.now() })
   await saveSetting(
     'deletedItems',

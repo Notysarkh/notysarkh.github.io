@@ -387,7 +387,37 @@ export function currentMedia(): MediaKind {
 
 /** Modifie et enregistre un réglage. */
 export async function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): Promise<void> {
+  const before = settings[key]
   settings[key] = value
-  // La copie JSON retire la « réactivité » de Vue, que la base ne sait pas stocker.
-  await db.settings.put({ key, value: JSON.parse(JSON.stringify(value)) })
+  try {
+    // La copie JSON retire la « réactivité » de Vue, que la base ne sait pas stocker.
+    await db.settings.put({ key, value: JSON.parse(JSON.stringify(value)) })
+  } catch (e) {
+    // Pas enregistré (stockage plein…) : l'écran ne doit pas montrer le contraire.
+    settings[key] = before
+    throw e
+  }
+  otherWindows?.postMessage(key)
+}
+
+// --- Plusieurs fenêtres ouvertes (deux onglets, ou le site et l'appli installée) ---
+// Les listes (ventes, envies, suppressions…) sont enregistrées en entier : une fenêtre restée sur une ancienne copie
+// effacerait ce que l'autre vient d'y ajouter. Chaque fenêtre relit donc un réglage dès qu'une autre l'a changé.
+let otherWindows: BroadcastChannel | undefined
+
+/** Propre à chaque fenêtre : l'une peut montrer les livres pendant que l'autre montre les disques. */
+const PER_WINDOW: (keyof Settings)[] = ['lastMedia']
+
+/** Relit un réglage changé par une autre fenêtre. */
+export async function reloadSetting(key: string): Promise<void> {
+  if (!(key in DEFAULTS) || PER_WINDOW.includes(key as keyof Settings)) return
+  const row = await db.settings.get(key)
+  if (row) (settings as Record<string, unknown>)[key] = row.value
+}
+
+/** À appeler une fois les réglages chargés (seulement dans l'appli, pas dans les tests). */
+export function followOtherWindows(): void {
+  if (otherWindows || typeof BroadcastChannel === 'undefined') return
+  otherWindows = new BroadcastChannel('mediamwa-reglages')
+  otherWindows.onmessage = (e: MessageEvent<string>) => void reloadSetting(e.data)
 }
