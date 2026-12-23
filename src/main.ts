@@ -2,7 +2,9 @@ import { createApp } from 'vue'
 import './assets/fonts/manrope.css'
 import App from './App.vue'
 import { router } from './router'
-import { loadSettings, settings } from './services/settings'
+import { followOtherWindows, loadSettings, settings } from './services/settings'
+import { restoreBrocante } from './services/brocanteStore'
+import { watchSaveErrors } from './services/saveError'
 import { setLanguage } from './services/languageDefaults'
 import { recoverQueue } from './services/scanQueue'
 import { db, requestPersistentStorage } from './db/database'
@@ -33,10 +35,14 @@ async function start() {
       (await import('./services/mlkitOcr')).readItemsWithoutKey(dataUrl, media, 'auto', hint),
     )
   await loadSettings()
+  followOtherWindows()
+  await restoreBrocante()
   startAppearance()
   // Appli en anglais : les thèmes et meubles encore à leur nom par défaut prennent leur nom anglais (sans effet s'ils l'ont déjà).
   if (settings.language === 'en') await setLanguage('en')
-  createApp(App).use(router).mount('#app')
+  const app = createApp(App)
+  watchSaveErrors(app)
+  app.use(router).mount('#app')
   // Lecture offerte : la vérification anti-robot (lente sur certains téléphones) se prépare dès l'ouverture.
   warmUpPhotoReading()
   if (Capacitor.isNativePlatform()) {

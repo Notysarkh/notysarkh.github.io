@@ -8,7 +8,7 @@ import PhotoCapture from '../components/PhotoCapture.vue'
 import { db } from '../db/database'
 import type { Candidate, CdDraft, Platform } from '../db/types'
 import { FORMAT_LABELS } from '../lib/formats'
-import { addCd, updateCd } from '../services/collection'
+import { addCd, replaceIdentity } from '../services/collection'
 import { refreshScoresOf } from '../services/scores'
 import { hasDiscogsToken } from '../services/discogs'
 import { enrichCandidate, searchByText } from '../services/identify'
@@ -213,7 +213,7 @@ const canSave = computed(() => !!draft.value?.artist.trim() && !!draft.value?.ti
 async function save() {
   if (!draft.value || !canSave.value) return
   let id = cdId
-  if (cdId) await updateCd(cdId, draft.value)
+  if (cdId) await replaceIdentity(cdId, draft.value)
   else id = await addCd(draft.value)
   // Notes extérieures (Metacritic, IMDb…) récupérées en arrière-plan.
   if (id) void refreshScoresOf(id)

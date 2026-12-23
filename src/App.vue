@@ -11,6 +11,7 @@ import Icon from './components/Icon.vue'
 import HelpDialog from './components/HelpDialog.vue'
 import HubHelpDialog from './components/HubHelpDialog.vue'
 import UndoToast from './components/UndoToast.vue'
+import SaveErrorToast from './components/SaveErrorToast.vue'
 import ShareRetry from './components/ShareRetry.vue'
 import DemoLayer from './components/DemoLayer.vue'
 import { enrichProgress, gapsProgress } from './services/jobLines'
@@ -149,6 +150,7 @@ onBeforeUnmount(() => {
   </header>
   <HubHelpDialog v-if="HUB.includes(String(route.name))" ref="hubHelp" :screen="hubScreen" />
   <UndoToast />
+  <SaveErrorToast />
   <ShareRetry />
   <DemoLayer />
 

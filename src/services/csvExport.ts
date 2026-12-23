@@ -19,6 +19,7 @@ import { conditionCell, playCell, regionCell } from './listImport'
 import { MUSIC_FORMAT_LABELS, musicSize } from '../lib/musicFormats'
 import { digitsOnly } from '../lib/barcode'
 import { parseCsv, toCsv } from '../lib/csv'
+import { toList } from '../lib/formInput'
 import { BOOK_KIND_LABELS, FORMAT_LABELS } from '../lib/formats'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { BOARD_BOX, BOARD_CONDITION_LABELS } from '../lib/boardGames'
@@ -53,11 +54,26 @@ const num = (v: string): number | undefined => {
   return v.trim() && Number.isFinite(n) ? n : undefined
 }
 const yes = (v: string) => /^(oui|yes|1|vrai|true|x)$/i.test(v.trim())
+const NO = /^(non|no|0|faux|false)$/i
+/** Case « oui » / « non » : « non » l'efface de la fiche ; une valeur incompréhensible ne change rien. */
+const setFlag = (
+  d: Partial<CdDraft>,
+  k: 'noBarcode' | 'personalCompilation' | 'boxSet' | 'noBox' | 'forTrade' | 'isExpansion',
+  v: string,
+) => {
+  if (yes(v)) d[k] = true
+  else if (NO.test(v.trim())) d[k] = undefined
+}
+/** Liste écrite par l'appli : « | » entre les valeurs, et à la fin d'une valeur seule qui contient une virgule. */
+const listCell = (items: string[]) => items.join(' | ') + (items.length === 1 && items[0].includes(',') ? ' |' : '')
+/** Liste lue : séparée par « | » s'il y en a (les virgules font alors partie des valeurs), sinon par des virgules. */
 const list = (v: string) =>
-  v
-    .split(/[|,]/)
-    .map((s) => s.trim())
-    .filter(Boolean)
+  v.includes('|')
+    ? v
+        .split('|')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : toList(v)
 /** La clé d'un libellé, écrit en français ou en anglais (un fichier peut venir de l'autre langue). */
 const findKey = <K extends string>(map: Record<K, string>, v: string): K | undefined => {
   const raw = rawLabels(map)
@@ -116,18 +132,18 @@ const COLUMNS: Column[] = [
   { header: 'Label', get: (c) => c.label, set: (d, v) => (d.label = v) },
   { header: 'Référence', get: (c) => c.catalogNumber, set: (d, v) => (d.catalogNumber = v) },
   { header: 'Pays', get: (c) => c.country, set: (d, v) => (d.country = v) },
-  { header: 'Genres', get: (c) => c.genres.join(' | '), set: (d, v) => (d.genres = list(v)) },
-  { header: 'Styles', get: (c) => c.styles.join(' | '), set: (d, v) => (d.styles = list(v)) },
+  { header: 'Genres', get: (c) => listCell(c.genres), set: (d, v) => (d.genres = list(v)) },
+  { header: 'Styles', get: (c) => listCell(c.styles), set: (d, v) => (d.styles = list(v)) },
   { header: 'Compositeur', get: (c) => c.composer, set: (d, v) => (d.composer = v) },
   {
     header: 'Sans code-barres',
     get: (c) => yesNo(withoutBarcode(c)),
-    set: (d, v) => (d.noBarcode = yes(v) || undefined),
+    set: (d, v) => setFlag(d, 'noBarcode', v),
   },
   {
     header: 'Compilation perso',
     get: (c) => yesNo(c.personalCompilation),
-    set: (d, v) => (d.personalCompilation = yes(v) || undefined),
+    set: (d, v) => setFlag(d, 'personalCompilation', v),
   },
   {
     // Thème choisi à la main (vide = automatique), relu à l'import d'après son nom.
@@ -303,17 +319,17 @@ const COLUMNS: Column[] = [
   {
     header: 'Coffret',
     get: (c) => (c.boxSet ? 'oui' : 'non'),
-    set: (d, v) => (d.boxSet = yes(v) || undefined),
+    set: (d, v) => setFlag(d, 'boxSet', v),
   },
   {
     header: 'Contenu du coffret',
-    get: (c) => (c.contents ?? []).join(' | '),
+    get: (c) => listCell(c.contents ?? []),
     set: (d, v) => (d.contents = list(v).length ? list(v) : undefined),
   },
   {
     header: 'Sans boîte',
     get: (c) => (c.noBox ? 'oui' : 'non'),
-    set: (d, v) => (d.noBox = yes(v) || undefined),
+    set: (d, v) => setFlag(d, 'noBox', v),
   },
   // --- Jeux : état, région, où j'en suis ; tous univers : prêt, à échanger ---
   {
@@ -370,7 +386,7 @@ const COLUMNS: Column[] = [
   {
     header: 'À échanger / à vendre',
     get: (c) => yesNo(c.forTrade),
-    set: (d, v) => (d.forTrade = yes(v) || undefined),
+    set: (d, v) => setFlag(d, 'forTrade', v),
   },
   {
     header: 'Étiquettes',
@@ -397,7 +413,7 @@ const COLUMNS: Column[] = [
   {
     header: 'Extension',
     get: (c) => (mediaOf(c) === 'societe' ? yesNo(c.isExpansion) : ''),
-    set: (d, v) => (d.isExpansion = yes(v) || undefined),
+    set: (d, v) => setFlag(d, 'isExpansion', v),
   },
   { header: 'Pièces manquantes', get: (c) => c.missingPieces, set: (d, v) => (d.missingPieces = v || undefined) },
   { header: 'Largeur (cm)', get: (c) => c.widthCm, set: (d, v) => (d.widthCm = num(v)) },
@@ -422,6 +438,12 @@ export async function buildCsv(): Promise<File> {
   // Le caractère invisible (BOM) au début indique à Excel que le fichier est en UTF-8 (accents).
   return new File(['\uFEFF' + toCsv(rows)], `mediamwa-${date}.csv`, { type: 'text/csv' })
 }
+
+/** Le texte d'une cellule, sans la forme ="…" qui garde les zéros des codes-barres dans Excel. */
+const cellText = (raw: string) => raw.replace(/^="(.*)"$/, '$1').trim()
+
+/** Champs qu'un « non » (ou le retour à la valeur de départ : musique, CD) efface vraiment. */
+const CLEARABLE = new Set(['media', 'musicFormat', 'noBarcode', 'personalCompilation', 'boxSet', 'noBox', 'forTrade', 'isExpansion'])
 
 export interface CsvReport {
   added: number
@@ -465,25 +487,38 @@ export async function importCsvText(text: string): Promise<CsvReport> {
     const media = (mediaIndex >= 0 && mediaFromText(row[mediaIndex] ?? '')) || (existing ? mediaOf(existing) : 'cd')
     const changes: Partial<CdDraft> = {}
     row.forEach((raw, i) => {
-      const value = raw.replace(/^="(.*)"$/, '$1')
-      if (value.trim() !== '') columns[i]?.set?.(changes, value.trim(), media)
+      const value = cellText(raw)
+      // Cellule laissée telle que l'appli l'a écrite : rien à relire (une date perdrait son heure, etc.).
+      if (value === '' || (existing && value === cellText(String(columns[i]?.get(existing) ?? '')))) return
+      columns[i]?.set?.(changes, value, media)
     })
+    // Une seule partie de l'achat, des notes ou du prêt a changé : le reste est gardé.
+    if (existing?.purchase && changes.purchase) changes.purchase = { ...existing.purchase, ...changes.purchase }
+    if (existing?.scores && changes.scores) changes.scores = { ...existing.scores, ...changes.scores }
+    if (existing?.loan && changes.loan) {
+      changes.loan = { to: changes.loan.to || existing.loan.to, at: changes.loan.at || existing.loan.at }
+    }
     // Prêt : il faut le nom ; sans date, celle déjà connue pour ce prêt, sinon aujourd'hui.
     if (changes.loan) {
       if (!changes.loan.to) delete changes.loan
-      else if (!changes.loan.at) changes.loan.at = existing?.loan?.to === changes.loan.to ? existing.loan.at : Date.now()
+      else if (!changes.loan.at) changes.loan.at = Date.now()
     }
     if (existing) {
       // On ne garde que ce qui change vraiment : un CD identique n'est pas touché
       // (sa date de modification reste la même, ce qui compte pour la synchro téléphone ↔ PC).
       const diff = Object.fromEntries(
-        Object.entries(changes).filter(([k, v]) =>
+        Object.entries(changes).filter(([k, v]) => {
+          const mine = existing[k as keyof Cd]
+          // Valeur vide : une case passée à « non » (ou un support revenu à CD) ; le reste n'est jamais effacé.
+          if (v === undefined) return CLEARABLE.has(k) && !!mine
           // « Sans code-barres » est souvent déduit (pas de code enregistré) : pas un vrai changement.
-          k === 'noBarcode' ? !!v !== withoutBarcode(existing) : JSON.stringify(v) !== JSON.stringify(existing[k as keyof Cd]),
-        ),
+          return k === 'noBarcode' ? !withoutBarcode(existing) : JSON.stringify(v) !== JSON.stringify(mine)
+        }),
       ) as Partial<CdDraft>
       if (Object.keys(diff).length) {
         await updateCd(existing.id, diff)
+        const cleared = Object.keys(diff).filter((k) => diff[k as keyof CdDraft] === undefined)
+        if (cleared.length) await db.cds.update(existing.id, Object.fromEntries(cleared.map((k) => [k, undefined])))
         report.updated++
       } else {
         report.unchanged++

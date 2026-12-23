@@ -48,7 +48,7 @@ async function restore(event: Event) {
   if (!file) return
   restoreError.value = ''
   try {
-    await importBackup(file, true)
+    await importBackup(file, true, true)
   } catch (e) {
     restoreError.value = e instanceof Error ? t(e.message) : t('Import impossible.')
   }

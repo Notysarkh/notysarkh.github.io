@@ -1,4 +1,4 @@
-import { shallowReactive } from 'vue'
+import { shallowReactive, type Ref } from 'vue'
 import { keepScreenOn } from '../lib/wakeLock'
 import type { JobLine } from './jobLines'
 
@@ -28,4 +28,18 @@ export function beginLongWork(work: LongWork): () => void {
     const i = longWorks.indexOf(work)
     if (i >= 0) longWorks.splice(i, 1)
   }
+}
+
+/** Import ou envoi compté par son écran (« 12 / 80 ») et arrêté par son bouton. */
+export function beginCountedWork(
+  run: { done: Ref<number>; total: Ref<number>; stop: Ref<boolean> },
+  text: (p: { done: number; total: number }) => string,
+): () => void {
+  return beginLongWork({
+    line: () => {
+      const p = { done: run.done.value, total: run.total.value }
+      return { ...p, text: text(p) }
+    },
+    stop: () => (run.stop.value = true),
+  })
 }

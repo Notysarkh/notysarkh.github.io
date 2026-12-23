@@ -6,6 +6,7 @@ import type { Platform } from '../db/types'
 import type { Cd, SoldItem, ValuePoint } from '../db/types'
 import { mergeSales } from './sales'
 import { mergeHistory } from './valueHistory'
+import { openGaps } from './shelfGaps'
 import { saveSetting, settings } from './settings'
 import type { Country, Currency } from '../lib/region'
 import { addV2Furniture } from '../layout/furniture'
@@ -184,7 +185,11 @@ export function mergeDeleted(a: { id: string; at: number }[], b: { id: string; a
  * (cas typique : rangement préparé sur le PC, puis import sur le téléphone), on reprend automatiquement
  * les meubles, les thèmes et le rangement du fichier : sans eux, les emplacements des CD ne voudraient rien dire.
  */
-export async function importBackup(file: File, replaceRules = false): Promise<ImportReport> {
+/**
+ * `restore` : « Restaurer une sauvegarde ». Les objets du fichier supprimés ici depuis reviennent. Sans lui (foyer,
+ * transfert), une suppression l'emporte : l'objet effacé sur un téléphone ne doit pas revenir par l'autre.
+ */
+export async function importBackup(file: File, replaceRules = false, restore = false): Promise<ImportReport> {
   let data: BackupFile
   try {
     data = JSON.parse(await file.text())
@@ -199,7 +204,24 @@ export async function importBackup(file: File, replaceRules = false): Promise<Im
   }
   const report: ImportReport = { added: 0, updated: 0, unchanged: 0, rulesReplaced: false, layoutAdopted: false, sold: 0, deleted: 0 }
   // Suppressions : celles des deux appareils. Un objet supprimé n'est pas recréé, sauf s'il a été modifié après.
-  const deletions = mergeDeleted(settings.deletedItems, Array.isArray(data.deleted) ? data.deleted : [])
+  const inFile = Array.isArray(data.deleted) ? data.deleted : []
+  if (restore) {
+    const wanted = new Map(data.cds.filter((c) => c?.id).map((c) => [c.id, c]))
+    const undone = settings.deletedItems.filter((d) => wanted.has(d.id) && d.at >= (wanted.get(d.id)!.updatedAt ?? 0))
+    if (undone.length) {
+      const now = Date.now()
+      // Datés de maintenant : ils reviendront aussi chez les autres membres du foyer.
+      for (const d of undone) wanted.get(d.id)!.updatedAt = now
+      const ids = new Set(undone.map((d) => d.id))
+      // Leurs voisins s'étaient resserrés : on rouvre leur place dans la rangée.
+      await openGaps(undone.map((d) => wanted.get(d.id)!.location))
+      await saveSetting(
+        'deletedItems',
+        settings.deletedItems.filter((d) => !ids.has(d.id)),
+      )
+    }
+  }
+  const deletions = mergeDeleted(settings.deletedItems, inFile)
   const deletedAt = new Map(deletions.map((d) => [d.id, d.at]))
   // (Un objet sans date de modification n'est jamais pris pour un objet supprimé s'il n'est pas dans la liste.)
   const isDeleted = (cd: Cd) => deletedAt.has(cd.id) && deletedAt.get(cd.id)! >= (cd.updatedAt ?? 0)

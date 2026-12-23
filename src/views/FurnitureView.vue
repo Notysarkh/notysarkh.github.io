@@ -14,6 +14,7 @@ import {
   type Furniture,
   type Orientation,
 } from '../layout/furniture'
+import { offerUndo } from '../services/undo'
 import { currentMedia, saveSetting, settings } from '../services/settings'
 import { MEDIA, mediaInfo, type MediaKind } from '../lib/media'
 import { locale, t } from '../i18n'
@@ -58,9 +59,16 @@ function move(i: number, delta: number) {
 }
 
 function remove(f: Furniture) {
-  if (!window.confirm(t('Retirer « {name} » ? Son contenu sera réparti ailleurs au prochain calcul.', { name: f.name }))) return
-  list.splice(list.indexOf(f), 1)
+  const at = list.indexOf(f)
+  const copy = JSON.parse(JSON.stringify(f)) as Furniture
+  list.splice(at, 1)
   void commit()
+  // Lu dans les réglages : « Annuler » marche aussi après avoir quitté l'écran.
+  offerUndo(t('« {name} » retiré', { name: f.name }), async () => {
+    const now = JSON.parse(JSON.stringify(settings.furniture)) as Furniture[]
+    now.splice(at, 0, copy)
+    await saveSetting('furniture', now)
+  })
 }
 
 const modelKey = ref(MODELS[1].key)

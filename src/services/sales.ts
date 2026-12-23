@@ -1,6 +1,7 @@
 import { db } from '../db/database'
 import type { Cd, SoldItem } from '../db/types'
 import { saveSetting, settings } from './settings'
+import { closeGaps } from './shelfGaps'
 
 // Ventes : un objet vendu quitte la collection (il ne compte plus, ni dans le rangement, ni dans les statistiques
 // de la collection) et rejoint l'historique des ventes, avec son prix de vente. Le bénéfice = vendu − payé.
@@ -20,6 +21,7 @@ export async function sellItem(id: string, sale: { price?: number; to?: string; 
   }
   await saveSetting('soldItems', [record, ...settings.soldItems.filter((s) => s.item.id !== id)])
   await db.cds.delete(id)
+  await closeGaps([cd.location])
   return record
 }
 

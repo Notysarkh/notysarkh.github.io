@@ -509,7 +509,7 @@ export const EN: Record<string, string> = {
   'Discogs : en vente': 'Discogs: for sale',
   Discogs: 'Discogs',
   '« {title} » ajouté à tes envies.': '"{title}" added to your wishlist.',
-  'Retirer « {title} » de tes envies ?': 'Remove "{title}" from your wishlist?',
+  '« {title} » retiré de tes envies': '"{title}" removed from your wishlist',
   'Mes envies': 'My wishlist',
   'Ajouter une envie': 'Add a wish',
   'Réalisateur (facultatif)': 'Director (optional)',
@@ -546,7 +546,6 @@ export const EN: Record<string, string> = {
   'Suivre à nouveau {name}': 'Follow {name} again',
   Suivre: 'Follow',
   'Mes envies : {title}': 'My wishlist: {title}',
-  '« {title} » retiré de tes envies': '“{title}” removed from your wishlist',
   'Sortie le {date}': 'Out on {date}',
   'Sortie en {date}': 'Out in {date}',
   'Sorti le {date}': 'Released on {date}',
@@ -814,8 +813,7 @@ export const EN: Record<string, string> = {
   Auto: 'Auto',
   'Fusionner « {from} » dans « {to} » ?': 'Merge "{from}" into "{to}"?',
   'Un thème « {name} » existe déjà.': 'A theme "{name}" already exists.',
-  'Supprimer le thème « {name} » ? Ses {many} seront reclassés ailleurs (ou « À classer »).':
-    'Delete the theme "{name}"? Its {many} will be sorted elsewhere (or "To sort").',
+  'Thème « {name} » supprimé': 'Theme "{name}" deleted',
   'Revenir aux thèmes et règles par défaut ? Les choix forcés ({creators}) seront oubliés.':
     'Go back to the default themes and rules? Forced choices ({creators}) will be forgotten.',
   'Éditeur (A → Z), puis date': 'Publisher (A → Z), then date',
@@ -1371,7 +1369,8 @@ export const EN: Record<string, string> = {
     'BnF catalogue. Add your TMDB key in {link} to also search TMDB.',
   'Catalogue de la BnF (jeux édités en France). Ajoute ta clé RAWG dans les {link} pour les jeux importés.':
     'BnF catalogue (games published in France). Add your RAWG key in {link} for imported games.',
-  'Effacer la liste ? (Ta collection ne change pas.)': "Clear the list? (Your collection doesn't change.)",
+  'Liste effacée': 'List cleared',
+  'Recherche interrompue : scanne-le de nouveau.': 'Search interrupted: scan it again.',
   'Hors connexion : seule ta collection a été vérifiée.': 'Offline: only your collection was checked.',
   'Changement de thème : {n} objet à déplacer, maintenant « à ranger ». Sa fiche « Où le ranger » donne la nouvelle place.':
     'Theme changed: {n} item to move, now "to shelve". Its "Where to shelve it" card shows the new spot.',
@@ -1392,8 +1391,7 @@ export const EN: Record<string, string> = {
   'Bienvenue ! Choisis tes consoles, dans l’ordre voulu : chacune aura sa place dans tes meubles.':
     'Welcome! Pick your consoles, in the order you want: each gets its own spot in your furniture.',
   'Aucune console : touche celles que tu possèdes ci-dessous.': 'No consoles yet: tap the ones you own below.',
-  'Retirer « {name} » ? Son contenu sera réparti ailleurs au prochain calcul.':
-    'Remove "{name}"? Its contents will be spread elsewhere at the next calculation.',
+  '« {name} » retiré': '"{name}" removed',
   'Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.':
     'No numbered series: fill in "Series" and "Volume" (books) or "Saga or TV series" and "No." (movies) on the items.',
   'Aucune ligne trouvée : la 1re ligne doit contenir le nom des colonnes.': 'No rows found: the first row must hold the column names.',
@@ -1413,7 +1411,7 @@ export const EN: Record<string, string> = {
   'Annuler la vente de « {title} » ? Il revient dans ta collection.': 'Undo the sale of "{title}"? It comes back into your collection.',
   'Aucune vente. Sur une fiche : « Prêter ou vendre », puis « Je l’ai vendu ».':
     'No sales yet. On an item: "Lend or sell", then "I sold it".',
-  'Vider la file d’attente ? Ta collection ne change pas.': "Empty the queue? Your collection doesn't change.",
+  'File de scan vidée': 'Scan queue emptied',
   'Efface TOUTE la collection de cet appareil (exporte une sauvegarde avant). Tape EFFACER pour confirmer.':
     'Deletes the WHOLE collection on this device (export a backup first). Type DELETE to confirm.',
   'Réglages développeur : génère un jeton personnel (« token »).': 'Developer settings: generate a personal token.',
@@ -1730,7 +1728,7 @@ export const EN: Record<string, string> = {
   '{n} sans note (ni la tienne ni d’avis extérieurs), écarté(s) par le filtre de note.':
     '{n} without a rating (neither yours nor outside reviews), left out by the rating filter.',
   'Compléter ce niveau sans rien effacer': 'Add to this shelf without erasing anything',
-  'Effacer « {when} » de l’historique ?': 'Remove "{when}" from your history?',
+  '« {when} » effacé de l’historique': '"{when}" removed from your history',
   'Une fois passée': 'A past time',
   'Quel mois ? (si tu t’en souviens)': 'Which month? (if you remember)',
   'En quelle année ?': 'Which year?',
@@ -1856,7 +1854,9 @@ export const EN: Record<string, string> = {
   'Ma collection Mediamwa': 'My Mediamwa collection',
   '{name} : {count}, envoyée le {date}.': '{name}: {count}, sent on {date}.',
   'Fichier illisible.': 'Unreadable file.',
-  'Retirer « {name} » de cet appareil ?': 'Remove "{name}" from this device?',
+  'Quitter sans enregistrer tes modifications ?': 'Leave without saving your changes?',
+  'Pas enregistré : l’appareil n’a plus de place.': 'Not saved: this device has run out of space.',
+  'Pas enregistré. Ferme l’appli, rouvre-la et réessaie.': 'Not saved. Close the app, reopen it and try again.',
   'tome {n}': 'volume {n}',
   'Quelqu’un t’a envoyé sa collection Mediamwa pour éviter les cadeaux en double ?':
     "Has someone sent you their Mediamwa collection so you don't buy a gift they already have?",

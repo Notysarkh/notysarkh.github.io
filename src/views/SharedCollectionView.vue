@@ -2,6 +2,7 @@
 import Icon from '../components/Icon.vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { offerUndo } from '../services/undo'
 import { fuzzyFilter } from '../lib/fuzzy'
 import { MEDIA, mediaInfo, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
@@ -112,8 +113,11 @@ async function openText(text: string) {
 async function remove() {
   const c = current.value
   if (!c) return
-  if (!window.confirm(t('Retirer « {name} » de cet appareil ?', { name: collectionName(c) }))) return
   await removeReceived(c.id)
+  offerUndo(t('« {name} » retiré', { name: collectionName(c) }), async () => {
+    await saveReceived(c, c.receivedAt)
+    await refresh()
+  })
   selectedId.value = ''
   await refresh()
 }
