@@ -32,6 +32,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
   { name: 'Open Library', url: 'https://openlibrary.org', note: 'Livres et couvertures.' },
   { name: 'Google Books', url: 'https://books.google.com', note: 'Livres (« Powered by Google »).', logo: googleLogo, light: true },
   { name: 'Wikidata', url: 'https://www.wikidata.org', note: 'Films, séries et jeux (données CC0).' },
+  { name: 'GameUPC', url: 'https://gameupc.com', note: 'Jeux de société par leur code-barres.' },
   { name: 'Open Products Facts', url: 'https://world.openproductsfacts.org', note: 'Noms de produits (base sous licence ODbL).' },
   { name: 'Lucide', url: 'https://lucide.dev', note: 'Icônes de l’appli (licence ISC).' },
 ]
@@ -75,6 +76,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
         <li>{{ t('Livres : BnF, Open Library, Google Books.') }}</li>
         <li>{{ t('Films : BnF et Wikidata ; TMDB et OMDb avec tes clés.') }}</li>
         <li>{{ t('Jeux : BnF et Wikidata ; RAWG avec ta clé.') }}</li>
+        <li>{{ t('Jeux de société : Wikidata ; GameUPC par le relais de Mediamwa (Cloudflare), code-barres seulement.') }}</li>
         <li>{{ t('Code-barres inconnu (film ou jeu) : Open Products Facts.') }}</li>
         <li>{{ t('Photos : envoyées à Anthropic seulement si tu as une clé et demandes leur lecture.') }}</li>
         <li>{{ t('Chaque clé n’est envoyée qu’à son propre service.') }}</li>

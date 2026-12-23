@@ -21,4 +21,11 @@ DAILY_CAP = "300"
 # Sites autorisés à appeler le relais.
 ALLOWED_ORIGINS = "https://notysarkh.github.io,http://localhost:5173,http://localhost:4173"
 
-# Secrets (jamais ici) : ANTHROPIC_API_KEY (clé de l'espace de travail « Mediamwa démo »), TURNSTILE_SECRET, IP_SALT.
+# GameUPC : jeux de société par code-barres. Version de TEST, avec leur clé de démonstration publique, en attendant la
+# clé de Mediamwa (secret GAMEUPC_KEY). Adresse vide = GameUPC coupé, l'appli passe aux autres bases.
+GAMEUPC_URL = "https://api.gameupc.com/test/upc"
+GAMEUPC_IP_DAILY = "300"
+GAMEUPC_DAILY = "1500"
+
+# Secrets (jamais ici) : ANTHROPIC_API_KEY (clé de l'espace de travail « Mediamwa démo »), TURNSTILE_SECRET, IP_SALT,
+# et GAMEUPC_KEY (facultatif : sans lui, la clé de démonstration publique de GameUPC).

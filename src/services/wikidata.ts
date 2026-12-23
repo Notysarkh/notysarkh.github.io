@@ -451,6 +451,27 @@ export async function searchWikidataBoardsByCode(code: string, priority: Priorit
   return found.map((c) => ({ ...c, draft: { ...c.draft, barcode: code, confidenceReasons: ['Trouvé par le code-barres (Wikidata)'] } }))
 }
 
+/** Jeux de société par leur identifiant BoardGameGeek (P2339) : identifiant → fiche Wikidata. */
+export async function wikidataBoardsByBgg(bggIds: string[], priority: Priority = 'normal'): Promise<Map<string, Candidate>> {
+  const ids = [...new Set(bggIds)].filter((x) => /^\d+$/.test(x))
+  const out = new Map<string, Candidate>()
+  if (!ids.length) return out
+  const query = `SELECT DISTINCT ?item ?bgg WHERE { VALUES ?bgg { ${ids.map((x) => `"${x}"`).join(' ')} } ?item wdt:P2339 ?bgg }`
+  const rows = await sparql<{ item: { value: string }; bgg: { value: string } }>(query, priority)
+  const byItem = rows.map((r) => ({ id: r.item.value.split('/').pop()!, bgg: r.bgg.value }))
+  const found = await boardCandidates(
+    [...new Set(byItem.map((r) => r.id))].map((id) => ({ id })),
+    settings.language,
+    priority,
+  )
+  for (const { id, bgg } of byItem) {
+    const c = found.find((x) => x.key === `wd:${id}`)
+    // Un objet Wikidata peut porter deux identifiants (deux éditions) : la fiche garde celui demandé.
+    if (c && !out.has(bgg)) out.set(bgg, { ...c, draft: { ...c.draft, bggId: bgg } })
+  }
+  return out
+}
+
 async function sparql<Row>(query: string, priority: Priority): Promise<Row[]> {
   const params = new URLSearchParams({ query, format: 'json' })
   const data = await throttledJson<{ results?: { bindings?: Row[] } }>(throttle, `${SPARQL}?${params}`, {}, priority, 0)

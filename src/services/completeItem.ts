@@ -12,6 +12,7 @@ import { gameSize, identifyGame } from './games'
 import { identifyBarcode } from './identify'
 import { searchItems } from './photoItems'
 import { refreshScoresOf } from './scores'
+import { searchBoardsByCode } from './boardSearch'
 import { searchWikidataBoardGames, searchWikidataBoardsByCode } from './wikidata'
 
 // « Compléter en ligne » (22/12/2026) : depuis une fiche saisie à la main (ou sans image), relancer la recherche et
@@ -42,7 +43,13 @@ export async function searchByCode(cd: Cd, priority: Priority = 'high'): Promise
   if (media === 'cd') return (await identifyBarcode(code)).candidates
   if (media === 'video') return (await identifyFilm(code, priority)).candidates
   if (media === 'jeu') return (await identifyGame(code, cd.platform, priority)).candidates
-  if (media === 'societe') return searchWikidataBoardsByCode(code, priority)
+  if (media === 'societe') {
+    // Recherche en masse : Wikidata seul, pour ne pas envoyer toute la collection à GameUPC (service gratuit, clé de test).
+    if (priority !== 'high') return searchWikidataBoardsByCode(code, priority)
+    // Un résultat par code est pris pour la même édition : seulement s'il est sûr.
+    const found = await searchBoardsByCode(code, priority)
+    return found.sure ? found.candidates : []
+  }
   return []
 }
 

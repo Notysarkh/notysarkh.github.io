@@ -13,6 +13,7 @@ export function sourceLabel(key: string): string {
         rawg: 'RAWG',
         mb: 'MusicBrainz',
         wd: 'Wikidata',
+        gupc: 'GameUPC',
         // Jeu de société tel que tapé ou lu sur la boîte.
         societe: t('Saisie'),
       } as Record<string, string>
