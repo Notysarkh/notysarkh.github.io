@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import type { Candidate, Cd } from '../db/types'
+import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { boardInfoText } from '../lib/boardGames'
 import { mediaOf } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
@@ -20,6 +21,7 @@ import { hasRawgKey } from '../services/rawg'
 import { hasTmdbKey } from '../services/tmdb'
 import { fmtMinutes } from '../services/tonight'
 import { shown, t } from '../i18n'
+import BarcodeScanner from './BarcodeScanner.vue'
 import CoverImage from './CoverImage.vue'
 import Icon from './Icon.vue'
 import KeyPrompt from './KeyPrompt.vue'
@@ -44,6 +46,20 @@ const results = ref<Candidate[] | null>(null)
 let exact = new Set<string>()
 let run = 0
 
+/** Jeu de société sans code-barres : on peut lire celui de la boîte ici (beaucoup de jeux ne se trouvent que par lui). */
+const scanned = ref<string>()
+const typed = ref('')
+const codeError = ref('')
+const askCode = computed(() => media === 'societe' && !props.cd.barcode && !searching.value && !(scanned.value && results.value?.length))
+function onCode(raw: string) {
+  const code = canonicalBarcode(raw)
+  codeError.value = isValidGtin(code) ? '' : t('Le code {code} semble faux (clé de contrôle incorrecte). Vérifie-le.', { code: raw.trim() })
+  if (codeError.value) return
+  typed.value = ''
+  scanned.value = code
+  void search(true)
+}
+
 async function search(byCode = false) {
   if (!title.value.trim() && !byCode) return
   const mine = ++run
@@ -51,7 +67,12 @@ async function search(byCode = false) {
   error.value = ''
   results.value = null
   try {
-    const found = await searchForItem(props.cd, { title: title.value, creator: creator.value, platform: platform.value, byCode })
+    const found = await searchForItem(scanned.value ? { ...props.cd, barcode: scanned.value } : props.cd, {
+      title: title.value,
+      creator: creator.value,
+      platform: platform.value,
+      byCode,
+    })
     // Une recherche plus récente est partie entre-temps : on ignore cette réponse.
     if (mine !== run) return
     exact = found.exact
@@ -84,7 +105,7 @@ async function pick(c: Candidate) {
   const full = c.enriched ? c : await enrichCandidate(c, 'high').catch(() => c)
   picking.value = undefined
   picked.value = full
-  completion.value = compareWith(props.cd, full.draft, exact.has(c.key))
+  completion.value = compareWith(props.cd, full.draft, exact.has(c.key), scanned.value)
 }
 
 const LABELS: Record<RowKey, () => string> = {
@@ -193,7 +214,9 @@ async function apply() {
         </button>
       </form>
       <p v-if="error" class="notice notice-danger" role="alert">{{ error }} {{ t('Réessaie dans quelques secondes.') }}</p>
-      <p v-if="results && !results.length" class="notice" role="status">{{ t('Aucun résultat : moins de mots ?') }}</p>
+      <p v-if="results && !results.length" class="notice" role="status">
+        {{ media === 'societe' ? t('Aucun résultat.') : t('Aucun résultat : moins de mots ?') }}
+      </p>
       <template v-if="results?.length">
         <SourceCredits :keys="results.map((c) => c.key)" />
         <ul class="cd-list">
@@ -208,6 +231,21 @@ async function apply() {
             </button>
           </li>
         </ul>
+      </template>
+      <template v-if="askCode">
+        <BarcodeScanner compact @detected="onCode" />
+        <form class="row" @submit.prevent="onCode(typed)">
+          <input
+            v-model="typed"
+            class="grow"
+            inputmode="numeric"
+            autocomplete="off"
+            :placeholder="t('…ou tape le code-barres')"
+            :aria-label="t('Code-barres')"
+          />
+          <button class="btn" type="submit" :disabled="!typed.trim()">{{ t('Rechercher') }}</button>
+        </form>
+        <p v-if="codeError" class="notice notice-danger small" role="alert">{{ codeError }}</p>
       </template>
       <KeyPrompt
         v-if="missingKey && !searching"

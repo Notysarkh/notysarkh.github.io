@@ -45,11 +45,8 @@ export async function searchByCode(cd: Cd, priority: Priority = 'high'): Promise
   if (media === 'video') return (await identifyFilm(code, priority)).candidates
   if (media === 'jeu') return (await identifyGame(code, cd.platform, priority)).candidates
   if (media === 'societe') {
-    const found = await searchBoardsByCode(code, priority)
-    if (found.sure) return found.candidates
-    // Pas sûr. À l'écran, un résultat par code est pris pour la même édition : la recherche par titre le proposera.
-    // En masse, le premier peut servir : son titre est comparé à celui de la fiche (missingSearch.ts).
-    return priority === 'high' ? [] : found.candidates.slice(0, 1)
+    // Pas sûr : le premier peut servir, son titre est comparé à celui de la fiche (missingSearch.ts).
+    return (await searchBoardsByCode(code, priority)).candidates.slice(0, 1)
   }
   return []
 }
@@ -72,10 +69,21 @@ export interface ItemResults {
 
 /** Cherche par le code-barres et par le titre en même temps ; les résultats du code-barres passent devant. */
 export async function searchForItem(cd: Cd, q: ItemQuery): Promise<ItemResults> {
-  const answers = await Promise.allSettled([q.byCode ? searchByCode(cd) : Promise.resolve([]), searchByTitle(cd, q)])
+  // Jeux de société : le code-barres donne parfois plusieurs jeux possibles, à proposer après ceux du titre.
+  const guesses: Candidate[] = []
+  const byCode = async () => {
+    if (mediaOf(cd) !== 'societe' || !cd.barcode || !isValidGtin(cd.barcode)) return searchByCode(cd)
+    const found = await searchBoardsByCode(cd.barcode, 'high')
+    if (found.sure) return found.candidates
+    guesses.push(...found.candidates)
+    return []
+  }
+  const answers = await Promise.allSettled([q.byCode ? byCode() : Promise.resolve([]), searchByTitle(cd, q)])
   const [code, title] = answers.map((a) => (a.status === 'fulfilled' ? a.value : []))
   const exact = new Set(code.map((c) => c.key))
-  const candidates = [...code, ...title.filter((c) => !exact.has(c.key))]
+  const candidates = [...code]
+  const sameGame = (a: Candidate, b: Candidate) => a.key === b.key || (!!a.draft.bggId && a.draft.bggId === b.draft.bggId)
+  for (const c of [...title, ...guesses]) if (!candidates.some((x) => sameGame(x, c))) candidates.push(c)
   // Rien trouvé alors qu'une base n'a pas répondu : c'est une panne, pas « aucun résultat ».
   const failed = answers.find((a) => a.status === 'rejected')
   if (!candidates.length && failed) throw failed.reason
@@ -144,8 +152,8 @@ const MUSIC_IDS = [
   'releaseTypes',
 ] as const
 
-/** Compare la fiche au résultat choisi. `sameEdition` : trouvé par le code-barres. */
-export function compareWith(cd: Cd, found: CdDraft, sameEdition = false): Completion {
+/** Compare la fiche au résultat choisi. `sameEdition` : trouvé par le code-barres ; `scanned` : code lu à l'instant sur la boîte. */
+export function compareWith(cd: Cd, found: CdDraft, sameEdition = false, scanned?: string): Completion {
   const rows: CompletionRow[] = []
   const add = (key: RowKey, before: string | undefined, after: string | undefined, changes: Partial<Cd>, checked = !before) => {
     if (!after || (before && same(before, after))) return
@@ -193,7 +201,9 @@ export function compareWith(cd: Cd, found: CdDraft, sameEdition = false): Comple
     add('age', cd.minAge?.toString(), found.minAge?.toString(), { minAge: found.minAge })
   }
   // Code-barres d'un résultat trouvé par le titre : c'est peut-être une autre édition, donc décoché.
-  if (!cd.barcode && !cd.noBarcode) add('barcode', undefined, found.barcode, { barcode: found.barcode }, sameEdition)
+  // Lu sur la boîte : c'est le bon, même si la fiche (liste importée) était notée « sans code-barres ».
+  if (scanned && !cd.barcode) add('barcode', undefined, scanned, { barcode: scanned, noBarcode: false })
+  else if (!cd.barcode && !cd.noBarcode) add('barcode', undefined, found.barcode, { barcode: found.barcode }, sameEdition)
 
   const fill = (keys: readonly (keyof CdDraft)[]) => {
     for (const k of keys) if (cd[k] == null && found[k] != null) Object.assign(extra, { [k]: found[k] })
