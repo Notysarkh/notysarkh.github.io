@@ -28,10 +28,9 @@ import { searchByText } from '../services/identify'
 import { settings } from '../services/settings'
 import { platformLabel } from '../lib/platforms'
 import CoverImage from './CoverImage.vue'
-import KeyPrompt from './KeyPrompt.vue'
+import ReaderSwitch from './ReaderSwitch.vue'
 import PlatformSelect from './PlatformSelect.vue'
-import { canReadWithClaude, readItemsFromPhoto } from '../services/vision'
-import { prepareRead } from '../services/photoReader'
+import { photoSize, prepareRead, readerReady, readPhoto } from '../services/photoReader'
 import { photoToThumbnail } from '../lib/image'
 import { sourceLabel } from '../lib/sources'
 import SourceCredits from './SourceCredits.vue'
@@ -128,14 +127,14 @@ async function searchTitle() {
     searching.value = false
   }
 }
-/** Jeu au code-barres inconnu : Claude lit la jaquette, puis la recherche se lance avec le titre lu. */
+/** Jeu au code-barres inconnu : le lecteur choisi lit la jaquette, puis la recherche se lance avec le titre lu. */
 const readingPhoto = ref(false)
 /** Photo de la boîte d'un jeu de société : image de la fiche si aucune n'est trouvée en ligne. */
 const boxPhoto = ref<string>()
 const coverInput = ref<HTMLInputElement>()
 /** Lecture offerte : l'accord d'abord (la vérification anti-robot se prépare pendant la photo), puis l'appareil photo. */
 async function pickCover() {
-  if (!(await prepareRead('claude'))) return
+  if (!(await prepareRead())) return
   coverInput.value?.click()
 }
 async function readCover(event: Event) {
@@ -145,7 +144,7 @@ async function readCover(event: Event) {
   searchError.value = ''
   try {
     const m = media.value
-    const [g] = await readItemsFromPhoto(await photoToThumbnail(file, 1568), m, m === 'jeu' ? searchPlatform.value : undefined)
+    const [g] = await readPhoto(await photoToThumbnail(file, photoSize()), m, m === 'jeu' ? searchPlatform.value : undefined)
     if (!g) {
       searchError.value = t('Rien de reconnu sur la photo : tape le titre.')
       return
@@ -298,15 +297,11 @@ const otherEdition = computed(
             <Icon name="search" /> {{ searching ? t('Recherche…') : t('Chercher') }}
           </button>
         </div>
-        <button v-if="!canReadWithClaude()" type="button" class="btn btn-small photo-btn" @click="keyAsked = true">
+        <button v-if="!readerReady()" type="button" class="btn btn-small photo-btn" @click="keyAsked = true">
           <Icon name="camera" /> {{ photoLabel }}
         </button>
-        <KeyPrompt
-          v-if="keyAsked && !canReadWithClaude()"
-          service="anthropic"
-          :why="t('Code inconnu ? Une photo de la pochette ou de la boîte suffit.')"
-        />
-        <button v-if="canReadWithClaude()" type="button" class="btn btn-small photo-btn" :disabled="readingPhoto" @click="pickCover">
+        <ReaderSwitch v-if="keyAsked && !readerReady()" :why="t('Code inconnu ? Une photo de la pochette ou de la boîte suffit.')" />
+        <button v-if="readerReady()" type="button" class="btn btn-small photo-btn" :disabled="readingPhoto" @click="pickCover">
           <Icon name="camera" /> {{ readingPhoto ? t('Lecture de la photo…') : photoLabel }}
         </button>
         <input ref="coverInput" type="file" accept="image/*" capture="environment" hidden @change="readCover" />

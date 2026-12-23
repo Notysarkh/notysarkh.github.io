@@ -13,10 +13,11 @@ import { useMedia } from '../composables/useMedia'
 import { itemsOf } from '../db/database'
 import type { Candidate, Cd, MusicFormat, Platform, VideoFormat } from '../db/types'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
+import { shrinkPhoto } from '../lib/image'
 import { platformLabel } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { addCd } from '../services/collection'
-import { alreadyOwnedItem, draftForPhotoItem, resolveSeenItem, sameItem, type PhotoItem } from '../services/photoItems'
+import { alreadyOwnedItem, draftForPhotoItem, resolveSeenItems, sameItem, type PhotoItem } from '../services/photoItems'
 import { saveSetting, settings } from '../services/settings'
 import { canReadWithClaude, type SeenItem } from '../services/vision'
 import { demoStepLabel } from '../services/demo'
@@ -24,6 +25,7 @@ import {
   askDemoConsentEarly,
   isDoubtful,
   mergeReread,
+  photoSize,
   readPhoto,
   readerReady,
   currentReader,
@@ -105,7 +107,7 @@ async function onPhoto(dataUrl: string) {
   }
 }
 
-/** Ajoute les objets lus à la liste, puis les cherche dans les bases, l'un après l'autre (les bases limitent le rythme). */
+/** Ajoute les objets lus à la liste, puis les cherche dans les bases, trois à la fois (chaque base garde son rythme). */
 async function addRows(seen: SeenItem[], m: typeof media.value) {
   const fresh = seen.map((s) => {
     const row = reactive<Row>({
@@ -129,8 +131,12 @@ async function addRows(seen: SeenItem[], m: typeof media.value) {
         })
       : undefined
   try {
-    for (const row of fresh) {
-      const r = await resolveSeenItem(row.seen, m)
+    const found = resolveSeenItems(
+      fresh.map((row) => row.seen),
+      m,
+    )
+    for (const [i, row] of fresh.entries()) {
+      const r = await found[i]
       row.candidates = r.candidates
       row.chosen = r.chosen
       row.error = r.error
@@ -161,7 +167,7 @@ async function rereadWithClaude() {
   reading.value = true
   const m = media.value
   try {
-    const fromClaude = await readPhoto(photo.value, m, hint(), 'claude')
+    const fromClaude = await readPhoto(await shrinkPhoto(photo.value, photoSize('claude')), m, hint(), 'claude')
     const mine = rows.filter((r) => r.shot === shot)
     const { kept, added: fresh } = mergeReread(
       mine.map((r) => r.seen),
@@ -251,7 +257,6 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
       :has-photo="!!photo"
       hd
       reads
-      :max-size="currentReader() === 'telephone' ? 3072 : undefined"
       :label="rows.length ? t('Photo suivante') : t('Prendre la photo')"
       @photo="onPhoto"
     />

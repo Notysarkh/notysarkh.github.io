@@ -7,7 +7,7 @@ import { MEDIA, type MediaKind } from '../../lib/media'
 import { checkFound } from '../../services/brocante'
 import { brocante, putItem } from '../../services/brocanteStore'
 import { demoStepLabel } from '../../services/demo'
-import { resolveSeenItem } from '../../services/photoItems'
+import { resolveSeenItem, resolveSeenItems } from '../../services/photoItems'
 import { readPhoto, readerReady } from '../../services/photoReader'
 import { currentMedia } from '../../services/settings'
 import Icon from '../Icon.vue'
@@ -84,10 +84,12 @@ async function onPhoto(dataUrl: string) {
     const progress = reactive({ done: 0, total: seen.length })
     if (seen.length >= LONG_ENOUGH)
       end = beginLongWork({ line: () => ({ ...progress, text: t('Objets de la photo : {done} / {total}', progress) }) })
-    for (const s of seen) {
-      const r = await resolveSeenItem(s, media.value)
-      const draft = r.chosen?.draft ?? typedDraft(s.title, s.creator, media.value, s.platform)
-      putItem(await checkFound(draft, media.value, brocante.nextId++))
+    const m = media.value
+    for (const [i, found] of resolveSeenItems(seen, m).entries()) {
+      const r = await found
+      const s = seen[i]
+      const draft = r.chosen?.draft ?? typedDraft(s.title, s.creator, m, s.platform)
+      putItem(await checkFound(draft, m, brocante.nextId++))
       progress.done++
     }
     if (seen.length) message.value = ''

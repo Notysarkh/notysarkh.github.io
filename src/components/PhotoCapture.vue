@@ -3,7 +3,7 @@ import Icon from './Icon.vue'
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { photoToThumbnail, videoToThumbnail } from '../lib/image'
 import { cameraErrorMessage, closeCamera, openCamera } from '../lib/camera'
-import { prepareRead } from '../services/photoReader'
+import { photoSize, prepareRead } from '../services/photoReader'
 import { t } from '../i18n'
 
 // Photo de pochette : ouvre directement la caméra DANS l'appli (au lieu du sélecteur de fichiers,
@@ -16,12 +16,12 @@ const props = defineProps<{
   hd?: boolean
   /** Texte du bouton (par défaut « Prendre une photo »). */
   label?: string
-  /** Taille maximale de l'image (pixels) ; par défaut 320 (vignette), 1568 avec hd. */
+  /** Taille maximale de l'image (pixels) ; par défaut 320 (vignette), 1568 avec hd, celle du lecteur choisi avec reads. */
   maxSize?: number
   /** La photo sera lue (Claude ou téléphone) : en lecture offerte, l'accord est demandé avant d'ouvrir la caméra. */
   reads?: boolean
 }>()
-const maxSize = () => props.maxSize ?? (props.hd ? 1568 : 320)
+const maxSize = () => props.maxSize ?? (props.reads ? photoSize() : props.hd ? 1568 : 320)
 const emit = defineEmits<{ photo: [dataUrl: string] }>()
 
 const video = ref<HTMLVideoElement>()

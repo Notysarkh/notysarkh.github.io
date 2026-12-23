@@ -271,20 +271,29 @@ export interface IdentifyResult {
   candidates: Candidate[]
 }
 
-export async function identifyBarcode(rawBarcode: string): Promise<IdentifyResult> {
+export async function identifyBarcode(rawBarcode: string, priority: Priority = 'normal'): Promise<IdentifyResult> {
   const code = canonicalBarcode(rawBarcode)
 
   // 1. MusicBrainz : on ne garde que les éditions dont le code est exactement le bon.
   // 2. Discogs (si un jeton est configuré), interrogé EN MÊME TEMPS que MusicBrainz pour gagner du temps.
-  //    Une panne Discogs ne bloque pas l'identification.
+  //    La panne d'une base ne bloque pas l'identification : l'autre suffit si elle connaît le disque.
   type DiscogsAnswer = { status: 'ok' | 'non_configure' | 'indisponible'; results: discogs.DgSearchResult[] }
   const discogsSearch: Promise<DiscogsAnswer> = discogs.hasDiscogsToken()
-    ? discogs.searchByBarcode(code).then(
+    ? discogs.searchByBarcode(code, priority).then(
         (results) => ({ status: 'ok', results }),
         () => ({ status: 'indisponible', results: [] }),
       )
     : Promise.resolve({ status: 'non_configure', results: [] })
-  const [mbAll, dg] = await Promise.all([mb.searchReleasesByBarcode(code), discogsSearch])
+  const [mbAnswer, dg] = await Promise.all([
+    mb.searchReleasesByBarcode(code, priority).then(
+      (releases) => ({ releases, error: undefined }),
+      (error: unknown) => ({ releases: [] as mb.MbRelease[], error }),
+    ),
+    discogsSearch,
+  ])
+  // MusicBrainz en panne et rien chez Discogs : c'est une panne (à réessayer), pas un disque inconnu.
+  if (mbAnswer.error && !dg.results.length) throw mbAnswer.error
+  const mbAll = mbAnswer.releases
   const dgResults = dg.results
   const discogsStatus = dg.status
   const mbReleases = mbAll.filter((r) => sameBarcode(r.barcode ?? '', code))

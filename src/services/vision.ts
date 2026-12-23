@@ -192,6 +192,16 @@ function supportOf(value: string, media: MediaKind): VideoFormat | MusicFormat |
   return hit?.[0] as VideoFormat | MusicFormat | undefined
 }
 
+const loadReader = () => Promise.all([import('@anthropic-ai/sdk'), import('zod'), import('@anthropic-ai/sdk/helpers/zod')])
+
+/** Pendant le cadrage de la photo : le module de lecture se télécharge déjà (1re lecture plus rapide). */
+export function preloadVision(): void {
+  loadReader().catch(() => {})
+}
+
+/** Sans réponse au bout d'une minute, nouvel essai (par défaut, le module attendrait 10 minutes). */
+const READ_TIMEOUT_MS = 60_000
+
 /**
  * Lit les objets d'une photo (data URL JPEG). `hint` (jeux) : la console des jeux photographiés, si elle est choisie
  * (utile pour une rangée de tranches d'une seule console).
@@ -205,16 +215,12 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
     return toSeenItems(await readWithDemo(dataUrl, media, hint), media, hint)
   }
   // Module téléchargé à la première lecture seulement (pas à l'installation) : hors connexion, message clair.
-  const [{ default: Anthropic }, { z }, { zodOutputFormat }] = await Promise.all([
-    import('@anthropic-ai/sdk'),
-    import('zod'),
-    import('@anthropic-ai/sdk/helpers/zod'),
-  ]).catch(() => {
+  const [{ default: Anthropic }, { z }, { zodOutputFormat }] = await loadReader().catch(() => {
     // Nouvelle version arrivée entre-temps : ses fichiers ont remplacé ceux-ci, on recharge l'écran.
     recoverIfUpdated()
     throw new Error(PHOTO_NEEDS_INTERNET)
   })
-  const client = new Anthropic({ apiKey: settings.anthropicKey.trim(), dangerouslyAllowBrowser: true })
+  const client = new Anthropic({ apiKey: settings.anthropicKey.trim(), dangerouslyAllowBrowser: true, timeout: READ_TIMEOUT_MS })
   const started = performance.now()
   const Items = z.object({
     items: z.array(

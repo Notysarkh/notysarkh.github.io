@@ -993,6 +993,7 @@ export const EN: Record<string, string> = {
   'Choisi par toi dans Google Books': 'Chosen by you in Google Books',
   'Console à choisir': 'Console to choose',
   'Aucune base ne répond pour le moment.': 'No database is responding right now.',
+  'Une base n’a pas répondu : scanne-le de nouveau.': 'One database did not answer: scan it again.',
   "Ce fichier n'est pas un fichier JSON lisible.": 'This file is not a readable JSON file.',
   "Ce fichier n'est pas une sauvegarde de Mediamwa (ou du Trieur à CD).": 'This file is not a Mediamwa backup.',
   "Cette sauvegarde vient d'une version plus récente de l'appli : mets l'appli à jour.":

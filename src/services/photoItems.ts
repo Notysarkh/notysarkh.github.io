@@ -84,15 +84,14 @@ export interface PhotoItem {
 }
 
 /** Recherche dans les bases de l'univers, avec un 2e essai plus large si rien n'est trouvé. */
-export async function searchItems(seen: SeenItem, media: MediaKind): Promise<Candidate[]> {
+export async function searchItems(seen: SeenItem, media: MediaKind, code?: string): Promise<Candidate[]> {
   if (media === 'jeu') {
     const found = await searchGames(seen.title, seen.platform)
     // Rien sur cette console : on réessaie sans (la console lue a pu être fausse).
     return found.length || !seen.platform ? found : searchGames(seen.title)
   }
   if (media === 'video') return searchFilms(seen.title)
-  // Jeux de société : aucune base à interroger, la lecture de la boîte fait la fiche.
-  if (media === 'societe') return searchBoardGames(seen.title, seen.creator, seen.board)
+  if (media === 'societe') return searchBoardGames(seen.title, seen.creator, seen.board, 'high', code)
   if (media === 'livre') {
     const found = await searchBooks(seen.title, seen.creator ?? '')
     // L'auteur lu a pu être mal écrit : on réessaie avec le titre seul.
@@ -103,10 +102,10 @@ export async function searchItems(seen: SeenItem, media: MediaKind): Promise<Can
   return found.length || !artist ? found : (await searchByText('', seen.title)).candidates
 }
 
-/** Cherche un objet lu sur la photo. */
-export async function resolveSeenItem(seen: SeenItem, media: MediaKind): Promise<PhotoItem> {
+/** Cherche un objet lu sur la photo. `code` : code-barres déjà scanné de cet objet (jeux de société). */
+export async function resolveSeenItem(seen: SeenItem, media: MediaKind, code?: string): Promise<PhotoItem> {
   try {
-    let candidates = (await searchItems(seen, media)).slice(0, 8)
+    let candidates = (await searchItems(seen, media, code)).slice(0, 8)
     // Lecture sans clé : « ARMST™ », « FINAL FANTASY XI » (pour XII)… On essaie les autres lectures, et on garde
     // la première qui trouve un titre identique (ou, si rien n'avait été trouvé, la première qui trouve quelque chose).
     const exactly = (cands: Candidate[], title: string) => cands.some((c) => key(c.draft.title) === key(title))
@@ -129,6 +128,20 @@ export async function resolveSeenItem(seen: SeenItem, media: MediaKind): Promise
   } catch (e) {
     return { seen, candidates: [], error: e instanceof Error ? e.message : 'Recherche impossible.' }
   }
+}
+
+/**
+ * Cherche tous les objets d'une photo, trois à la fois (chaque base garde son propre rythme). Une promesse par objet,
+ * dans l'ordre de la photo : l'écran les affiche dans cet ordre.
+ */
+export function resolveSeenItems(seen: SeenItem[], media: MediaKind): Promise<PhotoItem>[] {
+  const lanes: Promise<unknown>[] = [Promise.resolve(), Promise.resolve(), Promise.resolve()]
+  return seen.map((s, i) => {
+    const lane = i % lanes.length
+    const found = lanes[lane].then(() => resolveSeenItem(s, media))
+    lanes[lane] = found
+    return found
+  })
 }
 
 /** Fiche minimale quand rien n'a été trouvé : le titre lu, à vérifier. */

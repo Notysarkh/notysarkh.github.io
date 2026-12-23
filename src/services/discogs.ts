@@ -53,14 +53,10 @@ function get<T>(path: string, params: Record<string, string> = {}, priority: Pri
 }
 
 /** Éditions Discogs pour ce code-barres. On essaie les deux écritures (avec/sans 0 initial). */
-export async function searchByBarcode(barcode: string): Promise<DgSearchResult[]> {
+export async function searchByBarcode(barcode: string, priority: Priority = 'normal'): Promise<DgSearchResult[]> {
   // Discogs indexe les UPC sur 12 chiffres : on commence par la forme la plus courte.
   for (const code of barcodeVariants(barcode).reverse()) {
-    const data = await get<{ results?: DgSearchResult[] }>('/database/search', {
-      barcode: code,
-      type: 'release',
-      per_page: '25',
-    })
+    const data = await get<{ results?: DgSearchResult[] }>('/database/search', { barcode: code, type: 'release', per_page: '25' }, priority)
     if (data.results?.length) return data.results
   }
   return []

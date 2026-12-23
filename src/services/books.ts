@@ -1,5 +1,5 @@
 import type { BookKind, Candidate, CdDraft } from '../db/types'
-import { canonicalBarcode } from '../lib/barcode'
+import { bnfEanVariants, canonicalBarcode } from '../lib/barcode'
 import { normalizeText } from '../lib/text'
 import { Throttle, throttledJson, throttledText, type Priority } from '../lib/throttle'
 import { frenchFirst } from '../lib/region'
@@ -17,7 +17,7 @@ import { fuzzyTerms } from '../lib/fuzzy'
 // Google Books n'est pas utilisé : sans clé personnelle, son quota gratuit est épuisé (vérifié le 14/11/2026).
 
 const BNF_SRU = 'https://catalogue.bnf.fr/api/SRU'
-const bnfThrottle = new Throttle(300)
+const bnfThrottle = new Throttle(300, { maxInFlight: 3 })
 const olThrottle = new Throttle(1000)
 
 /** ISBN à 10 chiffres d'un ISBN 978… (les notices anciennes de la BnF ne connaissent que celui-là). */
@@ -483,6 +483,34 @@ export async function bnfRecords(query: string, max: number, priority: Priority)
   })
   const xml = await throttledText(bnfThrottle, `${BNF_SRU}?${params}`, {}, priority)
   return parseSru(xml).records
+}
+
+/** Réponses récentes de la BnF par code-barres : la même demande (film et jeu en Brocante, code relu) ne part qu'une fois. */
+const eanAnswers = new Map<string, { at: number; records: Promise<BnfRecord[]> }>()
+const EAN_KEEP_MS = 10 * 60_000
+
+/**
+ * Notices BnF (tous types) d'un code-barres, dans toutes ses écritures : un DVD américain y est noté sur 12 chiffres
+ * (mesuré le 23/12/2026 : 21 % des vidéos des grands studios, introuvables avec les 13 chiffres seuls).
+ */
+export function bnfByEan(ean: string, priority: Priority): Promise<BnfRecord[]> {
+  const code = canonicalBarcode(ean)
+  const key = `${priority} ${code}`
+  const now = Date.now()
+  for (const [k, a] of eanAnswers) if (now - a.at > EAN_KEEP_MS) eanAnswers.delete(k)
+  const known = eanAnswers.get(key)
+  if (known) return known.records
+  const query = bnfEanVariants(code)
+    .map((v) => `bib.ean adj ${cql(v)}`)
+    .join(' or ')
+  const records = bnfRecords(query || `bib.ean adj ${cql(code)}`, 5, priority)
+  eanAnswers.set(key, { at: now, records })
+  // Une panne n'est pas gardée : le prochain essai repart. Un code inconnu non plus.
+  records.then(
+    (r) => r.length || eanAnswers.delete(key),
+    () => eanAnswers.delete(key),
+  )
+  return records
 }
 
 async function bnfSearch(query: string, max: number, priority: Priority): Promise<BnfRecord[]> {

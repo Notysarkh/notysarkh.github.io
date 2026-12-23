@@ -337,6 +337,9 @@ interface RelayAnswer {
   timing?: { upload?: number; check?: number; claude?: number }
 }
 
+/** Au-delà, la connexion est perdue : mieux vaut le dire que laisser attendre sans fin. */
+const RELAY_TIMEOUT_MS = 90_000
+
 /**
  * Envoie la demande au relais. XMLHttpRequest plutôt que fetch : il dit quand la photo est entièrement partie,
  * pour passer de « Envoi… » à « Lecture… » et mesurer le temps d'envoi (Diagnostic).
@@ -356,6 +359,7 @@ function postToRelay(body: string, onSent: () => void): Promise<{ ok: boolean; o
       }
       resolve({ ok: xhr.status >= 200 && xhr.status < 300, out })
     }
+    xhr.timeout = RELAY_TIMEOUT_MS
     xhr.onerror = () => reject(new Error('network'))
     xhr.ontimeout = xhr.onerror
     xhr.send(body)

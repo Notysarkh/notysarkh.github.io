@@ -41,6 +41,16 @@ export function barcodeVariants(raw: string): string[] {
   return [...variants]
 }
 
+/**
+ * Les écritures possibles d'un code-barres dans le catalogue de la BnF, qui le garde tel qu'il a été saisi :
+ * « 045496420246 » (12 chiffres), « 45496333133 » (sans les zéros du début) ou les 13 chiffres.
+ */
+export function bnfEanVariants(raw: string): string[] {
+  const code = canonicalBarcode(raw)
+  const stripped = code.replace(/^0+/, '')
+  return [...new Set([code, stripped, `0${stripped}`, `00${stripped}`])].filter((v) => v.length >= 11 && v.length <= 13)
+}
+
 /** Deux codes désignent-ils le même produit ? */
 export function sameBarcode(a: string | undefined, b: string | undefined): boolean {
   if (!a || !b) return false

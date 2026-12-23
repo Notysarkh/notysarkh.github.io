@@ -27,6 +27,11 @@ export interface ThrottleOptions {
   busyPauseMs?: number
   /** Délai d'attente d'une réponse (par défaut 12 s). Les requêtes Wikidata d'« À compléter » peuvent en prendre plus. */
   timeoutMs?: number
+  /**
+   * Demandes en cours en même temps (par défaut 1 : la suivante attend la réponse). Le délai entre deux départs reste
+   * le même : une réponse lente ne bloque plus celles d'après. (BnF, 23/12/2026 : 20 titres en 10 s au lieu de 41 s.)
+   */
+  maxInFlight?: number
 }
 
 export class Throttle {
@@ -35,6 +40,9 @@ export class Throttle {
   private resumeAt = 0
   private queue: Job[] = []
   private running = false
+  private inFlight = 0
+  /** Prévient la file qu'une réponse est arrivée. */
+  private freed = () => {}
   private readonly minIntervalMs: number
   /** Durées des derniers appels (pour le diagnostic). */
   readonly durations: number[] = []
@@ -60,7 +68,7 @@ export class Throttle {
 
   /** Nombre d'appels en attente (y compris celui en cours). */
   get pending(): number {
-    return this.queue.length + (this.running ? 1 : 0)
+    return this.queue.length + this.inFlight
   }
 
   /** Exécute `task` dès que le délai minimum depuis l'appel précédent est écoulé. */
@@ -83,25 +91,36 @@ export class Throttle {
     this.running = true
     try {
       while (this.queue.length) {
-        const job = this.queue.shift()!
+        while (this.inFlight >= (this.options.maxInFlight ?? 1)) await new Promise<void>((r) => (this.freed = r))
         // Le délai dépend du poids de la demande précédente ; une pause demandée par le service passe avant.
         for (;;) {
           const wait = Math.max(this.last + this.minIntervalMs * this.lastCost, this.resumeAt) - Date.now()
           if (wait <= 0) break
           await sleep(wait)
         }
+        // Choisie après l'attente : une demande prioritaire arrivée entre-temps passe devant.
+        const job = this.queue.shift()!
         this.last = Date.now()
         this.lastCost = job.cost
-        try {
-          job.resolve(await job.task())
-        } catch (e) {
-          job.reject(e)
-        }
-        this.durations.push(Date.now() - this.last)
-        if (this.durations.length > 30) this.durations.shift()
+        void this.start(job)
       }
     } finally {
       this.running = false
+    }
+  }
+
+  private async start(job: Job): Promise<void> {
+    const started = Date.now()
+    this.inFlight++
+    try {
+      job.resolve(await job.task())
+    } catch (e) {
+      job.reject(e)
+    } finally {
+      this.inFlight--
+      this.durations.push(Date.now() - started)
+      if (this.durations.length > 30) this.durations.shift()
+      this.freed()
     }
   }
 }
@@ -198,6 +217,11 @@ async function throttledResponse(
       continue
     }
     if (busy) throw new HttpError(res.status, 'Le service est surchargé pour le moment.')
+    // Panne passagère d'un relais du site (502, 504) : un seul nouvel essai.
+    if ((res.status === 502 || res.status === 504) && attempt < Math.min(1, maxRetries)) {
+      await sleep(1000)
+      continue
+    }
     throw new HttpError(
       res.status,
       t('Le service a répondu {status} ({text})', { status: res.status, text: res.statusText || t('erreur') }),

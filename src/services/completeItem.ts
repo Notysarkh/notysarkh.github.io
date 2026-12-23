@@ -41,7 +41,7 @@ export async function searchByCode(cd: Cd, priority: Priority = 'high'): Promise
   const media = mediaOf(cd)
   if (media === 'livre') return isIsbn(code) ? (await identifyBook(code, priority)).candidates : []
   if (!isValidGtin(code)) return []
-  if (media === 'cd') return (await identifyBarcode(code)).candidates
+  if (media === 'cd') return (await identifyBarcode(code, priority)).candidates
   if (media === 'video') return (await identifyFilm(code, priority)).candidates
   if (media === 'jeu') return (await identifyGame(code, cd.platform, priority)).candidates
   if (media === 'societe') {

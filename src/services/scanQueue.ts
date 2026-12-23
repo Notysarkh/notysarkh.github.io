@@ -92,46 +92,75 @@ function chosenCandidate(item: ScanItem): Candidate | undefined {
 // Travailleur en arrière-plan
 // ---------------------------------------------------------------------------
 
-let running = false
+/** Codes traités en même temps : un code lent (ou inconnu) ne retient plus les suivants. Chaque base garde son rythme. */
+const WORKERS = 3
+let active = 0
+/** Éléments en cours de traitement : jamais deux fois le même. */
+const claimed = new Set<string>()
+// Beaucoup de scans en attente (saisis hors connexion, par exemple) : le travail continue appli réduite (Android).
+const progress = reactive({ done: 0, total: 0 })
+let stopped = false
+let endLong: (() => void) | undefined
 
-/** Lance le traitement de la file s'il n'est pas déjà en cours. */
+/** Lance le traitement de la file (sans effet s'il tourne déjà au complet). */
 export function startProcessing(): void {
-  if (!running) void processLoop()
-}
-
-async function processLoop(): Promise<void> {
-  running = true
-  // Beaucoup de scans en attente (saisis hors connexion, par exemple) : le travail continue appli réduite (Android).
-  const progress = reactive({ done: 0, total: 0 })
-  let stop = false
-  let end: (() => void) | undefined
-  try {
-    while (navigator.onLine && !stop) {
-      const item = await nextWork()
-      if (!item) break
-      const left = await db.scans.where('state').equals('en_attente').count()
-      progress.total = Math.max(progress.total, progress.done + left)
-      if (!end && left >= LONG_ENOUGH)
-        end = beginLongWork({
-          line: () => ({ ...progress, text: t('Scans à identifier : {done} / {total}', progress) }),
-          stop: () => (stop = true),
-        })
-      await processItem(item)
-      // (la 2e moitié du travail, compléter les détails, n'est pas comptée)
-      if (item.state === 'en_attente') progress.done++
-    }
-  } finally {
-    end?.()
-    running = false
+  // (nombre fixé d'avance : hors connexion, chaque recherche s'arrête aussitôt)
+  for (let n = active; n < WORKERS; n++) {
+    active++
+    void work()
   }
 }
 
-/** Le prochain élément à traiter : d'abord les codes non cherchés, puis les détails à compléter. */
+async function work(): Promise<void> {
+  try {
+    while (navigator.onLine && !stopped) {
+      const item = await nextWork()
+      if (!item) break
+      try {
+        if (item.state === 'en_attente') await countWaiting()
+        await processItem(item)
+        // (la 2e moitié du travail, compléter les détails, n'est pas comptée)
+        if (item.state === 'en_attente') progress.done++
+      } finally {
+        claimed.delete(item.id)
+      }
+    }
+  } finally {
+    active--
+    if (!active) {
+      endLong?.()
+      endLong = undefined
+      stopped = false
+      Object.assign(progress, { done: 0, total: 0 })
+    }
+  }
+}
+
+async function countWaiting(): Promise<void> {
+  const left = await db.scans.where('state').equals('en_attente').count()
+  progress.total = Math.max(progress.total, progress.done + left)
+  if (!endLong && left >= LONG_ENOUGH)
+    endLong = beginLongWork({
+      line: () => ({ ...progress, text: t('Scans à identifier : {done} / {total}', progress) }),
+      stop: () => (stopped = true),
+    })
+}
+
+const needsWork = (i: ScanItem) => i.state === 'en_attente' || (i.state === 'trouve' && chosenCandidate(i)?.enriched === false)
+
+/** Réserve le prochain élément à traiter : d'abord les codes non cherchés, puis les détails à compléter. */
 async function nextWork(): Promise<ScanItem | undefined> {
-  const waiting = await db.scans.where('state').equals('en_attente').sortBy('scannedAt')
-  if (waiting.length) return waiting[0]
-  const ready = await db.scans.where('state').equals('trouve').sortBy('scannedAt')
-  return ready.find((i) => chosenCandidate(i)?.enriched === false)
+  for (;;) {
+    const waiting = await db.scans.where('state').equals('en_attente').sortBy('scannedAt')
+    const ready = await db.scans.where('state').equals('trouve').sortBy('scannedAt')
+    const next = [...waiting, ...ready].find((i) => !claimed.has(i.id) && needsWork(i))
+    if (!next) return undefined
+    claimed.add(next.id)
+    // Relu une fois réservé : une autre recherche a pu le finir entre-temps.
+    const fresh = await db.scans.get(next.id)
+    if (fresh && needsWork(fresh)) return fresh
+    claimed.delete(next.id)
+  }
 }
 
 async function processItem(item: ScanItem): Promise<void> {

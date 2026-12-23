@@ -13,6 +13,20 @@ export async function photoToThumbnail(file: File, maxSize = 320): Promise<strin
   return canvas.toDataURL('image/jpeg', 0.75)
 }
 
+/** Réduit une photo déjà prise (data URL) ; rendue telle quelle si elle est assez petite. */
+export async function shrinkPhoto(dataUrl: string, maxSize: number): Promise<string> {
+  const img = new Image()
+  img.src = dataUrl
+  await img.decode()
+  const scale = maxSize / Math.max(img.naturalWidth, img.naturalHeight)
+  if (scale >= 1) return dataUrl
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(img.naturalWidth * scale)
+  canvas.height = Math.round(img.naturalHeight * scale)
+  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.8)
+}
+
 /** Capture l'image actuelle d'une vidéo (caméra) en petite vignette JPEG. */
 export function videoToThumbnail(video: HTMLVideoElement, maxSize = 320): string {
   const scale = Math.min(1, maxSize / Math.max(video.videoWidth, video.videoHeight))

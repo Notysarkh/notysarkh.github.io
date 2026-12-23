@@ -129,24 +129,21 @@ export function findSameWork(all: Cd[], draft: CdDraft, exclude: Cd[] = []): Cd[
 /** L'univers d'un code-barres : un ISBN est un livre ; sinon on cherche en même temps musique, films et jeux. */
 async function identifyAnyUniverse(code: string): Promise<{ media?: MediaKind; candidates: Candidate[] }> {
   if (isIsbn(code)) return { media: 'livre', candidates: (await identifyBook(code, 'high')).candidates }
-  const [music, film, game] = await Promise.allSettled([
-    identifyBarcode(code),
-    identifyFilm(code, 'high'),
-    identifyGame(code, undefined, 'high'),
-  ])
+  // Les trois partent ensemble.
+  const musicSearch = Promise.allSettled([identifyBarcode(code, 'high')])
+  const [film, game] = await Promise.allSettled([identifyFilm(code, 'high'), identifyGame(code, undefined, 'high')])
   const ok = <T extends { candidates: Candidate[] }>(r: PromiseSettledResult<T>) => (r.status === 'fulfilled' ? r.value.candidates : [])
-  // Ordre : jeux et films (la BnF ne les confond pas), puis musique.
-  for (const [media, cands] of [
-    ['jeu', ok(game)],
-    ['video', ok(film)],
-    ['cd', ok(music)],
-  ] as const) {
-    if (cands.length) return { media, candidates: cands }
-  }
+  // Ordre : jeux et films (la BnF ne les confond pas), sans attendre la musique ; sinon musique.
+  if (ok(game).length) return { media: 'jeu', candidates: ok(game) }
+  if (ok(film).length) return { media: 'video', candidates: ok(film) }
+  const [music] = await musicSearch
+  if (ok(music).length) return { media: 'cd', candidates: ok(music) }
   if ([music, film, game].every((r) => r.status === 'rejected')) throw new Error('Aucune base ne répond pour le moment.')
   // Jeu de société, en dernier et seulement si c'est sûr : pour un code inconnu, GameUPC propose toujours quelque chose.
   const board = await searchBoardsByCode(code, 'high')
   if (board.sure) return { media: 'societe', candidates: board.candidates }
+  // Une base muette et rien ailleurs : on ne sait pas, ce n'est pas « inconnu ».
+  if ([music, film, game].some((r) => r.status === 'rejected')) throw new Error('Une base n’a pas répondu : scanne-le de nouveau.')
   return { candidates: [] }
 }
 

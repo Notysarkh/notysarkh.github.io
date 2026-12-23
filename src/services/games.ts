@@ -3,7 +3,7 @@ import { canonicalBarcode } from '../lib/barcode'
 import { platformFromText, platformInfo } from '../lib/platforms'
 import { normalizeText } from '../lib/text'
 import type { Priority } from '../lib/throttle'
-import { all, bnfRecords, cql, first, num, type BnfRecord } from './books'
+import { all, bnfByEan, bnfRecords, cql, first, num, type BnfRecord } from './books'
 import { bestRawgMatch, hasRawgKey, searchRawg, type RawgResult } from './rawg'
 import { searchWikidataGames } from './wikidata'
 
@@ -23,16 +23,6 @@ export function gameSize(platform: Platform | undefined, discCount = 1): { thick
   // Jeux PS1 sur plusieurs CD : boîtier double épais.
   const thicknessMm = platform === 'ps1' && discCount >= 2 ? 24 : p.thicknessMm
   return { thicknessMm, heightCm: p.heightCm }
-}
-
-/**
- * Les écritures possibles d'un code-barres dans le catalogue de la BnF, qui le garde tel qu'il a été saisi :
- * « 045496420246 » (12 chiffres), « 45496333133 » (sans les zéros du début) ou les 13 chiffres.
- */
-export function bnfEanVariants(raw: string): string[] {
-  const code = canonicalBarcode(raw)
-  const stripped = code.replace(/^0+/, '')
-  return [...new Set([code, stripped, `0${stripped}`, `00${stripped}`])].filter((v) => v.length >= 11 && v.length <= 13)
 }
 
 /** Mentions de la BnF qui ne disent rien du genre du jeu. */
@@ -121,10 +111,7 @@ export interface GameIdentifyResult {
 /** Identifie un jeu par son code-barres dans le catalogue de la BnF. */
 export async function identifyGame(ean: string, fallbackPlatform?: Platform, priority: Priority = 'normal'): Promise<GameIdentifyResult> {
   const code = canonicalBarcode(ean)
-  const query = bnfEanVariants(code)
-    .map((v) => `bib.ean adj ${cql(v)}`)
-    .join(' or ')
-  const records = (await bnfRecords(query, 5, priority)).filter(isGame)
+  const records = (await bnfByEan(code, priority)).filter(isGame)
   if (!records.length) return { state: 'introuvable', candidates: [] }
   const candidates = records.map((r, i) => ({
     key: `bnf:${r.ark ?? i}`,
