@@ -13,7 +13,7 @@ import { tmdbLanguage } from '../lib/region'
 //   long sont tous deux acceptés.
 
 const API = 'https://api.themoviedb.org/3'
-const tmdbThrottle = new Throttle(250)
+const tmdbThrottle = new Throttle(250, { maxInFlight: 3 })
 
 export function hasTmdbKey(): boolean {
   return !!settings.tmdbKey.trim()

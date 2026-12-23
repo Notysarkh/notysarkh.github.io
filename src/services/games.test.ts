@@ -4,7 +4,8 @@ import { defaultGameRules, withNewPlatforms, withPlatforms } from '../classifica
 import type { Cd, Platform } from '../db/types'
 import { platformFromRawg, platformFromText } from '../lib/platforms'
 import { parseSru } from './books'
-import { bnfEanVariants, cleanPublisher, gameDraftFromBnf, isGame } from './games'
+import { bnfEanVariants } from '../lib/barcode'
+import { cleanPublisher, gameDraftFromBnf, isGame } from './games'
 import { toRawgResult } from './rawg'
 
 // Vraies réponses du catalogue de la BnF (enregistrées le 15/11/2026).

@@ -2,7 +2,7 @@
 import { isAppHidden, onAppVisibility } from '../lib/appVisible'
 import Icon from './Icon.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { canonicalBarcode, isValidGtin } from '../lib/barcode'
+import { createScanFilter, type Detection } from '../lib/scanFilter'
 import { unlockAudio } from '../lib/feedback'
 import { perf, recordScanFrame } from '../services/perf'
 import { cameraErrorMessage, closeCamera, openCamera } from '../lib/camera'
@@ -19,7 +19,7 @@ import { t } from '../i18n'
 const props = defineProps<{ paused?: boolean; compact?: boolean }>()
 const emit = defineEmits<{ detected: [code: string]; resume: [] }>()
 
-type Detector = { detect(source: HTMLCanvasElement | ImageBitmap): Promise<{ rawValue: string }[]> }
+type Detector = { detect(source: HTMLCanvasElement | ImageBitmap): Promise<Detection[]> }
 /** Le lecteur de codes-barres intégré au navigateur (Chrome Android), quand il existe. */
 type NativeDetector = { new (options: { formats: string[] }): Detector; getSupportedFormats(): Promise<string[]> }
 
@@ -72,8 +72,7 @@ let stream: MediaStream | null = null
 /** Augmente à chaque arrêt : une ouverture qui aboutit après un arrêt est aussitôt refermée. */
 let generation = 0
 let timer: ReturnType<typeof setTimeout> | undefined
-let pending: { code: string; at: number } | null = null
-const recentlySent = new Map<string, number>()
+const accept = createScanFilter()
 
 async function start() {
   if (status.value === 'starting' || status.value === 'running') return
@@ -99,12 +98,8 @@ async function start() {
       stop()
       resumeOnVisible = true
     })
-    const caps = (track.getCapabilities?.() ?? {}) as { torch?: boolean; focusMode?: string[] }
+    const caps = (track.getCapabilities?.() ?? {}) as { torch?: boolean }
     torchAvailable.value = !!caps.torch
-    // Mise au point continue (quand la caméra le permet) : le code reste net quand on approche ou recule le boîtier.
-    if (caps.focusMode?.includes('continuous')) {
-      track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {})
-    }
     await getDetector()
     status.value = 'running'
     tick()
@@ -175,7 +170,7 @@ async function tick() {
       const image = await grabBand(v, native)
       grabMs = performance.now() - start
       try {
-        handle((await detector.detect(image)).map((r) => r.rawValue))
+        handle(accept(await detector.detect(image), { x: image.width / 2, y: image.height / 2 }))
       } finally {
         if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) image.close()
       }
@@ -189,24 +184,11 @@ async function tick() {
   timer = setTimeout(tick, delay)
 }
 
-function handle(rawCodes: string[]) {
-  const now = Date.now()
-  for (const raw of rawCodes) {
-    const code = canonicalBarcode(raw)
-    if (!isValidGtin(code)) continue
-    // Confirmation : le même code doit être lu deux fois en moins d'1,5 s.
-    if (pending?.code === code && now - pending.at < 1500) {
-      pending = null
-      // Anti-répétition : un même code n'est pas renvoyé pendant 4 s.
-      if ((recentlySent.get(code) ?? 0) > now - 4000) continue
-      recentlySent.set(code, now)
-      flash.value = code
-      setTimeout(() => (flash.value = ''), 900)
-      emit('detected', code)
-    } else {
-      pending = { code, at: now }
-    }
-  }
+function handle(code: string | undefined) {
+  if (!code) return
+  flash.value = code
+  setTimeout(() => (flash.value = ''), 900)
+  emit('detected', code)
 }
 
 async function toggleTorch() {

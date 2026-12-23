@@ -77,6 +77,12 @@ function save(id: string | undefined) {
 
 function track(stream: MediaStream): MediaStream {
   open.add(stream)
+  // Mise au point continue (quand la caméra le permet) : net quand on approche ou recule l'objet, code ou photo.
+  const video = stream.getVideoTracks()[0]
+  const caps = (video?.getCapabilities?.() ?? {}) as { focusMode?: string[] }
+  if (caps.focusMode?.includes('continuous')) {
+    video.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {})
+  }
   // La caméra s'arrête (reprise par une autre appli…) : on l'oublie.
   stream.getVideoTracks()[0]?.addEventListener('ended', () => open.delete(stream))
   return stream

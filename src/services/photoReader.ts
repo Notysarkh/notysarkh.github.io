@@ -1,7 +1,7 @@
 import type { Platform } from '../db/types'
 import type { MediaKind } from '../lib/media'
 import { saveSetting, settings } from './settings'
-import { canReadWithClaude, hasAnthropicKey, readItemsFromPhoto, type SeenItem } from './vision'
+import { canReadWithClaude, hasAnthropicKey, preloadVision, readItemsFromPhoto, type SeenItem } from './vision'
 import { demo, demoReady, ensureDemoConsent, prefetchDemoToken, setDemoWanted, startDemoWarmUp } from './demo'
 
 // Qui lit les photos ? Deux lecteurs, un seul point d'entrée pour tous les écrans (Scanner, Par photo, Brocante) :
@@ -34,6 +34,14 @@ export function setReader(reader: PhotoReader): Promise<void> {
   return saveSetting('photoReader', reader)
 }
 
+/**
+ * Plus grand côté de la photo à lire (pixels), le même sur tous les écrans : le téléphone a besoin d'une grande image
+ * pour les petits codes produit (SLES 01234) ; Claude lit en 1568 (choix de Florian : ne pas y toucher).
+ */
+export function photoSize(reader: PhotoReader = currentReader()): number {
+  return reader === 'telephone' ? 3072 : 1568
+}
+
 /** Ce lecteur peut-il lire maintenant ? (Sinon l'écran l'explique et propose la solution, sans rien cacher.) */
 export function readerReady(reader: PhotoReader = currentReader()): boolean {
   return reader === 'claude' ? canReadWithClaude() : phoneReaderAvailable()
@@ -45,6 +53,7 @@ export function readerReady(reader: PhotoReader = currentReader()): boolean {
  * Renvoie false si l'utilisateur refuse.
  */
 export async function prepareRead(reader: PhotoReader = currentReader()): Promise<boolean> {
+  if (reader === 'claude' && hasAnthropicKey()) preloadVision()
   if (reader !== 'claude' || hasAnthropicKey() || !demoReady()) return true
   if (!(await ensureDemoConsent())) return false
   prefetchDemoToken()

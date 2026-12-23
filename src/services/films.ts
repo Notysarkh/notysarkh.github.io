@@ -2,7 +2,7 @@ import type { Candidate, CdDraft, VideoFormat } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
 import { normalizeText } from '../lib/text'
 import type { Priority } from '../lib/throttle'
-import { all, bnfRecords, cleanResponsibility, cql, first, invertPersonName, num, person, type BnfRecord } from './books'
+import { all, bnfByEan, bnfRecords, cleanResponsibility, cql, first, invertPersonName, num, person, type BnfRecord } from './books'
 import {
   bestTmdbMatch,
   hasTmdbKey,
@@ -202,7 +202,7 @@ export interface FilmIdentifyResult {
 /** Identifie un DVD / Blu-ray par son code-barres dans le catalogue de la BnF. */
 export async function identifyFilm(ean: string, priority: Priority = 'normal'): Promise<FilmIdentifyResult> {
   const code = canonicalBarcode(ean)
-  const records = (await bnfRecords(`bib.ean adj ${cql(code)}`, 5, priority)).filter(isVideo)
+  const records = (await bnfByEan(code, priority)).filter(isVideo)
   if (!records.length) return { state: 'introuvable', candidates: [] }
   // Les détails TMDB (affiche, année du film) sont ajoutés ensuite, pour la proposition retenue seulement.
   const candidates = records.map((r, i) => ({ key: `bnf:${r.ark ?? i}`, draft: filmDraftFromBnf(r, code), enriched: !hasTmdbKey() }))

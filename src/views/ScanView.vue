@@ -25,7 +25,7 @@ import {
   useSearchResult,
   validateReady,
 } from '../services/scanQueue'
-import { currentReader, prepareRead, readPhoto, readerReady } from '../services/photoReader'
+import { currentReader, photoSize, prepareRead, readPhoto, readerReady } from '../services/photoReader'
 import { resolveSeenItem } from '../services/photoItems'
 import { setPendingPhoto } from '../services/pendingPhoto'
 import { demoStepLabel } from '../services/demo'
@@ -110,7 +110,7 @@ async function onBoxFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (file) await readBoxImage(await photoToThumbnail(file, 1568))
+  if (file) await readBoxImage(await photoToThumbnail(file, photoSize()))
 }
 async function readBoxImage(dataUrl: string) {
   const target = unknownGame.value
@@ -130,7 +130,7 @@ async function readBoxImage(dataUrl: string) {
       return
     }
     const platform = seen.platform ?? hint
-    const found = await resolveSeenItem({ ...seen, platform }, kind)
+    const found = await resolveSeenItem({ ...seen, platform }, kind, target.barcode)
     if (found.chosen) {
       await useSearchResult(target.id, found.chosen, platform, undefined, 'Code-barres inconnu : jeu reconnu sur la photo de sa boîte')
       signal('ok')

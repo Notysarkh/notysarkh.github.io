@@ -72,9 +72,9 @@ function quote(text: string): string {
 }
 
 /** Toutes les éditions connues pour ce code-barres (avec ou sans le 0 initial). */
-export async function searchReleasesByBarcode(barcode: string): Promise<MbRelease[]> {
+export async function searchReleasesByBarcode(barcode: string, priority: Priority = 'normal'): Promise<MbRelease[]> {
   const query = `barcode:(${barcodeVariants(barcode).join(' OR ')})`
-  const data = await get<{ releases?: MbRelease[] }>('release/', { query, limit: '25' })
+  const data = await get<{ releases?: MbRelease[] }>('release/', { query, limit: '25' }, priority)
   return data.releases ?? []
 }
 
