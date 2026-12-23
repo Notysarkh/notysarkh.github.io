@@ -4,23 +4,22 @@ import Icon from '../components/Icon.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CoverImage from '../components/CoverImage.vue'
+import BulkActions from '../components/BulkActions.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import BackupReminder from '../components/BackupReminder.vue'
 import ScoreChips from '../components/ScoreChips.vue'
-import { externalScore } from '../lib/scores'
 import { seasonsLabel } from '../lib/seasons'
 import { estimatedValue, money } from '../services/prices'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
-import type { Cd, CdStatus } from '../db/types'
+import type { Cd } from '../db/types'
 import { digitsOnly } from '../lib/barcode'
 import { fuzzyFilter } from '../lib/fuzzy'
 import { useDebounced } from '../composables/useDebounced'
 import { normalizeText } from '../lib/text'
-import { ownersOf, shelvedDate, withoutBarcode } from '../services/collection'
-import { borrowersOf, deleteMany, lendMany, markShelved, setOwnerMany, toggleTagMany, toggleTrade } from '../services/bulk'
-import { cleanTag, hasTag, tagChoices, tagCounts, tagKey } from '../lib/tags'
-import { starterTags } from '../services/tags'
+import { shelvedDate, withoutBarcode } from '../services/collection'
+import { defaultSort, filterItems, sortItems, type CollectionFilter, type CollectionSort } from '../services/collectionList'
+import { tagCounts, tagKey } from '../lib/tags'
 import { shortLocation } from '../services/layout'
 import { currentMedia, layoutAppliedAtFor, rulesFor, saveSetting, settings } from '../services/settings'
 import { seriesLabel } from '../classification/engine'
@@ -32,7 +31,7 @@ import SourceCredits from '../components/SourceCredits.vue'
 import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
 import type { PileStatus, PlayStatus } from '../db/types'
 import { inPile, pileLabel, pileOf, pileStatusesFor } from '../services/pile'
-import { isOne, shown, plural, t } from '../i18n'
+import { shown, plural, t } from '../i18n'
 import { kept } from '../services/screenState'
 
 // Liste de la collection, avec recherche, filtre, tri et thème.
@@ -50,24 +49,10 @@ const search = kept('search', ref(typeof q === 'string' ? q : ''))
 // (Après la recherche reçue de l'accueil, pour l'afficher tout de suite.)
 const query = useDebounced(search)
 /** Un seul filtre : statut de la fiche (identifié, à vérifier, manuel), sans code-barres, ou état du rangement. */
-const filter = kept(
-  'filter',
-  ref<
-    | CdStatus
-    | 'tous'
-    | 'sansCode'
-    | 'aRanger'
-    | 'ranges'
-    | 'pretes'
-    | 'echange'
-    | `jeu:${PlayStatus}`
-    | `pile:${PileStatus}`
-    | `tag:${string}`
-  >('tous'),
-)
-const sort = kept('sort', ref<'artiste' | 'recent' | 'rangement' | 'note' | 'prix' | 'avis'>('artiste'))
-/** Tri décroissant ; les objets sans valeur à la fin, par titre. */
-const byDesc = (x: number | undefined, y: number | undefined) => (y ?? -Infinity) - (x ?? -Infinity)
+const filter = kept('filter', ref<CollectionFilter>('tous'))
+/** Tri de départ de l'univers : par titre (films, jeux) ou par artiste / auteur (musique, livres). */
+const baseSort = computed(() => defaultSort(currentMedia()))
+const sort = kept('sort', ref<CollectionSort>(baseSort.value))
 /** Couleur de ma note : verte à partir de 80, bleue de 50 à 79, orange en dessous ; grise sans note. */
 const scoreClass = (r: number | undefined) => (r === undefined ? 'none' : r >= 80 ? 'high' : r >= 50 ? 'mid' : 'low')
 const themeFilter = kept('themeFilter', ref<string>('tous'))
@@ -130,29 +115,9 @@ const haystacks = computed(
 )
 
 const filtered = computed(() => {
-  const f = filter.value
   const q = normalizeText(query.value)
   const qDigits = digitsOnly(query.value)
-  let list =
-    f === 'tous'
-      ? cds.value
-      : f === 'sansCode'
-        ? cds.value.filter(withoutBarcode)
-        : f === 'aRanger'
-          ? cds.value.filter((cd) => !cd.shelvedAt)
-          : f === 'ranges'
-            ? cds.value.filter((cd) => !!cd.shelvedAt)
-            : f === 'pretes'
-              ? cds.value.filter((cd) => !!cd.loan)
-              : f === 'echange'
-                ? cds.value.filter((cd) => !!cd.forTrade)
-                : f.startsWith('jeu:')
-                  ? cds.value.filter((cd) => `jeu:${cd.playStatus}` === f)
-                  : f.startsWith('pile:')
-                    ? cds.value.filter((cd) => `pile:${pileOf(cd)}` === f)
-                    : f.startsWith('tag:')
-                      ? cds.value.filter((cd) => hasTag(cd, f.slice(4)))
-                      : cds.value.filter((cd) => cd.status === f)
+  let list = filterItems(cds.value, filter.value)
   if (themeFilter.value !== 'tous') list = list.filter((cd) => (cd.themeId ?? 'aucun') === themeFilter.value)
   if (q) {
     // Un code-barres tapé (au moins 5 chiffres) : recherche directe sur le code.
@@ -160,28 +125,10 @@ const filtered = computed(() => {
     // Sinon recherche tolérante (fautes de frappe, accents) sur l'artiste, le titre, le label, les genres…
     // Avec le tri par défaut, les meilleures correspondances d'abord ; avec un autre tri (prix, note…), ce tri-là.
     const found = byCode.length ? byCode : fuzzyFilter(list, query.value, (cd) => haystacks.value.get(cd.id) ?? '')
-    return sort.value === 'artiste' ? found : sorted(found)
+    return sort.value === baseSort.value ? found : sortItems(found, sort.value)
   }
-  return sorted(list)
+  return sortItems(list, sort.value)
 })
-
-function sorted(list: Cd[]): Cd[] {
-  return [...list].sort((a, b) =>
-    sort.value === 'recent'
-      ? b.createdAt - a.createdAt
-      : sort.value === 'note'
-        ? (b.rating ?? -1) - (a.rating ?? -1) || a.title.localeCompare(b.title, 'fr')
-        : sort.value === 'prix'
-          ? byDesc(estimatedValue(a)?.value, estimatedValue(b)?.value) || a.title.localeCompare(b.title, 'fr')
-          : sort.value === 'avis'
-            ? byDesc(externalScore(a), externalScore(b)) || a.title.localeCompare(b.title, 'fr')
-            : sort.value === 'rangement'
-              ? (a.shelfOrder ?? Infinity) - (b.shelfOrder ?? Infinity)
-              : a.artistSort.localeCompare(b.artistSort, 'fr', { sensitivity: 'base' }) ||
-                (a.year ?? 0) - (b.year ?? 0) ||
-                a.title.localeCompare(b.title, 'fr'),
-  )
-}
 
 // --- Filtre, tri et thème repliés derrière le bouton « Filtres » ---
 const controlsOpen = kept('controlsOpen', ref(false))
@@ -201,7 +148,9 @@ const FILTER_LABELS = computed<Record<string, string>>(() => ({
   ...Object.fromEntries(playKeys.map((k) => [`jeu:${k}`, PLAY_LABELS[k]])),
   ...Object.fromEntries(pileKeys.value.map((k) => [`pile:${k}`, pileLabel(currentMedia(), k)])),
 }))
-const SORT_LABELS = computed<Record<string, string>>(() => ({
+const SORT_LABELS = computed<Record<CollectionSort, string>>(() => ({
+  titre: t('Titre'),
+  artiste: isBook.value ? t('Auteur') : isVideo.value ? t('Réalisateur') : isGame.value || isBoard.value ? t('Éditeur') : t('Artiste'),
   recent: t('Derniers ajouts'),
   note: t('Ma note'),
   avis: t('Avis extérieurs'),
@@ -212,7 +161,7 @@ const activeParts = computed(() => {
   const parts: string[] = []
   if (filter.value.startsWith('tag:')) parts.push(filter.value.slice(4))
   else if (filter.value !== 'tous') parts.push(FILTER_LABELS.value[filter.value] ?? filter.value)
-  if (sort.value !== 'artiste') parts.push(t('Tri : {name}', { name: SORT_LABELS.value[sort.value] }))
+  if (sort.value !== baseSort.value) parts.push(t('Tri : {name}', { name: SORT_LABELS.value[sort.value] }))
   if (themeFilter.value !== 'tous')
     parts.push(
       t('Thème : {name}', {
@@ -230,7 +179,7 @@ const activeCount = computed(() => activeParts.value.length)
 const activeSummary = computed(() => activeParts.value.join(' · '))
 function clearControls() {
   filter.value = 'tous'
-  sort.value = 'artiste'
+  sort.value = baseSort.value
   themeFilter.value = 'tous'
 }
 
@@ -258,7 +207,6 @@ function toggleItem(id: string) {
   bulkNote.value = ''
 }
 function clearSelection() {
-  moreOpen.value = false
   selected.value = new Set()
   bulkNote.value = ''
 }
@@ -311,100 +259,6 @@ function onItemClick(e: MouseEvent, id: string) {
   e.stopPropagation()
   if (longPressed) longPressed = false
   else toggleItem(id)
-}
-
-/** « 3 jeux », « 1 livre »… pour les messages d'annulation. */
-const items = (n: number) => (isOne(n) ? media.value.one : media.value.many)
-async function doShelve() {
-  const n = await markShelved(selectedItems.value, (k) => plural(k, '{n} {item} noté rangé', '{n} {item} notés rangés', { item: items(k) }))
-  if (n) clearSelection()
-  else bulkNote.value = t('Aucun n’a encore de place : calcule les places dans Rangement.')
-}
-async function doTrade() {
-  await toggleTrade(selectedItems.value, (k, on) =>
-    on
-      ? plural(k, '{n} {item} à échanger', '{n} {item} à échanger', { item: items(k) })
-      : plural(k, '{n} {item} retiré des échanges', '{n} {item} retirés des échanges', { item: items(k) }),
-  )
-  clearSelection()
-}
-/** Menu « Plus » de la barre de sélection : Étiquette, Supprimer. */
-const moreOpen = ref(false)
-function toggleMore() {
-  moreOpen.value = !moreOpen.value
-}
-async function doDelete() {
-  moreOpen.value = false
-  await deleteMany(selectedItems.value, (k) => plural(k, '{n} {item} supprimé', '{n} {item} supprimés', { item: items(k) }))
-  clearSelection()
-}
-
-// Petit volet « À qui » / « Prêter » : prénoms déjà utilisés en un appui, ou un nouveau.
-const sheet = ref<HTMLDialogElement>()
-const sheetMode = ref<'owner' | 'loan' | 'tags'>('owner')
-const sheetName = ref('')
-const owners = computed(() => ownersOf(all.value))
-const borrowers = computed(() => borrowersOf(all.value))
-const someLent = computed(() => selectedItems.value.some((cd) => cd.loan))
-function openSheet(mode: 'owner' | 'loan' | 'tags') {
-  moreOpen.value = false
-  sheetMode.value = mode
-  sheetName.value = ''
-  sheet.value?.showModal()
-}
-function closeSheet() {
-  sheet.value?.close()
-}
-function onSheetBackdrop(e: MouseEvent) {
-  if (e.target === sheet.value) closeSheet()
-}
-async function applyOwner(name: string) {
-  closeSheet()
-  await setOwnerMany(selectedItems.value, name, (k) =>
-    name.trim()
-      ? plural(k, '{n} {item} à {name}', '{n} {item} à {name}', { item: items(k), name: name.trim() })
-      : plural(k, '{n} {item} en commun', '{n} {item} en commun', { item: items(k) }),
-  )
-  clearSelection()
-}
-async function applyLoan(name: string) {
-  closeSheet()
-  await lendMany(selectedItems.value, name, (k) =>
-    name.trim()
-      ? plural(k, '{n} {item} prêté à {name}', '{n} {item} prêtés à {name}', { item: items(k), name: name.trim() })
-      : plural(k, '{n} {item} rendu', '{n} {item} rendus', { item: items(k) }),
-  )
-  clearSelection()
-}
-// Étiquettes de la sélection : toutes mes étiquettes (tous univers) puis des idées ; un appui ajoute ou retire.
-const sheetTags = computed(() =>
-  tagChoices(
-    tagCounts(all.value).map((x) => x.name),
-    starterTags(),
-  ),
-)
-/** Nombre d'objets sélectionnés qui portent l'étiquette. */
-const taggedCount = (tag: string) => selectedItems.value.filter((cd) => hasTag(cd, tag)).length
-async function applyTag(tag: string, force?: boolean) {
-  const name = cleanTag(tag)
-  if (!name) return
-  sheetName.value = ''
-  // Le volet reste ouvert : on peut mettre plusieurs étiquettes de suite à la même sélection.
-  await toggleTagMany(
-    selectedItems.value,
-    name,
-    (k, on) =>
-      on
-        ? plural(k, '« {tag} » ajoutée à {n} {item}', '« {tag} » ajoutée à {n} {item}', { item: items(k), tag: name })
-        : plural(k, '« {tag} » retirée de {n} {item}', '« {tag} » retirée de {n} {item}', { item: items(k), tag: name }),
-    force,
-  )
-}
-function submitSheet() {
-  if (!sheetName.value.trim()) return
-  if (sheetMode.value === 'tags') void applyTag(sheetName.value, true)
-  else if (sheetMode.value === 'owner') void applyOwner(sheetName.value)
-  else void applyLoan(sheetName.value)
 }
 </script>
 
@@ -527,17 +381,10 @@ function submitSheet() {
           </optgroup>
         </select>
       </label>
-      <label :class="{ on: sort !== 'artiste' }">
+      <label :class="{ on: sort !== baseSort }">
         <span>{{ t('Tri') }}</span>
         <select v-model="sort">
-          <option value="artiste">
-            {{ isBook ? t('Auteur') : isVideo ? t('Réalisateur') : isGame || isBoard ? t('Éditeur') : t('Artiste') }}
-          </option>
-          <option value="recent">{{ t('Derniers ajouts') }}</option>
-          <option value="note">{{ t('Ma note') }}</option>
-          <option value="avis">{{ t('Avis extérieurs') }}</option>
-          <option value="prix">{{ t('Prix') }}</option>
-          <option value="rangement">{{ t('Ordre de rangement') }}</option>
+          <option v-for="(label, k) in SORT_LABELS" :key="k" :value="k">{{ label }}</option>
         </select>
       </label>
       <label :class="{ on: themeFilter !== 'tous' }">
@@ -677,84 +524,7 @@ function submitSheet() {
       >
     </div>
 
-    <!-- Actions sur la sélection : au-dessus de la barre de navigation. -->
-    <nav v-if="selecting" class="bulk-bar" :aria-label="t('Actions sur la sélection')">
-      <button type="button" @click="doShelve">
-        <Icon name="pin" /><span>{{ t('Rangé') }}</span>
-      </button>
-      <button type="button" @click="openSheet('owner')">
-        <Icon name="user" /><span>{{ t('À qui') }}</span>
-      </button>
-      <button type="button" @click="doTrade">
-        <Icon name="repeat" /><span>{{ t('Échanger') }}</span>
-      </button>
-      <button type="button" @click="openSheet('loan')">
-        <Icon name="lend" /><span>{{ t('Prêter') }}</span>
-      </button>
-      <button type="button" :aria-expanded="moreOpen" @click="toggleMore">
-        <Icon name="more" /><span>{{ t('Plus') }}</span>
-      </button>
-      <div v-if="moreOpen" class="more-menu" role="menu">
-        <button type="button" role="menuitem" @click="openSheet('tags')"><Icon name="tag" /> {{ t('Étiquette…') }}</button>
-        <button type="button" role="menuitem" class="danger" @click="doDelete"><Icon name="trash" /> {{ t('Supprimer') }}</button>
-      </div>
-    </nav>
-
-    <dialog ref="sheet" class="sheet" @click="onSheetBackdrop">
-      <form class="stack sheet-inner" @submit.prevent="submitSheet">
-        <div class="row">
-          <strong class="grow">
-            {{
-              sheetMode === 'owner'
-                ? t('À qui ? ({n})', { n: selected.size })
-                : sheetMode === 'tags'
-                  ? t('Étiquettes ({n})', { n: selected.size })
-                  : plural(selected.size, 'Prêter {n} {item}', 'Prêter {n} {item}', { item: items(selected.size) })
-            }}
-          </strong>
-          <button type="button" class="btn btn-small" :aria-label="t('Fermer')" @click="closeSheet"><Icon name="close" /></button>
-        </div>
-        <div class="chips sheet-chips">
-          <template v-if="sheetMode === 'tags'">
-            <button
-              v-for="tg in sheetTags"
-              :key="tagKey(tg)"
-              type="button"
-              class="chip"
-              :class="{ active: taggedCount(tg) === selected.size, partial: taggedCount(tg) > 0 && taggedCount(tg) < selected.size }"
-              :aria-pressed="taggedCount(tg) === selected.size"
-              @click="applyTag(tg)"
-            >
-              <Icon v-if="taggedCount(tg) === selected.size" name="tick" /> {{ tg
-              }}<template v-if="taggedCount(tg) && taggedCount(tg) < selected.size"> · {{ taggedCount(tg) }}/{{ selected.size }}</template>
-            </button>
-          </template>
-          <template v-else-if="sheetMode === 'owner'">
-            <button type="button" class="chip" @click="applyOwner('')">{{ t('Commun') }}</button>
-            <button v-for="o in owners" :key="o" type="button" class="chip" @click="applyOwner(o)">{{ o }}</button>
-          </template>
-          <template v-else>
-            <button v-for="b in borrowers" :key="b" type="button" class="chip" @click="applyLoan(b)">{{ b }}</button>
-          </template>
-        </div>
-        <div class="row">
-          <input
-            v-model="sheetName"
-            class="grow"
-            type="text"
-            autocomplete="off"
-            enterkeyhint="done"
-            :maxlength="sheetMode === 'tags' ? 30 : undefined"
-            :placeholder="sheetMode === 'tags' ? t('Nouvelle étiquette') : sheetMode === 'owner' ? t('Autre prénom') : t('À qui ?')"
-            :aria-label="sheetMode === 'tags' ? t('Nouvelle étiquette') : sheetMode === 'owner' ? t('Autre prénom') : t('À qui ?')"
-          />
-          <button type="submit" class="btn btn-primary" :disabled="!sheetName.trim()">{{ t('OK') }}</button>
-        </div>
-        <button v-if="sheetMode === 'loan' && someLent" type="button" class="btn" @click="applyLoan('')">
-          <Icon name="undo" /> {{ t('Rendus') }}
-        </button>
-      </form>
-    </dialog>
+    <BulkActions v-if="selecting" :items="selectedItems" :all="all" :media="media" @done="clearSelection" @note="bulkNote = $event" />
   </main>
 </template>
 
@@ -807,90 +577,6 @@ function submitSheet() {
 }
 .with-bulk {
   padding-bottom: calc(var(--nav-height) + 110px + env(safe-area-inset-bottom));
-}
-.bulk-bar {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 10px);
-  z-index: 40;
-  max-width: 560px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  padding: 6px;
-  border-radius: var(--radius-sm);
-  background: var(--primary);
-  box-shadow: var(--shadow-strong);
-}
-.bulk-bar button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-height: 54px;
-  padding: 6px 2px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  color: var(--primary-text);
-  font: inherit;
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-.bulk-bar button :deep(svg) {
-  font-size: 1.25rem;
-}
-.bulk-bar button:active {
-  background: rgb(255 255 255 / 14%);
-}
-.sheet {
-  width: min(92vw, 26rem);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
-}
-.sheet::backdrop {
-  background: rgba(10, 14, 24, 0.55);
-}
-.sheet-inner {
-  padding: 16px;
-}
-.sheet-chips {
-  flex-wrap: wrap;
-}
-.sheet-chips .chip.partial {
-  border-color: var(--primary);
-}
-.more-menu {
-  position: absolute;
-  right: 6px;
-  bottom: calc(100% + 8px);
-  min-width: 190px;
-  padding: 6px 0;
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow-strong);
-}
-.bulk-bar .more-menu button {
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 16px;
-  border-radius: 0;
-  color: var(--text);
-  font-size: 1rem;
-}
-.bulk-bar .more-menu button.danger {
-  color: var(--danger);
-}
-.sheet-chips:empty {
-  display: none;
 }
 .review-link {
   display: flex;
