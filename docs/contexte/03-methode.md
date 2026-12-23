@@ -36,7 +36,7 @@
 
 ### Tests à l'écran automatiques (`e2e/`)
 
-- `e2e/collection.e2e.ts` rejoue les gestes essentiels sur l'appli construite : scanner, modifier, supprimer, restaurer, deux fenêtres, ordre de tri.
+- `e2e/` rejoue les gestes essentiels sur l'appli construite : `collection` (scanner, modifier, supprimer, restaurer, deux fenêtres, tri), `fiche` (étiquettes, prêt, vente), `brocante` (déjà là, achat, lot), `import` (liste collée, Goodreads, Discogs).
 - Base vide à chaque test, internet coupé (`e2e/app.ts`) : les réponses des sites sont simulées. Un fichier de test se nomme `*.e2e.ts`, pour que Vitest ne le prenne pas.
 - Si la version de `@playwright/test` ne trouve pas son navigateur : `npx playwright install chromium`.
 

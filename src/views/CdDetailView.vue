@@ -1,56 +1,31 @@
 <script setup lang="ts">
-import { BOARD_CONDITION_LABELS, boardInfoText, boardSearchLink } from '../lib/boardGames'
 import Icon from '../components/Icon.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import CompleteOnline from '../components/CompleteOnline.vue'
 import { canCompleteOnline, type Applied } from '../services/completeItem'
-import { searchTermsChanged } from '../services/missingSearch'
 import CdForm from '../components/CdForm.vue'
 import CoverImage from '../components/CoverImage.vue'
+import ItemFacts from '../components/item/ItemFacts.vue'
+import ItemLinks from '../components/item/ItemLinks.vue'
+import ItemLoan from '../components/item/ItemLoan.vue'
+import ItemPlace from '../components/item/ItemPlace.vue'
+import ItemTags from '../components/item/ItemTags.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
 import StatusBadge from '../components/StatusBadge.vue'
-import ScoreChips from '../components/ScoreChips.vue'
-import EnjoyButton from '../components/EnjoyButton.vue'
 import PileSwitch from '../components/PileSwitch.vue'
 import { fmtMinutes } from '../services/tonight'
-import { estimatedValue, money } from '../services/prices'
 import { db } from '../db/database'
 import type { Cd, CdStatus } from '../db/types'
-import { addTags, deleteCd, ownersOf, restoreCd, setOwner, shelvedDate, updateCd } from '../services/collection'
+import { deleteCd, restoreCd } from '../services/collection'
+import { saveItem } from '../services/itemEdit'
 import { offerUndo } from '../services/undo'
-import { closeGaps } from '../services/shelfGaps'
-import WhereToShelve from '../components/WhereToShelve.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
-import { computePlan } from '../services/classification'
-import { inFreeShelving, locationLabel, releasePlacement } from '../services/layout'
-import LocationMap from '../components/LocationMap.vue'
-import { layoutAppliedAtFor } from '../services/settings'
-import { artistKey, groupKeyOf } from '../classification/engine'
 import { mediaOf } from '../lib/media'
-import { lang, shown, fmtDate, plural, t } from '../i18n'
-import { currencySymbol } from '../lib/region'
-import { toNumber } from '../lib/formInput'
-import { gameCopyText } from '../lib/gameInfo'
-import { lendItem, returnItem, sellItem } from '../services/sales'
-import { settings } from '../services/settings'
-import { cleanTag, tagChoices, tagCounts, tagKey, withoutTag } from '../lib/tags'
-import { starterTags } from '../services/tags'
+import { shown, plural, t } from '../i18n'
 import { leaveItemTo } from '../services/screenState'
 
 // Fiche d'un objet : lecture d'abord (« Où il est » en haut), formulaire derrière « Modifier ».
-
-/** Jeu de société : « 2 à 4 joueurs · dès 10 ans · Complet · Extension de Catan ». */
-function boardDetails(cd: Cd): string {
-  return [
-    // (la durée est déjà sous le titre)
-    boardInfoText({ ...cd, durationMin: undefined }),
-    cd.boardCondition && BOARD_CONDITION_LABELS[cd.boardCondition],
-    cd.isExpansion && (cd.series ? t('Extension de {name}', { name: cd.series }) : t('Extension')),
-  ]
-    .filter(Boolean)
-    .join(' · ')
-}
 
 const props = defineProps<{ id: string }>()
 const router = useRouter()
@@ -104,203 +79,29 @@ async function setPhoto(photo: string | undefined) {
   photoOpen.value = false
 }
 
-/** « Acheté 2,00 € · Brocante · le 05/12/2026 ». */
-const purchaseText = (p: NonNullable<Cd['purchase']>) =>
-  [
-    p.price != null ? t('Acheté {price}', { price: money(p.price) }) : t('Acheté'),
-    p.place && shown(p.place),
-    p.date && t('le {date}', { date: fmtDate(p.date) }),
-  ]
-    .filter(Boolean)
-    .join(' · ')
-
-/** Valeur retenue (la mienne, sinon l'estimation Discogs), lue en direct. */
-const estimate = computed(() => (live.value ? estimatedValue(live.value) : undefined))
-
 const dirty = computed(() => JSON.stringify(original.value) !== JSON.stringify(edited.value))
 
-/** Le meuble « sur place » où est posé l'objet. */
-const freeFurnitureOf = (cd: Cd) => settings.furniture.find((f) => f.id === cd.location?.furnitureId)
 const moved = ref(0)
 const sortSpread = ref(0)
 
 async function save(status?: CdStatus) {
   if (!edited.value || !original.value) return
   if (status) edited.value.status = status
-  const before = original.value
-  // L'emplacement, le statut « rangé » et le thème appliqué sont gérés par le rangement, le prêt et les dates
-  // « vu / lu » par leurs boutons, les étiquettes par leur pavé, la durée par « Compléter mes fiches » : on ne les réécrit pas depuis le formulaire
-  // (ils ont pu changer pendant que la fiche était ouverte).
-  const {
-    location: _location,
-    shelvedAt: _shelvedAt,
-    themeId: _themeId,
-    shelfOrder: _shelfOrder,
-    loan: _loan,
-    owner: _owner,
-    tags: _tags,
-    enjoyedAt: _enjoyedAt,
-    enjoyedPast: _enjoyedPast,
-    pileStatus: _pileStatus,
-    durationMin: _durationMin,
-    durationCheckedAt: _durationCheckedAt,
-    infoSearched: _infoSearched,
-    ...fields
-  } = edited.value
-  await updateCd(props.id, fields)
-  if (searchTermsChanged(before, edited.value)) await db.cds.update(props.id, { infoSearched: undefined })
-  // Champs vidés ou cases décochées (« Sans code-barres », « Sans boîte »…) : on les efface vraiment
-  // (une valeur vide n'est pas transmise par updateCd).
-  const MANAGED = [
-    'location',
-    'shelvedAt',
-    'themeId',
-    'shelfOrder',
-    'loan',
-    'owner',
-    'tags',
-    'enjoyedAt',
-    'enjoyedPast',
-    'pileStatus',
-    'durationMin',
-    'durationCheckedAt',
-    'infoSearched',
-  ]
-  const cleared = Object.keys(before).filter(
-    (k) => !MANAGED.includes(k) && before[k as keyof Cd] !== undefined && fields[k as keyof typeof fields] === undefined,
-  )
-  // Passé « sans boîte » : il quitte sa place dans les meubles (rangé à part désormais).
-  const place = live.value?.location
-  const leaves = edited.value.noBox && !before.noBox && !!place
-  if (cleared.length || leaves) {
-    await db.cds.update(props.id, {
-      ...Object.fromEntries(cleared.map((k) => [k, undefined])),
-      ...(leaves ? { location: undefined, shelvedAt: undefined } : {}),
-    })
-    if (leaves) await closeGaps([JSON.parse(JSON.stringify(place))])
-  }
-  // Nom de tri corrigé : on l'applique à tous les CD de l'artiste (sinon il serait coupé en deux groupes).
-  sortSpread.value = 0
-  const newSort = (edited.value.artistSort ?? '').trim()
-  if (
-    newSort &&
-    newSort !== before.artistSort &&
-    !before.isCompilation &&
-    !before.personalCompilation &&
-    !edited.value.personalCompilation
-  ) {
-    // Livres : le nom de tri est celui de l'AUTEUR → on l'étend aux livres du même auteur,
-    // pas à toute la série (une série peut changer d'auteurs : Franquin, puis Tome & Janry…).
-    const book = mediaOf(before) === 'livre'
-    const keyOf = (c: Cd) => (book ? artistKey(c.artistSort?.trim() || c.artist) : groupKeyOf(c))
-    const key = keyOf(before)
-    const others = await db.cds.filter((c) => c.id !== props.id && mediaOf(c) === mediaOf(before) && keyOf(c) === key).toArray()
-    const now = Date.now()
-    await db.cds.bulkUpdate(others.map((c) => ({ key: c.id, changes: { artistSort: newSort, updatedAt: now } })))
-    sortSpread.value = others.length
-  }
-  const themeChoiceChanged =
-    before.themeOverride !== edited.value.themeOverride ||
-    !!before.personalCompilation !== !!edited.value.personalCompilation ||
-    before.platform !== edited.value.platform
-  moved.value = 0
-  if (themeChoiceChanged && layoutAppliedAtFor(mediaOf(before))) {
-    // L'objet change-t-il vraiment de thème par rapport au rangement appliqué ?
-    const plan = await computePlan(mediaOf(before))
-    const newTheme = plan.placement.get(props.id)?.themeId
-    if (newTheme && newTheme !== before.themeId) {
-      moved.value = await releasePlacement(edited.value, !edited.value.personalCompilation && !before.personalCompilation)
-    }
-  }
+  const r = await saveItem(original.value, edited.value)
+  sortSpread.value = r.sortSpread
+  moved.value = r.moved
   original.value = clone(edited.value)
   saved.value = true
   setTimeout(() => (saved.value = false), 2500)
 }
-
-// --- Prêt et vente ---
-const lendTo = ref('')
-// Foyer : à qui appartient l'objet (facultatif). Les prénoms déjà utilisés sont proposés.
-const owners = useLiveQuery(async () => ownersOf(await db.cds.toArray()), [] as string[])
-const ownerDraft = ref<string | null>(null)
-const ownerValue = computed({
-  get: () => ownerDraft.value ?? live.value?.owner ?? '',
-  set: (v: string) => (ownerDraft.value = v),
-})
-async function saveOwner() {
-  if (ownerDraft.value === null) return
-  await setOwner(props.id, ownerDraft.value)
-  ownerDraft.value = null
-}
-// --- Étiquettes (2.2, option B) : enregistrées tout de suite, sans passer par « Modifier ». ---
-const allTags = useLiveQuery(async () => tagCounts(await db.cds.toArray()).map((x) => x.name), [] as string[])
-const tagDraft = ref('')
-/** Suggestions : mes étiquettes déjà utilisées, puis quelques idées de départ, sauf celles déjà sur la fiche. */
-const tagSuggestions = computed(() => {
-  const mine = new Set((live.value?.tags ?? []).map(tagKey))
-  return tagChoices(allTags.value, starterTags()).filter((x) => !mine.has(tagKey(x)))
-})
-async function addTag(raw: string) {
-  tagDraft.value = ''
-  if (cleanTag(raw)) await addTags(props.id, [raw])
-}
-async function removeTag(tag: string) {
-  if (!live.value) return
-  const tags = withoutTag(live.value.tags, tag)
-  if (tags) await updateCd(props.id, { tags })
-  else {
-    await db.cds
-      .where('id')
-      .equals(props.id)
-      .modify((cd) => {
-        delete cd.tags
-        cd.updatedAt = Date.now()
-      })
-  }
-}
-/** Une virgule tapée valide l'étiquette en cours (comme Entrée). */
-function onTagInput() {
-  if (!tagDraft.value.includes(',')) return
-  const parts = tagDraft.value.split(',')
-  tagDraft.value = parts.pop() ?? ''
-  void addTags(props.id, parts)
-}
-async function lend() {
-  if (!lendTo.value.trim()) return
-  await lendItem(props.id, lendTo.value)
-  lendTo.value = ''
-}
-const selling = ref(false)
-const sellPrice = ref('')
-const sellTo = ref('')
-const sellError = ref('')
-async function sell() {
-  const price = sellPrice.value.trim() ? toNumber(sellPrice.value) : undefined
-  if (sellPrice.value.trim() && (price == null || price < 0)) {
-    sellError.value = t('Prix incompréhensible : tape un nombre (ex. 2 ou 2,50).')
-    return
-  }
-  // Modifications pas encore enregistrées : on les garde avant que l'objet quitte la collection.
+/** Avant une vente : les modifications pas encore enregistrées partent avec l'objet. */
+async function saveIfDirty() {
   if (dirty.value) await save()
-  await sellItem(props.id, { price, to: sellTo.value })
-  await router.push({ name: 'ventes', query: { vendu: props.id } })
 }
-// Autre fiche ouverte : on repart d'un formulaire de prêt et de vente vide.
-watch(
-  () => props.id,
-  () => {
-    lendTo.value = ''
-    selling.value = false
-    sellPrice.value = ''
-    sellTo.value = ''
-    sellError.value = ''
-  },
-)
 
 // --- Lecture / modification ---
 const editing = ref(false)
-const whereOpen = ref(false)
-const loanOpen = ref(false)
-const loanBox = ref<HTMLDetailsElement>()
+const loanBox = ref<InstanceType<typeof ItemLoan>>()
 function startEdit() {
   completing.value = false
   editing.value = true
@@ -323,24 +124,8 @@ function beforeUnload(e: BeforeUnloadEvent) {
 }
 onMounted(() => window.addEventListener('beforeunload', beforeUnload))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
-/** Liens vers les sites sources : la ligne n'existe que si elle a quelque chose (sinon, un trou dans la fiche). */
-const hasLinks = computed(() => {
-  const e = edited.value
-  if (!e) return false
-  return !!(
-    e.mbReleaseId ||
-    e.discogsReleaseId ||
-    e.tmdbId ||
-    e.rawgId ||
-    e.googleBooksId ||
-    e.bnfArk ||
-    e.catalogNumber ||
-    (e.releaseYear && e.releaseYear !== e.year)
-  )
-})
 function openLoan() {
-  loanOpen.value = true
-  requestAnimationFrame(() => loanBox.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  loanBox.value?.open()
 }
 // Autre fiche ouverte : on revient en lecture.
 watch(
@@ -348,8 +133,6 @@ watch(
   () => {
     editing.value = false
     completing.value = false
-    whereOpen.value = false
-    loanOpen.value = false
   },
 )
 
@@ -417,62 +200,7 @@ async function remove() {
         </div>
         <!-- Où j'en suis (À lire / À voir…) : juste sous la photo, sur toute la largeur pour ne pas serrer le titre. -->
         <PileSwitch v-if="live" :cd="live" class="head-pile" />
-        <div class="head-more">
-          <p v-if="live?.purchase" class="small"><Icon name="cart" /> {{ purchaseText(live.purchase) }}</p>
-          <p v-if="live && mediaOf(live) === 'jeu' && gameCopyText(live)" class="small"><Icon name="game" /> {{ gameCopyText(live) }}</p>
-          <p v-if="live && mediaOf(live) === 'societe' && boardDetails(live)" class="small">
-            <Icon name="dice" /> {{ boardDetails(live) }}
-          </p>
-          <p v-if="live?.bggId" class="small">
-            <a :href="`https://boardgamegeek.com/boardgame/${encodeURIComponent(live.bggId)}`" target="_blank" rel="noopener">{{
-              t('Voir sur BoardGameGeek')
-            }}</a>
-          </p>
-          <p v-if="live && mediaOf(live) === 'societe' && !(live.bggId && lang.current === 'en')" class="small">
-            <a :href="boardSearchLink(live.title).url" target="_blank" rel="noopener">{{ boardSearchLink(live.title).label }}</a>
-          </p>
-          <p v-if="live?.missingPieces" class="small">{{ t('Manque : {what}', { what: live.missingPieces }) }}</p>
-          <p v-if="live?.loan" class="small loan">
-            {{ t('Prêté à {name} depuis le {date}', { name: live.loan.to, date: fmtDate(live.loan.at) }) }}
-          </p>
-          <p v-if="live?.forTrade" class="small">
-            <span class="badge badge-info">{{ t('à échanger / à vendre') }}</span>
-          </p>
-          <p v-if="edited.rating !== undefined" class="my-rating">
-            {{ t('Ma note :') }} <strong>{{ edited.rating }}</strong>/100
-          </p>
-          <ScoreChips :cd="edited" links />
-          <EnjoyButton v-if="live" :cd="live" />
-          <p v-if="live && (live.myValue != null || live.market)" class="value small">
-            <Icon name="euro" />
-            <template v-if="estimate">
-              <strong>{{ money(estimate.value, estimate.currency) }}</strong>
-              <span class="muted">
-                ({{
-                  estimate.source === 'moi'
-                    ? t('ma valeur')
-                    : estimate.source === 'conseille'
-                      ? t('prix conseillé Discogs, état {condition}', { condition: estimate.condition ?? '' })
-                      : t('le moins cher sur Discogs')
-                }})</span
-              >
-            </template>
-            <template v-else>{{ t('Pas de prix sur Discogs') }}</template>
-            <template v-if="live.market?.lowest != null && estimate?.source !== 'plus-bas'">
-              · {{ t('le moins cher {price}', { price: money(live.market.lowest, live.market.lowestCurrency ?? 'EUR') }) }}</template
-            >
-            <template v-if="live.market?.forSale != null"> · {{ t('{n} en vente', { n: live.market.forSale }) }}</template>
-            <template v-if="live.market?.at"> · {{ t('le {date}', { date: fmtDate(live.market.at) }) }}</template>
-            <a
-              v-if="live.discogsReleaseId"
-              :href="`https://www.discogs.com/sell/release/${live.discogsReleaseId}`"
-              target="_blank"
-              rel="noopener"
-            >
-              · {{ t('voir sur Discogs ↗') }}</a
-            >
-          </p>
-        </div>
+        <ItemFacts v-if="live" :live="live" :shown-cd="edited" class="head-more" />
       </div>
 
       <section v-if="photoOpen" class="card stack">
@@ -481,48 +209,7 @@ async function remove() {
         <button class="btn btn-small" @click="photoOpen = false">{{ t('Annuler') }}</button>
       </section>
 
-      <!-- Meuble rangé sur place : on montre où il est, sans calcul de place. -->
-      <!-- Rangé (ou noté sur place) : « Où il est » en premier, c'est la question qu'on se pose en ouvrant la fiche. -->
-      <section v-if="live && live.location && (inFreeShelving(live) || live.shelvedAt)" class="card stack free-place">
-        <p>
-          <strong><Icon name="layers" /> {{ t('Où il est') }}</strong>
-          <span v-if="live.shelvedAt && inFreeShelving(live)" class="badge badge-ok">{{
-            t('✓ noté le {date}', { date: shelvedDate(live) })
-          }}</span>
-          <span v-else-if="live.shelvedAt" class="badge badge-ok">{{ t('✓ rangé le {date}', { date: shelvedDate(live) }) }}</span>
-        </p>
-        <div class="row free-where">
-          <LocationMap
-            v-if="freeFurnitureOf(live)"
-            :furniture="freeFurnitureOf(live)!"
-            :slot-id="live.location!.slotId"
-            :position="live.location!.position"
-            small
-          />
-          <span class="small grow">{{ locationLabel(live) }}</span>
-        </div>
-        <RouterLink v-if="inFreeShelving(live)" :to="{ name: 'sur-place', query: { meuble: live.location!.furnitureId } }" class="small">{{
-          t('Rescanner ce niveau')
-        }}</RouterLink>
-        <button v-else-if="!whereOpen" class="linkish small" @click="whereOpen = true">{{ t('Voir où le ranger') }}</button>
-        <WhereToShelve
-          v-else
-          :cd-id="live.id"
-          :done-label="t('Fermer')"
-          class="embedded"
-          @close="whereOpen = false"
-          @done="whereOpen = false"
-        />
-      </section>
-      <details v-else-if="live && (live.location || live.noBox || layoutAppliedAtFor(mediaOf(live)))" class="card">
-        <summary>
-          <strong><Icon name="box" /> {{ t('Où le ranger') }}</strong>
-          <span v-if="live.shelvedAt" class="badge badge-ok">{{ t('✓ rangé le {date}', { date: shelvedDate(live) }) }}</span>
-          <span v-else-if="live.noBox" class="small muted"> · {{ t('à part (sans boîte)') }}</span>
-          <span v-else-if="live.location" class="small muted"> · {{ locationLabel(live) }}</span>
-        </summary>
-        <WhereToShelve :cd-id="live.id" :done-label="t('Fermer')" class="embedded" />
-      </details>
+      <ItemPlace v-if="live" :key="live.id" :cd="live" />
 
       <!-- Lecture d'abord : le formulaire ne s'ouvre qu'avec « Modifier ». -->
       <div v-if="!editing" class="row read-actions">
@@ -562,39 +249,7 @@ async function remove() {
 
       <CdForm v-if="editing" v-model="edited" />
 
-      <p v-if="hasLinks" class="muted small links">
-        <a v-if="edited.mbReleaseId" :href="`https://musicbrainz.org/release/${edited.mbReleaseId}`" target="_blank" rel="noopener">
-          {{ t('Voir sur {site}', { site: 'MusicBrainz' }) }}
-        </a>
-        <a
-          v-if="edited.discogsReleaseId"
-          :href="`https://www.discogs.com/release/${edited.discogsReleaseId}`"
-          target="_blank"
-          rel="noopener"
-        >
-          {{ t('Voir sur {site}', { site: 'Discogs' }) }}
-        </a>
-        <a v-if="edited.tmdbId" :href="`https://www.themoviedb.org/${edited.tmdbId.replace(':', '/')}`" target="_blank" rel="noopener">{{
-          t('Voir sur {site}', { site: 'TMDB' })
-        }}</a>
-        <a v-if="edited.rawgId" :href="`https://rawg.io/games/${edited.rawgId}`" target="_blank" rel="noopener">{{
-          t('Voir sur {site}', { site: 'RAWG' })
-        }}</a>
-        <a
-          v-if="edited.googleBooksId"
-          :href="`https://books.google.com/books?id=${encodeURIComponent(edited.googleBooksId)}`"
-          target="_blank"
-          rel="noopener"
-          >{{ t('Voir sur {site}', { site: 'Google Books' }) }}</a
-        >
-        <a v-if="edited.bnfArk" :href="`https://catalogue.bnf.fr/${edited.bnfArk}`" target="_blank" rel="noopener">{{
-          t('Voir à la BnF')
-        }}</a>
-        <span v-if="edited.releaseYear && edited.releaseYear !== edited.year">{{
-          t('Cette édition : {year}', { year: edited.releaseYear })
-        }}</span>
-        <span v-if="edited.catalogNumber">{{ t('Réf. {ref}', { ref: edited.catalogNumber }) }}</span>
-      </p>
+      <ItemLinks :cd="edited" />
 
       <p v-if="saved" class="notice notice-ok" role="status">{{ t('Modifications enregistrées.') }}</p>
       <p v-if="sortSpread" class="notice notice-ok" role="status">
@@ -614,98 +269,8 @@ async function remove() {
         }}
       </p>
 
-      <!-- Étiquettes libres (« Dédicacé », « À revendre »…) -->
-      <details v-if="live" class="card">
-        <summary>
-          <strong>{{ t('Mes étiquettes') }}</strong>
-          <span v-if="live.tags?.length" class="small muted"> · {{ live.tags.join(', ') }}</span>
-        </summary>
-        <div class="stack tags-body">
-          <form class="tag-box" @submit.prevent="addTag(tagDraft)">
-            <button
-              v-for="tag in live.tags ?? []"
-              :key="tag"
-              type="button"
-              class="chip active tag-chip"
-              :aria-label="t('Retirer {name}', { name: tag })"
-              @click="removeTag(tag)"
-            >
-              {{ tag }} <Icon name="close" />
-            </button>
-            <input
-              v-model="tagDraft"
-              class="tag-input"
-              type="text"
-              autocomplete="off"
-              enterkeyhint="done"
-              :maxlength="30"
-              :placeholder="t('Ajouter…')"
-              :aria-label="t('Nouvelle étiquette')"
-              @input="onTagInput"
-              @blur="addTag(tagDraft)"
-            />
-          </form>
-          <div v-if="tagSuggestions.length" class="chips sheet-chips">
-            <button v-for="tag in tagSuggestions" :key="tag" type="button" class="chip" @click="addTag(tag)">
-              <Icon name="plus" /> {{ tag }}
-            </button>
-          </div>
-        </div>
-      </details>
-
-      <!-- Prêt et vente -->
-      <details v-if="live" ref="loanBox" class="card" :open="!!live.loan || loanOpen">
-        <summary>
-          <strong>{{ t('Prêter ou vendre') }}</strong>
-          <span v-if="live.owner" class="small muted"> · {{ t('à {name}', { name: live.owner }) }}</span>
-          <span v-if="live.loan" class="small muted"> · {{ t('prêté à {name}', { name: live.loan.to }) }}</span>
-        </summary>
-        <div class="stack loan-body">
-          <label class="field">
-            {{ t('À qui (foyer, facultatif)') }}
-            <input
-              v-model="ownerValue"
-              list="owners-list"
-              :placeholder="t('Commun')"
-              autocomplete="off"
-              maxlength="40"
-              @change="saveOwner"
-              @blur="saveOwner"
-            />
-            <datalist id="owners-list">
-              <option v-for="o in owners" :key="o" :value="o" />
-            </datalist>
-          </label>
-          <div v-if="live.loan" class="row">
-            <span class="grow small">{{ t('Prêté à {name} depuis le {date}', { name: live.loan.to, date: fmtDate(live.loan.at) }) }}</span>
-            <button class="btn btn-small btn-primary" @click="returnItem(id)">{{ t('✓ Rendu') }}</button>
-          </div>
-          <form v-else class="row" @submit.prevent="lend">
-            <input v-model="lendTo" class="grow" :placeholder="t('À qui ?')" :aria-label="t('Prêté à')" autocomplete="off" />
-            <button class="btn btn-small" type="submit" :disabled="!lendTo.trim()">{{ t('Prêter') }}</button>
-          </form>
-
-          <button v-if="!selling" class="btn btn-small" @click="selling = true"><Icon name="euro" /> {{ t('Je l’ai vendu') }}</button>
-          <form v-else class="stack sell" @submit.prevent="sell">
-            <div class="row">
-              <label class="field grow">
-                {{ t('Vendu ({symbol})', { symbol: currencySymbol(settings.currency) }) }}
-                <input v-model="sellPrice" inputmode="decimal" :placeholder="t('ex. 15')" autocomplete="off" />
-              </label>
-              <label class="field grow">
-                {{ t('À qui, où (facultatif)') }}
-                <input v-model="sellTo" autocomplete="off" />
-              </label>
-            </div>
-            <p class="small muted">{{ t('Il quitte ta collection et rejoint tes ventes (tu pourras annuler).') }}</p>
-            <p v-if="sellError" class="small notice notice-danger">{{ sellError }}</p>
-            <div class="row">
-              <button class="btn" type="button" @click="selling = false">{{ t('Annuler') }}</button>
-              <button class="btn btn-primary grow" type="submit">{{ t('✓ Vendu') }}</button>
-            </div>
-          </form>
-        </div>
-      </details>
+      <ItemTags v-if="live" :key="`tags-${live.id}`" :cd="live" />
+      <ItemLoan v-if="live" ref="loanBox" :key="`loan-${live.id}`" :cd="live" :before-sell="saveIfDirty" />
 
       <div v-if="editing" class="row edit-bar">
         <button class="btn" @click="cancelEdit">{{ t('Annuler') }}</button>
@@ -775,17 +340,6 @@ async function remove() {
   justify-self: start;
   margin: 0;
 }
-.free-place p {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.free-where {
-  align-items: center;
-  flex-wrap: nowrap;
-}
 .linkish {
   background: none;
   border: 0;
@@ -811,50 +365,5 @@ h1 {
 }
 .head p {
   margin: 4px 0 8px;
-}
-
-.loan {
-  color: var(--warn);
-  font-weight: 700;
-}
-.tags-body {
-  margin-top: 10px;
-}
-.tag-box {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-}
-.tag-chip {
-  padding: 4px 10px;
-}
-.tag-input {
-  flex: 1 1 8rem;
-  min-width: 6rem;
-  border: 0;
-  background: none;
-  padding: 4px;
-}
-.sheet-chips {
-  flex-wrap: wrap;
-}
-.loan-body {
-  margin-top: 8px;
-}
-.sell {
-  gap: 6px;
-  padding: 8px;
-  border-radius: 12px;
-  background: var(--surface-2);
-}
-.links {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
 }
 </style>
