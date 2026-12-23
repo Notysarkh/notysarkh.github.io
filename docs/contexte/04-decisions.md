@@ -65,3 +65,10 @@
 - **Navigateurs** : tests dans Chromium seulement ; WebKit et Firefox sur demande.
 - **Bilan** : un bilan à chaque étape, avec les hypothèses signalées.
 - **Licences** : TMDB, les notes MusicBrainz et BoardGameGeek sont réservés à un usage non commercial. Il faut s'en souvenir avant toute idée qui rapporterait de l'argent.
+
+## Recherches quand l'appli est réduite (22/12/2026)
+
+- **Appli Android seulement** : pendant toute recherche en série (« Infos manquantes », « Mes manques », pochettes manquantes, imports, envoi à Discogs, et au moins 5 scans ou objets d'une photo), une notification permanente (service de premier plan `dataSync`, `BackgroundWorkService.java`, piloté par `services/backgroundWork.ts`) garde l'appli active. La recherche tourne toujours dans la page. Un nouveau travail long s'inscrit avec `beginLongWork` (`services/longWork.ts`).
+- Limite d'Android 15 et plus : 6 h par 24 h, remise à zéro à chaque retour dans l'appli. Appli fermée (balayée) : la recherche s'arrête et reprend à la prochaine ouverture.
+- **Recherche planifiée la nuit** : pas faite, à rediscuter seulement si ça ne suffit pas.
+- Le premier envoi sur le Play Store demande une déclaration et une vidéo : voir `docs/android-publier.md`.

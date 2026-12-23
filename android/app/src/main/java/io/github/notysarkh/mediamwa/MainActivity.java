@@ -14,6 +14,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BackupFilePlugin.class);
         // Écran de démarrage clair ou sombre selon le choix fait dans l'appli (Android 13 et plus).
         registerPlugin(SplashThemePlugin.class);
+        // Recherches longues quand l'appli est réduite : notification permanente avec l'avancement.
+        registerPlugin(BackgroundWorkPlugin.class);
         super.onCreate(savedInstanceState);
         IncomingFilePlugin.keep(this, getIntent());
     }

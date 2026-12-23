@@ -37,6 +37,7 @@ import {
 import { money } from '../services/prices'
 import { currentMedia } from '../services/settings'
 import { plural, t } from '../i18n'
+import { beginCountedWork } from '../services/longWork'
 
 // Importer une liste tenue dans Excel (ou un autre tableur), ou exportée de PriceCharting / d'une autre appli.
 // 1. le fichier (CSV) ou les cellules copiées-collées ; 2. quelle colonne est quoi (deviné, modifiable) ;
@@ -197,6 +198,7 @@ async function run() {
   const wishRows = [...toWish.value]
   runTotal.value = rows.length + wishRows.length
   const r = { added: 0, completed: 0, toCheck: 0, wishes: 0 }
+  const end = beginCountedWork({ done, total: runTotal, stop }, (p) => t('Import : {done} / {total}', p))
   try {
     // Envies d'abord : rapides (une recherche pour l'image, sans fiche à compléter).
     for (const row of wishRows) {
@@ -230,6 +232,7 @@ async function run() {
       done.value++
     }
   } finally {
+    end()
     running.value = false
     report.value = r
   }

@@ -9,6 +9,7 @@ import { accountError, type DiscogsAccount } from '../../services/discogsAccount
 import { cdsToSend, discogsRating, discogsSearchUrl, notesForDiscogs } from '../../services/discogsSend'
 import Icon from '../Icon.vue'
 import RunProgress from './RunProgress.vue'
+import { beginCountedWork } from '../../services/longWork'
 
 // Envoyer vers Discogs (Mediamwa → Discogs) : ce qui manque là-bas, l'envoi, puis le résultat.
 
@@ -44,6 +45,7 @@ async function run() {
   runTotal.value = list.value.length
   const r = { user, sent: 0, already: 0, stopped: false, notFound: [] as Cd[], error: '' }
   let failures = 0
+  const end = beginCountedWork({ done, total: runTotal, stop }, (p) => t('Envoi à Discogs : {done} / {total}', p))
   try {
     for (const cd of list.value) {
       if (stop.value) {
@@ -90,6 +92,7 @@ async function run() {
       done.value++
     }
   } finally {
+    end()
     running.value = false
     report.value = r
   }

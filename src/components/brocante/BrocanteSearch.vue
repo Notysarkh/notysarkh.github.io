@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { reactive, ref } from 'vue'
+import { beginLongWork, LONG_ENOUGH } from '../../services/longWork'
 import type { CdDraft, Platform } from '../../db/types'
 import { plural, t } from '../../i18n'
 import { MEDIA, type MediaKind } from '../../lib/media'
@@ -74,20 +75,26 @@ async function searchTitle() {
 async function onPhoto(dataUrl: string) {
   busy.value = true
   message.value = t('Lecture de la photo…')
+  let end: (() => void) | undefined
   try {
     const seen = await readPhoto(dataUrl, media.value, media.value === 'jeu' ? platform.value : undefined)
     message.value = seen.length
       ? plural(seen.length, '{n} objet lu : recherche…', '{n} objets lus : recherche…')
       : t('Rien de reconnu sur la photo.')
+    const progress = reactive({ done: 0, total: seen.length })
+    if (seen.length >= LONG_ENOUGH)
+      end = beginLongWork({ line: () => ({ ...progress, text: t('Objets de la photo : {done} / {total}', progress) }) })
     for (const s of seen) {
       const r = await resolveSeenItem(s, media.value)
       const draft = r.chosen?.draft ?? typedDraft(s.title, s.creator, media.value, s.platform)
       putItem(await checkFound(draft, media.value, brocante.nextId++))
+      progress.done++
     }
     if (seen.length) message.value = ''
   } catch (e) {
     message.value = e instanceof Error ? t(e.message) : t('Lecture impossible.')
   } finally {
+    end?.()
     busy.value = false
   }
 }

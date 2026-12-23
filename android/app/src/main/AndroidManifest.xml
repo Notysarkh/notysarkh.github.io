@@ -38,6 +38,13 @@
 
         </activity>
 
+        <!-- Recherches longues quand l'appli est réduite : notification permanente (BackgroundWorkService.java). -->
+        <service
+            android:name=".BackgroundWorkService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="true" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -52,6 +59,11 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Recherches longues quand l'appli est réduite (« Infos manquantes », « Mes manques »). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Scanner et photos (caméra dans l'appli). -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- La caméra n'est pas obligatoire : l'appli s'installe aussi sur un appareil sans caméra (saisie à la main). -->

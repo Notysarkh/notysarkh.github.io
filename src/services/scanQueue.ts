@@ -1,3 +1,4 @@
+import { beginLongWork, LONG_ENOUGH } from './longWork'
 import { db, newId } from '../db/database'
 import type { Candidate, CdDraft, ScanItem } from '../db/types'
 import { canonicalBarcode, isValidGtin } from '../lib/barcode'
@@ -12,6 +13,7 @@ import { productName, titleFromProductName } from './products'
 import type { MusicFormat, Platform, VideoFormat } from '../db/types'
 import { musicSize } from '../lib/musicFormats'
 import type { MediaKind } from '../lib/media'
+import { reactive } from 'vue'
 import { t } from '../i18n'
 import { boardDraft } from '../lib/boardGames'
 import { searchBoardGames } from './boardSearch'
@@ -99,13 +101,27 @@ export function startProcessing(): void {
 
 async function processLoop(): Promise<void> {
   running = true
+  // Beaucoup de scans en attente (saisis hors connexion, par exemple) : le travail continue appli réduite (Android).
+  const progress = reactive({ done: 0, total: 0 })
+  let stop = false
+  let end: (() => void) | undefined
   try {
-    while (navigator.onLine) {
+    while (navigator.onLine && !stop) {
       const item = await nextWork()
       if (!item) break
+      const left = await db.scans.where('state').equals('en_attente').count()
+      progress.total = Math.max(progress.total, progress.done + left)
+      if (!end && left >= LONG_ENOUGH)
+        end = beginLongWork({
+          line: () => ({ ...progress, text: t('Scans à identifier : {done} / {total}', progress) }),
+          stop: () => (stop = true),
+        })
       await processItem(item)
+      // (la 2e moitié du travail, compléter les détails, n'est pas comptée)
+      if (item.state === 'en_attente') progress.done++
     }
   } finally {
+    end?.()
     running = false
   }
 }

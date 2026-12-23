@@ -8,6 +8,7 @@ import { draftFromDiscogsItem, itemsToAdd, mergeRelease, type DiscogsItem } from
 import { resolveSeenItem } from '../../services/photoItems'
 import Icon from '../Icon.vue'
 import RunProgress from './RunProgress.vue'
+import { beginCountedWork } from '../../services/longWork'
 
 // Récupérer une collection Discogs (fichier exporté ou compte) : seuls les disques manquants sont ajoutés.
 
@@ -33,6 +34,7 @@ async function run() {
   const list = [...plan.value.add]
   runTotal.value = list.length
   const r = { added: 0, completed: 0, toCheck: 0 }
+  const end = beginCountedWork({ done, total: runTotal, stop }, (p) => t('Import : {done} / {total}', p))
   try {
     for (const item of list) {
       if (stop.value) break
@@ -63,6 +65,7 @@ async function run() {
       done.value++
     }
   } finally {
+    end()
     running.value = false
     emit('done', r)
   }
