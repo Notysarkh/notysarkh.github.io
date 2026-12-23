@@ -248,7 +248,8 @@ async function gameCandidates(hits: Hit[], platform: Platform | undefined, prior
 /**
  * Un jeu de société sur Wikidata : un objet qui a un identifiant BoardGameGeek (P2339), ou dont le type descend de
  * « jeu de société » (Q131436, Q3244175 : type de Carcassonne, vérifié le 13/12/2026 avec P1872, P1873 et P2339)
- * ou « jeu de cartes » (Q142714).
+ * ou « jeu de cartes » (Q142714). Une série de jeux (Q28114062) n'est pas une boîte : sans elle, « 7 Wonders » ou
+ * « Catan » sortirait deux fois, dont une fiche vide.
  */
 export function boardQuery(ids: string[], lang: 'fr' | 'en' = 'fr'): string {
   const values = ids
@@ -258,6 +259,7 @@ export function boardQuery(ids: string[], lang: 'fr' | 'en' = 'fr'): string {
   return `SELECT ?item ?itemLabel ?date ?minP ?maxP ?age ?dur ?unit ?publisherLabel ?publisherCountry ?designerLabel ?bgg ?image ?enTitle WHERE {
   VALUES ?item { ${values} }
   { ?item wdt:P2339 ?bgg } UNION { ?item wdt:P31/wdt:P279* wd:Q131436 } UNION { ?item wdt:P31/wdt:P279* wd:Q142714 } UNION { ?item wdt:P31/wdt:P279* wd:Q3244175 }
+  MINUS { ?item wdt:P31 wd:Q28114062 }
   OPTIONAL { ?item wdt:P577 ?date }
   OPTIONAL { ?item wdt:P1872 ?minP }
   OPTIONAL { ?item wdt:P1873 ?maxP }
@@ -297,8 +299,8 @@ export interface WdBoard {
   minAge?: number
   durationMin?: number
   publishers: string[]
-  /** Parmi eux, les éditeurs français : ceux d'une boîte achetée en France. */
-  frenchPublishers: string[]
+  /** Le plus probable pour une boîte en français, d'après le pays de chaque éditeur (rang : 0 = France). */
+  frenchEdition?: { name: string; rank: number }
   designers: string[]
   bggId?: string
   /** Image libre de Wikimedia Commons (P18 : souvent une photo du jeu, parfois la boîte). */
@@ -318,6 +320,12 @@ function minutes(r: BoardRow): number | undefined {
   return r.unit?.value.endsWith('/Q25235') ? n * 60 : n
 }
 
+/**
+ * Pays des éditeurs, du plus au moins probable pour une boîte en français : France, Belgique (Repos Production),
+ * Suisse, Canada, puis États-Unis, Allemagne, Royaume-Uni (souvent l'éditeur d'origine). Les autres sont des versions locales.
+ */
+const FRENCH_EDITION_COUNTRIES = ['Q142', 'Q31', 'Q39', 'Q16', 'Q30', 'Q183', 'Q145']
+
 /** Regroupe les lignes SPARQL par jeu (une ligne par éditeur × auteur…). */
 export function groupBoards(rows: BoardRow[]): Map<string, WdBoard> {
   const out = new Map<string, WdBoard>()
@@ -326,7 +334,7 @@ export function groupBoards(rows: BoardRow[]): Map<string, WdBoard> {
   }
   for (const r of rows) {
     const id = r.item.value.split('/').pop()!
-    const d = out.get(id) ?? { id, publishers: [], frenchPublishers: [], designers: [] }
+    const d = out.get(id) ?? { id, publishers: [], designers: [] }
     if (r.itemLabel && !/^Q\d+$/.test(r.itemLabel.value)) d.label = r.itemLabel.value
     const year = r.date ? Number(r.date.value.slice(0, 4)) : undefined
     if (year && year > 1800 && (!d.year || year < d.year)) d.year = year
@@ -334,11 +342,14 @@ export function groupBoards(rows: BoardRow[]): Map<string, WdBoard> {
     d.playersMax ??= posInt(r.maxP)
     d.minAge ??= posInt(r.age)
     d.durationMin ??= minutes(r)
-    d.bggId ??= r.bgg?.value
+    // Plusieurs numéros BoardGameGeek (rééditions) : le plus petit, celui du jeu d'origine.
+    if (r.bgg && (!d.bggId || Number(r.bgg.value) < Number(d.bggId))) d.bggId = r.bgg.value
     d.image ??= r.image?.value
     d.enTitle ??= r.enTitle?.value
     add(d.publishers, r.publisherLabel)
-    if (r.publisherCountry?.value.endsWith('/Q142')) add(d.frenchPublishers, r.publisherLabel)
+    const rank = FRENCH_EDITION_COUNTRIES.indexOf(r.publisherCountry?.value.split('/').pop() ?? '')
+    if (r.publisherLabel && rank >= 0 && rank < (d.frenchEdition?.rank ?? Infinity))
+      d.frenchEdition = { name: r.publisherLabel.value, rank }
     add(d.designers, r.designerLabel)
     out.set(id, d)
   }
@@ -347,8 +358,8 @@ export function groupBoards(rows: BoardRow[]): Map<string, WdBoard> {
 
 /** Fiche d'un jeu de société trouvé sur Wikidata. */
 export function boardDraftFromWikidata(hit: Hit, d: WdBoard, boxImage?: string): CdDraft {
-  // Un jeu connu a souvent dix éditeurs, un par pays : en français, l'éditeur français d'abord.
-  const publisher = (settings.language === 'fr' ? d.frenchPublishers[0] : undefined) ?? d.publishers[0]
+  // Un jeu connu a souvent dix éditeurs, un par pays.
+  const publisher = (settings.language === 'fr' ? d.frenchEdition?.name : undefined) ?? d.publishers[0]
   return {
     media: 'societe',
     artist: publisher ?? 'Éditeur inconnu',

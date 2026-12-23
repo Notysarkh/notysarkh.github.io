@@ -21,9 +21,9 @@ const ANSWER = {
 function setup(answer: () => Promise<Response>, env: Partial<Env> = {}) {
   const storage = memoryStorage()
   const upstream = vi.fn((_url: string, _init: RequestInit) => answer())
-  const get = (code = '3760116321181', origin = SITE) =>
+  const get = (code = '3760116321181', origin = SITE, search = '') =>
     handleBoardCode(
-      new Request(`https://relais/jeu-de-societe/${code}`, { headers: { Origin: origin, 'CF-Connecting-IP': '203.0.113.1' } }),
+      new Request(`https://relais/jeu-de-societe/${code}${search}`, { headers: { Origin: origin, 'CF-Connecting-IP': '203.0.113.1' } }),
       { ...ENV, ...env },
       code,
       {
@@ -51,6 +51,13 @@ describe('relais : jeux de société par code-barres', () => {
       ],
     })
     expect(upstream.mock.calls[0][0]).toBe('https://gameupc.test/upc/3760116321181')
+  })
+
+  it('cherche un titre quand le code ne suffit pas', async () => {
+    const { get, upstream } = setup(async () => Response.json(ANSWER))
+    await get(undefined, undefined, '?titre=6+qui+prend+%26+co')
+    expect(upstream.mock.calls[0][0]).toBe('https://gameupc.test/upc/3760116321181?search=6%20qui%20prend%20%26%20co')
+    expect((await get(undefined, undefined, `?titre=${'x'.repeat(101)}`)).status).toBe(400)
   })
 
   it('la clé de Mediamwa remplace la clé de démonstration dès qu’elle existe', async () => {

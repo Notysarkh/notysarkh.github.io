@@ -122,7 +122,10 @@ export async function findInfo(cd: Cd, loads: Loader = imageLoads): Promise<Info
           {
             sameEdition: false,
             find: async () =>
-              sureTitleMatches(await searchByTitle(cd, { title: cd.title, creator: cd.artist, platform: cd.platform, byCode: false }), cd),
+              sureTitleMatches(
+                await searchByTitle(cd, { title: cd.title, creator: cd.artist, platform: cd.platform, byCode: false, bulk: true }),
+                cd,
+              ),
           },
         ]
       : []),

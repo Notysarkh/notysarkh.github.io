@@ -227,6 +227,21 @@ describe('jeux de société : homonymes, mots en trop, éditeur, code-barres', (
     expect(await searchWikidataBoardGames('Panthéon')).toEqual([])
   })
 
+  it('7 Wonders : l’éditeur belge plutôt qu’une version locale (russe, japonaise…)', async () => {
+    settings.language = 'fr'
+    const row = (name: string, country: string) => ({
+      item: uri('Q4'),
+      itemLabel: lit('7 Wonders'),
+      publisherLabel: lit(name),
+      publisherCountry: uri(country),
+    })
+    mock({
+      prefix: () => [{ id: 'Q4' }],
+      rows: [row('Lifestyle Boardgames', 'Q159'), row('Repos Production', 'Q31'), row('Hobby Japan', 'Q17')],
+    })
+    expect((await searchWikidataBoardGames('7 Wonders'))[0].draft.artist).toBe('Repos Production')
+  })
+
   it('titres plus courts : sans les mots de boutique, puis sans le sous-titre', () => {
     expect(shorterBoardTitles('Catan le jeu de base')).toEqual(['Catan'])
     expect(shorterBoardTitles('Catan : Marins - Nouvelle édition')).toEqual(['Catan : Marins', 'Catan'])

@@ -1837,8 +1837,8 @@ export const EN: Record<string, string> = {
   'Trouvé par le code-barres (GameUPC)': 'Found by barcode (GameUPC)',
   'Choisi par toi (GameUPC)': 'Chosen by you (GameUPC)',
   'Jeux de société par leur code-barres.': 'Board games by their barcode.',
-  'Jeux de société : Wikidata ; GameUPC par le relais de Mediamwa (Cloudflare), code-barres seulement.':
-    "Board games: Wikidata; GameUPC through Mediamwa's relay (Cloudflare), barcode only.",
+  'Jeux de société : Wikidata ; GameUPC par le relais de Mediamwa (Cloudflare), code-barres et titre cherché.':
+    "Board games: Wikidata; GameUPC through Mediamwa's relay (Cloudflare), barcode and title searched.",
   'Trouvé par le code-barres (Wikidata)': 'Found by barcode (Wikidata)',
   'Jeux de société': 'Board games',
   'jeu de société': 'board game',

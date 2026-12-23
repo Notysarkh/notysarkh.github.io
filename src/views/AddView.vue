@@ -29,7 +29,7 @@ import { canonicalBarcode } from '../lib/barcode'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { shown, t } from '../i18n'
 import { boardDraft, boardInfoText } from '../lib/boardGames'
-import { searchWikidataBoardGames } from '../services/wikidata'
+import { searchBoardsByTitle } from '../services/boardSearch'
 
 // Plan B quand le code-barres ne suffit pas :
 // 1) photo de la pochette (facultatif, aide-mémoire) ;
@@ -56,6 +56,8 @@ const isBoard = computed(() => media.value === 'societe')
 /** Jeux : console cherchée (par défaut celle de l'écran Scanner). */
 const platform = ref<Platform | undefined>(settings.scanPlatform || undefined)
 
+/** Code de la boîte : celui de la file, sinon celui de la fiche à corriger. */
+const boardCode = ref(barcode)
 const photo = ref<string>()
 const artist = ref('')
 const title = ref('')
@@ -73,6 +75,7 @@ if (cdId) {
     if (!cd.title.startsWith('Code ') && !cd.title.startsWith('ISBN ')) title.value = cd.title
     if (media.value === 'video' || media.value === 'jeu') artist.value = ''
     if (cd.platform) platform.value = cd.platform
+    boardCode.value ??= cd.barcode
     photo.value = cd.coverPhoto
   })
 }
@@ -84,7 +87,7 @@ async function search() {
   searchWarnings.value = []
   try {
     if (isBoard.value) {
-      results.value = await searchWikidataBoardGames(title.value)
+      results.value = await searchBoardsByTitle(title.value, boardCode.value)
     } else if (isBook.value) {
       results.value = await searchBooks(title.value, artist.value)
     } else if (isVideo.value) {
