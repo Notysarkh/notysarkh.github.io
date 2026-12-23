@@ -27,16 +27,16 @@ export const item = (id: string, title: string, o: Record<string, unknown> = {})
 /** L'écran d'accueil est affiché (la barre du bas seule arrive avant : l'appli n'écoute pas encore les liens). */
 const ready = (page: Page) => expect(page.getByRole('heading', { name: 'Mediamwa' })).toBeVisible()
 
-/** Remplit la collection directement dans la base, puis recharge l'appli. */
-export async function fill(page: Page, items: object[]): Promise<void> {
+/** Écrit dans la base, puis recharge l'appli. */
+async function write(page: Page, table: 'cds' | 'settings', rows: object[]): Promise<void> {
   await page.evaluate(
-    (list) =>
+    ({ table, rows }) =>
       new Promise<void>((resolve, reject) => {
         const open = indexedDB.open('trieur-cd')
         open.onerror = () => reject(open.error)
         open.onsuccess = () => {
-          const tx = open.result.transaction('cds', 'readwrite')
-          for (const x of list) tx.objectStore('cds').put(x)
+          const tx = open.result.transaction(table, 'readwrite')
+          for (const x of rows) tx.objectStore(table).put(x)
           tx.oncomplete = () => {
             open.result.close()
             resolve()
@@ -44,11 +44,17 @@ export async function fill(page: Page, items: object[]): Promise<void> {
           tx.onerror = () => reject(tx.error)
         }
       }),
-    items,
+    { table, rows },
   )
+  await page.goto('/#/')
   await page.reload()
   await ready(page)
 }
+
+/** Remplit la collection. */
+export const fill = (page: Page, items: object[]) => write(page, 'cds', items)
+/** Change un réglage (jamais une vraie clé : `local-test-placeholder`). */
+export const setSetting = (page: Page, key: string, value: unknown) => write(page, 'settings', [{ key, value }])
 
 /** Titres affichés dans la Collection, de haut en bas. */
 export const titles = (page: Page) => page.locator('.cd-list .title')

@@ -1,0 +1,97 @@
+import { expect, fill, item, setSetting, test, titles } from './app.ts'
+
+// Importer : liste collée, étagères vers les envies, collection Discogs (fichier et compte, réponses simulées).
+
+test('liste collée : les objets déjà là sont laissés, les autres ajoutés', async ({ page }) => {
+  await fill(page, [item('a', 'TEST Alien', { media: 'video', artist: 'Ridley Scott' })])
+  await page.goto('/#/importer')
+  await page.getByRole('radio', { name: 'Films' }).click()
+  await page
+    .getByLabel('Cellules collées')
+    .fill('Titre\tRéalisateur\tAnnée\nTEST Alien\tRidley Scott\t1979\nTEST Heat\tMichael Mann\t1995\nTEST Brazil\tTerry Gilliam\t1985')
+  await page.getByRole('button', { name: 'Lire le texte collé' }).click()
+  await expect(page.getByText('3 lignes lues · 1 déjà dans ta collection')).toBeVisible()
+  await page.getByLabel(/Compléter images/).uncheck()
+  await page.getByLabel('Ne pas ajouter ceux que j’ai déjà').uncheck()
+  await expect(page.getByRole('button', { name: 'Ajouter 3 fiches' })).toBeVisible()
+  await page.getByLabel('Ne pas ajouter ceux que j’ai déjà').check()
+  await page.getByRole('button', { name: 'Ajouter 2 fiches' }).click()
+  await expect(page.getByText('2 fiches ajoutées.')).toBeVisible()
+  await page.getByRole('link', { name: 'Voir ma collection' }).click()
+  await page.goto('/#/')
+  await page.getByRole('button', { name: /^Films/ }).click()
+  await expect(titles(page)).toHaveText(['TEST Alien', 'TEST Brazil', 'TEST Heat'])
+})
+
+test('fichier Goodreads : « à lire » va dans les envies', async ({ page }) => {
+  await page.goto('/#/importer')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'goodreads.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Book Id,Title,Author,Exclusive Shelf\n1,TEST Lu,Auteur TEST,read\n2,TEST À lire,Auteur TEST,to-read\n'),
+  })
+  await expect(page.getByRole('radio', { name: 'Livres & BD' })).toBeChecked()
+  await page.getByLabel(/Compléter images/).uncheck()
+  await page.getByRole('button', { name: 'Ajouter 1 fiche · 1 envie' }).click()
+  await expect(page.getByText('1 fiche ajoutée. 1 envie ajoutée.')).toBeVisible()
+  await page.getByRole('button', { name: 'Importer une autre liste' }).click()
+  await expect(page.getByRole('heading', { name: '1. La liste' })).toBeVisible()
+})
+
+test('fichier Discogs : seuls les disques manquants sont ajoutés', async ({ page }) => {
+  await fill(page, [item('a', 'TEST Un', { discogsReleaseId: 11 })])
+  await page.goto('/#/importer')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'discogs.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      'Catalog#,Artist,Title,Label,Format,Rating,Released,release_id\nA1,Artiste TEST,TEST Un,L,CD,,1999,11\nA2,Artiste TEST,TEST Deux,L,CD,5,2001,12\n',
+    ),
+  })
+  await expect(page.getByText('2 disques dans le fichier · 1 déjà dans ta collection')).toBeVisible()
+  await page.getByLabel(/Compléter par le titre/).uncheck()
+  await page.getByRole('button', { name: 'Ajouter 1 disque' }).click()
+  await expect(page.getByText('1 fiche ajoutée.')).toBeVisible()
+})
+
+test('compte Discogs : sans jeton, on propose de le saisir ; avec, on récupère et on envoie', async ({ page }) => {
+  const sent: string[] = []
+  await page.route('https://api.discogs.com/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+    if (route.request().method() === 'POST') sent.push(path)
+    const json = path.endsWith('/identity')
+      ? { username: 'compte-test' }
+      : path.endsWith('/fields')
+        ? { fields: [{ id: 3, name: 'Notes' }] }
+        : path.endsWith('/folders/0/releases')
+          ? {
+              pagination: { page: 1, pages: 1, items: 1 },
+              releases: [{ id: 99, basic_information: { id: 99, title: 'TEST Distant', artists: [{ name: 'Artiste TEST' }] } }],
+            }
+          : { instance_id: 7 }
+    return route.fulfill({ json, headers })
+  })
+  await fill(page, [item('a', 'TEST Ici', { discogsReleaseId: 55 }), item('b', 'TEST Sans édition')])
+  await page.goto('/#/importer')
+  await page.locator('summary').filter({ hasText: 'Synchroniser avec Discogs' }).click()
+  await page.getByRole('button', { name: 'Récupérer depuis Discogs' }).click()
+  await expect(page.getByText('Ton jeton Discogs (gratuit)')).toBeVisible()
+
+  await setSetting(page, 'discogsToken', 'local-test-placeholder')
+  await page.goto('/#/importer')
+  await page.locator('summary').filter({ hasText: 'Synchroniser avec Discogs' }).click()
+  await page.getByRole('button', { name: 'Récupérer depuis Discogs' }).click()
+  await expect(page.getByText('1 disque sur ton compte Discogs')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ajouter 1 disque' })).toBeVisible()
+  await page.getByRole('button', { name: 'Annuler' }).click()
+
+  await page.locator('summary').filter({ hasText: 'Synchroniser avec Discogs' }).click()
+  await page.getByRole('button', { name: 'Envoyer vers Discogs' }).click()
+  await expect(page.getByText('1 disque introuvable automatiquement')).toBeVisible()
+  await page.getByRole('button', { name: 'Envoyer 1 disque' }).click()
+  await expect(page.getByText('1 disque envoyé vers Discogs.')).toBeVisible()
+  expect(sent).toEqual(['/users/compte-test/collection/folders/1/releases/55'])
+  await page.getByRole('button', { name: 'Fermer' }).click()
+  await expect(page.getByRole('heading', { name: '1. La liste' })).toBeVisible()
+})
