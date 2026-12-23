@@ -60,3 +60,28 @@ test('vendre pendant une modification : la saisie part avec la vente', async ({ 
   await expect(page).toHaveURL(/ventes/)
   await expect(page.getByText('TEST Après').first()).toBeVisible()
 })
+
+test('jeu de société introuvable par son titre : le code-barres de la boîte le retrouve et se garde', async ({ page }) => {
+  await page.route('**/jeu-de-societe/**', (route) =>
+    route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: { verified: false, name: 'TEST Pict', games: [{ id: '274165', name: 'TEST Pict', year: 2018, confidence: 66 }] },
+    }),
+  )
+  await page.route('https://query.wikidata.org/**', (route) =>
+    route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { results: { bindings: [] } } }),
+  )
+  await page.route('https://www.wikidata.org/**', (route) =>
+    route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { search: [], query: { search: [] } } }),
+  )
+  await fill(page, [item('a', 'TEST Pikt', { media: 'societe', artist: 'Éditeur inconnu', noBarcode: true })])
+  await page.goto('/#/cd/a')
+  await page.getByRole('button', { name: 'Compléter en ligne' }).click()
+  await expect(page.getByText('Aucun résultat.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('button', { name: 'Scanner un code-barres' })).toBeVisible()
+  await page.getByLabel('Code-barres', { exact: true }).fill('3770011651009')
+  await page.getByLabel('Code-barres', { exact: true }).press('Enter')
+  await page.getByRole('button', { name: /TEST Pict/ }).click({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Compléter la fiche' }).click()
+  await expect(page.getByText('3770011651009')).toBeVisible()
+})

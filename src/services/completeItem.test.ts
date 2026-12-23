@@ -99,6 +99,10 @@ describe('compareWith', () => {
     expect(row(compareWith(cd({ barcode: undefined }), found), 'barcode')?.checked).toBe(false)
     expect(row(compareWith(cd({ barcode: undefined, noBarcode: true }), found), 'barcode')).toBeUndefined()
   })
+  it('code lu sur la boîte : coché, même si la fiche était notée « sans code-barres »', () => {
+    const r = row(compareWith(cd({ barcode: undefined, noBarcode: true }), draft(), false, '3770011651009'), 'barcode')
+    expect(r).toMatchObject({ after: '3770011651009', checked: true, changes: { barcode: '3770011651009', noBarcode: false } })
+  })
   it('musique déjà reliée : pas de mélange d’identifiants de deux albums', () => {
     const c = compareWith(cd({ media: 'cd', mbReleaseGroupId: 'mine' }), draft({ media: 'cd', mbReleaseId: 'r', discogsReleaseId: 3 }))
     expect(c.extra.mbReleaseId).toBeUndefined()
