@@ -83,7 +83,9 @@ defineExpose({ open })
           <Icon name="search" />
           <span
             ><strong>{{ t('Ajoute ce que tu cherches') }}</strong>
-            {{ t('Choisis l’univers, tape le titre, puis touche le bon résultat. Pas trouvé ? Ajoute-le tel quel.') }}</span
+            {{
+              t('Scanne son code-barres, lis une photo ou tape son titre, puis touche le bon résultat. Pas trouvé ? Ajoute-le tel quel.')
+            }}</span
           >
         </li>
         <li>

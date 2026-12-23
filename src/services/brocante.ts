@@ -127,7 +127,7 @@ export function findSameWork(all: Cd[], draft: CdDraft, exclude: Cd[] = []): Cd[
 }
 
 /** L'univers d'un code-barres : un ISBN est un livre ; sinon on cherche en même temps musique, films et jeux. */
-async function identifyAnyUniverse(code: string): Promise<{ media?: MediaKind; candidates: Candidate[] }> {
+export async function identifyAnyUniverse(code: string): Promise<{ media?: MediaKind; candidates: Candidate[] }> {
   if (isIsbn(code)) return { media: 'livre', candidates: (await identifyBook(code, 'high')).candidates }
   // Les trois partent ensemble.
   const musicSearch = Promise.allSettled([identifyBarcode(code, 'high')])
