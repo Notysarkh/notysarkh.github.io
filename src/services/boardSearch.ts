@@ -30,8 +30,8 @@ export async function searchBoardGames(
     draft: {
       ...c.draft,
       ...fromBox,
-      // Éditeur lu sur la boîte si Wikidata n'en donne pas.
-      ...(publisher.trim() && c.draft.artist === 'Éditeur inconnu' ? { artist: publisher.trim(), artistSort: publisher.trim() } : {}),
+      // L'éditeur lu sur la boîte est celui de ton édition ; Wikidata donne souvent celui d'un autre pays.
+      ...(publisher.trim() ? { artist: publisher.trim(), artistSort: publisher.trim() } : {}),
     },
   }))
   return [...withBox, boardCandidate(title, publisher, info)]

@@ -16,6 +16,7 @@ import type { MediaKind } from '../lib/media'
 import { reactive } from 'vue'
 import { t } from '../i18n'
 import { boardDraft } from '../lib/boardGames'
+import { searchWikidataBoardsByCode } from './wikidata'
 import { searchBoardGames } from './boardSearch'
 
 // La file d'attente du scan en rafale.
@@ -145,12 +146,12 @@ async function processItem(item: ScanItem): Promise<void> {
           : item.media === 'jeu'
             ? await identifyGame(item.barcode, item.platform)
             : item.media === 'societe'
-              ? { state: 'introuvable' as const, candidates: [] as Candidate[] }
+              ? await identifyBoard(item.barcode)
               : await identifyBarcode(item.barcode)
       // Film ou jeu inconnu de la BnF (souvent une édition américaine ou britannique) : son nom de produit,
       // s'il est connu, lance tout seul la recherche par titre ; sinon la file propose de chercher par le titre.
       let hint: string | undefined
-      // Jeu de société : aucune base ne le connaît, seul le nom du produit peut donner son titre.
+      // Jeu de société : Wikidata a peu de codes-barres, le nom du produit peut encore donner son titre.
       if (result.state === 'introuvable' && (item.media === 'video' || item.media === 'jeu' || item.media === 'societe')) {
         const byName = await candidatesFromProductName(item)
         hint = byName.hint
@@ -212,6 +213,12 @@ export async function forgetPlaces(slotIds: string[]): Promise<void> {
   const ids = new Set(slotIds)
   const items = await db.scans.filter((s) => !!s.placeAt && ids.has(s.placeAt.slotId)).toArray()
   for (const s of items) await db.scans.update(s.id, { placeAt: undefined })
+}
+
+/** Jeu de société par son code-barres (Wikidata). Wikidata injoignable : on passe au nom du produit. */
+async function identifyBoard(barcode: string): Promise<{ state: ScanItem['state']; candidates: Candidate[] }> {
+  const candidates = await searchWikidataBoardsByCode(barcode).catch(() => [] as Candidate[])
+  return { state: candidates.length === 1 ? 'trouve' : candidates.length ? 'a_choisir' : 'introuvable', candidates }
 }
 
 /** Nom du produit (Open Products Facts) → titre → recherche (TMDB / RAWG / BnF), avec le code-barres scanné. */
@@ -432,7 +439,7 @@ function unknownDraft(item: ScanItem): CdDraft {
       barcode: item.barcode,
       status: 'a_verifier',
       confidence: 0,
-      confidenceReasons: ['Code-barres inconnu : aucune base gratuite ne connaît les jeux de société'],
+      confidenceReasons: ['Code-barres inconnu : aucune base ne connaît ce jeu de société'],
     }
   }
   const reason = hasDiscogsToken()

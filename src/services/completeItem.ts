@@ -12,7 +12,7 @@ import { gameSize, identifyGame } from './games'
 import { identifyBarcode } from './identify'
 import { searchItems } from './photoItems'
 import { refreshScoresOf } from './scores'
-import { searchWikidataBoardGames } from './wikidata'
+import { searchWikidataBoardGames, searchWikidataBoardsByCode } from './wikidata'
 
 // « Compléter en ligne » (22/12/2026) : depuis une fiche saisie à la main (ou sans image), relancer la recherche et
 // remplir ce qui manque avec le résultat choisi.
@@ -42,6 +42,7 @@ export async function searchByCode(cd: Cd, priority: Priority = 'high'): Promise
   if (media === 'cd') return (await identifyBarcode(code)).candidates
   if (media === 'video') return (await identifyFilm(code, priority)).candidates
   if (media === 'jeu') return (await identifyGame(code, cd.platform, priority)).candidates
+  if (media === 'societe') return searchWikidataBoardsByCode(code, priority)
   return []
 }
 

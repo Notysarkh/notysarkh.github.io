@@ -18,7 +18,7 @@ Une seule appli regroupe 5 **univers**, choisis à l'accueil. L'identifiant inte
 | Livres / BD (`livre`) | BnF (ISBN), Google Books, Open Library | BnF, Google Books | genre → auteur → date ; BD, mangas et comics : série → tome |
 | Films (`film`) | BnF (EAN), Open Products Facts | TMDB (avec clé), sinon Wikidata | genre → titre ; saisons et sagas ensemble |
 | Jeux vidéo (`jeu`) | BnF (EAN, toutes les écritures), Open Products Facts | RAWG (avec clé), sinon Wikidata | console → titre |
-| Jeux de société (`societe`) | Open Products Facts | Wikidata (FR + EN), pas BoardGameGeek | type de jeu → titre |
+| Jeux de société (`societe`) | Wikidata, Open Products Facts | Wikidata (FR + EN) ; GameUPC et BoardGameGeek à venir | type de jeu → titre |
 
 - **Lecture de photos** par Claude Haiku 5.5, avec la clé Anthropic de l'utilisateur. Elle sert pour « Par photo » (plusieurs objets d'un coup), « Lire la couverture », « Lire la boîte » et la Brocante. Coût : environ 0,07 centime par photo.
 - **Prix** : Discogs pour la musique (prix conseillé en état VG, sinon G+, sinon G ; jeton nécessaire). Pour les autres univers, « Ma valeur » est saisie à la main. Les API de prix payantes ont été refusées.
