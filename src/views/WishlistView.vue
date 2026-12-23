@@ -1,16 +1,26 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
 import { currencySymbol } from '../lib/region'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
+import BarcodeScanner from '../components/BarcodeScanner.vue'
 import CoverImage from '../components/CoverImage.vue'
+import PhotoCapture from '../components/PhotoCapture.vue'
+import ReaderSwitch from '../components/ReaderSwitch.vue'
 import UniverseChips from '../components/UniverseChips.vue'
 import PlatformSelect from '../components/PlatformSelect.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Candidate, Cd, Platform } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { canonicalBarcode, isValidGtin } from '../lib/barcode'
+import { signal } from '../lib/feedback'
 import { platformLabel } from '../lib/platforms'
-import { searchItems } from '../services/photoItems'
+import { identifyAnyUniverse } from '../services/brocante'
+import { demoStepLabel } from '../services/demo'
+import { enrichCandidate } from '../services/identify'
+import { beginLongWork, LONG_ENOUGH } from '../services/longWork'
+import { draftForPhotoItem, resolveSeenItems, searchItems } from '../services/photoItems'
+import { readerReady, readPhoto } from '../services/photoReader'
 import SourceCredits from '../components/SourceCredits.vue'
 import ShopSheet from '../components/ShopSheet.vue'
 import { sourceLabel } from '../lib/sources'
@@ -18,7 +28,7 @@ import { money } from '../services/prices'
 import { offerUndo } from '../services/undo'
 import { currentMedia, settings } from '../services/settings'
 import { activeWishes, addWish, ownedForWish, removeWish, updateWish, wishFromDraft, type Wish } from '../services/wishlist'
-import { fmtDate, shown, t } from '../i18n'
+import { fmtDate, plural, shown, t } from '../i18n'
 import { kept } from '../services/screenState'
 
 // « Mes envies » : ce que tu cherches, avec le prix maximum que tu es prêt à payer.
@@ -65,9 +75,12 @@ const toNumber = (v: string) => {
 /** Résultats de la recherche (null = pas encore cherché), comme « Par titre » au Scanner : on choisit avant d'ajouter. */
 const results = ref<Candidate[] | null>(null)
 const searchError = ref('')
+/** Photo de plusieurs objets : la liste reste affichée, on en ajoute autant qu'on veut. */
+const several = ref(false)
 // Changer d'univers, de titre ou d'auteur : les résultats affichés ne correspondent plus.
 watch([media, title, who, platform], () => {
   results.value = null
+  several.value = false
   searchError.value = ''
 })
 
@@ -102,8 +115,95 @@ async function search() {
   }
 }
 
+/** Remplit le formulaire, sans que ce changement efface les résultats qui vont suivre (voir le watch plus haut). */
+async function setForm(m: MediaKind, o: { title?: string; creator?: string; platform?: Platform } = {}) {
+  media.value = m
+  title.value = o.title ?? ''
+  who.value = m === 'jeu' ? '' : (o.creator ?? '')
+  platform.value = o.platform
+  await nextTick()
+}
+
+// --- Par code-barres : l'univers est trouvé tout seul, comme en Brocante. L'envie vaut pour toutes les éditions. ---
+const typedCode = ref('')
+async function onCode(raw: string) {
+  if (busy.value) return
+  const code = canonicalBarcode(raw)
+  if (!isValidGtin(code)) {
+    message.value = t('Le code {code} semble faux (clé de contrôle incorrecte). Vérifie-le.', { code: raw.trim() })
+    return
+  }
+  typedCode.value = ''
+  if (!navigator.onLine) {
+    message.value = t('Pas de réseau : recherche impossible.')
+    return
+  }
+  busy.value = true
+  message.value = t('Recherche…')
+  try {
+    const found = await identifyAnyUniverse(code)
+    signal(found.candidates.length ? 'ok' : 'warn')
+    await setForm(found.media ?? media.value)
+    message.value = found.candidates.length ? '' : t('Code inconnu : cherche par le titre.')
+    if (found.candidates.length) results.value = found.candidates.slice(0, 12)
+  } catch (e) {
+    signal('warn')
+    message.value = e instanceof Error ? t(e.message) : t('Recherche impossible.')
+  } finally {
+    busy.value = false
+  }
+}
+
+// --- Par photo : un objet = la recherche habituelle ; plusieurs = une proposition par objet lu. ---
+const photoOpen = ref(false)
+async function onPhoto(dataUrl: string) {
+  if (busy.value) return
+  busy.value = true
+  message.value = t('Lecture de la photo…')
+  const m = media.value
+  const hint = m === 'jeu' ? platform.value : undefined
+  let end: (() => void) | undefined
+  try {
+    const seen = await readPhoto(dataUrl, m, hint)
+    if (!seen.length) {
+      message.value = t('Rien de reconnu sur la photo.')
+      return
+    }
+    photoOpen.value = false
+    if (seen.length === 1) {
+      await setForm(m, { ...seen[0], platform: seen[0].platform ?? hint })
+      await search()
+      return
+    }
+    await setForm(m)
+    message.value = plural(seen.length, '{n} objet lu : recherche…', '{n} objets lus : recherche…')
+    several.value = true
+    results.value = []
+    const progress = reactive({ done: 0, total: seen.length })
+    if (seen.length >= LONG_ENOUGH)
+      end = beginLongWork({ line: () => ({ ...progress, text: t('Objets de la photo : {done} / {total}', progress) }) })
+    for (const [i, item] of resolveSeenItems(seen, m).entries()) {
+      const r = await item
+      results.value?.push(r.chosen ?? { key: `societe:photo-${i}`, draft: draftForPhotoItem(r, m), enriched: true })
+      progress.done++
+    }
+    message.value = ''
+  } catch (e) {
+    message.value = e instanceof Error ? t(e.message) : t('Lecture impossible.')
+  } finally {
+    end?.()
+    busy.value = false
+  }
+}
+
 /** Ajoute le résultat choisi, ou (sans résultat choisi) le titre tel que tapé. */
-async function add(c?: Candidate) {
+const adding = ref(false)
+async function add(picked?: Candidate) {
+  if (adding.value) return
+  adding.value = true
+  // Trouvé par son code-barres, sans image : l'affiche ou la jaquette vient des détails.
+  const c =
+    picked && !picked.enriched && !picked.draft.coverUrls.length ? await enrichCandidate(picked, 'high').catch(() => picked) : picked
   const extra = { maxPrice: toNumber(maxPrice.value), note: note.value.trim() || undefined }
   const w = c
     ? wishFromDraft({ ...c.draft, ...(media.value === 'jeu' && platform.value ? { platform: platform.value } : {}) }, media.value, extra)
@@ -111,13 +211,20 @@ async function add(c?: Candidate) {
   try {
     const saved = await addWish(w)
     message.value = t('« {title} » ajouté à tes envies.', { title: saved.title })
-    title.value = ''
-    who.value = ''
     maxPrice.value = ''
     note.value = ''
+    if (several.value && results.value) {
+      results.value = results.value.filter((x) => x !== picked)
+      if (results.value.length || busy.value) return
+    }
+    title.value = ''
+    who.value = ''
     results.value = null
+    several.value = false
   } catch (e) {
     message.value = e instanceof Error ? t(e.message) : t('Ajout impossible.')
+  } finally {
+    adding.value = false
   }
 }
 
@@ -166,57 +273,86 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
       </button>
     </div>
 
-    <form
-      v-if="tab === 'ajouter'"
-      id="panel-ajouter"
-      role="tabpanel"
-      aria-labelledby="tab-ajouter"
-      class="card stack"
-      @submit.prevent="search"
-    >
+    <div v-if="tab === 'ajouter'" id="panel-ajouter" role="tabpanel" aria-labelledby="tab-ajouter" class="card stack">
+      <BarcodeScanner compact @detected="onCode" />
+      <form class="row" @submit.prevent="onCode(typedCode)">
+        <input
+          v-model="typedCode"
+          class="grow"
+          inputmode="numeric"
+          autocomplete="off"
+          :placeholder="t('Code-barres')"
+          :aria-label="t('Code-barres')"
+        />
+        <button class="btn" type="submit" :disabled="busy || !typedCode.trim()">{{ t('Chercher ce code') }}</button>
+      </form>
       <div class="chips one-line" role="radiogroup" :aria-label="t('Univers')">
-        <button v-for="m in MEDIA" :key="m.id" type="button" class="chip" :class="{ active: media === m.id }" @click="media = m.id">
+        <button
+          v-for="m in MEDIA"
+          :key="m.id"
+          type="button"
+          class="chip"
+          :class="{ active: media === m.id }"
+          :disabled="busy"
+          @click="media = m.id"
+        >
           <Icon :name="m.icon" /> {{ m.label }}
         </button>
       </div>
-      <input
-        v-model="title"
-        :placeholder="media === 'cd' ? t('Titre de l’album') : t('Titre')"
-        :aria-label="t('Titre')"
-        autocomplete="off"
-      />
-      <input
-        v-if="media !== 'jeu'"
-        v-model="who"
-        :placeholder="media === 'cd' ? t('Artiste') : media === 'livre' ? t('Auteur') : t('Réalisateur (facultatif)')"
-        autocomplete="off"
-      />
-      <PlatformSelect v-else v-model="platform" :empty-label="t('N’importe quelle console')" />
-      <div class="row">
-        <label class="field grow">
-          {{ t('Prix max ({symbol})', { symbol: currencySymbol(settings.currency) }) }}
-          <input v-model="maxPrice" inputmode="decimal" :placeholder="t('facultatif')" autocomplete="off" />
-        </label>
-        <label class="field grow">
-          {{ t('Note') }}
-          <input v-model="note" :placeholder="t('ex. édition originale')" autocomplete="off" />
-        </label>
-      </div>
-      <button class="btn btn-primary" type="submit" :disabled="busy">
-        <Icon name="search" /> {{ busy ? t('Recherche…') : t('Rechercher') }}
+      <button type="button" class="btn" :aria-expanded="photoOpen" @click="photoOpen = !photoOpen">
+        <Icon name="camera" /> {{ t('Lire une photo') }}
       </button>
-      <p v-if="message" class="small notice notice-ok" role="status">{{ message }}</p>
+      <template v-if="photoOpen">
+        <ReaderSwitch compact :why="t('Par photo, l’appli lit la pochette ou toute une rangée et te propose les titres à ajouter.')" />
+        <PhotoCapture
+          v-if="readerReady()"
+          :has-photo="false"
+          hd
+          reads
+          :label="t('Photographier (pochette, jaquette ou rangée)')"
+          @photo="onPhoto"
+        />
+      </template>
+      <form class="stack" @submit.prevent="search">
+        <input
+          v-model="title"
+          :placeholder="media === 'cd' ? t('Titre de l’album') : t('Titre')"
+          :aria-label="t('Titre')"
+          autocomplete="off"
+        />
+        <input
+          v-if="media !== 'jeu'"
+          v-model="who"
+          :placeholder="media === 'cd' ? t('Artiste') : media === 'livre' ? t('Auteur') : t('Réalisateur (facultatif)')"
+          autocomplete="off"
+        />
+        <PlatformSelect v-else v-model="platform" :empty-label="t('N’importe quelle console')" />
+        <div class="row">
+          <label class="field grow">
+            {{ t('Prix max ({symbol})', { symbol: currencySymbol(settings.currency) }) }}
+            <input v-model="maxPrice" inputmode="decimal" :placeholder="t('facultatif')" autocomplete="off" />
+          </label>
+          <label class="field grow">
+            {{ t('Note') }}
+            <input v-model="note" :placeholder="t('ex. édition originale')" autocomplete="off" />
+          </label>
+        </div>
+        <button class="btn btn-primary" type="submit" :disabled="busy">
+          <Icon name="search" /> {{ busy ? t('Recherche…') : t('Rechercher') }}
+        </button>
+      </form>
+      <p v-if="message" class="small notice notice-ok" role="status">{{ (busy && demoStepLabel()) || message }}</p>
 
       <!-- Comme « Par titre » au Scanner : la liste des objets trouvés, on touche le bon pour l'ajouter. -->
       <template v-if="results">
         <p v-if="searchError" class="notice notice-warn small">{{ searchError }}</p>
-        <p v-else-if="!results.length" class="notice small">
+        <p v-else-if="!results.length && !several" class="notice small">
           {{ t('Aucun résultat. Essaie avec moins de mots, ou ajoute le titre tel quel.') }}
         </p>
         <SourceCredits :keys="results.map((c) => c.key)" />
         <ul v-if="results.length" class="cd-list">
           <li v-for="c in results" :key="c.key">
-            <button type="button" class="cd-row result" @click="add(c)">
+            <button type="button" class="cd-row result" :disabled="adding" @click="add(c)">
               <CoverImage :urls="c.draft.coverUrls" :label="c.draft.title" />
               <span class="grow">
                 <span class="title">{{ c.draft.title }}</span>
@@ -232,11 +368,11 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
             </button>
           </li>
         </ul>
-        <button type="button" class="btn" @click="add()">
+        <button v-if="title.trim()" type="button" class="btn" :disabled="adding" @click="add()">
           <Icon name="pencil" /> {{ t('Pas dans la liste : ajouter « {title} » tel quel', { title: title.trim() }) }}
         </button>
       </template>
-    </form>
+    </div>
 
     <div v-else id="panel-liste" role="tabpanel" aria-labelledby="tab-liste" class="stack">
       <div v-if="!wishes.length" class="card stack">

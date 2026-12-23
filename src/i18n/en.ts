@@ -210,6 +210,9 @@ export const EN: Record<string, string> = {
   'à choisir par jeu': 'choose for each game',
   'Astuce : clé {key} dans les {link} pour mieux reconnaître.': 'Tip: add a {key} key in {link} for better recognition.',
   '…ou tape le code-barres': '…or type the barcode',
+  'Code inconnu : cherche par le titre.': 'Unknown code: search by title.',
+  'Par photo, l’appli lit la pochette ou toute une rangée et te propose les titres à ajouter.':
+    'From a photo, the app reads the sleeve or a whole row and suggests the titles to add.',
   'Code-barres': 'Barcode',
   Chercher: 'Search',
   'Mode rafale': 'Burst mode',
@@ -2079,8 +2082,8 @@ export const EN: Record<string, string> = {
   'Rien n’entre dans ta collection sans toi : touche « Je l’achète », note le prix payé, et la fiche est créée. Sinon, « À mes envies » le garde pour plus tard.':
     'Nothing goes into your collection without you: tap “I’m buying it”, note the price paid, and the item is created. Otherwise, “To my wishlist” keeps it for later.',
   'Ajoute ce que tu cherches': 'Add what you’re looking for',
-  'Choisis l’univers, tape le titre, puis touche le bon résultat. Pas trouvé ? Ajoute-le tel quel.':
-    'Pick the universe, type the title, then tap the right result. Not found? Add it as typed.',
+  'Scanne son code-barres, lis une photo ou tape son titre, puis touche le bon résultat. Pas trouvé ? Ajoute-le tel quel.':
+    'Scan its barcode, read a photo or type its title, then tap the right result. Not found? Add it as typed.',
   'Fixe ton prix max': 'Set your max price',
   'Facultatif : le prix au-delà duquel tu n’achètes pas. Une note sert à préciser l’édition voulue.':
     'Optional: the price above which you won’t buy. A note can say which edition you want.',

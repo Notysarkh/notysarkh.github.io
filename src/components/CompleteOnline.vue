@@ -46,11 +46,11 @@ const results = ref<Candidate[] | null>(null)
 let exact = new Set<string>()
 let run = 0
 
-/** Jeu de société sans code-barres : on peut lire celui de la boîte ici (beaucoup de jeux ne se trouvent que par lui). */
+/** Fiche sans code-barres : on peut lire celui de la boîte ici, dans tous les univers (c'est la recherche la plus sûre). */
 const scanned = ref<string>()
 const typed = ref('')
 const codeError = ref('')
-const askCode = computed(() => media === 'societe' && !props.cd.barcode && !searching.value && !(scanned.value && results.value?.length))
+const askCode = computed(() => !props.cd.barcode && !searching.value && !(scanned.value && results.value?.length))
 function onCode(raw: string) {
   const code = canonicalBarcode(raw)
   codeError.value = isValidGtin(code) ? '' : t('Le code {code} semble faux (clé de contrôle incorrecte). Vérifie-le.', { code: raw.trim() })
@@ -213,6 +213,21 @@ async function apply() {
           <Icon name="search" /> {{ searching ? t('Recherche…') : t('Rechercher') }}
         </button>
       </form>
+      <template v-if="askCode">
+        <BarcodeScanner compact @detected="onCode" />
+        <form class="row" @submit.prevent="onCode(typed)">
+          <input
+            v-model="typed"
+            class="grow"
+            inputmode="numeric"
+            autocomplete="off"
+            :placeholder="t('…ou tape le code-barres')"
+            :aria-label="t('Code-barres')"
+          />
+          <button class="btn" type="submit" :disabled="!typed.trim()">{{ t('Rechercher') }}</button>
+        </form>
+        <p v-if="codeError" class="notice notice-danger small" role="alert">{{ codeError }}</p>
+      </template>
       <p v-if="error" class="notice notice-danger" role="alert">{{ error }} {{ t('Réessaie dans quelques secondes.') }}</p>
       <p v-if="results && !results.length" class="notice" role="status">
         {{ media === 'societe' ? t('Aucun résultat.') : t('Aucun résultat : moins de mots ?') }}
@@ -231,21 +246,6 @@ async function apply() {
             </button>
           </li>
         </ul>
-      </template>
-      <template v-if="askCode">
-        <BarcodeScanner compact @detected="onCode" />
-        <form class="row" @submit.prevent="onCode(typed)">
-          <input
-            v-model="typed"
-            class="grow"
-            inputmode="numeric"
-            autocomplete="off"
-            :placeholder="t('…ou tape le code-barres')"
-            :aria-label="t('Code-barres')"
-          />
-          <button class="btn" type="submit" :disabled="!typed.trim()">{{ t('Rechercher') }}</button>
-        </form>
-        <p v-if="codeError" class="notice notice-danger small" role="alert">{{ codeError }}</p>
       </template>
       <KeyPrompt
         v-if="missingKey && !searching"
