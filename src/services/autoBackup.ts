@@ -4,6 +4,7 @@ import { db } from '../db/database'
 import { buildBackup } from './backup'
 import { saveSetting, settings } from './settings'
 import { t } from '../i18n'
+import Dexie from 'dexie'
 
 // Sauvegarde automatique (2.0, lot B), dans l'appli Android seulement (un navigateur ne sait pas écrire un fichier seul).
 // A. Un fichier choisi UNE fois avec « Enregistrer dans » d'Android (Google Drive, en général), réécrit ensuite tout seul.
@@ -147,14 +148,33 @@ export function runAutoBackup(trigger: Trigger): Promise<void> {
   return running
 }
 
+// Préparer la sauvegarde relit et réécrit toute la collection (plusieurs Mo) : inutile si rien n'a bougé depuis la dernière
+// vérification (24/12/2026). `changes` compte les écritures dans la base, `checked` celles déjà vues.
+let changes = 1
+let checked = 0
+const countChanges = (parts: object) => {
+  if (Object.keys(parts).some((k) => k.startsWith(`idb://${db.name}/`) || k === 'all')) changes++
+}
+
 async function doRun(trigger: Trigger): Promise<void> {
+  if (trigger !== 'manual' && checked === changes) return
+  const seen = changes
   // Collection vide (nouveau téléphone, « Commencer une collection vide ») : on n'écrase pas la sauvegarde.
   if ((await db.cds.count()) === 0) return
   autoBackupRunning.value = trigger === 'manual'
   const text = await (await buildBackup()).text()
   const hash = hashText(contentOf(text))
   const now = Date.now()
-  const pick = (lastHash: string, lastAt: number) => shouldWrite({ trigger, hash, lastHash, lastAt, now })
+  // Reste à écrire : trop tôt depuis la dernière écriture, ou erreur. On revérifiera.
+  let left = false
+  const pick = (lastHash: string, lastAt: number) => {
+    const write = shouldWrite({ trigger, hash, lastHash, lastAt, now })
+    if (!write && hash !== lastHash) left = true
+    return write
+  }
+  const done = () => {
+    if (!left) checked = seen
+  }
 
   if (pick(settings.localBackupHash, settings.localBackupAt)) {
     try {
@@ -162,13 +182,14 @@ async function doRun(trigger: Trigger): Promise<void> {
       await saveSetting('localBackupAt', now)
       await saveSetting('localBackupHash', hash)
     } catch (e) {
+      left = true
       console.error(e)
     }
   }
 
-  if (!settings.autoBackupOn || !settings.autoBackupUri) return
+  if (!settings.autoBackupOn || !settings.autoBackupUri) return done()
   // Après une erreur, on retente à chaque occasion (la dernière empreinte n'a pas été retenue).
-  if (!pick(settings.autoBackupHash, settings.autoBackupError ? 0 : settings.autoBackupAt)) return
+  if (!pick(settings.autoBackupHash, settings.autoBackupError ? 0 : settings.autoBackupAt)) return done()
   try {
     await BackupFile.write({ uri: settings.autoBackupUri, text })
     await saveSetting('autoBackupAt', now)
@@ -176,6 +197,7 @@ async function doRun(trigger: Trigger): Promise<void> {
     await saveSetting('autoBackupError', '')
     // Le rappel « Pense à sauvegarder » se tait.
     await saveSetting('lastBackupAt', now)
+    done()
   } catch (e) {
     const code = (e as { code?: string })?.code
     await saveSetting('autoBackupError', code === 'permission' || code === 'missing' ? code : 'io')
@@ -185,6 +207,7 @@ async function doRun(trigger: Trigger): Promise<void> {
 /** Au démarrage de l'appli Android : une sauvegarde si besoin, puis en quittant l'appli et toutes les 10 minutes. */
 export async function startAutoBackup(): Promise<void> {
   if (!isAutoBackupAvailable()) return
+  Dexie.on('storagemutated', countChanges)
   const { App } = await import('@capacitor/app')
   void App.addListener('pause', () => void runAutoBackup('pause'))
   setTimeout(() => void runAutoBackup('start'), 20_000)

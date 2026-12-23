@@ -3,8 +3,7 @@ import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import { enrichJob, startEnrich, stopEnrich } from '../services/enrichJob'
 import { useLiveQuery } from '../composables/useLiveQuery'
-import { db } from '../db/database'
-import type { Cd } from '../db/types'
+import { useAllItems } from '../services/allItems'
 import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import {
   artistsToCheckSortName,
@@ -32,7 +31,7 @@ import { fmtTime, plural, t } from '../i18n'
 
 /** Univers choisi en haut de l'écran : on ne compte et on ne cherche que lui (absent : tous). */
 const props = defineProps<{ media?: MediaKind }>()
-const everyItem = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const everyItem = useAllItems()
 const all = computed(() => (props.media ? everyItem.value.filter((c) => mediaOf(c) === props.media) : everyItem.value))
 const everything = ref(enrichJob.everything)
 

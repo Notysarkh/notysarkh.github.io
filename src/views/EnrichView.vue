@@ -3,9 +3,7 @@ import { computed, ref } from 'vue'
 import Icon from '../components/Icon.vue'
 import EnrichPanel from '../components/EnrichPanel.vue'
 import UniverseChips from '../components/UniverseChips.vue'
-import { useLiveQuery } from '../composables/useLiveQuery'
-import { db } from '../db/database'
-import type { Cd } from '../db/types'
+import { useAllItems } from '../services/allItems'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import type { IconName } from '../lib/icons'
 import { MISSING_KEYS, summarizeMissing, type MissingKey } from '../services/missingInfo'
@@ -16,7 +14,7 @@ import { kept } from '../services/screenState'
 // (recherche en ligne), puis une ligne par info avec le nombre de fiches où elle manque. Une ligne ouverte
 // montre ces fiches, et le bouton qui aide à les remplir quand il existe (pochettes, valeurs, rangement).
 
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 const filter = kept('filter', ref<MediaKind | 'any'>('any'))
 const counts = computed(() => {
   const out: Partial<Record<MediaKind, number>> = {}

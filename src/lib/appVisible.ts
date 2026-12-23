@@ -8,11 +8,12 @@ const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((l) => l())
 
 export function isAppHidden(): boolean {
-  return away || document.hidden
+  return away || (typeof document !== 'undefined' && document.hidden)
 }
 
 /** Prévient à chaque départ et à chaque retour ; renvoie la fonction qui arrête. */
 export function onAppVisibility(listener: () => void): () => void {
+  if (typeof document === 'undefined') return () => {}
   if (!listeners.size) document.addEventListener('visibilitychange', tell)
   listeners.add(listener)
   return () => {

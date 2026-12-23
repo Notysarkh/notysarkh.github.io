@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useLiveQuery } from '../composables/useLiveQuery'
+import { useAllItems } from '../services/allItems'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaInfo, type MediaKind } from '../lib/media'
@@ -53,7 +54,7 @@ async function restore(event: Event) {
     restoreError.value = e instanceof Error ? t(e.message) : t('Import impossible.')
   }
 }
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 
 /** Nombre d'envies en cours (bouton « Mes envies »). */
 const wishCount = computed(() => activeWishes(settings.wishlist).length)

@@ -2,8 +2,7 @@
 import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
-import { useLiveQuery } from '../composables/useLiveQuery'
-import { db } from '../db/database'
+import { useAllItems } from '../services/allItems'
 import type { Cd } from '../db/types'
 import { mediaInfo, mediaOf } from '../lib/media'
 import { lendMany } from '../services/bulk'
@@ -15,7 +14,7 @@ import { fmtDate, plural, t } from '../i18n'
 // « Prêtés » (2.1, lot G) : les prêts par personne, le plus ancien d'abord. « Rendu » par objet ou pour tout,
 // « Relancer » ouvre le menu Partager du téléphone avec un message prêt (on choisit le contact et on envoie soi-même).
 
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 const people = computed(() => borrowers(all.value))
 const weeks = computed(() => settings.loanRemindWeeks)
 const late = (b: Borrower) => b.items.some((cd) => isLate(cd, weeks.value))

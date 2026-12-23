@@ -2,9 +2,8 @@
 import Icon from '../components/Icon.vue'
 import UniverseChips from '../components/UniverseChips.vue'
 import { computed, onMounted, ref } from 'vue'
-import { useLiveQuery } from '../composables/useLiveQuery'
+import { useAllItems } from '../services/allItems'
 import { db } from '../db/database'
-import type { Cd } from '../db/types'
 import { mediaInfo, type MediaKind } from '../lib/media'
 import { seasonsText } from '../lib/seasons'
 import { collectSeries, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
@@ -24,7 +23,7 @@ import { kept } from '../services/screenState'
 // « À compléter » : les numéros qui manquent dans tes séries (tomes de BD, épisodes d'une saga, saisons).
 // À consulter avant d'aller en brocante ; le mode Brocante te signale aussi un objet qui complète une série.
 
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 const everySeries = computed(() => collectSeries(all.value, settings.seriesTotals))
 const allSeries = computed(() => followedOnly(everySeries.value, settings.releasesIgnored))
 // Filtre par univers (revue du 17/12/2026). Lot F (19/12/2026) : jeux vidéo et musique en plus, trouvés en ligne.

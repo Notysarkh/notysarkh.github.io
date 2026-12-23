@@ -102,6 +102,7 @@ async function start() {
     torchAvailable.value = !!caps.torch
     await getDetector()
     status.value = 'running'
+    lastUse = Date.now()
     tick()
   } catch (e) {
     stop()
@@ -132,6 +133,7 @@ function stop() {
 const crop = document.createElement('canvas')
 let pausedUntil = 0
 function onPointerDown(e: PointerEvent) {
+  lastUse = Date.now()
   if (!(e.target instanceof Element) || !e.target.closest('.viewport')) pausedUntil = Date.now() + 600
 }
 
@@ -157,8 +159,13 @@ async function grabBand(v: HTMLVideoElement, native: boolean): Promise<HTMLCanva
   return crop
 }
 
+// Caméra oubliée (24/12/2026) : elle s'éteint après 2 minutes sans code lu ni geste. Le bouton « Scanner » la rallume.
+const IDLE_MS = 120_000
+let lastUse = 0
+
 async function tick() {
   if (status.value !== 'running') return
+  if (Date.now() - lastUse > IDLE_MS) return stop()
   const v = video.value
   const native = perf.scanner.engine === 'natif'
   let delay = native ? 50 : 200
@@ -186,6 +193,7 @@ async function tick() {
 
 function handle(code: string | undefined) {
   if (!code) return
+  lastUse = Date.now()
   flash.value = code
   setTimeout(() => (flash.value = ''), 900)
   emit('detected', code)

@@ -30,6 +30,7 @@ import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
 import ShelfIcon from '../components/ShelfIcon.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
+import { useAllItems } from '../services/allItems'
 import { db } from '../db/database'
 import type { Cd, ScanItem } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
@@ -53,7 +54,7 @@ import { fmtTime, shown as shownName, t, plural } from '../i18n'
 // de gauche à droite. Voir services/freeShelving.ts.
 
 const route = useRoute()
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 const scans = useLiveQuery(() => db.scans.toArray(), [] as ScanItem[])
 
 const freeList = computed(() => settings.furniture.filter((f) => f.freeShelving))

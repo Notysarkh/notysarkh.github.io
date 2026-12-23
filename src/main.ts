@@ -7,16 +7,20 @@ import { restoreBrocante } from './services/brocanteStore'
 import { watchSaveErrors } from './services/saveError'
 import { setLanguage } from './services/languageDefaults'
 import { recoverQueue } from './services/scanQueue'
-import { db, requestPersistentStorage } from './db/database'
+import { requestPersistentStorage } from './db/database'
 import { startPerfMonitoring } from './services/perf'
 import { startAppearance } from './services/appearance'
 import { listenForPreloadErrors, reloadOnNewVersion } from './services/updates'
 import { rememberPlayApp } from './services/support'
 import { startValueHistory } from './services/valueHistory'
 import { listenForInstall } from './services/install'
-import { resumeEnrichIfInterrupted } from './services/enrichJob'
 import { Capacitor } from '@capacitor/core'
 import { registerPhoneReader, warmUpPhotoReading } from './services/photoReader'
+import { allItemsNow, setItemsBusy, useAllItems } from './services/allItems'
+import { startCoverKeeping, warmCovers } from './services/coverCache'
+import { enrichJob, resumeEnrichIfInterrupted } from './services/enrichJob'
+import { gapsJob, resumeOnlineGapsIfInterrupted } from './services/gapsOnline'
+import { longWorks } from './services/longWork'
 import './styles.css'
 
 // Point de départ de l'appli : on charge les réglages, puis on affiche l'interface.
@@ -36,6 +40,10 @@ async function start() {
     )
   await loadSettings()
   followOtherWindows()
+  // La collection, puis ses vignettes, se préparent pendant que l'accueil s'affiche.
+  setItemsBusy(() => enrichJob.running || gapsJob.running || longWorks.length > 0)
+  useAllItems()
+  void warmCovers()
   await restoreBrocante()
   startAppearance()
   // Appli en anglais : les thèmes et meubles encore à leur nom par défaut prennent leur nom anglais (sans effet s'ils l'ont déjà).
@@ -61,17 +69,24 @@ async function start() {
     void import('./services/autoBackup').then((m) => m.startAutoBackup())
   }
   // Pochettes gardées sur l'appareil (hors ligne), en tâche de fond.
-  void import('./services/coverCache').then((m) => m.startCoverKeeping())
+  startCoverKeeping()
   // « Compléter mes fiches » interrompu (appli fermée ou arrêtée par Android) : il reprend tout seul.
   resumeEnrichIfInterrupted()
   // « Chercher en ligne » de Mes manques interrompu : il reprend aussi tout seul (les artistes déjà vérifiés sont sautés).
-  void import('./services/gapsOnline').then((m) => m.resumeOnlineGapsIfInterrupted(() => db.cds.toArray()))
+  resumeOnlineGapsIfInterrupted(() => allItemsNow())
   // Reprend les identifications laissées en suspens à la dernière fermeture.
   void recoverQueue()
   // Demande au navigateur de ne pas effacer nos données.
   void requestPersistentStorage()
   // Nouveautés de tes séries (tomes, saisons, jeux, films) : vérifiées toutes seules, sans clé, au plus une fois par jour.
-  void import('./services/releases').then((m) => m.startReleaseChecks(() => db.cds.toArray()))
+  void import('./services/releases').then((m) => m.startReleaseChecks(() => allItemsNow()))
+  // Les écrans les plus ouverts se chargent d'avance, pour s'afficher dès le premier appui.
+  setTimeout(() => {
+    for (const name of ['collection', 'cd', 'scan', 'envies', 'brocante']) {
+      const screen = router.resolve(name === 'cd' ? { name, params: { id: '-' } } : { name }).matched[0]?.components?.default
+      if (typeof screen === 'function') void (screen as () => Promise<unknown>)().catch(() => {})
+    }
+  }, 1500)
   // Valeur de la collection relevée chaque mois (courbe des Statistiques).
   startValueHistory()
   // Lecture sans clé PaddleOCR retirée (13/12/2026) : son moteur et ses modèles (≈ 25 Mo) libèrent la place.

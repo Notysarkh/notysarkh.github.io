@@ -2,9 +2,7 @@
 import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
-import { useLiveQuery } from '../composables/useLiveQuery'
-import { db } from '../db/database'
-import type { Cd } from '../db/types'
+import { useAllItems } from '../services/allItems'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { enjoyCount, historyByYear, inYearLabel } from '../services/history'
 import { isOne, plural, shown, t } from '../i18n'
@@ -12,7 +10,7 @@ import { kept } from '../services/screenState'
 
 // « Mon historique » : tout ce que j'ai lu, vu, écouté ou joué, année par année (souvenirs).
 
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 const media = kept('media', ref<MediaKind | 'any'>('any'))
 /** Univers où il y a au moins une fois (les autres ne sont pas proposés). */
 const universes = computed(() => MEDIA.filter((m) => all.value.some((c) => mediaOf(c) === m.id && enjoyCount(c) > 0)))

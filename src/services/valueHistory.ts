@@ -1,5 +1,5 @@
 import { isAppHidden, onAppVisibility } from '../lib/appVisible'
-import { db } from '../db/database'
+import { allItemsNow } from './allItems'
 import type { Cd, ValuePoint } from '../db/types'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { totalValue } from './prices'
@@ -52,7 +52,7 @@ export function historyFor(history: ValuePoint[], media: MediaKind, currency: st
 
 /** Note la valeur du mois en cours (enregistré seulement si elle a changé). */
 export async function recordValues(now = Date.now()): Promise<void> {
-  const next = withSnapshot(settings.valueHistory, await db.cds.toArray(), now, settings.currency)
+  const next = withSnapshot(settings.valueHistory, await allItemsNow(), now, settings.currency)
   if (next !== settings.valueHistory) await saveSetting('valueHistory', next)
 }
 

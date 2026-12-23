@@ -1,7 +1,28 @@
+<script lang="ts">
+// Longue liste : une image n'est préparée qu'à l'approche de l'écran (deux hauteurs d'écran d'avance), pour ne pas
+// ralentir le reste. Un seul observateur pour toutes les pochettes.
+const waiting = new WeakMap<Element, () => void>()
+let observer: IntersectionObserver | undefined
+function whenNear(el: Element, run: () => void): () => void {
+  observer ??= new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) if (e.isIntersecting) waiting.get(e.target)?.()
+    },
+    { rootMargin: '200% 0px' },
+  )
+  waiting.set(el, run)
+  observer.observe(el)
+  return () => {
+    waiting.delete(el)
+    observer?.unobserve(el)
+  }
+}
+</script>
+
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { t } from '../i18n'
-import { cachedCoverUrl } from '../services/coverCache'
+import { bestCover, cachedCoverUrl, coverNow, coverShown, coversReady } from '../services/coverCache'
 
 // Affiche une pochette. On essaie chaque adresse dans l'ordre jusqu'à en trouver une qui marche ;
 // à défaut, on affiche les initiales de l'album.
@@ -9,9 +30,10 @@ import { cachedCoverUrl } from '../services/coverCache'
 
 // Emplacement par défaut (facultatif) : un bouton posé sur l'image ; il reçoit `empty` (aucune image à montrer),
 // et remplace alors les initiales.
+// later : ligne d'une longue liste, hors de l'écran à l'ouverture ; l'image attend qu'on s'en approche.
 // fill : prend toute la largeur disponible (grille de pochettes), avec le rapport largeur / hauteur ratio.
 const props = withDefaults(
-  defineProps<{ urls?: string[]; photo?: string; label?: string; size?: number; fill?: boolean; ratio?: string }>(),
+  defineProps<{ urls?: string[]; photo?: string; label?: string; size?: number; fill?: boolean; ratio?: string; later?: boolean }>(),
   {
     urls: () => [],
     size: 56,
@@ -20,22 +42,39 @@ const props = withDefaults(
 )
 
 const sources = computed(() => [...(props.photo ? [props.photo] : []), ...props.urls])
-const index = ref(0)
-watch(sources, () => (index.value = 0))
+/** Adresses qui n'ont pas marché sur cette fiche. */
+const failed = ref<string[]>([])
+watch(
+  () => sources.value.join('\n'),
+  () => (failed.value = []),
+)
 
-const wanted = computed(() => sources.value[index.value])
+const near = ref(!props.later)
+const box = ref<HTMLElement>()
+let stopWaiting = () => {}
+onMounted(() => {
+  if (near.value || !box.value) return
+  stopWaiting = whenNear(box.value, () => {
+    near.value = true
+    stopWaiting()
+  })
+})
+onBeforeUnmount(() => stopWaiting())
+
+/** Adresse d'origine de l'image à montrer. Les images qu'on sait absentes ne sont essayées qu'en dernier. */
+const wanted = computed(() => bestCover(sources.value.filter((u) => !failed.value.includes(u))))
 /** Adresse affichée : la vignette gardée si elle existe, sinon l'adresse d'origine. undefined le temps de chercher. */
 const current = ref<string>()
 const looking = ref(false)
 watch(
-  wanted,
-  async (url) => {
-    current.value = undefined
-    if (!url) {
-      looking.value = false
-      return
-    }
-    looking.value = true
+  [wanted, near],
+  async ([url]) => {
+    if (!near.value) return void (looking.value = !!url)
+    // Le cas courant : on sait déjà quoi montrer, l'image est là dès le premier affichage.
+    const now = url && (coverNow(url) ?? (coversReady() || url.startsWith('data:') ? url : undefined))
+    current.value = now || undefined
+    looking.value = !!url && !now
+    if (!url || now) return
     const local = await cachedCoverUrl(url).catch(() => undefined)
     // Entre-temps, la fiche affichée a pu changer : on ne garde que la réponse pour l'image actuelle.
     if (wanted.value !== url) return
@@ -44,6 +83,10 @@ watch(
   },
   { immediate: true },
 )
+const isRemote = computed(() => !!current.value && /^https?:/.test(current.value))
+function onError() {
+  if (wanted.value) failed.value.push(wanted.value)
+}
 const initials = computed(
   () =>
     props.label
@@ -56,14 +99,21 @@ const initials = computed(
 </script>
 
 <template>
-  <div class="cover" :class="{ fill }" :style="fill ? { aspectRatio: ratio ?? '1' } : { width: `${size}px`, height: `${size}px` }">
+  <div
+    ref="box"
+    class="cover"
+    :class="{ fill }"
+    :style="fill ? { aspectRatio: ratio ?? '1' } : { width: `${size}px`, height: `${size}px` }"
+  >
     <img
       v-if="current"
       :key="current"
       :src="current"
       :alt="label ? t('Image de {label}', { label }) : t('Image')"
-      loading="lazy"
-      @error="index++"
+      :loading="isRemote ? 'lazy' : 'eager'"
+      :decoding="isRemote || later ? 'async' : 'sync'"
+      @load="isRemote && coverShown(current)"
+      @error="onError"
     />
     <span v-else-if="!looking && !$slots.default" aria-hidden="true">{{ initials }}</span>
     <slot :empty="!current && !looking" />

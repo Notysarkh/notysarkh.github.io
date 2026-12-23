@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useLiveQuery } from '../../composables/useLiveQuery'
+import { useAllItems } from '../../services/allItems'
 import { db } from '../../db/database'
 import type { Cd } from '../../db/types'
 import { t } from '../../i18n'
@@ -13,7 +13,8 @@ import Icon from '../Icon.vue'
 
 const props = defineProps<{ cd: Cd }>()
 
-const allTags = useLiveQuery(async () => tagCounts(await db.cds.toArray()).map((x) => x.name), [] as string[])
+const items = useAllItems()
+const allTags = computed(() => tagCounts(items.value).map((x) => x.name))
 const tagDraft = ref('')
 /** Suggestions : mes étiquettes déjà utilisées, puis quelques idées de départ, sauf celles déjà sur la fiche. */
 const tagSuggestions = computed(() => {

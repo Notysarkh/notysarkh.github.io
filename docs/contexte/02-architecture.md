@@ -10,7 +10,7 @@ src/
   components/  composants réutilisables ; cdform/ = champs de fiche par univers
   views/       un fichier par écran
   i18n/        t(), plural(), en.ts (dictionnaire : clé = texte français)
-  composables/ useLiveQuery (lecture réactive de Dexie), useMedia (univers courant)
+  composables/ useLiveQuery (lecture réactive de Dexie ; toute la collection : services/allItems.ts, lue une seule fois pour tous les écrans), useMedia (univers courant)
 android/       projet TWA (bubblewrap) ; keystore et paquets hors git
 public/        .well-known/assetlinks.json, confidentialite.html, maquettes/ (temporaire, hors git)
 docs/google-play/  fiche Play FR/EN, captures, bannières

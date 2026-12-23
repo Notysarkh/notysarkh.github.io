@@ -5,8 +5,7 @@ import EnjoyButton from '../components/EnjoyButton.vue'
 import Icon from '../components/Icon.vue'
 import UniverseChips from '../components/UniverseChips.vue'
 import { currentMedia } from '../services/settings'
-import { useLiveQuery } from '../composables/useLiveQuery'
-import { db } from '../db/database'
+import { useAllItems } from '../services/allItems'
 import type { Cd } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { hasPile } from '../services/pile'
@@ -27,7 +26,7 @@ import { kept } from '../services/screenState'
 
 // « Que lire, voir, écouter ou jouer ce soir ? » : 3 suggestions, et « Autre chose » pour en tirer 3 autres.
 
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 const loaded = kept('loaded', ref(false))
 /** La base a été lue au moins une fois (collection vide comprise : on affiche alors l'état vide). */
 const ready = ref(false)

@@ -7,6 +7,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { buildPlan, UNCLASSIFIED_THEME } from '../classification/engine'
 import { useLiveQuery } from '../composables/useLiveQuery'
+import { useAllItems } from '../services/allItems'
 import { db } from '../db/database'
 import type { ArtistInfo, Cd } from '../db/types'
 import { BOOK_KIND_LABELS } from '../lib/formats'
@@ -38,7 +39,7 @@ const filter = kept('filter', ref<MediaKind | 'any'>(isMedia(route.query.univers
 const media = computed(() => filter.value)
 const single = computed(() => (filter.value === 'any' ? undefined : filter.value))
 const w = computed(() => (single.value ? mediaInfo(single.value) : undefined))
-const everything = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const everything = useAllItems()
 const all = computed(() => (single.value ? everything.value.filter((cd) => mediaOf(cd) === single.value) : everything.value))
 /** Univers présents, avec leur nombre d'objets (dans les pastilles). */
 const universes = computed(() => MEDIA.filter((m) => everything.value.some((cd) => mediaOf(cd) === m.id)))
