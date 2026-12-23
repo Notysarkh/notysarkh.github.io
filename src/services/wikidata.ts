@@ -248,7 +248,8 @@ async function gameCandidates(hits: Hit[], platform: Platform | undefined, prior
 /**
  * Un jeu de société sur Wikidata : un objet qui a un identifiant BoardGameGeek (P2339), ou dont le type descend de
  * « jeu de société » (Q131436, Q3244175 : type de Carcassonne, vérifié le 13/12/2026 avec P1872, P1873 et P2339)
- * ou « jeu de cartes » (Q142714).
+ * ou « jeu de cartes » (Q142714). Une série de jeux (Q28114062) n'est pas une boîte : sans elle, « 7 Wonders » ou
+ * « Catan » sortirait deux fois, dont une fiche vide.
  */
 export function boardQuery(ids: string[], lang: 'fr' | 'en' = 'fr'): string {
   const values = ids
@@ -258,6 +259,7 @@ export function boardQuery(ids: string[], lang: 'fr' | 'en' = 'fr'): string {
   return `SELECT ?item ?itemLabel ?date ?minP ?maxP ?age ?dur ?unit ?publisherLabel ?publisherCountry ?designerLabel ?bgg ?image ?enTitle WHERE {
   VALUES ?item { ${values} }
   { ?item wdt:P2339 ?bgg } UNION { ?item wdt:P31/wdt:P279* wd:Q131436 } UNION { ?item wdt:P31/wdt:P279* wd:Q142714 } UNION { ?item wdt:P31/wdt:P279* wd:Q3244175 }
+  MINUS { ?item wdt:P31 wd:Q28114062 }
   OPTIONAL { ?item wdt:P577 ?date }
   OPTIONAL { ?item wdt:P1872 ?minP }
   OPTIONAL { ?item wdt:P1873 ?maxP }
@@ -340,7 +342,8 @@ export function groupBoards(rows: BoardRow[]): Map<string, WdBoard> {
     d.playersMax ??= posInt(r.maxP)
     d.minAge ??= posInt(r.age)
     d.durationMin ??= minutes(r)
-    d.bggId ??= r.bgg?.value
+    // Plusieurs numéros BoardGameGeek (rééditions) : le plus petit, celui du jeu d'origine.
+    if (r.bgg && (!d.bggId || Number(r.bgg.value) < Number(d.bggId))) d.bggId = r.bgg.value
     d.image ??= r.image?.value
     d.enTitle ??= r.enTitle?.value
     add(d.publishers, r.publisherLabel)

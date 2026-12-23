@@ -13,7 +13,7 @@ const uri = (q: string) => ({ value: `http://www.wikidata.org/entity/${q}` })
 
 interface World {
   upc?: () => Response
-  /** Wikidata : objet → [identifiant BGG, nom, codes-barres] ; absent : en panne. */
+  /** Wikidata : objet → [identifiant BGG (« a|b » : réédité), nom, codes-barres] ; absent : en panne. */
   wikidata?: Record<string, [string, string, string?]>
 }
 
@@ -47,14 +47,20 @@ async function load(world: World) {
       if (query.includes('?code }'))
         return bindings(all.filter(([, v]) => v[2] && query.includes(`"${v[2]}"`)).map(([q]) => ({ item: uri(q) })))
       if (query.includes('VALUES ?bgg'))
-        return bindings(all.filter(([, v]) => query.includes(`"${v[0]}"`)).map(([q, v]) => ({ item: uri(q), bgg: { value: v[0] } })))
+        return bindings(
+          all
+            .flatMap(([q, v]) => v[0].split('|').map((bgg) => ({ q, bgg })))
+            .filter(({ bgg }) => query.includes(`"${bgg}"`))
+            .map(({ q, bgg }) => ({ item: uri(q), bgg: { value: bgg } })),
+        )
       return bindings(
         all
           .filter(([q]) => new RegExp(`wd:${q}\\b`).test(query))
-          .map(([q, v]) => ({
+          .flatMap(([q, v]) => v[0].split('|').map((bgg) => ({ q, v, bgg })))
+          .map(({ q, v, bgg }) => ({
             item: uri(q),
             itemLabel: { value: v[1] },
-            bgg: { value: v[0] },
+            bgg: { value: bgg },
             minP: { value: '2' },
             maxP: { value: '8' },
           })),
@@ -147,6 +153,13 @@ describe('jeu de société par son titre', () => {
     expect(found.map((c) => c.key)).toEqual(['wd:Q1', 'wd:Q2', 'gupc:111661'])
     expect(found[0].draft.coverUrls).toEqual([IMG])
     expect(relay.mock.calls[0][0]).toBe(`${RELAY}/jeu-de-societe/${CODE}?titre=7+wonders`)
+  })
+
+  it('jeu réédité (deux numéros BoardGameGeek) : une seule ligne, avec le numéro d’origine', async () => {
+    const both = () => json({ verified: false, games: [game('316377', '7 Wonders (Second Edition)'), game('68448', '7 Wonders', 80)] })
+    const { searchBoardsByTitle } = await load({ upc: both, wikidata: { Q1: ['316377|68448', '7 Wonders'] } })
+    const found = await searchBoardsByTitle('7 wonders', CODE)
+    expect(found.map((c) => [c.key, c.draft.bggId])).toEqual([['wd:Q1', '68448']])
   })
 
   it('sans code : Wikidata seul, GameUPC n’est pas appelé', async () => {

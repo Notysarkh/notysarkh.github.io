@@ -54,14 +54,14 @@ export async function searchBoardsByTitle(title: string, code?: string, priority
   const games = (upc.status === 'fulfilled' && upc.value?.games) || []
   // Wikidata en panne et rien d'autre : c'est une panne, pas « aucun résultat ».
   if (wikidata.status === 'rejected' && !games.length) throw wikidata.reason
-  const images = new Map(games.map((g) => [g.id, g.image]))
-  const known = new Set(found.map((c) => c.draft.bggId))
-  const more = games.filter((g) => !known.has(g.id))
-  const details = await detailsOf(more, priority)
+  const details = await detailsOf(games, priority)
+  // (un jeu réédité a plusieurs numéros BoardGameGeek pour un seul objet Wikidata)
+  const isGame = (c: Candidate, g: UpcGame) => c.draft.bggId === g.id || details.get(g.id)?.key === c.key
+  const more = games.filter((g) => !found.some((c) => isGame(c, g)))
   const all = [
     ...found.map((c) => ({
       ...c,
-      draft: { ...c.draft, coverUrls: withBoxImage(c.draft.coverUrls, c.draft.bggId ? images.get(c.draft.bggId) : undefined) },
+      draft: { ...c.draft, coverUrls: withBoxImage(c.draft.coverUrls, games.find((g) => isGame(c, g))?.image) },
     })),
     ...more.map((g) => upcCandidate(g, details.get(g.id), code!, false)),
   ]
@@ -108,7 +108,9 @@ export async function searchBoardsByCode(code: string, priority: Priority = 'nor
   const candidates = [...first, ...guesses]
   const top = upc?.verified ? games[0].id : undefined
   // Les deux bases se contredisent : c'est à toi de choisir.
-  const sure = exact.length ? exact.length === 1 && (!top || top === exact[0].draft.bggId) : !!top && games.length === 1
+  const sure = exact.length
+    ? exact.length === 1 && (!top || top === exact[0].draft.bggId || details.get(top)?.key === exact[0].key)
+    : !!top && games.length === 1
   return { sure, candidates: sure ? candidates.slice(0, 1) : candidates, ...(upc?.name ? { name: upc.name } : {}) }
 }
 
