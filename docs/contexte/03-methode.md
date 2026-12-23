@@ -8,7 +8,7 @@
 2. **Coder**, en écrivant les tests Vitest à côté (`*.test.ts`).
 3. **Traduire** les nouveaux textes (voir plus bas).
 4. **Vérifier** : `npx prettier --write src`, puis `npm run lint`, puis `npx vue-tsc -b`, puis `npx vitest run`.
-5. **Tester à l'écran** avec Playwright dans Chromium, au format téléphone (390 × 844) : relever les erreurs de console et faire des captures.
+5. **Lancer les tests à l'écran** : `npm run build`, puis `npm run e2e` (dossier `e2e/`). Pour un nouvel écran, regarder aussi avec Playwright dans Chromium, au format téléphone (390 × 844) : relever les erreurs de console et faire des captures.
 6. **Faire le commit** avec un message en français et explicite, puis `git push` et `gh run watch <id> --exit-status`.
 7. **Faire le bilan à l'utilisateur** : ce qui marche, ce qui a été testé, ce qui reste.
 
@@ -33,6 +33,17 @@
 - **Simuler Claude** : `page.route('https://api.anthropic.com/**', …)` renvoie un message dont le bloc texte est le JSON `{ items: [{ title, creator, format, volume, confidence }] }`. Exemple complet : [outils/e2e-exemple.cjs](outils/e2e-exemple.cjs).
 - **Clé Anthropic en test** : la valeur fictive `local-test-placeholder`, jamais une vraie clé.
 - Les captures et scripts jetables vont dans le scratchpad de la session, pas dans le dépôt.
+
+### Tests à l'écran automatiques (`e2e/`)
+
+- `e2e/collection.e2e.ts` rejoue les gestes essentiels sur l'appli construite : scanner, modifier, supprimer, restaurer, deux fenêtres, ordre de tri.
+- Base vide à chaque test, internet coupé (`e2e/app.ts`) : les réponses des sites sont simulées. Un fichier de test se nomme `*.e2e.ts`, pour que Vitest ne le prenne pas.
+- Si la version de `@playwright/test` ne trouve pas son navigateur : `npx playwright install chromium`.
+
+## Contrôles sur chaque PR
+
+- `.github/workflows/verifier.yml` lance, avant la fusion, deux contrôles : « Style, tests, types » et « Tests à l'écran ». Rien n'est publié.
+- Un test à l'écran rouge dépose ses captures dans l'archive `echecs-ecran` du contrôle.
 
 ## Mise en ligne
 

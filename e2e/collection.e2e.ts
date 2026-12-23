@@ -1,0 +1,133 @@
+import { readFile } from 'node:fs/promises'
+import { expect, fill, item, test, titles } from './app.ts'
+
+// Les gestes qu'il ne faut jamais casser : scanner, modifier, supprimer, restaurer.
+
+const field = (code: string, value: string) => `<mxc:subfield code="${code}">${value}</mxc:subfield>`
+/** Réponse simulée du catalogue de la BnF. */
+const BNF = `<srw:numberOfRecords>1</srw:numberOfRecords><srw:record><mxc:record><mxc:leader>00000cam a22000003  450 </mxc:leader>
+<mxc:datafield tag="200" ind1="1" ind2=" ">${field('a', 'TEST Livre scanné')}</mxc:datafield>
+<mxc:datafield tag="700" ind1=" " ind2="1">${field('a', 'Camus')}${field('b', 'Albert')}</mxc:datafield></mxc:record></srw:record>`
+
+test('scanner : un ISBN tapé est identifié, puis ajouté seulement après validation', async ({ page }) => {
+  await page.route('https://catalogue.bnf.fr/api/SRU**', (route) =>
+    route.fulfill({ body: BNF, contentType: 'text/xml', headers: { 'access-control-allow-origin': '*' } }),
+  )
+  await page.getByRole('button', { name: /^Livres & BD/ }).click()
+  await expect(page.getByRole('heading', { name: 'Mes livres' })).toBeVisible()
+  await page.goto('/#/scan')
+  await page.getByPlaceholder('Code-barres').fill('9782070360024')
+  await page.getByRole('button', { name: 'Chercher ce code' }).click()
+  await expect(page.getByText('TEST Livre scanné').first()).toBeVisible()
+  await page.goto('/#/collection')
+  await expect(titles(page)).toHaveCount(0)
+  await page.goto('/#/scan')
+  await page.getByRole('button', { name: /Ajouter 1 à ma collection/ }).click()
+  await expect(page.getByText('1 élément ajouté à ta collection.')).toBeVisible()
+  await page.goto('/#/collection')
+  await expect(titles(page)).toHaveText(['TEST Livre scanné'])
+})
+
+test('modifier : enregistré, et la saisie n’est pas perdue en changeant d’écran', async ({ page }) => {
+  await fill(page, [item('a', 'TEST Avant')])
+  await page.goto('/#/cd/a')
+  await page.getByRole('button', { name: 'Modifier' }).click()
+  await page.getByLabel('Titre de l’album').or(page.getByLabel("Titre de l'album")).fill('TEST Après')
+  let question = ''
+  page.once('dialog', (d) => {
+    question = d.message()
+    void d.dismiss()
+  })
+  await page.getByRole('link', { name: 'Collection' }).click()
+  await expect.poll(() => question).toContain('sans enregistrer')
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.getByRole('button', { name: 'Modifier' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'TEST Après' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'TEST Après' })).toBeVisible()
+})
+
+test('supprimer : « Annuler » ramène la fiche', async ({ page }) => {
+  await fill(page, [item('a', 'TEST Un'), item('b', 'TEST Deux')])
+  await page.goto('/#/cd/a')
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click()
+  await expect(titles(page)).toHaveText(['TEST Deux'])
+  await page.getByRole('status').getByRole('button', { name: 'Annuler' }).click()
+  await expect(titles(page)).toHaveCount(2)
+})
+
+test('restaurer : une sauvegarde ramène ce qui a été supprimé depuis', async ({ page }) => {
+  await fill(page, [item('a', 'TEST Un'), item('b', 'TEST Deux')])
+  await page.goto('/#/reglages')
+  const openAll = async () => {
+    await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible()
+    await page.locator('details').evaluateAll((all) => all.forEach((d) => ((d as HTMLDetailsElement).open = true)))
+  }
+  await openAll()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Faire une sauvegarde' }).click()
+  const backup = await readFile(await (await download).path())
+  await page.goto('/#/cd/a')
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click()
+  await expect(titles(page)).toHaveText(['TEST Deux'])
+  await page.goto('/#/reglages')
+  await openAll()
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles({ name: 'sauvegarde.json', mimeType: 'application/json', buffer: backup })
+  await expect(page.getByText('Import terminé : 1 ajouté(s)')).toBeVisible()
+  await page.goto('/#/collection')
+  await expect(titles(page)).toHaveCount(2)
+})
+
+test('deux fenêtres : une vente dans chacune, les deux sont gardées', async ({ page, context }) => {
+  await fill(page, [item('a', 'TEST Un'), item('b', 'TEST Deux')])
+  const other = await context.newPage()
+  await other.goto('/#/cd/b')
+  await expect(other.getByRole('heading', { name: 'TEST Deux' })).toBeVisible()
+  await page.goto('/#/cd/a')
+  for (const p of [page, other]) {
+    await p.getByText('Prêter ou vendre').click()
+    await p.getByRole('button', { name: 'Je l’ai vendu' }).click()
+    await p.getByRole('button', { name: '✓ Vendu' }).click()
+    await expect(p).toHaveURL(/ventes/)
+  }
+  await other.reload()
+  await expect(other.getByText('TEST Un').first()).toBeVisible()
+  await expect(other.getByText('TEST Deux').first()).toBeVisible()
+})
+
+test('tri : par titre pour les films et les jeux, par artiste pour la musique', async ({ page }) => {
+  const two = (media: string | undefined, key: string) => [
+    item(`${key}1`, 'Le Zèbre TEST', { media, artistSort: 'A' }),
+    item(`${key}2`, 'Alpha TEST', { media, artistSort: 'B' }),
+  ]
+  await fill(page, [...two(undefined, 'm'), ...two('video', 'v'), ...two('societe', 's')])
+  const order = async (tile: RegExp) => {
+    await page.goto('/#/')
+    await page.getByRole('button', { name: tile }).click()
+    await expect(titles(page)).toHaveCount(2)
+    return titles(page).allTextContents()
+  }
+  expect(await order(/^Musique/)).toEqual(['Le Zèbre TEST', 'Alpha TEST'])
+  expect(await order(/^Films/)).toEqual(['Alpha TEST', 'Le Zèbre TEST'])
+  expect(await order(/^Jeux de société/)).toEqual(['Alpha TEST', 'Le Zèbre TEST'])
+})
+
+test('plusieurs objets : étiqueter, supprimer, annuler', async ({ page }) => {
+  await fill(page, [item('a', 'TEST Un'), item('b', 'TEST Deux'), item('c', 'TEST Trois')])
+  await page.goto('/#/collection')
+  await titles(page).filter({ hasText: 'TEST Un' }).click({ button: 'right' })
+  await titles(page).filter({ hasText: 'TEST Deux' }).click()
+  const bar = page.getByRole('navigation', { name: 'Actions sur la sélection' })
+  await bar.getByRole('button', { name: 'Plus' }).click()
+  await page.getByRole('menuitem', { name: 'Étiquette…' }).click()
+  await page.getByPlaceholder('Nouvelle étiquette').fill('TEST étiquette')
+  await page.getByRole('button', { name: 'OK' }).click()
+  await page.getByRole('button', { name: 'Fermer' }).click()
+  await bar.getByRole('button', { name: 'Plus' }).click()
+  await page.getByRole('menuitem', { name: 'Supprimer' }).click()
+  await expect(titles(page)).toHaveText(['TEST Trois'])
+  await page.getByRole('status').getByRole('button', { name: 'Annuler' }).click()
+  await expect(titles(page)).toHaveCount(3)
+  await page.goto('/#/cd/a')
+  await expect(page.getByText('TEST étiquette').first()).toBeVisible()
+})

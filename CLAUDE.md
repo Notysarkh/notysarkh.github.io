@@ -33,10 +33,11 @@ Tout tourne dans le navigateur. Il n'y a ni serveur ni compte : les données res
 Lance, dans cet ordre :
 
 ```
-npx prettier --write src
+npm run format
 npm run lint
 npx vue-tsc -b
 npx vitest run
+npm run build && npm run e2e
 ```
 
 - `vue-tsc` vérifie aussi les types des fichiers de test, et la CI échoue sinon.

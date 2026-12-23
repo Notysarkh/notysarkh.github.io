@@ -9,9 +9,10 @@
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "e2e": "playwright test",
     "icons": "pwa-assets-generator",
-    "lint": "eslint src worker/src && prettier --check \"src/**/*.{ts,vue}\" \"worker/src/**/*.ts\"",
-    "format": "prettier --write \"src/**/*.{ts,vue}\" \"worker/src/**/*.ts\" && eslint --fix src worker/src",
+    "lint": "eslint src worker/src e2e && prettier --check \"src/**/*.{ts,vue}\" \"e2e/**/*.ts\" \"worker/src/**/*.ts\"",
+    "format": "prettier --write \"src/**/*.{ts,vue}\" \"e2e/**/*.ts\" \"worker/src/**/*.ts\" && eslint --fix src worker/src",
     "i18n:leftovers": "node scripts/i18n-leftovers.mjs",
     "knip": "knip",
     "build:native": "vue-tsc -b && vite build --mode native"
@@ -36,6 +37,7 @@
   "devDependencies": {
     "@capacitor/cli": "8.7.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.63.0",
     "@types/node": "^24.19.2",
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
