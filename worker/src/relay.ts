@@ -134,7 +134,7 @@ export function corsHeaders(origin: string | undefined): Record<string, string> 
   return origin
     ? {
         'Access-Control-Allow-Origin': origin,
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
         'Access-Control-Allow-Headers': 'content-type',
         'Access-Control-Max-Age': '86400',
         Vary: 'Origin',

@@ -8,6 +8,7 @@ import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { identifyBook, isIsbn } from './books'
 import { findByBarcode } from './collection'
 import * as discogs from './discogs'
+import { searchBoardsByCode } from './boardSearch'
 import { identifyFilm } from './films'
 import { identifyGame } from './games'
 import { enrichCandidate, identifyBarcode } from './identify'
@@ -143,6 +144,9 @@ async function identifyAnyUniverse(code: string): Promise<{ media?: MediaKind; c
     if (cands.length) return { media, candidates: cands }
   }
   if ([music, film, game].every((r) => r.status === 'rejected')) throw new Error('Aucune base ne répond pour le moment.')
+  // Jeu de société, en dernier et seulement si c'est sûr : pour un code inconnu, GameUPC propose toujours quelque chose.
+  const board = await searchBoardsByCode(code, 'high')
+  if (board.sure) return { media: 'societe', candidates: board.candidates }
   return { candidates: [] }
 }
 

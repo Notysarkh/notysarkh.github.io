@@ -7,6 +7,8 @@ import { videoSize } from '../lib/videoFormats'
 import { settings } from './settings'
 import { BOARD_BOX } from '../lib/boardGames'
 import { fuzzyScore, fuzzyTerms } from '../lib/fuzzy'
+import { normalizeText } from '../lib/text'
+import { barcodeVariants } from '../lib/barcode'
 
 // Wikidata (préparation publique, étape 3) : recherche de films, séries et jeux par leur titre, SANS clé.
 // Base libre (CC0), mondiale, qui accepte les appels d'une appli web. Pas d'affiche (les affiches ne sont pas libres) :
@@ -33,6 +35,8 @@ interface Hit {
   id: string
   label?: string
   description?: string
+  /** Nom ou autre nom qui correspond au texte tapé (« Catan » pour « Les Colons de Catane »). */
+  match?: { text?: string }
 }
 export interface WdDetails {
   id: string
@@ -251,7 +255,7 @@ export function boardQuery(ids: string[], lang: 'fr' | 'en' = 'fr'): string {
     .filter((x) => /^Q\d+$/.test(x))
     .map((x) => `wd:${x}`)
     .join(' ')
-  return `SELECT ?item ?itemLabel ?date ?minP ?maxP ?age ?dur ?unit ?publisherLabel ?designerLabel ?bgg ?image ?enTitle WHERE {
+  return `SELECT ?item ?itemLabel ?date ?minP ?maxP ?age ?dur ?unit ?publisherLabel ?publisherCountry ?designerLabel ?bgg ?image ?enTitle WHERE {
   VALUES ?item { ${values} }
   { ?item wdt:P2339 ?bgg } UNION { ?item wdt:P31/wdt:P279* wd:Q131436 } UNION { ?item wdt:P31/wdt:P279* wd:Q142714 } UNION { ?item wdt:P31/wdt:P279* wd:Q3244175 }
   OPTIONAL { ?item wdt:P577 ?date }
@@ -259,7 +263,7 @@ export function boardQuery(ids: string[], lang: 'fr' | 'en' = 'fr'): string {
   OPTIONAL { ?item wdt:P1873 ?maxP }
   OPTIONAL { ?item wdt:P2899 ?age }
   OPTIONAL { ?item p:P2047/psv:P2047 [ wikibase:quantityAmount ?dur; wikibase:quantityUnit ?unit ] }
-  OPTIONAL { ?item wdt:P123 ?publisher }
+  OPTIONAL { ?item wdt:P123 ?publisher OPTIONAL { ?publisher wdt:P17 ?publisherCountry } }
   OPTIONAL { ?item wdt:P287 ?designer }
   OPTIONAL { ?item wdt:P18 ?image }
   OPTIONAL { ?enArticle schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?enTitle }
@@ -277,6 +281,7 @@ interface BoardRow {
   dur?: { value: string }
   unit?: { value: string }
   publisherLabel?: { value: string }
+  publisherCountry?: { value: string }
   designerLabel?: { value: string }
   bgg?: { value: string }
   image?: { value: string }
@@ -292,6 +297,8 @@ export interface WdBoard {
   minAge?: number
   durationMin?: number
   publishers: string[]
+  /** Parmi eux, les éditeurs français : ceux d'une boîte achetée en France. */
+  frenchPublishers: string[]
   designers: string[]
   bggId?: string
   /** Image libre de Wikimedia Commons (P18 : souvent une photo du jeu, parfois la boîte). */
@@ -319,7 +326,7 @@ export function groupBoards(rows: BoardRow[]): Map<string, WdBoard> {
   }
   for (const r of rows) {
     const id = r.item.value.split('/').pop()!
-    const d = out.get(id) ?? { id, publishers: [], designers: [] }
+    const d = out.get(id) ?? { id, publishers: [], frenchPublishers: [], designers: [] }
     if (r.itemLabel && !/^Q\d+$/.test(r.itemLabel.value)) d.label = r.itemLabel.value
     const year = r.date ? Number(r.date.value.slice(0, 4)) : undefined
     if (year && year > 1800 && (!d.year || year < d.year)) d.year = year
@@ -331,6 +338,7 @@ export function groupBoards(rows: BoardRow[]): Map<string, WdBoard> {
     d.image ??= r.image?.value
     d.enTitle ??= r.enTitle?.value
     add(d.publishers, r.publisherLabel)
+    if (r.publisherCountry?.value.endsWith('/Q142')) add(d.frenchPublishers, r.publisherLabel)
     add(d.designers, r.designerLabel)
     out.set(id, d)
   }
@@ -339,7 +347,8 @@ export function groupBoards(rows: BoardRow[]): Map<string, WdBoard> {
 
 /** Fiche d'un jeu de société trouvé sur Wikidata. */
 export function boardDraftFromWikidata(hit: Hit, d: WdBoard, boxImage?: string): CdDraft {
-  const publisher = d.publishers[0]
+  // Un jeu connu a souvent dix éditeurs, un par pays : en français, l'éditeur français d'abord.
+  const publisher = (settings.language === 'fr' ? d.frenchPublishers[0] : undefined) ?? d.publishers[0]
   return {
     media: 'societe',
     artist: publisher ?? 'Éditeur inconnu',
@@ -366,36 +375,122 @@ export function boardDraftFromWikidata(hit: Hit, d: WdBoard, boxImage?: string):
   }
 }
 
+/** Mots ajoutés au titre sur la boîte ou par une boutique, absents de Wikidata. */
+const BOARD_EXTRA_WORDS =
+  /(?<![\p{L}\d])((le\s+)?jeu\s+de\s+(base|soci[ée]t[ée]|plateau|cartes)|(board|card|base)\s+game|version\s+fran[cç]aise|vf|(nouvelle\s+)?[ée]dition|classique|classic)(?![\p{L}\d])/giu
+
+/**
+ * Titres plus courts à essayer quand le titre entier ne donne rien : sans les mots de boutique
+ * (« Catan le jeu de base » → « Catan »), puis sans le sous-titre (« Catan : Marins » → « Catan »).
+ */
+export function shorterBoardTitles(title: string): string[] {
+  const clean = (x: string) => x.replace(/\s+/g, ' ').replace(/^[\s:–(-]+|[\s:–(-]+$/g, '')
+  const plain = clean(title.replace(BOARD_EXTRA_WORDS, ' '))
+  const main = clean(plain.split(/\s*[:(]\s*|\s+[–-]\s+/)[0])
+  return [...new Set([plain, main])].filter((x) => x.length > 1 && normalizeText(x) !== normalizeText(title))
+}
+
 /**
  * Jeux de société par leur titre, cherché en français ET en anglais (« Les Aventuriers du Rail » comme
  * « Ticket to Ride »). Les noms affichés sont dans la langue de l'appli.
  */
 export async function searchWikidataBoardGames(title: string, priority: Priority = 'high'): Promise<Candidate[]> {
   if (!title.trim()) return []
-  const lang = settings.language
-  const other = lang === 'fr' ? 'en' : 'fr'
-  const [a, b] = await Promise.all([searchHits(title, priority, lang), searchHits(title, priority, other).catch(() => [] as Hit[])])
-  const hits = [...a, ...b.filter((h) => !a.some((x) => x.id === h.id))].slice(0, 30)
-  const exact = await boardCandidates(hits, lang, priority)
-  if (exact.length) return exact
+  const found = await boardsByTitle(title, priority)
+  if (found.length) return found
   // Rien avec le titre exact : on retente en acceptant des fautes de frappe (« Carcassone » → Carcassonne).
-  const fuzzy = await fuzzyHits(title, BOARD_STATEMENTS, priority).catch(() => [] as Hit[])
-  return byResemblance(title, await boardCandidates(fuzzy, lang, priority))
+  const lang = settings.language
+  const fuzzy = await textHits(fuzzyBoardSearchText(title), priority).catch(() => [] as Hit[])
+  const close = byResemblance(title, await boardCandidates(fuzzy, lang, priority))
+  if (close.length) return close
+  for (const shorter of shorterBoardTitles(title)) {
+    const other = await boardsByTitle(shorter, priority)
+    if (other.length) return other
+  }
+  return []
+}
+
+/**
+ * Deux recherches se complètent : celle qui ne regarde que les jeux de société (un titre courant comme « Heat » ou
+ * « Azul » n'y est pas noyé parmi des dizaines d'homonymes), et celle qui comprend un titre en cours de frappe.
+ */
+async function boardsByTitle(title: string, priority: Priority): Promise<Candidate[]> {
+  const lang = settings.language
+  const [games, a, b] = await Promise.all([
+    textHits(boardSearchText(title), priority).catch(() => [] as Hit[]),
+    searchHits(title, priority, lang),
+    searchHits(title, priority, lang === 'fr' ? 'en' : 'fr').catch(() => [] as Hit[]),
+  ])
+  const hits = new Map<string, Hit>()
+  for (const h of [...a, ...b, ...games]) if (!hits.has(h.id)) hits.set(h.id, h)
+  // Les jeux d'abord : la liste est coupée, et les homonymes ne doivent pas prendre leur place.
+  const order = [...new Set([...games, ...a, ...b].map((h) => h.id))].slice(0, 40)
+  const list = await boardCandidates(
+    order.map((id) => hits.get(id)!),
+    lang,
+    priority,
+  )
+  const typed = normalizeText(title)
+  const named = list.map((c) => {
+    // Le nom tapé est un autre nom du jeu : c'est celui de la boîte que tu as en main.
+    const match = hits.get(c.key.slice(3))?.match?.text
+    return match && normalizeText(match) === typed ? { ...c, draft: { ...c.draft, title: match } } : c
+  })
+  const same = (c: Candidate) => normalizeText(c.draft.title) === typed
+  return [...named.filter(same), ...named.filter((c) => !same(c))]
+}
+
+/** Jeux de société par leur code-barres (P3962) : peu de jeux l'ont sur Wikidata, mais la réponse est sûre. */
+export async function searchWikidataBoardsByCode(code: string, priority: Priority = 'normal'): Promise<Candidate[]> {
+  const codes = barcodeVariants(code)
+  if (!codes.length || codes.some((c) => !/^\d{8,14}$/.test(c))) return []
+  const query = `SELECT DISTINCT ?item WHERE { VALUES ?code { ${codes.map((c) => `"${c}"`).join(' ')} } ?item wdt:P3962 ?code }`
+  const data = await sparql<{ item: { value: string } }>(query, priority)
+  const hits = data.map((r) => ({ id: r.item.value.split('/').pop()! }))
+  const found = await boardCandidates(hits, settings.language, priority)
+  return found.map((c) => ({ ...c, draft: { ...c.draft, barcode: code, confidenceReasons: ['Trouvé par le code-barres (Wikidata)'] } }))
+}
+
+/** Jeux de société par leur identifiant BoardGameGeek (P2339) : identifiant → fiche Wikidata. */
+export async function wikidataBoardsByBgg(bggIds: string[], priority: Priority = 'normal'): Promise<Map<string, Candidate>> {
+  const ids = [...new Set(bggIds)].filter((x) => /^\d+$/.test(x))
+  const out = new Map<string, Candidate>()
+  if (!ids.length) return out
+  const query = `SELECT DISTINCT ?item ?bgg WHERE { VALUES ?bgg { ${ids.map((x) => `"${x}"`).join(' ')} } ?item wdt:P2339 ?bgg }`
+  const rows = await sparql<{ item: { value: string }; bgg: { value: string } }>(query, priority)
+  const byItem = rows.map((r) => ({ id: r.item.value.split('/').pop()!, bgg: r.bgg.value }))
+  const found = await boardCandidates(
+    [...new Set(byItem.map((r) => r.id))].map((id) => ({ id })),
+    settings.language,
+    priority,
+  )
+  for (const { id, bgg } of byItem) {
+    const c = found.find((x) => x.key === `wd:${id}`)
+    // Un objet Wikidata peut porter deux identifiants (deux éditions) : la fiche garde celui demandé.
+    if (c && !out.has(bgg)) out.set(bgg, { ...c, draft: { ...c.draft, bggId: bgg } })
+  }
+  return out
+}
+
+async function sparql<Row>(query: string, priority: Priority): Promise<Row[]> {
+  const params = new URLSearchParams({ query, format: 'json' })
+  const data = await throttledJson<{ results?: { bindings?: Row[] } }>(throttle, `${SPARQL}?${params}`, {}, priority, 0)
+  return data.results?.bindings ?? []
 }
 
 /** Les détails (SPARQL) des objets trouvés, en ne gardant que les jeux de société. */
 async function boardCandidates(hits: Hit[], lang: 'fr' | 'en', priority: Priority): Promise<Candidate[]> {
   if (!hits.length) return []
-  const params = new URLSearchParams({
-    query: boardQuery(
+  const rows = await sparql<BoardRow>(
+    boardQuery(
       hits.map((h) => h.id),
       lang,
     ),
-    format: 'json',
-  })
-  const data = await throttledJson<{ results?: { bindings?: BoardRow[] } }>(throttle, `${SPARQL}?${params}`, {}, priority, 0)
-  const info = groupBoards(data.results?.bindings ?? [])
-  const kept = hits.filter((h) => info.has(h.id))
+    priority,
+  )
+  const info = groupBoards(rows)
+  // (un objet sans nom en français ni en anglais s'afficherait « Q123 »)
+  const kept = hits.filter((h) => info.has(h.id) && (info.get(h.id)!.label ?? h.label))
   // Image de l'article Wikipedia anglais : sans elle, la fiche garde l'image Commons, ou rien.
   const boxes = await enwikiImages(
     kept.map((h) => info.get(h.id)!.enTitle).filter((x): x is string => !!x),
@@ -482,10 +577,16 @@ export function fuzzySearchText(title: string, statements: string[]): string {
 
 const BOARD_STATEMENTS = ['P2339', 'P31=Q131436', 'P31=Q142714', 'P31=Q3244175']
 export const fuzzyBoardSearchText = (title: string) => fuzzySearchText(title, BOARD_STATEMENTS)
+/** La même, sans tolérer de fautes. */
+export const boardSearchText = (title: string) => fuzzyBoardSearchText(title).replace(/~/g, '')
 
 /** Recherche « avec fautes », utilisée quand le titre exact ne donne rien (« Carcassone » → Carcassonne). */
 async function fuzzyHits(title: string, statements: string[], priority: Priority): Promise<Hit[]> {
-  const text = fuzzySearchText(title, statements)
+  return textHits(fuzzySearchText(title, statements), priority)
+}
+
+/** Les objets qui répondent à un texte de recherche CirrusSearch. */
+async function textHits(text: string, priority: Priority): Promise<Hit[]> {
   if (!text) return []
   const params = new URLSearchParams({
     action: 'query',

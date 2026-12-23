@@ -3,7 +3,8 @@
 Ce petit serveur (Cloudflare Worker) permet aux utilisateurs **sans clé Anthropic** d'essayer la lecture de photos :
 **7 lectures offertes par appareil**, payées par la clé de Mediamwa.
 
-- Il ne sait faire qu'une chose : lire une photo d'objets avec les consignes de l'appli (`src/prompts.json`, copie figée
+- Il sert aussi à trouver un jeu de société par son code-barres (GameUPC, voir plus bas).
+- Pour les photos, il ne sait faire qu'une chose : lire une photo d'objets avec les consignes de l'appli (`src/prompts.json`, copie figée
   de `src/services/vision.ts`, vérifiée par les tests). Il refuse toute autre demande.
 - Verrous : 7 lectures par appareil, 20 par réseau et par jour, 300 par jour au total, Turnstile (anti-robot), et le
   **plafond de dépense mensuel** de l'espace de travail Anthropic (5 $) qui borne le pire cas.
@@ -56,6 +57,16 @@ Donne à Claude **l'adresse du relais** et la **Site key Turnstile** (les deux s
 
 Console Play → **Contenu de l'appli → Sécurité des données** : déclarer que des **photos** sont envoyées
 (lectures offertes), **non conservées**, pour la fonctionnalité de l'appli, avec l'accord de l'utilisateur.
+
+## Jeux de société : GameUPC
+
+`GET /jeu-de-societe/<code-barres>` interroge [GameUPC](https://gameupc.com). Aujourd'hui : leur version de test, avec leur
+clé de démonstration publique.
+
+- **Clé définitive reçue** : l'ajouter chez Cloudflare (**Variables and Secrets**, type *Secret*, nom `GAMEUPC_KEY`), puis
+  mettre l'adresse définitive dans `GAMEUPC_URL` (`wrangler.toml`). L'appli n'a pas besoin de mise à jour.
+- **Couper GameUPC** : `GAMEUPC_URL = ""`. L'appli passe toute seule à Wikidata, puis à Open Products Facts.
+- Plafonds par jour : `GAMEUPC_IP_DAILY` (par réseau) et `GAMEUPC_DAILY` (au total).
 
 ## Essai en local (développeurs)
 

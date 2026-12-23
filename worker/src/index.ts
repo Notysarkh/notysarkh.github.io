@@ -1,11 +1,13 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { DemoQuota, type Caps, type QuotaKey, type Reservation } from './quota'
 import { allowedOrigin, corsHeaders, handleRead, hashIp, type ClaudeResult, type Deps, type Prompts } from './relay'
+import { handleBoardCode } from './gameupc'
 import type { Env } from './types'
 import prompts from './prompts.json'
 
 // Point d'entrée du relais (Cloudflare Worker). Routes :
 // - POST /lire : une lecture offerte (voir relay.ts) ;
+// - GET /jeu-de-societe/<code-barres> : le jeu de société de ce code, par GameUPC (voir gameupc.ts) ;
 // - GET /sante : le relais répond (pour vérifier la mise en ligne).
 
 export { DemoQuota }
@@ -40,8 +42,9 @@ async function callClaude(env: Env, params: Parameters<Deps['callClaude']>[0]): 
   }
 }
 
-function quota(env: Env) {
-  const stub = env.QUOTA.get(env.QUOTA.idFromName('global'))
+/** Compteurs : « global » pour les lectures offertes, « gameupc » pour les codes-barres (jamais mélangés). */
+function quota(env: Env, name: 'global' | 'gameupc' = 'global') {
+  const stub = env.QUOTA.get(env.QUOTA.idFromName(name))
   const call = async <T>(action: 'reserve' | 'refund', key: QuotaKey, caps?: Caps) =>
     (await (await stub.fetch('https://quota/', { method: 'POST', body: JSON.stringify({ action, key, caps }) })).json()) as T
   return {
@@ -63,6 +66,15 @@ export default {
         reserve: q.reserve,
         refund: q.refund,
         callClaude: (params) => callClaude(env, params),
+        hashIp: (ip, day) => hashIp(ip, day, env.IP_SALT || env.TURNSTILE_SECRET),
+        now: () => new Date(),
+      })
+    }
+    const code = /^\/jeu-de-societe\/([^/]+)$/.exec(url.pathname)?.[1]
+    if (code && request.method === 'GET') {
+      return handleBoardCode(request, env, code, {
+        fetch: (u, init) => fetch(u, init),
+        reserve: quota(env, 'gameupc').reserve,
         hashIp: (ip, day) => hashIp(ip, day, env.IP_SALT || env.TURNSTILE_SECRET),
         now: () => new Date(),
       })

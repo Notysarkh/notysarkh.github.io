@@ -16,7 +16,7 @@ import type { MediaKind } from '../lib/media'
 import { reactive } from 'vue'
 import { t } from '../i18n'
 import { boardDraft } from '../lib/boardGames'
-import { searchBoardGames } from './boardSearch'
+import { searchBoardGames, searchBoardsByCode, type BoardCodeResult } from './boardSearch'
 
 // La file d'attente du scan en rafale.
 //
@@ -138,6 +138,8 @@ async function processItem(item: ScanItem): Promise<void> {
   if (item.state === 'en_attente') {
     await db.scans.update(item.id, { state: 'recherche' })
     try {
+      // Jeu de société : GameUPC et Wikidata ; sinon, plus bas, le nom du produit peut encore donner son titre.
+      const board = item.media === 'societe' && !isBookScan(item) ? await searchBoardsByCode(item.barcode) : undefined
       let result = isBookScan(item)
         ? await identifyBook(item.barcode)
         : item.media === 'video'
@@ -145,14 +147,13 @@ async function processItem(item: ScanItem): Promise<void> {
           : item.media === 'jeu'
             ? await identifyGame(item.barcode, item.platform)
             : item.media === 'societe'
-              ? { state: 'introuvable' as const, candidates: [] as Candidate[] }
+              ? boardResult(board!)
               : await identifyBarcode(item.barcode)
       // Film ou jeu inconnu de la BnF (souvent une édition américaine ou britannique) : son nom de produit,
       // s'il est connu, lance tout seul la recherche par titre ; sinon la file propose de chercher par le titre.
       let hint: string | undefined
-      // Jeu de société : aucune base ne le connaît, seul le nom du produit peut donner son titre.
       if (result.state === 'introuvable' && (item.media === 'video' || item.media === 'jeu' || item.media === 'societe')) {
-        const byName = await candidatesFromProductName(item)
+        const byName = await candidatesFromProductName(item, board?.name)
         hint = byName.hint
         if (byName.candidates.length) result = { state: 'a_choisir', candidates: byName.candidates }
       }
@@ -214,9 +215,13 @@ export async function forgetPlaces(slotIds: string[]): Promise<void> {
   for (const s of items) await db.scans.update(s.id, { placeAt: undefined })
 }
 
+function boardResult(r: BoardCodeResult): { state: ScanItem['state']; candidates: Candidate[] } {
+  return { state: r.sure ? 'trouve' : r.candidates.length ? 'a_choisir' : 'introuvable', candidates: r.candidates }
+}
+
 /** Nom du produit (Open Products Facts) → titre → recherche (TMDB / RAWG / BnF), avec le code-barres scanné. */
-async function candidatesFromProductName(item: ScanItem): Promise<{ hint?: string; candidates: Candidate[] }> {
-  const name = await productName(item.barcode)
+async function candidatesFromProductName(item: ScanItem, knownName?: string): Promise<{ hint?: string; candidates: Candidate[] }> {
+  const name = knownName ?? (await productName(item.barcode))
   const title = name ? titleFromProductName(name, item.media!) : ''
   if (!title) return { candidates: [] }
   const found = await (
@@ -432,7 +437,7 @@ function unknownDraft(item: ScanItem): CdDraft {
       barcode: item.barcode,
       status: 'a_verifier',
       confidence: 0,
-      confidenceReasons: ['Code-barres inconnu : aucune base gratuite ne connaît les jeux de société'],
+      confidenceReasons: ['Code-barres inconnu : aucune base ne connaît ce jeu de société'],
     }
   }
   const reason = hasDiscogsToken()

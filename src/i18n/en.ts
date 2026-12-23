@@ -1833,7 +1833,13 @@ export const EN: Record<string, string> = {
   'Enquête / Aventure': 'Mystery / Adventure',
   'Jeux de cartes': 'Card games',
   Classiques: 'Classics',
-  'Code-barres inconnu : aucune base gratuite ne connaît les jeux de société': 'Unknown barcode: no free database knows board games',
+  'Code-barres inconnu : aucune base ne connaît ce jeu de société': 'Unknown barcode: no database knows this board game',
+  'Trouvé par le code-barres (GameUPC)': 'Found by barcode (GameUPC)',
+  'Choisi par toi (GameUPC)': 'Chosen by you (GameUPC)',
+  'Jeux de société par leur code-barres.': 'Board games by their barcode.',
+  'Jeux de société : Wikidata ; GameUPC par le relais de Mediamwa (Cloudflare), code-barres seulement.':
+    "Board games: Wikidata; GameUPC through Mediamwa's relay (Cloudflare), barcode only.",
+  'Trouvé par le code-barres (Wikidata)': 'Found by barcode (Wikidata)',
   'Jeux de société': 'Board games',
   'jeu de société': 'board game',
   'jeux de société': 'board games',
@@ -1917,8 +1923,8 @@ export const EN: Record<string, string> = {
   'Chercher sur BoardGameGeek ↗': 'Search on BoardGameGeek ↗',
   BoardGameGeek: 'BoardGameGeek',
   Saisie: 'Typed in',
-  'Sans clé : Wikidata trouve les jeux connus par leur titre (français ou anglais), avec joueurs, durée et âge quand ils y sont ; les autres se saisissent à la main.':
-    'Without a key: Wikidata finds well-known games by title (French or English), with players, play time and age when available; enter the rest by hand.',
+  'Sans clé : GameUPC reconnaît la plupart des boîtes par leur code-barres, Wikidata les jeux connus par leur titre. Les autres se saisissent à la main.':
+    'Without a key: GameUPC recognises most boxes by their barcode, Wikidata finds well-known games by title. Enter the others by hand.',
   'Ma collection Mediamwa, pour éviter les cadeaux en double. Ne touche pas le fichier joint : ouvre d’abord {link}, puis « Ouvrir le fichier » et choisis-le.':
     'My Mediamwa collection, so you don\'t buy me something I already have. Don\'t tap the attached file: first open {link}, then tap "Open the file" and pick it.',
   'Dans WhatsApp, ne touche pas le fichier : ton téléphone l’ouvrirait avec une autre appli.':

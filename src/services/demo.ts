@@ -20,7 +20,7 @@ export const DEMO_SCANS = 7
  * Seulement dans l'appli publiée : en local et dans les tests, le mode démo est coupé, sauf avec
  * VITE_DEMO_RELAY_URL et VITE_TURNSTILE_SITE_KEY (fichier .env.local, voir worker/README.md).
  */
-const RELAY_URL: string =
+export const RELAY_URL: string =
   import.meta.env.VITE_DEMO_RELAY_URL ?? (import.meta.env.PROD ? 'https://mediamwa-demo.florian-bonnet.workers.dev' : '')
 const TURNSTILE_SITE_KEY: string = import.meta.env.VITE_TURNSTILE_SITE_KEY ?? (import.meta.env.PROD ? '0x4AAAAAAGxe2cKtBNiqc1gP' : '')
 

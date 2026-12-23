@@ -63,6 +63,7 @@ const SAME = new Set([
   'Anime',
   'BnF',
   'Cover Art Archive',
+  'GameUPC',
   'Google Books',
   'MusicBrainz',
   'OMDb',

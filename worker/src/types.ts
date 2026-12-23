@@ -31,6 +31,11 @@ export interface Env {
   IP_DAILY_CAP?: string
   DAILY_CAP?: string
   ALLOWED_ORIGINS?: string
+  /** GameUPC (jeux de société par code-barres) : adresse (vide = coupé), clé secrète, plafonds par jour. */
+  GAMEUPC_URL?: string
+  GAMEUPC_KEY?: string
+  GAMEUPC_IP_DAILY?: string
+  GAMEUPC_DAILY?: string
 }
 
 export type Media = 'jeu' | 'livre' | 'cd' | 'video' | 'societe'
