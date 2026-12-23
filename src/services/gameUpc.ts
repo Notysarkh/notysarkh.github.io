@@ -28,12 +28,16 @@ let pausedUntil = 0
 
 const paused = () => Date.now() < pausedUntil
 
-export async function gameUpcByCode(code: string, priority: Priority = 'normal'): Promise<UpcAnswer | undefined> {
+/** `title` : le code ne suffit pas, GameUPC cherche ce titre parmi tous les jeux de BoardGameGeek. */
+export async function gameUpcByCode(code: string, priority: Priority = 'normal', title = ''): Promise<UpcAnswer | undefined> {
   if (!RELAY_URL || paused() || !/^\d{8,14}$/.test(code)) return undefined
   return throttle.run(async () => {
     if (paused()) return undefined
     try {
-      const res = await fetch(`${RELAY_URL}/jeu-de-societe/${encodeURIComponent(code)}`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+      const search = title.trim() ? `?${new URLSearchParams({ titre: title.trim().slice(0, 100) })}` : ''
+      const res = await fetch(`${RELAY_URL}/jeu-de-societe/${encodeURIComponent(code)}${search}`, {
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      })
       const data = (await res.json()) as UpcAnswer & { error?: string }
       if (res.ok && Array.isArray(data.games)) return data
       pausedUntil = Date.now() + (PAUSE_MS[data.error ?? ''] ?? DEFAULT_PAUSE)

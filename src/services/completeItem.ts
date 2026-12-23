@@ -12,8 +12,7 @@ import { gameSize, identifyGame } from './games'
 import { identifyBarcode } from './identify'
 import { searchItems } from './photoItems'
 import { refreshScoresOf } from './scores'
-import { searchBoardsByCode } from './boardSearch'
-import { searchWikidataBoardGames, searchWikidataBoardsByCode } from './wikidata'
+import { searchBoardsByCode, searchBoardsByTitle } from './boardSearch'
 
 // « Compléter en ligne » (22/12/2026) : depuis une fiche saisie à la main (ou sans image), relancer la recherche et
 // remplir ce qui manque avec le résultat choisi.
@@ -32,6 +31,8 @@ export interface ItemQuery {
   platform?: Platform
   /** Chercher aussi par le code-barres de la fiche (première recherche seulement). */
   byCode: boolean
+  /** Recherche en masse : pas de 2e demande à GameUPC (service gratuit), le code a déjà été cherché. */
+  bulk?: boolean
 }
 
 export async function searchByCode(cd: Cd, priority: Priority = 'high'): Promise<Candidate[]> {
@@ -44,11 +45,11 @@ export async function searchByCode(cd: Cd, priority: Priority = 'high'): Promise
   if (media === 'video') return (await identifyFilm(code, priority)).candidates
   if (media === 'jeu') return (await identifyGame(code, cd.platform, priority)).candidates
   if (media === 'societe') {
-    // Recherche en masse : Wikidata seul, pour ne pas envoyer toute la collection à GameUPC (service gratuit, clé de test).
-    if (priority !== 'high') return searchWikidataBoardsByCode(code, priority)
-    // Un résultat par code est pris pour la même édition : seulement s'il est sûr.
     const found = await searchBoardsByCode(code, priority)
-    return found.sure ? found.candidates : []
+    if (found.sure) return found.candidates
+    // Pas sûr. À l'écran, un résultat par code est pris pour la même édition : la recherche par titre le proposera.
+    // En masse, le premier peut servir : son titre est comparé à celui de la fiche (missingSearch.ts).
+    return priority === 'high' ? [] : found.candidates.slice(0, 1)
   }
   return []
 }
@@ -58,8 +59,8 @@ export async function searchByTitle(cd: Cd, q: ItemQuery): Promise<Candidate[]> 
   const title = q.title.trim()
   const creator = knownCreator(q.creator) ? q.creator.trim() : undefined
   if (!title) return []
-  // Jeux de société : Wikidata seulement (searchItems ajoute le jeu « tel que tapé », inutile ici).
-  if (media === 'societe') return searchWikidataBoardGames(title)
+  // Jeux de société : sans le jeu « tel que tapé » que searchItems ajoute, inutile ici.
+  if (media === 'societe') return searchBoardsByTitle(title, q.bulk ? undefined : cd.barcode)
   return searchItems({ title, creator, platform: q.platform, confidence: 'haute' }, media)
 }
 

@@ -61,7 +61,7 @@ Console Play → **Contenu de l'appli → Sécurité des données** : déclarer 
 ## Jeux de société : GameUPC
 
 `GET /jeu-de-societe/<code-barres>` interroge [GameUPC](https://gameupc.com). Aujourd'hui : leur version de test, avec leur
-clé de démonstration publique.
+clé de démonstration publique. Avec `?titre=…`, il cherche ce titre quand le code ne suffit pas.
 
 - **Clé définitive reçue** : l'ajouter chez Cloudflare (**Variables and Secrets**, type *Secret*, nom `GAMEUPC_KEY`), puis
   mettre l'adresse définitive dans `GAMEUPC_URL` (`wrangler.toml`). L'appli n'a pas besoin de mise à jour.

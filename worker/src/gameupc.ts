@@ -69,13 +69,15 @@ export interface UpcDeps {
   now(): Date
 }
 
-/** GET /jeu-de-societe/<code-barres> */
+/** GET /jeu-de-societe/<code-barres> ; `?titre=` : chercher ce titre quand le code ne suffit pas. */
 export async function handleBoardCode(request: Request, env: Env, code: string, deps: UpcDeps): Promise<Response> {
   const origin = allowedOrigin(request.headers.get('Origin'), env)
   const cors = corsHeaders(origin)
   const fail = (error: UpcError, status: number) => Response.json({ error }, { status, headers: cors })
   if (!origin) return fail('origin', 403)
   if (!/^\d{8,14}$/.test(code)) return fail('bad_request', 400)
+  const title = new URL(request.url).searchParams.get('titre')?.trim() ?? ''
+  if (title.length > 100) return fail('bad_request', 400)
   // Adresse vide dans wrangler.toml : GameUPC est coupé volontairement.
   if (!env.GAMEUPC_URL) return fail('off', 503)
   const day = deps.now().toISOString().slice(0, 10)
@@ -85,7 +87,8 @@ export async function handleBoardCode(request: Request, env: Env, code: string, 
   const seat = await deps.reserve({ device: 'codes', ipHash, day }, caps)
   if (!seat.ok) return fail('busy', 429)
   try {
-    const res = await deps.fetch(`${env.GAMEUPC_URL}/${code}`, {
+    const search = title ? `?search=${encodeURIComponent(title)}` : ''
+    const res = await deps.fetch(`${env.GAMEUPC_URL}/${code}${search}`, {
       headers: { 'x-api-key': env.GAMEUPC_KEY || DEMO_KEY },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })

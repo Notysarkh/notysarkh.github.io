@@ -119,7 +119,7 @@ async function searchTitle() {
   try {
     if (media.value === 'jeu') results.value = await searchGames(query.value, searchPlatform.value)
     else if (media.value === 'video') results.value = await searchFilms(query.value)
-    else if (media.value === 'societe') results.value = await searchBoardGames(query.value, who.value)
+    else if (media.value === 'societe') results.value = await searchBoardGames(query.value, who.value, {}, 'high', props.item.barcode)
     else if (media.value === 'livre') results.value = await searchBooks(query.value, who.value)
     else results.value = (await searchByText(who.value, query.value)).candidates
   } catch (e) {
@@ -157,7 +157,7 @@ async function readCover(event: Event) {
       if (g.creator) who.value = g.creator
       searching.value = true
       try {
-        results.value = await searchBoardGames(g.title, g.creator, g.board)
+        results.value = await searchBoardGames(g.title, g.creator, g.board, 'high', props.item.barcode)
       } finally {
         searching.value = false
       }

@@ -1,5 +1,6 @@
 import type { Candidate } from '../db/types'
 import { boardCandidate, type BoardInfo } from '../lib/boardGames'
+import { normalizeText } from '../lib/text'
 import type { Priority } from '../lib/throttle'
 import { gameUpcByCode, type UpcGame } from './gameUpc'
 import { searchWikidataBoardGames, searchWikidataBoardsByCode, wikidataBoardsByBgg } from './wikidata'
@@ -13,10 +14,11 @@ export async function searchBoardGames(
   publisher = '',
   info: BoardInfo = {},
   priority: Priority = 'high',
+  code?: string,
 ): Promise<Candidate[]> {
   if (!title.trim()) return []
   // Wikidata injoignable (hors connexion, saturé) : il reste la saisie.
-  const found = await searchWikidataBoardGames(title, priority).catch(() => [] as Candidate[])
+  const found = await searchBoardsByTitle(title, code, priority).catch(() => [] as Candidate[])
   const fromBox = Object.fromEntries(
     Object.entries({
       playersMin: info.playersMin,
@@ -38,6 +40,44 @@ export async function searchBoardGames(
   return [...withBox, boardCandidate(title, publisher, info)]
 }
 
+/**
+ * Jeux de société par leur titre : Wikidata, et GameUPC quand le code-barres de la boîte est connu (GameUPC ne cherche
+ * un titre que pour un code). Chaque jeu n'apparaît qu'une fois, le titre identique d'abord.
+ */
+export async function searchBoardsByTitle(title: string, code?: string, priority: Priority = 'high'): Promise<Candidate[]> {
+  if (!title.trim()) return []
+  const [wikidata, upc] = await Promise.allSettled([
+    searchWikidataBoardGames(title, priority),
+    code ? gameUpcByCode(code, priority, title) : Promise.resolve(undefined),
+  ])
+  const found = wikidata.status === 'fulfilled' ? wikidata.value : []
+  const games = (upc.status === 'fulfilled' && upc.value?.games) || []
+  // Wikidata en panne et rien d'autre : c'est une panne, pas « aucun résultat ».
+  if (wikidata.status === 'rejected' && !games.length) throw wikidata.reason
+  const images = new Map(games.map((g) => [g.id, g.image]))
+  const known = new Set(found.map((c) => c.draft.bggId))
+  const more = games.filter((g) => !known.has(g.id))
+  const details = await detailsOf(more, priority)
+  const all = [
+    ...found.map((c) => ({
+      ...c,
+      draft: { ...c.draft, coverUrls: withBoxImage(c.draft.coverUrls, c.draft.bggId ? images.get(c.draft.bggId) : undefined) },
+    })),
+    ...more.map((g) => upcCandidate(g, details.get(g.id), code!, false)),
+  ]
+  const typed = normalizeText(title)
+  const same = (c: Candidate) => normalizeText(c.draft.title) === typed
+  return [...all.filter(same), ...all.filter((c) => !same(c))]
+}
+
+/** GameUPC donne le jeu, Wikidata son nom français, les joueurs, la durée et l'âge. */
+async function detailsOf(games: UpcGame[], priority: Priority): Promise<Map<string, Candidate>> {
+  return wikidataBoardsByBgg(
+    games.map((g) => g.id),
+    priority,
+  ).catch(() => new Map<string, Candidate>())
+}
+
 export interface BoardCodeResult {
   /** Une seule réponse, sûre : code connu de Wikidata, ou validé par la communauté de GameUPC. */
   sure: boolean
@@ -57,13 +97,7 @@ export async function searchBoardsByCode(code: string, priority: Priority = 'nor
     searchWikidataBoardsByCode(code, priority).catch(() => [] as Candidate[]),
   ])
   const games = upc?.games ?? []
-  // GameUPC donne le jeu, Wikidata son nom français, les joueurs, la durée et l'âge.
-  const details = games.length
-    ? await wikidataBoardsByBgg(
-        games.map((g) => g.id),
-        priority,
-      ).catch(() => new Map<string, Candidate>())
-    : new Map<string, Candidate>()
+  const details = await detailsOf(games, priority)
   const known = new Set(exact.map((c) => c.draft.bggId))
   const guesses = games.filter((g) => !known.has(g.id)).map((g) => upcCandidate(g, details.get(g.id), code, !!upc?.verified))
   // Le jeu connu de Wikidata profite aussi de l'image de GameUPC.
@@ -88,7 +122,8 @@ function withBoxImage(urls: string[], image?: string): string[] {
 function upcCandidate(g: UpcGame, wd: Candidate | undefined, code: string, verified: boolean): Candidate {
   const base = wd ?? boardCandidate(g.name)
   return {
-    key: wd?.key ?? `gupc:${g.id}`,
+    // (« GameUPC » à l'écran, même si Wikidata a complété la fiche : c'est lui qui a trouvé le jeu)
+    key: `gupc:${g.id}`,
     enriched: true,
     draft: {
       ...base.draft,

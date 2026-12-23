@@ -31,12 +31,17 @@ async function load(world: World) {
       },
     }
   })
-  const relay = vi.fn(world.upc ?? (() => json({ error: 'off' }, 503)))
+  const relay = vi.fn((_url: string) => (world.upc ?? (() => json({ error: 'off' }, 503)))())
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
-      if (url.startsWith(RELAY)) return relay()
+      if (url.startsWith(RELAY)) return relay(url)
       if (!world.wikidata) return new Response('', { status: 503 })
+      if (new URL(url).pathname.endsWith('api.php')) {
+        const typed = new URL(url).searchParams.get('search')?.toLowerCase()
+        const search = Object.entries(world.wikidata).filter(([, v]) => typed && v[1].toLowerCase().startsWith(typed))
+        return json({ search: search.map(([id, v]) => ({ id, label: v[1] })), query: { search: [] } })
+      }
       const query = new URL(url).searchParams.get('query') ?? ''
       const all = Object.entries(world.wikidata)
       if (query.includes('?code }'))
@@ -56,8 +61,8 @@ async function load(world: World) {
       )
     }),
   )
-  const { searchBoardsByCode } = await import('./boardSearch')
-  return { searchBoardsByCode, relay }
+  const { searchBoardsByCode, searchBoardsByTitle } = await import('./boardSearch')
+  return { searchBoardsByCode, searchBoardsByTitle, relay }
 }
 const bindings = (rows: object[]) => json({ results: { bindings: rows } })
 
@@ -129,5 +134,31 @@ describe('jeu de société par son code-barres', () => {
     const r = await searchBoardsByCode(CODE)
     expect(r.sure).toBe(false)
     expect(r.candidates.map((c) => c.draft.title)).toEqual(['The Crew', 'Autre jeu'])
+  })
+})
+
+describe('jeu de société par son titre', () => {
+  const UPC = () => json({ verified: false, games: [game('68448', '7 Wonders', 84), game('111661', '7 Wonders: Cities', 2)] })
+  const WIKIDATA: World['wikidata'] = { Q1: ['68448', '7 Wonders'], Q2: ['173346', '7 Wonders Duel'] }
+
+  it('code connu : GameUPC complète Wikidata, sans doublon, le titre identique d’abord', async () => {
+    const { searchBoardsByTitle, relay } = await load({ upc: UPC, wikidata: WIKIDATA })
+    const found = await searchBoardsByTitle('7 wonders', CODE)
+    expect(found.map((c) => c.key)).toEqual(['wd:Q1', 'wd:Q2', 'gupc:111661'])
+    expect(found[0].draft.coverUrls).toEqual([IMG])
+    expect(relay.mock.calls[0][0]).toBe(`${RELAY}/jeu-de-societe/${CODE}?titre=7+wonders`)
+  })
+
+  it('sans code : Wikidata seul, GameUPC n’est pas appelé', async () => {
+    const { searchBoardsByTitle, relay } = await load({ upc: UPC, wikidata: WIKIDATA })
+    expect((await searchBoardsByTitle('7 wonders')).map((c) => c.key)).toEqual(['wd:Q1', 'wd:Q2'])
+    expect(relay).not.toHaveBeenCalled()
+  })
+
+  it('une base en panne : l’autre suffit ; les deux : une erreur, pas « aucun résultat »', async () => {
+    const withUpc = await load({ upc: UPC })
+    expect((await withUpc.searchBoardsByTitle('7 wonders', CODE)).map((c) => c.key)).toEqual(['gupc:68448', 'gupc:111661'])
+    const none = await load({})
+    await expect(none.searchBoardsByTitle('7 wonders', CODE)).rejects.toThrow()
   })
 })
