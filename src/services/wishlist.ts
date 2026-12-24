@@ -2,7 +2,7 @@ import { newId } from '../db/database'
 import type { Cd, CdDraft, Platform } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { sameSeries } from '../lib/releases'
-import { normalizeText, similarity } from '../lib/text'
+import { normalizeText, remembering, similarity } from '../lib/text'
 import { numbersOf } from './gaps'
 import { key } from './photoItems'
 import { saveSetting, settings } from './settings'
@@ -42,12 +42,12 @@ export interface Wish {
 }
 
 /** Titre d'une œuvre : sans accents, ponctuation, article, mentions d'édition ni « HD », « GOTY »… (Okami HD = Okami). */
-export function workKey(title: string): string {
-  return key(title)
+export const workKey = remembering((title) =>
+  key(title)
     .replace(/\b(hd|4k|game of the year|goty|definitive|complete|anniversary)\b/g, '')
     .replace(/\s+/g, ' ')
-    .trim()
-}
+    .trim(),
+)
 
 const unknownCreator = (s?: string) => !s || /inconnu|divers|various/i.test(s)
 /** Même auteur / artiste (si l'un des deux est inconnu, on ne bloque pas). */

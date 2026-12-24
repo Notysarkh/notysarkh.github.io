@@ -39,6 +39,11 @@ const mockClaude = (page: Page, titles: string[]) =>
       },
     })
   })
+/** Attend l'écran Envies : l'Accueil a aussi un bouton « Livres & BD », touché par erreur si on va trop vite. */
+const openWishes = async (page: Page) => {
+  await page.goto('/#/envies')
+  await expect(page.getByRole('tab', { name: /Ma liste/ })).toBeVisible()
+}
 const photograph = async (page: Page) => {
   await page.getByRole('button', { name: 'Lire une photo' }).click()
   await page.locator('input[type=file]').setInputFiles('public/pwa-192x192.png')
@@ -64,7 +69,7 @@ test('envies par photo : plusieurs livres, on touche ceux qu’on veut, même in
   await mockBooks(page)
   await mockClaude(page, ['TEST Alpha', 'TEST Bravo', 'TEST Zoulou'])
   await setSetting(page, 'anthropicKey', 'local-test-placeholder')
-  await page.goto('/#/envies')
+  await openWishes(page)
   await page.getByRole('button', { name: 'Livres & BD' }).click()
   await photograph(page)
   await page.getByRole('button', { name: /TEST Alpha/ }).click({ timeout: 15_000 })
@@ -79,7 +84,7 @@ test('envie par photo d’un seul livre : la recherche habituelle, avec le titre
   await mockBooks(page)
   await mockClaude(page, ['TEST Alpha'])
   await setSetting(page, 'anthropicKey', 'local-test-placeholder')
-  await page.goto('/#/envies')
+  await openWishes(page)
   await page.getByRole('button', { name: 'Livres & BD' }).click()
   await photograph(page)
   await expect(page.getByLabel('Titre', { exact: true })).toHaveValue('TEST Alpha')

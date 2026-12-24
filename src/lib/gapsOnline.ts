@@ -1,7 +1,7 @@
 import type { Cd, Platform } from '../db/types'
 import { mediaOf } from './media'
 import { platformFromText, platformInfo } from './platforms'
-import { normalizeText, stripEditionNotes } from './text'
+import { normalizeText, remembering, stripEditionNotes } from './text'
 
 // À compléter, recherche en ligne (2.1, lot F, 19/12/2026) : la partie sans réseau (requêtes, lecture des réponses,
 // comparaison avec ta collection). Les appels eux-mêmes sont dans services/gapsOnline.ts.
@@ -56,6 +56,9 @@ export interface OnlineGaps {
   missing: OnlineEntry[]
 }
 
+/** Ordre alphabétique français (bien plus rapide que localeCompare, qui se prépare à chaque comparaison). */
+export const byName = new Intl.Collator('fr')
+
 const QID = /^Q\d+$/
 
 /** Texte sûr dans une requête SPARQL (entre guillemets). */
@@ -64,9 +67,7 @@ export function sparqlString(text: string): string {
 }
 
 /** Clé de comparaison d'un titre : sans accents, ponctuation, mentions d'édition ni « The » au début. */
-export function titleKey(title: string): string {
-  return normalizeText(stripEditionNotes(title)).replace(/^the /, '')
-}
+export const titleKey = remembering((title) => normalizeText(stripEditionNotes(title)).replace(/^the /, ''))
 
 // ---------------------------------------------------------------------------
 // 1. Nombre total de tomes (livres et BD, hors mangas)
@@ -229,11 +230,17 @@ export function readMembers(rows: MembersRow[], lang: 'fr' | 'en' = 'fr'): Onlin
  * On garde, pour chaque jeu, la série où tu as le plus de jeux ; à égalité, la plus petite (la moins bruyante).
  */
 export function pickSeries(lists: OnlineList[], games: Cd[]): OnlineList[] {
-  const ownedIn = (l: OnlineList) => l.entries.filter((e) => games.some((g) => sameTitle(g.title, e))).length
+  const owned = keysOf(games)
+  const ownedIn = (l: OnlineList) => l.entries.filter((e) => ownsTitle(owned, e)).length
+  /** Titre (tous ses noms) → les listes où il figure. */
+  const byTitle = new Map<string, Set<OnlineList>>()
+  for (const l of lists)
+    for (const e of l.entries) for (const k of entryKeys(e)) byTitle.set(k, (byTitle.get(k) ?? new Set<OnlineList>()).add(l))
   const score = new Map(lists.map((l) => [l.key, ownedIn(l)]))
   const kept = new Set<string>()
-  for (const g of games) {
-    const mine = lists.filter((l) => l.entries.some((e) => sameTitle(g.title, e)))
+  for (const k of owned) {
+    // Dans l'ordre des listes, pour que les égalités se règlent comme avant.
+    const mine = lists.filter((l) => byTitle.get(k)?.has(l))
     mine.sort((a, b) => score.get(b.key)! - score.get(a.key)! || a.entries.length - b.entries.length)
     if (mine[0]) kept.add(mine[0].key)
   }
@@ -249,6 +256,12 @@ export function sameTitle(mine: string, entry: Pick<OnlineEntry, 'title' | 'alt'
   const k = titleKey(mine)
   return !!k && [entry.title, ...(entry.alt ?? [])].some((t) => titleKey(t) === k)
 }
+
+/** Clés de tous les noms d'un titre trouvé en ligne. */
+const entryKeys = (e: Pick<OnlineEntry, 'title' | 'alt'>) => [e.title, ...(e.alt ?? [])].map(titleKey).filter(Boolean)
+/** Clés des titres d'une liste de fiches : « l'ai-je ? » se répond d'un coup, sans comparer chaque fiche à chaque titre. */
+const keysOf = (items: Cd[]) => new Set(items.map((c) => titleKey(c.title)).filter(Boolean))
+const ownsTitle = (mine: Set<string>, e: Pick<OnlineEntry, 'title' | 'alt'>) => entryKeys(e).some((k) => mine.has(k))
 
 /** Albums d'une recherche MusicBrainz par nom d'artiste : seulement ceux crédités à cet artiste seul. */
 export function albumsOfArtist(
@@ -322,13 +335,28 @@ export function onlineGaps(all: Cd[], online: Pick<GapsOnline, 'lists'>, ignored
   const makers = new Set([...consoles].filter((p) => p !== 'autre').map((p) => platformInfo(p)?.maker))
   const onMine = (e: OnlineEntry) =>
     !e.platforms?.length || e.platforms.some((p) => consoles.has(p) || (p !== 'autre' && makers.has(platformInfo(p)?.maker)))
+  // Tout ce qui sert à comparer est préparé une fois : avec 1 000 manques, comparer chaque titre à chaque fiche
+  // bloquait l'écran plusieurs secondes à chaque ouverture (24/12/2026).
+  const gameKeys = keysOf(games)
+  const byArtist = new Map<string, Cd[]>()
+  const byAlbum = new Map<string, Cd[]>()
+  const file = (map: Map<string, Cd[]>, k: string, c: Cd) => {
+    const list = map.get(k)
+    if (list) list.push(c)
+    else map.set(k, [c])
+  }
+  for (const c of music) {
+    file(byArtist, normalizeText(c.artist), c)
+    if (c.mbReleaseGroupId) file(byAlbum, c.mbReleaseGroupId, c)
+  }
   const out: OnlineGaps[] = []
   for (const list of online.lists) {
     const mine =
       list.media === 'jeu'
-        ? games
-        : music.filter((c) => normalizeText(c.artist) === normalizeText(list.name) || list.entries.some((e) => e.id === c.mbReleaseGroupId))
-    const has = (e: OnlineEntry) => mine.some((c) => (list.media === 'cd' && c.mbReleaseGroupId === e.id) || sameTitle(c.title, e))
+        ? gameKeys
+        : keysOf([...(byArtist.get(normalizeText(list.name)) ?? []), ...list.entries.flatMap((e) => byAlbum.get(e.id) ?? [])])
+    const ownedIds = new Set(list.entries.filter((e) => (list.media === 'cd' && byAlbum.has(e.id)) || ownsTitle(mine, e)).map((e) => e.id))
+    const has = (e: OnlineEntry) => ownedIds.has(e.id)
     const kept = list.entries.filter((e) => {
       if (has(e)) return true
       if (skip.has(`${list.key}/${e.id}`)) return false
@@ -341,7 +369,7 @@ export function onlineGaps(all: Cd[], online: Pick<GapsOnline, 'lists'>, ignored
     const missing = kept.filter((e) => !has(e)).sort((a, b) => exact(a) - exact(b))
     out.push({ key: list.key, media: list.media, name: list.name, owned, total: kept.length, missing })
   }
-  return out.sort((a, b) => b.missing.length - a.missing.length || a.name.localeCompare(b.name, 'fr'))
+  return out.sort((a, b) => b.missing.length - a.missing.length || byName.compare(a.name, b.name))
 }
 
 /** L'envie créée depuis un manque (étoile) : le jeu sur la console affichée, ou l'album de cet artiste. */

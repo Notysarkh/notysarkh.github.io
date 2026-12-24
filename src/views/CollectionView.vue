@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { boardInfoText } from '../lib/boardGames'
 import Icon from '../components/Icon.vue'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CoverImage from '../components/CoverImage.vue'
 import BulkActions from '../components/BulkActions.vue'
@@ -14,6 +14,7 @@ import { useAllItems } from '../services/allItems'
 import type { Cd } from '../db/types'
 import { digitsOnly } from '../lib/barcode'
 import { fuzzyFilter } from '../lib/fuzzy'
+import { useDrawn } from '../composables/useDrawn'
 import { useDebounced } from '../composables/useDebounced'
 import { normalizeText } from '../lib/text'
 import { shelvedDate, withoutBarcode } from '../services/collection'
@@ -161,22 +162,8 @@ function clearControls() {
 
 // Affichage progressif : 100 CD d'abord, puis « afficher plus » (fluide même avec 750 CD).
 const limit = kept('limit', ref(100))
-/** Lignes déjà dessinées : ce qui tient à l'écran d'abord, le reste juste après, par petits paquets. L'écran s'ouvre
- *  aussitôt, même sur un vieux téléphone. Au retour d'une fiche, tout d'un coup : on revient au milieu de la liste. */
-const seen = kept('seen', ref(false))
-const drawn = ref(seen.value ? limit.value : 12)
-seen.value = true
-let drawTimer: ReturnType<typeof setTimeout> | undefined
-watch(
-  [drawn, limit, () => filtered.value.length],
-  () => {
-    clearTimeout(drawTimer)
-    if (drawn.value < Math.min(limit.value, filtered.value.length)) drawTimer = setTimeout(() => (drawn.value += 30), 20)
-  },
-  { immediate: true, flush: 'post' },
-)
-onBeforeUnmount(() => clearTimeout(drawTimer))
-const visible = computed(() => filtered.value.slice(0, Math.min(limit.value, drawn.value)))
+const drawn = useDrawn(() => Math.min(limit.value, filtered.value.length))
+const visible = computed(() => filtered.value.slice(0, drawn.value))
 /** Grandes pochettes : livres et films en format portrait, disques et jeux presque carrés. */
 const coverRatio = computed(() =>
   media.value.id === 'cd' || media.value.id === 'societe' ? '1' : media.value.id === 'jeu' ? '5 / 6' : '2 / 3',
