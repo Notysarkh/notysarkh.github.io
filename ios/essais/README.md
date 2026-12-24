@@ -14,7 +14,7 @@ Le premier démarrage d'un simulateur chez GitHub prend 4 à 5 minutes : c'est n
 ## Refaire les captures de la fiche App Store
 
 1. Mettre l'étiquette « captures » sur la PR et pousser un changement (ou lancer « Appli iPhone » à la main).
-2. Les images arrivent dans le journal des essais « captures fr » et « captures en » :
+2. Les images arrivent dans le journal des essais « Simulateur » :
    `node ios/essais/recuperer-images.mjs <journal.txt> <dossier>`.
 3. `node docs/app-store/composer.cjs <dossier>` ajoute les cadres et les légendes.
 

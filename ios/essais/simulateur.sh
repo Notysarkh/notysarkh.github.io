@@ -19,9 +19,11 @@ say() { echo "[$(date +%H:%M:%S)] $*"; }
 # macOS n'a pas « timeout » : limite <secondes> commande…
 limit() { perl -e 'alarm shift; exec @ARGV or die' "$@"; }
 
-say "Démarrage de $DEVICE"
-limit 60 xcrun simctl boot "$DEVICE"
-limit 240 xcrun simctl bootstatus "$DEVICE" -b | tail -2
+if ! xcrun simctl list devices booted | grep -q "$DEVICE ("; then
+  say "Démarrage de $DEVICE"
+  limit 60 xcrun simctl boot "$DEVICE"
+  limit 300 xcrun simctl bootstatus "$DEVICE" -b | tail -2
+fi
 say "Prêt"
 limit 90 xcrun simctl ui "$DEVICE" appearance light
 limit 90 xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 --operatorName ""
