@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
 import UniverseChips from '../components/UniverseChips.vue'
-import { computed, onMounted, ref } from 'vue'
-import { useAllItems } from '../services/allItems'
-import { db } from '../db/database'
+import { computed, onMounted, ref, toRaw } from 'vue'
+import { useDrawn } from '../composables/useDrawn'
+import { allItemsNow, useAllItems } from '../services/allItems'
 import { mediaInfo, type MediaKind } from '../lib/media'
 import { seasonsText } from '../lib/seasons'
 import { collectSeries, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
 import { gapsJob, ignoreOnlineEntry, refreshOnlineGaps, stopOnlineGaps, type Lane } from '../services/gapsOnline'
 import { syncAge } from '../services/household'
 import { myPlatforms, saveSetting, settings } from '../services/settings'
-import { onlineGaps, wishFromEntry, type OnlineEntry, type OnlineGaps } from '../lib/gapsOnline'
+import { byName, onlineGaps, wishFromEntry, type OnlineEntry, type OnlineGaps } from '../lib/gapsOnline'
 import { platformLabel } from '../lib/platforms'
 import { fmtDate, plural, t } from '../i18n'
 import { followedOnly, ignoreKey, isUpcoming, unfollowedKeys, visibleReleases, wishFromRelease, type Release } from '../lib/releases'
@@ -32,7 +32,8 @@ const UNIVERSES: MediaKind[] = ['livre', 'jeu', 'cd', 'video']
 const gapUniverses = UNIVERSES.map(mediaInfo)
 /** Séries de jeux et discographies (dernière recherche en ligne), comparées à ta collection. */
 const allOnline = computed(() =>
-  followedOnly(onlineGaps(all.value, settings.gapsOnline, settings.gapsIgnored, myPlatforms()), settings.releasesIgnored),
+  // toRaw : réglage toujours remplacé en entier, inutile de surveiller chacun de ses titres (lent).
+  followedOnly(onlineGaps(all.value, toRaw(settings.gapsOnline), settings.gapsIgnored, myPlatforms()), settings.releasesIgnored),
 )
 /** Manques par univers, affichés dans les pastilles. Un univers sans manque garde sa pastille (sans nombre) :
  *  on peut le choisir pour y lancer « Chercher en ligne » seul (21/12/2026). */
@@ -58,7 +59,20 @@ const totalMissing = computed(
 )
 const listCount = computed(() => withGaps.value.length + onlineWithGaps.value.length)
 
-const groups = (list: SeriesGaps[], lists: OnlineGaps[]) =>
+/** Cartes dessinées par paquets : les premières tout de suite. */
+const drawn = useDrawn(() => listCount.value, 10, 40)
+const groups = computed(() => {
+  let left = drawn.value
+  const take = <T,>(list: T[]) => {
+    const part = list.slice(0, left)
+    left -= part.length
+    return part
+  }
+  return groupsOf(withGaps.value, onlineWithGaps.value)
+    .map((g) => ({ media: g.media, series: take(g.series), lists: take(g.lists) }))
+    .filter((g) => g.series.length || g.lists.length)
+})
+const groupsOf = (list: SeriesGaps[], lists: OnlineGaps[]) =>
   UNIVERSES.map((m) => ({
     media: mediaInfo(m),
     series: list.filter((s) => s.media === m),
@@ -111,7 +125,7 @@ const entryId = (g: OnlineGaps, e: OnlineEntry) => `${g.key}/${e.id}`
 /** Les titres affichés déjà dans tes envies (étoile pleine). */
 const wished = computed(() => {
   const out = new Map<string, Wish>()
-  const list = activeWishes()
+  const list = activeWishes(toRaw(settings.wishlist))
   if (!list.length) return out
   for (const g of onlineWithGaps.value)
     for (const e of shown(g)) {
@@ -146,7 +160,7 @@ const numberWish = (s: SeriesGaps, n: number) => ({
 })
 const wishedNumbers = computed(() => {
   const out = new Map<string, Map<number, Wish>>()
-  const list = activeWishes().filter((w) => w.media === 'livre' || w.media === 'video')
+  const list = activeWishes(toRaw(settings.wishlist)).filter((w) => w.media === 'livre' || w.media === 'video')
   if (!list.length) return out
   for (const s of withGaps.value) {
     const hits = new Map<number, Wish>()
@@ -223,7 +237,7 @@ const unfollowed = computed(() => {
   for (const s of everySeries.value) names.set(s.key, s.name)
   return unfollowedKeys(settings.releasesIgnored)
     .map((key) => ({ key, media: key.split(':')[0] as MediaKind, name: names.get(key) ?? key.slice(key.indexOf(':') + 1) }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+    .sort((a, b) => byName.compare(a.name, b.name))
 })
 /** Nouveautés écartées une par une (sans les séries que tu ne suis plus). */
 const dismissed = computed(() => settings.releasesIgnored.filter((x) => x.startsWith(ignoreKey.release(''))))
@@ -235,7 +249,7 @@ function restoreReleases() {
   )
 }
 onMounted(() => {
-  void db.cds.toArray().then((list) => checkReleases(list))
+  void allItemsNow().then((list) => checkReleases(list))
 })
 
 function setTotal(s: SeriesGaps, v: string) {
@@ -318,7 +332,7 @@ function setTotal(s: SeriesGaps, v: string) {
       </article>
     </section>
 
-    <section v-for="g in groups(withGaps, onlineWithGaps)" :key="g.media.id" class="stack">
+    <section v-for="g in groups" :key="g.media.id" class="stack">
       <h2><Icon :name="g.media.icon" /> {{ g.media.label }}</h2>
       <!-- Carte compacte (18/12/2026) : nom et auteur sur une ligne, les manques, puis ce que tu as et le total. -->
       <article v-for="s in g.series" :key="s.key" class="card serie">

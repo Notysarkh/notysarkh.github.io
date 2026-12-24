@@ -1,6 +1,6 @@
 import type { Cd, CdDraft } from '../db/types'
 import { mediaOf } from './media'
-import { normalizeText } from './text'
+import { normalizeText, remembering } from './text'
 import { sparqlString, titleKey } from './gapsOnline'
 
 // Nouveautés (2.2, 20/12/2026) : le prochain tome, la prochaine saison, le prochain jeu ou film de tes séries.
@@ -92,7 +92,7 @@ export function dueSeries<T extends { key: string }>(list: T[], checked: Record<
     .slice(0, max)
 }
 
-const words = (s: string) => ` ${normalizeText(s).replace(/^(les?|la|l|the) /, '')} `
+const words = remembering((s) => ` ${normalizeText(s).replace(/^(les?|la|l|the) /, '')} `)
 
 /**
  * Même série (« Largo Winch » / « Largo Winch. »), avec un peu de tolérance au début du nom (« Une aventure d'Astérix » /

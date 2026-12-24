@@ -1,6 +1,7 @@
 import { seriesLabel, seriesSortKey } from '../classification/engine'
 import { t } from '../i18n'
 import type { Cd, CdDraft } from '../db/types'
+import { byName } from '../lib/gapsOnline'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { normalizeText } from '../lib/text'
 import { saveSetting, settings } from './settings'
@@ -60,7 +61,9 @@ export function collectSeries(
     const media = mediaOf(cd)
     if (!GAP_MEDIA.includes(media) || !cd.series?.trim()) continue
     const key = seriesKeyOf(media, cd.series)
-    groups.set(key, [...(groups.get(key) ?? []), cd])
+    const group = groups.get(key)
+    if (group) group.push(cd)
+    else groups.set(key, [cd])
   }
   const out: SeriesGaps[] = []
   for (const [key, items] of groups) {
@@ -84,7 +87,7 @@ export function collectSeries(
       items,
     })
   }
-  return out.sort((a, b) => b.missing.length - a.missing.length || a.name.localeCompare(b.name, 'fr'))
+  return out.sort((a, b) => b.missing.length - a.missing.length || byName.compare(a.name, b.name))
 }
 
 export interface ItemGap {

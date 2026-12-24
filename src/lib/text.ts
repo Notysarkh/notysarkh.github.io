@@ -11,6 +11,23 @@ export function normalizeText(s: string): string {
     .trim()
 }
 
+/**
+ * Retient les résultats d'un calcul sur un texte : les mêmes titres et noms reviennent des milliers de fois quand on
+ * compare une collection à une liste. Taille bornée.
+ */
+export function remembering(compute: (text: string) => string, max = 20_000): (text: string) => string {
+  const known = new Map<string, string>()
+  return (text) => {
+    let out = known.get(text)
+    if (out === undefined) {
+      out = compute(text)
+      if (known.size >= max) known.clear()
+      known.set(text, out)
+    }
+    return out
+  }
+}
+
 /** Retire les mentions d'édition qui varient d'une base à l'autre : (Remastered), [Deluxe Edition]… */
 export function stripEditionNotes(title: string): string {
   return title.replace(/\s*[([][^)\]]*(remaster|edition|deluxe|version|bonus|anniversary|mono|stereo)[^)\]]*[)\]]/gi, '')
