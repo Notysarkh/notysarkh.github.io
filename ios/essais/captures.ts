@@ -216,7 +216,14 @@ const screens: Screen[] = [
     before: () => setting('releases', releases()),
   },
   { name: '7-prets', hash: '/prets' },
-  { name: '8-partager', hash: '/partager' },
+  {
+    name: '8-partager',
+    hash: '/partager',
+    before: () => setting('shareName', 'Camille'),
+    after: async () => {
+      ;(await until(() => document.querySelector('details'))).open = true
+    },
+  },
 ]
 
 async function fill() {

@@ -19,7 +19,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
   {
     name: 'Discogs',
     url: 'https://www.discogs.com',
-    note: 'Musique et prix. Mediamwa n’est ni affilié à Discogs ni approuvé par Discogs.',
+    note: 'Musique et prix. Données fournies par Discogs. Mediamwa n’est ni affilié à Discogs ni approuvé par Discogs.',
   },
   {
     name: 'TMDB',

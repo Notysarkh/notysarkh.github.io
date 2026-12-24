@@ -51,6 +51,15 @@
 - **Numéro de version** : majeure.AAMMJJ.hhmm (heure de Paris, calculée par `vite.config.ts`). Il s'affiche dans les Réglages.
 - **Mise à jour sur les appareils** : l'appli installée se met à jour au prochain changement d'écran (`updates.ts`), au plus une fois par minute.
 
+## iPhone (App Store, 24/12/2026)
+
+- **Compte** : l'appli est publiée par un ami, sur son compte développeur Apple. Son nom, son équipe, ses certificats et ses clés ne vont **jamais** dans ce dépôt public.
+- **Pas à pas** : [docs/ios-publier.md](../ios-publier.md). **Fiche** : [docs/app-store/FICHE-APP-STORE.md](../app-store/FICHE-APP-STORE.md).
+- **Construction** : `npm run ios:prepare`, puis Xcode. GitHub Actions (`ios.yml`) construit et essaie l'appli sur un Mac à chaque PR qui y touche ; étiquette « captures » pour refaire les captures.
+- **Android ou iPhone ?** `isIosApp()` (`lib/device.ts`) ; « dans une appli ou sur le site ? » : `Capacitor.isNativePlatform()`.
+- **Ce qui change sur iPhone** : photos lues par Vision (Apple) au lieu de ML Kit ; sauvegarde auto dans Fichiers ou iCloud Drive ; accord demandé avant d'envoyer une photo à Claude, même avec sa propre clé (règle d'Apple) ; une appli réduite est mise en pause par iOS, donc une longue recherche garde l'écran allumé.
+- Les textes affichés dans l'appli iPhone ne parlent pas d'Android (règle d'Apple 2.3.10).
+
 ## Android (Google Play, Capacitor depuis la 2.0)
 
 - **Paquet** : `io.github.notysarkh.mediamwa`, targetSdk 36. Appli Capacitor dans `android/` (avant la 2.0 : TWA

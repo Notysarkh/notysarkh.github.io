@@ -1,6 +1,17 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { memoryStorage, refund, reserve } from './quota'
-import { claudeParams, handleRead, hashIp, parseItems, parseReadRequest, type ClaudeResult, type Deps, type Prompts } from './relay'
+import {
+  allowedOrigin,
+  claudeParams,
+  handleRead,
+  hashIp,
+  parseItems,
+  parseReadRequest,
+  type ClaudeResult,
+  type Deps,
+  type Prompts,
+} from './relay'
 import type { Env } from './types'
 import prompts from './prompts.json'
 
@@ -44,6 +55,12 @@ function setup(claude: ClaudeResult = { ok: true, stop: 'end_turn', text: OK_TEX
 }
 
 describe('relais du mode démo', () => {
+  it('accepte l’appli iPhone, telle que déclarée dans wrangler.toml', () => {
+    const declared = /ALLOWED_ORIGINS\s*=\s*"([^"]+)"/.exec(readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8'))![1]
+    expect(allowedOrigin('capacitor://notysarkh.github.io', { ALLOWED_ORIGINS: declared } as Env)).toBe('capacitor://notysarkh.github.io')
+    expect(allowedOrigin('capacitor://localhost', { ALLOWED_ORIGINS: declared } as Env)).toBeUndefined()
+  })
+
   it('lit une photo et renvoie les lignes et le nombre de lectures restantes', async () => {
     const { send } = setup()
     const res = await send(body())

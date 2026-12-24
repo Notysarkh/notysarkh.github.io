@@ -1,0 +1,55 @@
+# Envoi de l'appli iPhone à Apple (TestFlight), pour qui n'a pas de Mac. Voir docs/ios-publier.md, « Sans Mac ».
+# À lancer À LA MAIN, dans la COPIE (fork) du dépôt qui appartient au titulaire du compte Apple : sa clé reste dans les secrets
+# de sa copie, personne d'autre ne la voit. Le dépôt d'origine refuse de lancer cet envoi.
+# Rien n'est publié sur l'App Store : la version arrive dans TestFlight, la mise en vente se fait ensuite à la main.
+name: Envoyer à Apple
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  envoyer:
+    if: github.repository_owner != 'Notysarkh'
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Les 4 secrets sont-ils là ?
+        env:
+          KEY: ${{ secrets.APPLE_KEY_P8 }}
+        run: |
+          for name in KEY_ID ISSUER_ID TEAM_ID KEY; do
+            [ -n "${!name}" ] || { echo "::error::Secret manquant : APPLE_$([ $name = KEY ] && echo KEY_P8 || echo $name)"; exit 1; }
+          done
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/cle.p8"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ios:prepare
+      - name: Construction (sans signature)
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/Mediamwa.xcarchive CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error|ARCHIVE|\*\*"
+      - name: Signature et envoi
+        working-directory: ios/App
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" -c "Add :destination string upload" \
+            -c "Add :signingStyle string automatic" -c "Add :teamID string $TEAM_ID" -c "Add :manageAppVersionAndBuildNumber bool false" build/envoi.plist
+          xcodebuild -exportArchive -archivePath build/Mediamwa.xcarchive -exportOptionsPlist build/envoi.plist -exportPath build/envoi \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/cle.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+      - name: Effacer la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cle.p8"
