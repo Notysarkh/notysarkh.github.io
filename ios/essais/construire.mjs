@@ -8,7 +8,9 @@ const out = resolve(import.meta.dirname, 'sortie')
 mkdirSync(out, { recursive: true })
 
 // La collection fictive de la fiche Google Play, telle quelle : une seule source pour les deux magasins.
-const seed = /<script type="module">([\s\S]*?)<\/script>/.exec(readFileSync(resolve(root, 'docs/contexte/outils/seed-play.html'), 'utf8'))[1]
+const seed = /<script type="module">([\s\S]*?)<\/script>/.exec(
+  readFileSync(resolve(root, 'docs/contexte/outils/seed-play.html'), 'utf8'),
+)[1]
 writeFileSync(
   resolve(out, 'collection-fictive.ts'),
   `// @ts-nocheck\n${seed

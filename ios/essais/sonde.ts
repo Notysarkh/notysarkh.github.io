@@ -4,7 +4,8 @@ import { readItemsWithoutKey } from '../../src/services/mlkitOcr'
 
 // Vérifications faites de l'intérieur de l'appli iPhone (voir README.md). Chaque ligne « SONDE » sort dans le journal.
 
-const say = (ok: boolean | '?', name: string, detail = '') => console.log(`SONDE ${ok === '?' ? '?' : ok ? 'OK' : 'KO'} ${name} | ${detail}`)
+const say = (ok: boolean | '?', name: string, detail = '') =>
+  console.log(`SONDE ${ok === '?' ? '?' : ok ? 'OK' : 'KO'} ${name} | ${detail}`)
 
 async function check(name: string, run: () => Promise<string | [boolean | '?', string]>, ms = 45_000) {
   const t0 = performance.now()
@@ -86,7 +87,10 @@ async function ocr(photo: string, media: 'jeu' | 'livre', expected: string[]): P
   const items = await readItemsWithoutKey(photo, media, 'auto')
   const read = items.map((i) => (i.creator ? `${i.title} / ${i.creator}` : i.title))
   const missing = expected.filter((t) => !read.some((r) => r.toLowerCase().includes(t.toLowerCase())))
-  return [!missing.length && items.length === expected.length, `${expected.length - missing.length}/${expected.length} lus : ${read.join(', ')}`]
+  return [
+    !missing.length && items.length === expected.length,
+    `${expected.length - missing.length}/${expected.length} lus : ${read.join(', ')}`,
+  ]
 }
 
 // --- Bases de données : l'adresse capacitor://… est-elle acceptée ? (une réponse 401 sans clé est lisible, donc bonne) ---
@@ -96,7 +100,8 @@ const SITES: Record<string, string> = {
   'Open Library': 'https://openlibrary.org/api/books?bibkeys=ISBN:9782070612758&format=json&jscmd=data',
   'Google Books': 'https://www.googleapis.com/books/v1/volumes?q=isbn:9782070612758',
   Wikidata: 'https://www.wikidata.org/w/api.php?action=wbsearchentities&search=catan&language=fr&format=json&origin=*',
-  'Wikidata SPARQL': 'https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fa%20WHERE%20%7B%3Fa%20wdt%3AP31%20wd%3AQ5%7D%20LIMIT%201',
+  'Wikidata SPARQL':
+    'https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fa%20WHERE%20%7B%3Fa%20wdt%3AP31%20wd%3AQ5%7D%20LIMIT%201',
   TVmaze: 'https://api.tvmaze.com/singlesearch/shows?q=lost',
   'Open Products Facts': 'https://world.openproductsfacts.org/api/v2/product/0045496420055.json?fields=product_name',
   'Discogs (sans jeton)': 'https://api.discogs.com/database/search?q=test&token=local-test-placeholder',

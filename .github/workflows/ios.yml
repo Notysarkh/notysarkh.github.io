@@ -1,5 +1,5 @@
 # Appli iPhone (App Store) : construite et essayée par GitHub, sur un Mac (gratuit pour un dépôt public).
-# - « Simulateur » : construit l'appli, la lance dans un simulateur d'iPhone et joue les essais (ios/essais/README.md).
+# - « sonde », « parcours », « captures » : l'appli lancée dans un simulateur d'iPhone (ios/essais/README.md).
 # - « Pour l'App Store » : construit l'appli pour un vrai iPhone, SANS signature. Elle ne s'installe pas telle quelle : la signature
 #   demande le compte Apple, et rien de ce compte (certificat, clé) ne va dans ce dépôt public. Voir docs/ios-publier.md.
 name: Appli iPhone
@@ -25,9 +25,15 @@ env:
 
 jobs:
   simulateur:
-    name: Simulateur
+    name: ${{ matrix.essai }}
+    # Les captures de la fiche App Store : à la demande (étiquette « captures » sur la PR, ou lancement à la main).
+    if: github.event_name != 'push'
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: ${{ fromJSON((github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'captures')) && '["sonde","parcours","captures fr","captures en"]' || '["sonde","parcours"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,9 +49,9 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug \
             -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -derivedDataPath build 2>&1 \
-            | grep -E "error|warning: .*App/App/|BUILD|\*\*" 
-      - name: Essais de l'intérieur
-        run: ios/essais/simulateur.sh ios/App/build/Build/Products/Debug-iphonesimulator
+            | grep -E "error|warning: .*App/App/|BUILD|\*\*"
+      - name: Essais dans l'iPhone simulé
+        run: ios/essais/simulateur.sh ${{ matrix.essai }}
   appareil:
     name: Pour l'App Store (sans signature)
     runs-on: macos-26
