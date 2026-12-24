@@ -29,7 +29,7 @@ jobs:
     # Les captures de la fiche App Store : à la demande (étiquette « captures » sur la PR, ou lancement à la main).
     if: github.event_name != 'push'
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:

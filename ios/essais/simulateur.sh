@@ -23,8 +23,8 @@ say "Démarrage de $DEVICE"
 limit 60 xcrun simctl boot "$DEVICE"
 limit 240 xcrun simctl bootstatus "$DEVICE" -b | tail -2
 say "Prêt"
-limit 30 xcrun simctl ui "$DEVICE" appearance light
-limit 30 xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 --operatorName ""
+limit 90 xcrun simctl ui "$DEVICE" appearance light
+limit 90 xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 --operatorName ""
 
 # Installe une copie de l'appli avec un script d'essai glissé dans la page, puis la lance. Journal : $OUT/journal/<nom>.txt
 start_with() {
@@ -52,7 +52,7 @@ wait_for() {
   head -c 5000 "$LOG"
   return 1
 }
-shot() { limit 30 xcrun simctl io "$DEVICE" screenshot --type=png "$OUT/images/$1.png" >/dev/null 2>&1; }
+shot() { limit 14 xcrun simctl io "$DEVICE" screenshot --type=png "$OUT/images/$1.png" >/dev/null 2>&1; }
 # Les images reviennent dans le journal de GitHub (en base 64) : on peut les récupérer sans télécharger d'archive.
 print_image() {
   sips -s format jpeg -s formatOptions "${2:-80}" ${3:+-Z "$3"} "$OUT/images/$1.png" --out "$OUT/images/$1.jpg" >/dev/null
@@ -69,12 +69,19 @@ sonde)
   limit 30 xcrun simctl terminate "$DEVICE" "$ID"
   grep -oE "SONDE (OK|KO|\?|FIN).*" "$LOG"
   print_image sonde 60 1000
+  # Un site qui répond « clé fausse » sans autoriser la lecture de sa réponse : la même chose pour le site web que pour l'iPhone ?
+  for url in "https://api.discogs.com/database/search?q=test&token=local-test-placeholder" "https://api.discogs.com/releases/249504" \
+    "https://api.rawg.io/api/games?search=test&key=local-test-placeholder"; do
+    for origin in https://notysarkh.github.io capacitor://notysarkh.github.io; do
+      echo "ORIGINE $origin ${url%%\?*} : $(curl -s -m 20 -o /dev/null -D - -H "Origin: $origin" "$url" | tr -d '\r' | grep -iE '^(HTTP|access-control-allow-origin)' | tr '\n' ' ')"
+    done
+  done
   grep -q "SONDE FIN" "$LOG" && ! grep -q "SONDE KO" "$LOG"
   ;;
 captures)
   start_with captures
   for name in 1-accueil 2-photo 3-livres 4-ranger 5-brocante 6-manques 7-prets 8-partager; do
-    wait_for "CAPTURE PRETE $name" 100 || break
+    wait_for "CAPTURE PRETE $name" 200 || break
     shot "$LANGUAGE-$name"
     say "$name"
   done
@@ -85,8 +92,8 @@ captures)
 parcours)
   # 1. L'appli remplie passe à l'arrière-plan : elle doit écrire sa copie de secours toute seule.
   start_with captures
-  wait_for "CAPTURE PRETE 1-accueil" 100 || exit 1
-  limit 30 xcrun simctl launch "$DEVICE" com.apple.Preferences
+  wait_for "CAPTURE PRETE 1-accueil" 200 || exit 1
+  limit 60 xcrun simctl launch "$DEVICE" com.apple.Preferences
   sleep 8
   DATA=$(limit 30 xcrun simctl get_app_container "$DEVICE" "$ID" data)
   COPY=$(find "$DATA" -path "*backup/mediamwa.json" | head -1)

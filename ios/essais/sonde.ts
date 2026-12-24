@@ -126,6 +126,8 @@ async function turnstile(sitekey: string): Promise<string> {
     w.turnstile!.render(el, {
       sitekey,
       callback: (t: string) => ok(`jeton de ${t.length} caractères`),
+      // Case à cocher demandée : l'adresse de l'appli est acceptée, il ne manque qu'un doigt (un simulateur a l'air d'un robot).
+      'before-interactive-callback': () => ok('accepté, mais demande de cocher la case'),
       'error-callback': (code: unknown) => no(new Error(`refus ${String(code)}`)),
     }),
   )
@@ -171,6 +173,11 @@ async function main() {
     return [r.status === 401, `réponse ${r.status}`]
   })
   await check('Anti-robot, clé d’essai de Cloudflare', () => turnstile('1x00000000000000000000AA'))
+  // Sans lire la réponse (refusée tant que le relais ne connaît pas l'appli iPhone) : à regarder après la mise en ligne.
+  await check('Relais des lectures offertes', async () => {
+    const r = await fetch('https://mediamwa-demo.florian-bonnet.workers.dev/jeu-de-societe/3558380126133').catch(() => null)
+    return [r ? r.ok : '?', r ? `réponse ${r.status}` : 'pas encore autorisé (il faut publier)']
+  })
   await check('Anti-robot, vraie clé de Mediamwa', () => turnstile('0x4AAAAAAGxe2cKtBNiqc1gP'))
   console.log('SONDE FIN')
 }

@@ -267,7 +267,7 @@ async function main() {
   }
   await wait(1200)
   console.log(`CAPTURE PRETE ${s.name}`)
-  await wait(7000)
+  await wait(16000)
   if (+step + 1 < screens.length) return open(+step + 1)
   console.log('CAPTURES FIN')
 }
