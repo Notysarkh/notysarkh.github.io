@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        essai: ${{ fromJSON((github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'captures')) && '["sonde","parcours","captures fr","captures en"]' || '["sonde","parcours"]') }}
+        essai: ${{ fromJSON((github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'captures')) && '["parcours","captures fr","captures en","sonde"]' || '["sonde","parcours"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

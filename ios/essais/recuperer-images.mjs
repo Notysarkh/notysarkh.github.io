@@ -7,7 +7,7 @@ mkdirSync(out, { recursive: true })
 let name = ''
 let data = ''
 for (const line of readFileSync(log, 'utf8').split(/\r?\n/)) {
-  const [, kind, rest] = /^\S+ (IMAGE DEBUT|IMAGE FIN|IMG64) (\S+)/.exec(line) ?? []
+  const [, kind, rest] = /^\uFEFF?\S+ (IMAGE DEBUT|IMAGE FIN|IMG64) (\S+)/.exec(line) ?? []
   if (kind === 'IMAGE DEBUT') [name, data] = [rest, '']
   else if (kind === 'IMG64') data += rest
   else if (kind === 'IMAGE FIN') {

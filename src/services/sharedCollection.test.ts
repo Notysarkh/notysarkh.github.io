@@ -131,5 +131,7 @@ describe('Partager ma collection', () => {
   it('nomme le fichier et le lien', () => {
     expect(shareFileName(Date.UTC(2026, 11, 13))).toBe('collection-mediamwa-2026-12-13.txt')
     expect(shareLink({ origin: 'https://exemple.test', pathname: '/' })).toBe('https://exemple.test/#/partage')
+    // Appli iPhone : l'adresse interne de l'appli n'est pas partageable.
+    expect(shareLink({ origin: 'capacitor://notysarkh.github.io', pathname: '/' })).toBe('https://notysarkh.github.io/#/partage')
   })
 })

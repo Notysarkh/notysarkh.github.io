@@ -75,17 +75,13 @@ function spines(): Promise<Blob> {
   const g = c.getContext('2d')!
   g.fillStyle = '#efe6d8'
   g.fillRect(0, 0, c.width, c.height)
-  ALBUMS.forEach(([artist, title, , bg, fg], i) => {
+  ALBUMS.forEach(([, title, , bg, fg], i) => {
     g.fillStyle = bg
     g.fillRect(30, i * 170 + 6, 1940, 158)
     g.fillStyle = fg
     g.textBaseline = 'middle'
     g.font = '700 78px Helvetica'
     g.fillText(title, 110, i * 170 + 87)
-    g.font = '400 50px Helvetica'
-    g.textAlign = 'right'
-    g.fillText(artist, 1890, i * 170 + 87)
-    g.textAlign = 'left'
   })
   return new Promise((ok) => c.toBlob((b) => ok(b!), 'image/jpeg', 0.92))
 }

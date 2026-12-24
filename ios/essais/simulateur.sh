@@ -13,7 +13,7 @@ PRODUCTS=ios/App/build/Build/Products/Debug-iphonesimulator
 ID=io.github.notysarkh.mediamwa
 OUT=ios/essais/sortie
 mkdir -p "$OUT/journal" "$OUT/images"
-[ "$LANGUAGE" = en ] && LOCALE=en_GB || LOCALE=fr_FR
+[ "$LANGUAGE" = en ] && { LANGUAGE_TAG=en-GB LOCALE=en_GB; } || { LANGUAGE_TAG=fr-FR LOCALE=fr_FR; }
 
 say() { echo "[$(date +%H:%M:%S)] $*"; }
 # macOS n'a pas « timeout » : limite <secondes> commande…
@@ -40,7 +40,7 @@ start_with() {
   limit 120 xcrun simctl install "$DEVICE" "$app"
   say "Appli installée ($name)"
   : >"$LOG"
-  xcrun simctl launch --console-pty "$DEVICE" "$ID" -AppleLanguages "($LANGUAGE)" -AppleLocale "$LOCALE" >"$LOG" 2>&1 &
+  xcrun simctl launch --console-pty "$DEVICE" "$ID" -AppleLanguages "($LANGUAGE_TAG)" -AppleLocale "$LOCALE" >"$LOG" 2>&1 &
 }
 # Attend une ligne du journal : attends <texte> <secondes>
 wait_for() {
