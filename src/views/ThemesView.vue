@@ -11,10 +11,11 @@ import {
   type ThemeSort,
 } from '../classification/themes'
 import { useLiveQuery } from '../composables/useLiveQuery'
+import { useAllItems } from '../services/allItems'
 import { db } from '../db/database'
 import { mediaInfo, mediaOf } from '../lib/media'
 import { PLATFORMS } from '../lib/platforms'
-import type { ArtistInfo, Cd } from '../db/types'
+import type { ArtistInfo } from '../db/types'
 import { normalizeText } from '../lib/text'
 import { moveCdThemeChoices, resetRules, saveRules } from '../services/classification'
 import { offerUndo } from '../services/undo'
@@ -45,7 +46,7 @@ function commit() {
 }
 
 // Le plan actuel sert à afficher le nombre de CD par thème et les styles présents (pour scinder).
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 const cds = computed(() => all.value.filter((c) => mediaOf(c) === media))
 const artistInfos = useLiveQuery(
   async () => new Map((await db.artists.toArray()).map((a) => [a.mbArtistId, a])),

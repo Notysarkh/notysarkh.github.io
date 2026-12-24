@@ -7,9 +7,7 @@ import RunProgress from '../components/importlist/RunProgress.vue'
 import type { DiscogsAccount } from '../services/discogsAccount'
 import { readListFile, readListText, readZipFile, type ListFile, type ListTable } from '../services/listFile'
 import { computed, ref } from 'vue'
-import { useLiveQuery } from '../composables/useLiveQuery'
-import { db } from '../db/database'
-import type { Cd } from '../db/types'
+import { useAllItems } from '../services/allItems'
 import { CONDITION_SHORT, REGION_SHORT } from '../lib/gameInfo'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
@@ -49,7 +47,7 @@ import { beginCountedWork } from '../services/longWork'
 // l'univers est choisi tout seul, et chaque étagère (« to-read », « Pense-bête », watchlist…) peut aller dans
 // la collection, dans les envies, ou nulle part.
 
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 const media = ref<MediaKind>(currentMedia())
 const pasted = ref('')
 /** Le tableau lu ; `images` : photos du classeur Excel, ligne par ligne. */

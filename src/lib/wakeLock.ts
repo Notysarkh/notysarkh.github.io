@@ -1,6 +1,10 @@
+import { Capacitor } from '@capacitor/core'
+
 // Garder l'écran allumé pendant un long travail (Compléter mes fiches) : sinon la mise en veille du téléphone
 // met l'appli en pause. Le navigateur relâche ce verrou dès que l'appli quitte l'écran ; on le redemande
 // à son retour, tant que le travail n'est pas fini. Sans prise en charge (vieux navigateur), rien ne se passe.
+// Appli Android (24/12/2026) : inutile, le travail continue écran éteint grâce à sa notification (services/backgroundWork.ts).
+// L'écran est ce qui use le plus la batterie : on le laisse s'éteindre.
 
 interface Sentinel {
   release(): Promise<void>
@@ -34,7 +38,7 @@ function onVisible() {
 
 /** Demande à garder l'écran allumé ; renvoie la fonction qui le libère. */
 export function keepScreenOn(): () => void {
-  if (typeof document === 'undefined') return () => {}
+  if (typeof document === 'undefined' || Capacitor.isNativePlatform()) return () => {}
   if (!wanted++) document.addEventListener('visibilitychange', onVisible)
   void request()
   let done = false

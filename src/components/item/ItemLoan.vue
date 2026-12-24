@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useLiveQuery } from '../../composables/useLiveQuery'
-import { db } from '../../db/database'
+import { useAllItems } from '../../services/allItems'
 import type { Cd } from '../../db/types'
 import { fmtDate, t } from '../../i18n'
 import { toNumber } from '../../lib/formInput'
@@ -32,7 +31,8 @@ defineExpose({ open })
 
 const lendTo = ref('')
 // Foyer : à qui appartient l'objet (facultatif). Les prénoms déjà utilisés sont proposés.
-const owners = useLiveQuery(async () => ownersOf(await db.cds.toArray()), [] as string[])
+const items = useAllItems()
+const owners = computed(() => ownersOf(items.value))
 const ownerDraft = ref<string | null>(null)
 const ownerValue = computed({
   get: () => ownerDraft.value ?? props.cd.owner ?? '',

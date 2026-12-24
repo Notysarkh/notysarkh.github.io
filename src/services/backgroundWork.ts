@@ -52,6 +52,9 @@ export function workNotice(lines: (JobLine | null)[], canStop = true): WorkNotic
   }
 }
 
+/** Une mise à jour de la notification au plus toutes les 2 secondes : chaque envoi réveille Android (batterie). */
+export const NOTICE_INTERVAL_MS = 2000
+
 /** À lancer au démarrage de l'appli Android, avant la reprise des recherches interrompues. */
 export function startBackgroundWork(plugin: BackgroundWorkPlugin = BackgroundWork): void {
   // Une ancienne version de l'appli ou un refus d'Android ne doit jamais gêner la recherche elle-même.
@@ -63,6 +66,20 @@ export function startBackgroundWork(plugin: BackgroundWorkPlugin = BackgroundWor
       for (const w of [...longWorks]) w.stop?.()
     }),
   )
+  let shownAt = 0
+  let next: WorkNotice | null = null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const show = (n: WorkNotice) => {
+    next = n
+    timer ??= setTimeout(
+      () => {
+        timer = undefined
+        shownAt = Date.now()
+        if (next) quietly(plugin.show(next))
+      },
+      Math.max(0, shownAt + NOTICE_INTERVAL_MS - Date.now()),
+    )
+  }
   watch(
     () =>
       workNotice(
@@ -71,11 +88,18 @@ export function startBackgroundWork(plugin: BackgroundWorkPlugin = BackgroundWor
       ),
     (now, before) => {
       if (!now) {
+        clearTimeout(timer)
+        timer = undefined
+        next = null
+        shownAt = 0
         if (before) quietly(plugin.hide())
         return
       }
+      if (before) return show(now)
+      // La première tout de suite : elle garde l'appli active.
+      shownAt = Date.now()
       quietly(plugin.show(now))
-      if (!before) quietly(plugin.askNotifications())
+      quietly(plugin.askNotifications())
     },
     { immediate: true },
   )

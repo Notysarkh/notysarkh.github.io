@@ -50,6 +50,7 @@ npm run build && npm run e2e
 - **Stack** : Vue 3 + TypeScript, Vite, Dexie (IndexedDB, base `trieur-cd`), Vitest, vite-plugin-pwa, icônes Lucide (`components/Icon.vue` + registre `lib/icons.ts`).
 - **Traduction** : chaque texte affiché passe par `t('Texte français')`, avec son anglais dans `src/i18n/en.ts`. Sinon, `i18n.test.ts` échoue. Les pluriels utilisent `plural()`.
 - **Prettier** casse les gestionnaires Vue en ligne qui contiennent deux instructions : utilise toujours une fonction.
+- **Toute la collection dans un écran** : `useAllItems()` (`services/allItems.ts`), lue une fois et partagée. Pas de `db.cds.toArray()` par écran, et ne jamais trier ou modifier cette liste sur place.
 - Un objet tiré de `settings` (réactif Vue) doit être copié en JSON avant `db.cds.add`, sinon on obtient une DataCloneError.
 - **Claude (lecture de photos)** : un seul point d'appel, `src/services/vision.ts`. Il utilise `claude-haiku-5-5`, le modèle le moins cher, avec un effort `low` et une sortie structurée. La clé est celle de l'utilisateur, sur son appareil.
 - **Synchro du foyer** : toute modification d'une fiche (place comprise) met `updatedAt` à jour, sinon elle ne passe pas à l'autre téléphone. Une suppression passe par `deleteCd` (elle est retenue dans `deletedItems`).

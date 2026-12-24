@@ -59,6 +59,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Wi-Fi ou réseau mobile : les pochettes ne se téléchargent d'avance qu'en Wi-Fi (services/coverCache.ts). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Recherches longues quand l'appli est réduite (« Infos manquantes », « Mes manques »). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />

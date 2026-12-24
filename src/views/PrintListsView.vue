@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
 import { computed } from 'vue'
-import { useLiveQuery } from '../composables/useLiveQuery'
-import { db } from '../db/database'
-import type { Cd } from '../db/types'
+import { useAllItems } from '../services/allItems'
 import { shareLists } from '../services/shareLists'
 import { settings } from '../services/settings'
 import { fmtDate, t } from '../i18n'
@@ -11,7 +9,7 @@ import BackLink from '../components/BackLink.vue'
 
 // Page à imprimer (ou à enregistrer en PDF) : ce que je cherche, et ce que j'échange ou vends.
 
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 const lists = computed(() => shareLists(all.value, settings.wishlist))
 const today = fmtDate(Date.now())
 const print = () => window.print()

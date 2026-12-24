@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { buildPlan, seriesLabel, type PlanArtist, type PlanTheme } from '../classification/engine'
 import { UNCLASSIFIED } from '../classification/themes'
 import { useLiveQuery } from '../composables/useLiveQuery'
+import { useAllItems } from '../services/allItems'
 import { db } from '../db/database'
 import { mediaInfo, mediaOf } from '../lib/media'
 import type { ArtistInfo, Cd } from '../db/types'
@@ -30,7 +31,7 @@ import { kept } from '../services/screenState'
 const media = computed(() => currentMedia())
 const info = computed(() => mediaInfo(media.value))
 const isCd = computed(() => media.value === 'cd')
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 const cds = computed(() => all.value.filter((c) => mediaOf(c) === media.value))
 const rules = computed(() => rulesFor(media.value))
 /** « 1 livre », « 3 livres », « 2 CD ». */

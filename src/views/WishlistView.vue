@@ -8,9 +8,8 @@ import PhotoCapture from '../components/PhotoCapture.vue'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
 import UniverseChips from '../components/UniverseChips.vue'
 import PlatformSelect from '../components/PlatformSelect.vue'
-import { useLiveQuery } from '../composables/useLiveQuery'
-import { db } from '../db/database'
-import type { Candidate, Cd, Platform } from '../db/types'
+import { useAllItems } from '../services/allItems'
+import type { Candidate, Platform } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { signal } from '../lib/feedback'
@@ -34,7 +33,7 @@ import { kept } from '../services/screenState'
 // « Mes envies » : ce que tu cherches, avec le prix maximum que tu es prêt à payer.
 // En mode Brocante, l'appli te prévient quand tu tombes dessus.
 
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 const wishes = computed(() => activeWishes(settings.wishlist))
 const found = computed(() =>
   settings.wishlist

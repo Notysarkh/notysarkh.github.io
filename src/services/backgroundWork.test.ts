@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { startBackgroundWork, workNotice } from './backgroundWork'
+import { NOTICE_INTERVAL_MS, startBackgroundWork, workNotice } from './backgroundWork'
 import { enrichJob } from './enrichJob'
 import { gapsJob } from './gapsOnline'
 import { beginLongWork, longWorks } from './longWork'
@@ -49,6 +49,7 @@ describe('Recherches quand l’appli est réduite', () => {
         return { remove: async () => {} }
       }),
     }
+    vi.useFakeTimers()
     startBackgroundWork(plugin)
     await nextTick()
     expect(plugin.show).not.toHaveBeenCalled()
@@ -59,6 +60,10 @@ describe('Recherches quand l’appli est réduite', () => {
     await nextTick()
     enrichJob.info.progress = { done: 2, total: 9 }
     await nextTick()
+    // La suite est groupée : une mise à jour toutes les 2 secondes au plus.
+    expect(plugin.show).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(NOTICE_INTERVAL_MS)
+    expect(plugin.show).toHaveBeenCalledTimes(2)
     expect(plugin.show).toHaveBeenLastCalledWith(expect.objectContaining({ title: expect.stringMatching(/2 \/ 9$/), done: 2, total: 9 }))
     expect(plugin.askNotifications).toHaveBeenCalledTimes(1)
     expect(() => stop()).not.toThrow()
@@ -66,5 +71,9 @@ describe('Recherches quand l’appli est réduite', () => {
     enrichJob.running = false
     await nextTick()
     expect(plugin.hide).toHaveBeenCalledTimes(1)
+    // Rien n'arrive après la fin.
+    vi.advanceTimersByTime(NOTICE_INTERVAL_MS * 2)
+    expect(plugin.show).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
   })
 })

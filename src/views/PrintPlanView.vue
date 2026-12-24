@@ -8,7 +8,8 @@ import { rulesFor } from '../services/settings'
 import { computed, ref } from 'vue'
 import { UNCLASSIFIED_THEME } from '../classification/engine'
 import { useLiveQuery } from '../composables/useLiveQuery'
-import { db, itemsOf } from '../db/database'
+import { useAllItems } from '../services/allItems'
+import { itemsOf } from '../db/database'
 import type { Cd } from '../db/types'
 import { buildSlots } from '../layout/furniture'
 import { settings } from '../services/settings'
@@ -54,7 +55,7 @@ const furnitureBlocks = computed(() =>
   })),
 )
 // Meubles rangés sur place : tous univers mélangés, dans l'ordre noté au scan (pas avec « sans code-barres »).
-const everything = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const everything = useAllItems()
 const freeFurniture = computed(() => settings.furniture.filter((f) => f.freeShelving))
 const freeSlots = computed(() => buildSlots(freeFurniture.value))
 const freeBlocks = computed(() => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { boardInfoText } from '../lib/boardGames'
 import Icon from '../components/Icon.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CoverImage from '../components/CoverImage.vue'
 import BulkActions from '../components/BulkActions.vue'
@@ -10,8 +10,7 @@ import BackupReminder from '../components/BackupReminder.vue'
 import ScoreChips from '../components/ScoreChips.vue'
 import { seasonsLabel } from '../lib/seasons'
 import { estimatedValue, money } from '../services/prices'
-import { useLiveQuery } from '../composables/useLiveQuery'
-import { db } from '../db/database'
+import { useAllItems } from '../services/allItems'
 import type { Cd } from '../db/types'
 import { digitsOnly } from '../lib/barcode'
 import { fuzzyFilter } from '../lib/fuzzy'
@@ -20,6 +19,7 @@ import { normalizeText } from '../lib/text'
 import { shelvedDate, withoutBarcode } from '../services/collection'
 import { defaultSort, filterItems, sortItems, type CollectionFilter, type CollectionSort } from '../services/collectionList'
 import { tagCounts, tagKey } from '../lib/tags'
+import { searchText } from '../services/globalSearch'
 import { shortLocation } from '../services/layout'
 import { currentMedia, layoutAppliedAtFor, rulesFor, saveSetting, settings } from '../services/settings'
 import { seriesLabel } from '../classification/engine'
@@ -37,7 +37,7 @@ import { kept } from '../services/screenState'
 // Liste de la collection, avec recherche, filtre, tri et thème.
 // (« À vérifier » est désormais un mode du Scanner.)
 
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 /** Seulement les fiches de l'univers en cours (CD, livres…). */
 const cds = computed(() => all.value.filter((c) => mediaOf(c) === currentMedia()))
 const media = computed(() => mediaInfo(currentMedia()))
@@ -90,30 +90,6 @@ const playKeys = Object.keys(PLAY_LABELS) as PlayStatus[]
 /** Étiquettes de cet univers, avec leur nombre d'objets (groupe « Étiquettes » du filtre). */
 const tagList = computed(() => tagCounts(cds.value))
 
-// Texte de recherche de chaque CD, préparé une seule fois (et non à chaque lettre tapée).
-const haystacks = computed(
-  () =>
-    new Map(
-      cds.value.map((cd) => [
-        cd.id,
-        normalizeText(
-          [
-            cd.artist,
-            cd.artistSort,
-            cd.title,
-            cd.series,
-            cd.label,
-            ...cd.genres,
-            ...cd.styles,
-            cd.year,
-            ...(cd.contents ?? []),
-            ...(cd.tags ?? []),
-          ].join(' '),
-        ),
-      ]),
-    ),
-)
-
 const filtered = computed(() => {
   const q = normalizeText(query.value)
   const qDigits = digitsOnly(query.value)
@@ -124,7 +100,7 @@ const filtered = computed(() => {
     const byCode = qDigits.length >= 5 ? list.filter((cd) => cd.barcode?.includes(qDigits)) : []
     // Sinon recherche tolérante (fautes de frappe, accents) sur l'artiste, le titre, le label, les genres…
     // Avec le tri par défaut, les meilleures correspondances d'abord ; avec un autre tri (prix, note…), ce tri-là.
-    const found = byCode.length ? byCode : fuzzyFilter(list, query.value, (cd) => haystacks.value.get(cd.id) ?? '')
+    const found = byCode.length ? byCode : fuzzyFilter(list, query.value, searchText)
     return sort.value === baseSort.value ? found : sortItems(found, sort.value)
   }
   return sortItems(list, sort.value)
@@ -185,13 +161,39 @@ function clearControls() {
 
 // Affichage progressif : 100 CD d'abord, puis « afficher plus » (fluide même avec 750 CD).
 const limit = kept('limit', ref(100))
-const visible = computed(() => filtered.value.slice(0, limit.value))
+/** Lignes déjà dessinées : ce qui tient à l'écran d'abord, le reste juste après, par petits paquets. L'écran s'ouvre
+ *  aussitôt, même sur un vieux téléphone. Au retour d'une fiche, tout d'un coup : on revient au milieu de la liste. */
+const seen = kept('seen', ref(false))
+const drawn = ref(seen.value ? limit.value : 12)
+seen.value = true
+let drawTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  [drawn, limit, () => filtered.value.length],
+  () => {
+    clearTimeout(drawTimer)
+    if (drawn.value < Math.min(limit.value, filtered.value.length)) drawTimer = setTimeout(() => (drawn.value += 30), 20)
+  },
+  { immediate: true, flush: 'post' },
+)
+onBeforeUnmount(() => clearTimeout(drawTimer))
+const visible = computed(() => filtered.value.slice(0, Math.min(limit.value, drawn.value)))
 /** Grandes pochettes : livres et films en format portrait, disques et jeux presque carrés. */
 const coverRatio = computed(() =>
   media.value.id === 'cd' || media.value.id === 'societe' ? '1' : media.value.id === 'jeu' ? '5 / 6' : '2 / 3',
 )
 /** Valeur de chaque objet (la mienne, sinon l'estimation Discogs). */
 const valueOf = (cd: Cd) => estimatedValue(cd)
+
+/** Ce dont dépend une ligne de la liste, à part sa fiche : si rien n'a changé, « Afficher plus » ou un appui long ne la recalcule pas. */
+const rowContext = computed(() => [
+  themes.value,
+  selecting.value,
+  settings.language,
+  settings.country,
+  settings.currency,
+  settings.furniture,
+  layoutAppliedAtFor(currentMedia()),
+])
 
 // --- Sélection de plusieurs objets (2.0, lot C, option A) : appui long sur une ligne, puis actions groupées. ---
 const selected = ref(new Set<string>())
@@ -400,8 +402,9 @@ function onItemClick(e: MouseEvent, id: string) {
 
     <ul v-if="settings.collectionView === 'pochettes'" class="cover-grid" :class="{ selecting }">
       <li
-        v-for="cd in visible"
+        v-for="(cd, i) in visible"
         :key="cd.id"
+        v-memo="[cd, selected.has(cd.id), rowContext]"
         :class="{ picked: selected.has(cd.id) }"
         @pointerdown="onPressStart($event, cd.id)"
         @pointermove="onPressMove"
@@ -414,7 +417,7 @@ function onItemClick(e: MouseEvent, id: string) {
           <span v-if="selecting" class="pick on-cover-pick" :class="{ on: selected.has(cd.id) }"
             ><Icon v-if="selected.has(cd.id)" name="tick"
           /></span>
-          <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" fill :ratio="coverRatio" />
+          <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" fill :ratio="coverRatio" :later="i >= 12" />
           <StatusBadge v-if="cd.status === 'a_verifier'" :status="cd.status" class="on-cover" />
           <strong class="title">{{ cd.title }}</strong>
           <span class="artist">
@@ -429,8 +432,9 @@ function onItemClick(e: MouseEvent, id: string) {
     </ul>
     <ul v-else class="cd-list" :class="{ selecting }">
       <li
-        v-for="cd in visible"
+        v-for="(cd, i) in visible"
         :key="cd.id"
+        v-memo="[cd, selected.has(cd.id), rowContext]"
         :class="{ picked: selected.has(cd.id) }"
         @pointerdown="onPressStart($event, cd.id)"
         @pointermove="onPressMove"
@@ -441,7 +445,7 @@ function onItemClick(e: MouseEvent, id: string) {
       >
         <RouterLink :to="{ name: 'cd', params: { id: cd.id } }" class="cd-row" draggable="false">
           <span v-if="selecting" class="pick" :class="{ on: selected.has(cd.id) }"><Icon v-if="selected.has(cd.id)" name="tick" /></span>
-          <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" />
+          <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" :later="i >= 12" />
           <div class="grow">
             <div class="title">{{ cd.title }}</div>
             <div class="artist">

@@ -13,7 +13,7 @@ import { refreshScores, scoresAvailable } from './scores'
 // on change d'écran. Deux files en même temps, car elles interrogent des services différents :
 // - tous les univers : images, genres, années… qui manquent ; puis genres et noms de tri de la musique, avis, durées ;
 // - prix de la musique (Discogs), le plus long.
-// L'écran reste allumé pendant le travail. Si l'appli est fermée ou tuée par Android avant la fin, le travail
+// Sur le site, l'écran reste allumé pendant le travail (lib/wakeLock.ts). Si l'appli est fermée ou tuée par Android avant la fin, le travail
 // reprend tout seul à la prochaine ouverture (il saute ce qui est déjà fait).
 
 export interface Lane {

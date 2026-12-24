@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
 import { computed, onMounted, ref } from 'vue'
-import { useLiveQuery } from '../composables/useLiveQuery'
-import { db, newId } from '../db/database'
-import type { Cd } from '../db/types'
+import { useAllItems } from '../services/allItems'
+import { newId } from '../db/database'
 import { plural, t } from '../i18n'
 import { saveSetting, settings } from '../services/settings'
 import { shareLists, shareText } from '../services/shareLists'
@@ -16,7 +15,7 @@ import { buildHouseholdFile, householdStatus, importHousehold, importSummary, ma
 // - Mes listes, pour les échanges : envies + objets « À échanger / à vendre », en texte ou en PDF.
 // - Les collections reçues de mes proches.
 
-const all = useLiveQuery(() => db.cds.toArray(), [] as Cd[])
+const all = useAllItems()
 const wishes = computed(() => activeWishes(settings.wishlist))
 const receivedCount = ref(0)
 onMounted(async () => (receivedCount.value = (await listReceived()).length))
