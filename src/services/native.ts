@@ -5,7 +5,7 @@ import { isHouseholdText } from './household'
 import { keepSharedText } from './sharedCollection'
 import { db } from '../db/database'
 
-// Appli Android native (Capacitor, 2.0). Sur le site et dans l'ancienne appli Play, rien de tout ça ne s'active.
+// Applis Android et iPhone (Capacitor, 2.0). Sur le site et dans l'ancienne appli Play, rien de tout ça ne s'active.
 
 export function isNativeApp(): boolean {
   return Capacitor.isNativePlatform()
@@ -13,6 +13,9 @@ export function isNativeApp(): boolean {
 
 /** Adresse du site (Chrome garde la collection de l'ancienne appli Play pour cette adresse). */
 export const SITE_URL = 'https://notysarkh.github.io/'
+
+/** Politique de confidentialité : dans une appli, la page du site (le navigateur du téléphone ne peut pas ouvrir un fichier de l'appli). */
+export const PRIVACY_URL = `${isNativeApp() ? SITE_URL : './'}confidentialite.html`
 
 /**
  * Ouvre une page du site dans le navigateur du téléphone (onglet Chrome), pas dans l'appli :
@@ -33,7 +36,7 @@ export async function closeBrowser(): Promise<void> {
   }
 }
 
-/** Module Android maison (android/…/IncomingFilePlugin.java) : le fichier reçu par « Partager > Mediamwa ». */
+/** Module maison (IncomingFilePlugin.java sur Android, IncomingFilePlugin.swift sur iPhone) : le fichier reçu par « Partager > Mediamwa ». */
 interface IncomingFilePlugin {
   take(): Promise<{ path?: string; name?: string }>
   addListener(event: 'received', cb: () => void): Promise<PluginListenerHandle>

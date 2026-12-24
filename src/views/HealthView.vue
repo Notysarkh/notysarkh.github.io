@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
 import { computed, onMounted, ref } from 'vue'
+import { isIosApp } from '../lib/device'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import { fmtDateTime, t } from '../i18n'
@@ -21,6 +22,7 @@ import { activeWishes } from '../services/wishlist'
 // sur le téléphone, place utilisée. Un seul bouton : « Sauvegarder maintenant ».
 
 const native = isAutoBackupAvailable()
+const ios = isIosApp()
 const count = useLiveQuery(() => db.cds.count(), 0)
 const wishes = computed(() => activeWishes(settings.wishlist).length)
 const covers = ref<{ kept: number; total: number }>()
@@ -75,7 +77,7 @@ async function saveNow() {
         <span>{{ t('Où') }}</span><b class="place">{{ backupPlace() }}</b>
       </div>
       <div v-if="native && settings.localBackupAt" class="kv">
-        <span>{{ t('Copie pour Google') }}</span><b class="ok">✓ {{ when(settings.localBackupAt) }}</b>
+        <span>{{ ios ? t('Copie pour iCloud') : t('Copie pour Google') }}</span><b class="ok">✓ {{ when(settings.localBackupAt) }}</b>
       </div>
       <div v-if="settings.lastBackupAt && !settings.autoBackupAt" class="kv">
         <span>{{ t('Dernière sauvegarde') }}</span><b>{{ when(settings.lastBackupAt) }}</b>

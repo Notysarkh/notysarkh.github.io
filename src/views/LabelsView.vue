@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { printPage } from '../lib/print'
 import Icon from '../components/Icon.vue'
 import { useMedia } from '../composables/useMedia'
 import { furnitureFor } from '../layout/furniture'
@@ -36,7 +37,7 @@ const labels = computed(() =>
     mode.value,
   ),
 )
-const print = () => window.print()
+const print = () => printPage()
 
 // Libellés en français, traduits à l'affichage.
 const MODES: Record<LabelMode, string> = {

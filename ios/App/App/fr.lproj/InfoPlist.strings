@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "La caméra lit les codes-barres et prend les photos des objets que tu veux reconnaître. Une photo ne quitte l’iPhone que si tu choisis la lecture par Claude.";
+"SHORTCUT_SCAN" = "Scanner";
+"SHORTCUT_BROCANTE" = "Brocante";
+"SHORTCUT_SEARCH" = "Chercher";

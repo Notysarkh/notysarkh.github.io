@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { demoConfigured } from '../services/demo'
+import { demo, demoConfigured, withdrawConsent } from '../services/demo'
+import { isNativeApp, PRIVACY_URL } from '../services/native'
 import Icon from '../components/Icon.vue'
 import SupportCard from '../components/SupportCard.vue'
 import { t } from '../i18n'
@@ -84,8 +85,14 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
         <li>
           {{ t('Sites de vente : ouverts seulement quand tu touches un lien.') }}
         </li>
-        <li>{{ t('Hébergement : GitHub Pages, qui voit ton adresse IP au chargement.') }}</li>
+        <li v-if="!isNativeApp()">{{ t('Hébergement : GitHub Pages, qui voit ton adresse IP au chargement.') }}</li>
       </ul>
+      <p>
+        <a :href="PRIVACY_URL" target="_blank" rel="noopener">{{ t('Politique de confidentialité') }}</a>
+      </p>
+      <button v-if="demo.consent || demo.keyConsent" class="btn" type="button" @click="withdrawConsent">
+        {{ t('Ne plus envoyer mes photos à Claude') }}
+      </button>
     </section>
 
     <section class="card stack">

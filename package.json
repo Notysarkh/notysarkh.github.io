@@ -15,7 +15,8 @@
     "format": "prettier --write \"src/**/*.{ts,vue}\" \"e2e/**/*.ts\" \"worker/src/**/*.ts\" && eslint --fix src worker/src",
     "i18n:leftovers": "node scripts/i18n-leftovers.mjs",
     "knip": "knip",
-    "build:native": "vue-tsc -b && vite build --mode native"
+    "build:native": "vue-tsc -b && vite build --mode native",
+    "ios:prepare": "npm run build:native && cap sync ios && node scripts/ios-version.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.9.0",
@@ -25,6 +26,7 @@
     "@capacitor/browser": "8.0.5",
     "@capacitor/core": "8.7.1",
     "@capacitor/filesystem": "8.1.6",
+    "@capacitor/ios": "8.7.1",
     "@capacitor/share": "8.0.3",
     "@lucide/vue": "^1.88.0",
     "barcode-detector": "^3.2.3",

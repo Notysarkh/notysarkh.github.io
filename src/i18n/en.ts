@@ -2349,6 +2349,16 @@ export const EN: Record<string, string> = {
   Santé: 'Health',
   'Santé de la collection': 'Collection health',
   'Copie pour Google': 'Copy for Google backup',
+  // --- Appli iPhone (24/12/2026) ---
+  'Copie pour iCloud': 'Copy for iCloud backup',
+  'Scanne, identifie et range tes disques, livres, films et jeux.': 'Scan, identify and shelve your music, books, movies and games.',
+  'Commencer ma collection': 'Start my collection',
+  'Lecture par Claude': 'Reading by Claude',
+  'Envoyer tes photos à Claude ?': 'Send your photos to Claude?',
+  'Chaque photo à lire part chez Anthropic (Claude), avec ta clé. Anthropic l’efface sous 30 jours.':
+    'Each photo to read goes to Anthropic (Claude), with your key. Anthropic deletes it within 30 days.',
+  'Ne plus envoyer mes photos à Claude': 'Stop sending my photos to Claude',
+  'Crée une clé API sur ton compte Anthropic.': 'Create an API key in your Anthropic account.',
   'Sauvegarde auto': 'Auto backup',
   'Sauvegarde en cours…': 'Backing up…',
   'Sauvegarde faite.': 'Backup done.',

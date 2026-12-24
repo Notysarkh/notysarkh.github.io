@@ -1,0 +1,82 @@
+# Appli iPhone (App Store) : construite et essayée par GitHub, sur un Mac (gratuit pour un dépôt public).
+# - « Simulateur » : construit l'appli, la lance dans un simulateur d'iPhone et joue les essais (ios/essais/README.md).
+# - « Pour l'App Store » : construit l'appli pour un vrai iPhone, SANS signature. Elle ne s'installe pas telle quelle : la signature
+#   demande le compte Apple, et rien de ce compte (certificat, clé) ne va dans ce dépôt public. Voir docs/ios-publier.md.
+name: Appli iPhone
+
+on:
+  pull_request:
+    paths: ['ios/**', 'capacitor.config.ts', 'package-lock.json', '.github/workflows/ios.yml', 'scripts/ios-version.mjs', 'src/services/phoneOcr.ts']
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md', 'worker/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Xcode 26 : le minimum exigé par Apple depuis le 28/04/2026.
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  simulateur:
+    name: Simulateur
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ios:prepare
+      - run: node ios/essais/construire.mjs
+      - name: Construction
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -derivedDataPath build 2>&1 \
+            | grep -E "error|warning: .*App/App/|BUILD|\*\*" 
+      - name: Essais de l'intérieur
+        run: ios/essais/simulateur.sh ios/App/build/Build/Products/Debug-iphonesimulator
+  appareil:
+    name: Pour l'App Store (sans signature)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ios:prepare
+      - name: Construction
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/Mediamwa.xcarchive CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error|warning: .*App/App/|ARCHIVE|\*\*"
+      - name: Contenu
+        working-directory: ios/App/build/Mediamwa.xcarchive
+        run: |
+          APP=Products/Applications/App.app
+          plutil -p $APP/Info.plist | grep -E "Version|MinimumOS|DTXcode|DTSDK|Identifier|DeviceFamily"
+          lipo -archs $APP/App
+          du -sh $APP
+          ls $APP $APP/fr.lproj
+          test -f $APP/PrivacyInfo.xcprivacy
+          test ! -e $APP/public/sonde.js
+      - run: ditto -c -k --keepParent ios/App/build/Mediamwa.xcarchive Mediamwa-iphone-non-signe.xcarchive.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appli-iphone-non-signee
+          path: Mediamwa-iphone-non-signe.xcarchive.zip
+          retention-days: 14

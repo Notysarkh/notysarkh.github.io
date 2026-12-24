@@ -6,7 +6,7 @@ import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { parseBoardInfo, type BoardInfo } from '../lib/boardGames'
 import { addVisionCost } from '../lib/visionCost'
 import { saveSetting, settings } from './settings'
-import { demoReady, readWithDemo } from './demo'
+import { demoReady, ensureKeyConsent, readWithDemo } from './demo'
 import { recoverIfUpdated } from './updates'
 import { recordPhotoRead } from './perf'
 import { rawLabels, t } from '../i18n'
@@ -214,6 +214,7 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
     if (!demoReady()) throw new Error(t('Clé Anthropic à saisir pour lire avec Claude.'))
     return toSeenItems(await readWithDemo(dataUrl, media, hint), media, hint)
   }
+  if (!(await ensureKeyConsent())) throw new Error(t('Lecture annulée.'))
   // Module téléchargé à la première lecture seulement (pas à l'installation) : hors connexion, message clair.
   const [{ default: Anthropic }, { z }, { zodOutputFormat }] = await loadReader().catch(() => {
     // Nouvelle version arrivée entre-temps : ses fichiers ont remplacé ceux-ci, on recharge l'écran.

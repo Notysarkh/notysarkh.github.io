@@ -42,3 +42,9 @@ worker/.dev.vars
 
 # Titres de la vraie collection (tests locaux de lecture sans clé) : jamais dans le dépôt public
 *.local.json
+
+# Appli iPhone : certificats, clés et paquets ne vont JAMAIS sur GitHub (voir aussi ios/.gitignore).
+*.p8
+*.p12
+*.mobileprovision
+*.ipa

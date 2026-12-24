@@ -2,6 +2,7 @@
 import Icon from './Icon.vue'
 import { ref, watch } from 'vue'
 import { answerConsent, demo, DEMO_SCANS } from '../services/demo'
+import { PRIVACY_URL } from '../services/native'
 import { t } from '../i18n'
 
 // Mode démo, partout dans l'appli : l'accord avant la 1re lecture offerte, la case anti-robot (si Cloudflare a un doute)
@@ -41,17 +42,29 @@ function hideNotice() {
 </script>
 
 <template>
-  <dialog ref="dialog" class="demo-consent" :aria-label="t('Lectures offertes')" @cancel.prevent="refuse" @close="onClose">
+  <dialog
+    ref="dialog"
+    class="demo-consent"
+    :aria-label="demo.askingKey ? t('Lecture par Claude') : t('Lectures offertes')"
+    @cancel.prevent="refuse"
+    @close="onClose"
+  >
     <div class="stack">
       <p class="lead">
-        <Icon name="new" /> <strong>{{ t('{n} lectures offertes pour essayer Claude', { n: DEMO_SCANS }) }}</strong>
+        <Icon name="new" />
+        <strong>{{
+          demo.askingKey ? t('Envoyer tes photos à Claude ?') : t('{n} lectures offertes pour essayer Claude', { n: DEMO_SCANS })
+        }}</strong>
       </p>
-      <p class="small">
+      <p v-if="demo.askingKey" class="small">
+        {{ t('Chaque photo à lire part chez Anthropic (Claude), avec ta clé. Anthropic l’efface sous 30 jours.') }}
+      </p>
+      <p v-else class="small">
         {{ t('Ta photo passe par le serveur de Mediamwa, sans y être gardée, jusqu’à Claude (Anthropic), qui l’efface sous 30 jours.') }}
       </p>
       <p class="small muted">{{ t('Claude peut se tromper : tu vérifies avant de valider.') }}</p>
       <p class="small">
-        <a href="./confidentialite.html" target="_blank" rel="noopener">{{ t('Politique de confidentialité') }}</a>
+        <a :href="PRIVACY_URL" target="_blank" rel="noopener">{{ t('Politique de confidentialité') }}</a>
       </p>
       <div class="row actions">
         <button class="btn" type="button" @click="refuse">{{ t('Non merci') }}</button>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { printPage } from '../lib/print'
 import Icon from '../components/Icon.vue'
 import { computed } from 'vue'
 import { useAllItems } from '../services/allItems'
@@ -12,7 +13,7 @@ import BackLink from '../components/BackLink.vue'
 const all = useAllItems()
 const lists = computed(() => shareLists(all.value, settings.wishlist))
 const today = fmtDate(Date.now())
-const print = () => window.print()
+const print = () => printPage()
 </script>
 
 <template>

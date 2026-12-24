@@ -7,6 +7,7 @@ import { testTmdbKey } from '../services/tmdb'
 import { testRawgKey } from '../services/rawg'
 import { testToken } from '../services/discogs'
 import { demo, demoConfigured, demoPaused, DEMO_SCANS } from '../services/demo'
+import { isIosApp } from '../lib/device'
 import { plural, t } from '../i18n'
 
 // Une fonction qui a besoin d'une clé : on la montre quand même, et on propose de saisir la clé ici même
@@ -24,7 +25,11 @@ const FIELDS = {
     title: 'Anthropic',
     url: 'https://console.anthropic.com/settings/keys',
     test: testAnthropicKey,
-    step: () => t('Ajoute un peu de crédit (payant, environ 1 centime pour 50 photos), puis crée une clé API.'),
+    // Appli iPhone : pas d'invitation à payer ailleurs (règle 3.1.1 d'Apple) ; le coût reste dit juste au-dessus.
+    step: () =>
+      isIosApp()
+        ? t('Crée une clé API sur ton compte Anthropic.')
+        : t('Ajoute un peu de crédit (payant, environ 1 centime pour 50 photos), puis crée une clé API.'),
     cost: () => t('Payant : environ 1 centime pour 50 photos. Les photos sont envoyées à Anthropic.'),
   },
   tmdb: {
