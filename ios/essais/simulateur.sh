@@ -41,8 +41,18 @@ start_with() {
   limit 60 xcrun simctl uninstall "$DEVICE" "$ID"
   limit 120 xcrun simctl install "$DEVICE" "$app"
   say "Appli installée ($name)"
-  : >"$LOG"
-  xcrun simctl launch --console-pty "$DEVICE" "$ID" -AppleLanguages "($LANGUAGE_TAG)" -AppleLocale "$LOCALE" >"$LOG" 2>&1 &
+  # Le simulateur oublie parfois de lancer l'appli (journal vide) : on recommence.
+  for try in 1 2 3; do
+    : >"$LOG"
+    xcrun simctl launch --terminate-running-process --console-pty "$DEVICE" "$ID" -AppleLanguages "($LANGUAGE_TAG)" -AppleLocale "$LOCALE" >"$LOG" 2>&1 &
+    local pid=$!
+    for _ in $(seq 1 45); do
+      [ -s "$LOG" ] && return 0
+      sleep 1
+    done
+    say "L'appli n'a pas démarré (essai $try)"
+    kill "$pid" 2>/dev/null
+  done
 }
 # Attend une ligne du journal : attends <texte> <secondes>
 wait_for() {
@@ -88,7 +98,7 @@ captures)
     say "$name"
   done
   grep -oE "CAPTURE(S)? (RATEE|ERREUR).*" "$LOG"
-  for f in "$OUT/images/$LANGUAGE"-*.png; do print_image "$(basename "$f" .png)" 92; done
+  for f in "$OUT/images/$LANGUAGE"-*.png; do [ -f "$f" ] && print_image "$(basename "$f" .png)" 92; done
   ! grep -qE "CAPTURE(S)? (RATEE|ERREUR)" "$LOG" && grep -q "PRETE 8-partager" "$LOG"
   ;;
 parcours)

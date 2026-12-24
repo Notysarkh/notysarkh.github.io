@@ -5,11 +5,11 @@ compte développeur Apple d'un ami (« le titulaire »). Ce guide sépare ce que
 
 **Jamais dans ce dépôt, qui est public** : le nom du titulaire, son numéro d'équipe, ses certificats, ses clés.
 
-| | Le titulaire du compte | L'auteur de Mediamwa |
-|---|---|---|
-| Une fois | crée l'appli, invite l'auteur | remplit la fiche, les textes et les captures |
-| À chaque version | signe et envoie (10 minutes) | prévient, puis teste avec TestFlight |
-| Pour la mise en vente | donne son accord | envoie au contrôle d'Apple, puis publie |
+|                       | Le titulaire du compte        | L'auteur de Mediamwa                         |
+| --------------------- | ----------------------------- | -------------------------------------------- |
+| Une fois              | crée l'appli, invite l'auteur | remplit la fiche, les textes et les captures |
+| À chaque version      | signe et envoie (10 minutes)  | prévient, puis teste avec TestFlight         |
+| Pour la mise en vente | donne son accord              | envoie au contrôle d'Apple, puis publie      |
 
 ## 1. Le titulaire, une seule fois (environ 20 minutes)
 
@@ -61,12 +61,12 @@ GitHub prête un Mac. Le titulaire travaille dans **sa propre copie** du dépôt
    **+** → clé d'équipe, rôle **Admin** (un rôle plus petit ne peut pas signer). Télécharger le fichier `.p8` : Apple ne le donne qu'une fois.
 3. Dans sa copie → Settings → Secrets and variables → Actions → 4 secrets :
 
-   | Secret | Contenu |
-   |---|---|
-   | `APPLE_KEY_ID` | l'identifiant de la clé |
+   | Secret            | Contenu                                    |
+   | ----------------- | ------------------------------------------ |
+   | `APPLE_KEY_ID`    | l'identifiant de la clé                    |
    | `APPLE_ISSUER_ID` | « Issuer ID », en haut de la page des clés |
-   | `APPLE_KEY_P8` | tout le texte du fichier `.p8` |
-   | `APPLE_TEAM_ID` | le numéro d'équipe |
+   | `APPLE_KEY_P8`    | tout le texte du fichier `.p8`             |
+   | `APPLE_TEAM_ID`   | le numéro d'équipe                         |
 
 4. Actions → **Envoyer à Apple** → Run workflow.
 

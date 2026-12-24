@@ -3,29 +3,29 @@
 Tout ce qui se colle dans App Store Connect, dans l'ordre des écrans. Rien n'a été envoyé à Apple.
 Les longueurs sont vérifiées par `node docs/app-store/verifier-textes.mjs`.
 
-| Fichier | Sert à |
-|---|---|
+| Fichier                        | Sert à                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
 | `captures-fr/`, `captures-en/` | 8 captures par langue, 1320 × 2868 (iPhone 6,9 pouces, la seule taille obligatoire) |
-| `icone-1024.png` | copie de l'icône. Elle est déjà dans l'appli, rien à déposer |
-| `../ios-publier.md` | le pas à pas complet |
+| `icone-1024.png`               | copie de l'icône. Elle est déjà dans l'appli, rien à déposer                        |
+| `../ios-publier.md`            | le pas à pas complet                                                                |
 
 ## 1. Créer l'appli
 
-| Champ | Valeur |
-|---|---|
-| Plateforme | iOS |
-| Nom | `Mediamwa` |
-| Langue principale | Français |
-| Identifiant (Bundle ID) | `io.github.notysarkh.mediamwa` |
-| SKU (interne, jamais affiché) | `mediamwa` |
-| Accès utilisateur | Accès complet |
+| Champ                         | Valeur                         |
+| ----------------------------- | ------------------------------ |
+| Plateforme                    | iOS                            |
+| Nom                           | `Mediamwa`                     |
+| Langue principale             | Français                       |
+| Identifiant (Bundle ID)       | `io.github.notysarkh.mediamwa` |
+| SKU (interne, jamais affiché) | `mediamwa`                     |
+| Accès utilisateur             | Accès complet                  |
 
 ## 2. Informations sur l'app
 
-| Champ | Français | English (U.K.) |
-|---|---|---|
-| Nom (30 max) | `Mediamwa` | `Mediamwa` |
-| Sous-titre (30 max) | `Scanne et range ta collection` | `Scan & shelve your collection` |
+| Champ                        | Français                                           | English (U.K.)                                             |
+| ---------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
+| Nom (30 max)                 | `Mediamwa`                                         | `Mediamwa`                                                 |
+| Sous-titre (30 max)          | `Scanne et range ta collection`                    | `Scan & shelve your collection`                            |
 | Politique de confidentialité | `https://notysarkh.github.io/confidentialite.html` | `https://notysarkh.github.io/confidentialite.html#english` |
 
 - **Catégorie principale** : Style de vie (Lifestyle). **Secondaire** : Utilitaires (Utilities).
@@ -40,6 +40,7 @@ Les longueurs sont vérifiées par `node docs/app-store/verifier-textes.mjs`.
 **Texte promotionnel** (170 max, modifiable sans nouvelle version)
 
 <!-- fr:promo:170 -->
+
 ```
 Photographie une rangée de tranches : ton iPhone lit tous les titres d'un coup. Et en brocante, un scan te dit si tu l'as déjà.
 ```
@@ -47,6 +48,7 @@ Photographie une rangée de tranches : ton iPhone lit tous les titres d'un coup.
 **Mots-clés** (100 octets max, un accent compte double)
 
 <!-- fr:motscles:100 -->
+
 ```
 disque,vinyle,livre,manga,dvd,bluray,jeux,rangement,biblio,code-barres,brocante,tome,inventaire
 ```
@@ -54,6 +56,7 @@ disque,vinyle,livre,manga,dvd,bluray,jeux,rangement,biblio,code-barres,brocante,
 **Description** (4 000 max)
 
 <!-- fr:description:4000 -->
+
 ```
 Mediamwa range toute ta collection : disques, livres, BD, films, jeux vidéo et jeux de société. Sans compte, sans publicité, et tes données restent sur ton iPhone.
 
@@ -112,6 +115,7 @@ Certaines sources facultatives (Discogs, TMDB, OMDb, RAWG, Claude) peuvent utili
 **Promotional text**
 
 <!-- en:promo:170 -->
+
 ```
 Snap a row of spines and your iPhone reads every title in one go. And out bargain hunting, one scan tells you whether you already own it.
 ```
@@ -119,6 +123,7 @@ Snap a row of spines and your iPhone reads every title in one go. And out bargai
 **Keywords**
 
 <!-- en:motscles:100 -->
+
 ```
 record,vinyl,book,comic,manga,dvd,bluray,movie,game,shelf,library,barcode,scanner,catalogue,loan
 ```
@@ -126,6 +131,7 @@ record,vinyl,book,comic,manga,dvd,bluray,movie,game,shelf,library,barcode,scanne
 **Description**
 
 <!-- en:description:4000 -->
+
 ```
 Mediamwa organises your whole collection: records, books, comics, movies, video games and board games. No account, no ads, and your data stays on your iPhone.
 
@@ -179,24 +185,24 @@ Some optional sources (Discogs, TMDB, OMDb, RAWG, Claude) can use your own acces
 
 ### Pour les deux langues
 
-| Champ | Valeur |
-|---|---|
-| URL d'assistance | `https://github.com/Notysarkh/notysarkh.github.io/issues` |
-| URL marketing (facultatif) | laisser vide |
-| Copyright | `2026 Mediamwa` (ou le nom de l'auteur, s'il accepte qu'il soit public) |
-| Version | `2.0.0` (celle de l'appli envoyée) |
+| Champ                      | Valeur                                                                  |
+| -------------------------- | ----------------------------------------------------------------------- |
+| URL d'assistance           | `https://github.com/Notysarkh/notysarkh.github.io/issues`               |
+| URL marketing (facultatif) | laisser vide                                                            |
+| Copyright                  | `2026 Mediamwa` (ou le nom de l'auteur, s'il accepte qu'il soit public) |
+| Version                    | `2.0.0` (celle de l'appli envoyée)                                      |
 
 ## 4. Classification par âge
 
 Réponse à toutes les questions : **Non / Aucun**. Résultat attendu : **4+**. Les seules qui se discutent :
 
-| Question | Réponse | Pourquoi |
-|---|---|---|
-| Accès au Web sans restriction | Non | Les liens s'ouvrent dans Safari. L'appli n'a pas de navigateur libre |
-| Contenu généré par les utilisateurs | Non | Une collection s'envoie à un proche par fichier. Rien n'est publié |
-| Messagerie, réseau social | Non | Aucun échange dans l'appli |
-| Publicité | Non | |
-| Contrôles parentaux, vérification de l'âge | Non | |
+| Question                                   | Réponse | Pourquoi                                                             |
+| ------------------------------------------ | ------- | -------------------------------------------------------------------- |
+| Accès au Web sans restriction              | Non     | Les liens s'ouvrent dans Safari. L'appli n'a pas de navigateur libre |
+| Contenu généré par les utilisateurs        | Non     | Une collection s'envoie à un proche par fichier. Rien n'est publié   |
+| Messagerie, réseau social                  | Non     | Aucun échange dans l'appli                                           |
+| Publicité                                  | Non     |                                                                      |
+| Contrôles parentaux, vérification de l'âge | Non     |                                                                      |
 
 Attention : l'appli peut afficher la jaquette d'un film ou d'un jeu pour adultes **si l'utilisateur la scanne**. Si le contrôle le relève,
 répondre « Thèmes adultes ou suggestifs : peu fréquents » (la classification monte alors).
@@ -205,11 +211,11 @@ répondre « Thèmes adultes ou suggestifs : peu fréquents » (la classificatio
 
 « Collectez-vous des données ? » : **Oui**. Mêmes réponses que dans le fichier de l'appli (`ios/App/App/PrivacyInfo.xcprivacy`) :
 
-| Type de donnée | Quand | Usage | Liée à l'identité | Suivi |
-|---|---|---|---|---|
-| Photos ou vidéos | lecture par Claude, après accord (Anthropic garde jusqu'à 30 jours) | Fonctionnalité de l'app | Non | Non |
-| Historique de recherche | code-barres ou titre envoyé aux bases publiques | Fonctionnalité de l'app | Non | Non |
-| Identifiant de l'appareil | numéro au hasard qui compte les lectures offertes | Fonctionnalité de l'app | Non | Non |
+| Type de donnée            | Quand                                                               | Usage                   | Liée à l'identité | Suivi |
+| ------------------------- | ------------------------------------------------------------------- | ----------------------- | ----------------- | ----- |
+| Photos ou vidéos          | lecture par Claude, après accord (Anthropic garde jusqu'à 30 jours) | Fonctionnalité de l'app | Non               | Non   |
+| Historique de recherche   | code-barres ou titre envoyé aux bases publiques                     | Fonctionnalité de l'app | Non               | Non   |
+| Identifiant de l'appareil | numéro au hasard qui compte les lectures offertes                   | Fonctionnalité de l'app | Non               | Non   |
 
 C'est volontairement prudent : mieux vaut déclarer un peu trop que se faire refuser.
 
@@ -218,6 +224,7 @@ C'est volontairement prudent : mieux vaut déclarer un peu trop que se faire ref
 Identifiants de connexion : **aucun** (pas de compte). Le contact (nom, téléphone, e-mail) est rempli par le titulaire du compte.
 
 <!-- en:notes:4000 -->
+
 ```
 Mediamwa catalogues a personal collection of physical media (records, books, comics, movies, video games, board games) and works out where each item goes on the user's own shelves. No account, no ads, no in-app purchase, no external payment.
 
@@ -247,13 +254,13 @@ All titles, names and covers in the screenshots are fictional.
 
 ## 7. Réponses toutes prêtes
 
-| Question d'Apple | Réponse |
-|---|---|
-| Chiffrement (export) | Rien à répondre : l'appli déclare déjà qu'elle n'utilise que le chiffrement standard (HTTPS) |
-| Identifiant publicitaire (IDFA) | Non |
+| Question d'Apple                                | Réponse                                                                                                                                    |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Chiffrement (export)                            | Rien à répondre : l'appli déclare déjà qu'elle n'utilise que le chiffrement standard (HTTPS)                                               |
+| Identifiant publicitaire (IDFA)                 | Non                                                                                                                                        |
 | Statut de professionnel (DSA, Union européenne) | À déclarer par le titulaire du compte. Appli gratuite, sans pub ni vente : « non professionnel » semble juste, mais c'est à lui de décider |
-| Publication | « Publier manuellement » : rien ne part sans un dernier clic |
-| Achats intégrés, abonnements | Aucun |
+| Publication                                     | « Publier manuellement » : rien ne part sans un dernier clic                                                                               |
+| Achats intégrés, abonnements                    | Aucun                                                                                                                                      |
 
 ## 8. Les 8 captures
 

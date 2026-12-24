@@ -6,7 +6,15 @@ name: Appli iPhone
 
 on:
   pull_request:
-    paths: ['ios/**', 'capacitor.config.ts', 'package-lock.json', '.github/workflows/ios.yml', 'scripts/ios-version.mjs', 'src/services/phoneOcr.ts']
+    paths:
+      [
+        'ios/**',
+        'capacitor.config.ts',
+        'package-lock.json',
+        '.github/workflows/ios.yml',
+        'scripts/ios-version.mjs',
+        'src/services/phoneOcr.ts',
+      ]
   push:
     branches: [main]
     paths-ignore: ['docs/**', '**.md', 'worker/**']

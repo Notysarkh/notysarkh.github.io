@@ -154,7 +154,9 @@ async function main() {
   await Promise.all(
     Object.entries(SITES).map(([name, url]) =>
       check(`Accès ${name}`, async () => {
-        const r = await fetch(url)
+        // Discogs et RAWG refusent une fausse clé sans laisser lire leur réponse, sur le site web comme sur l'iPhone.
+        const r = await fetch(url).catch(() => null)
+        if (!r) return [/Discogs|RAWG/.test(name) ? '?' : false, 'réponse illisible']
         return [r.ok || (r.status === 401 && name.includes('sans')) ? true : '?', `réponse ${r.status}`]
       }),
     ),
