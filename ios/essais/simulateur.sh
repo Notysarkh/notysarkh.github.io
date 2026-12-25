@@ -44,7 +44,7 @@ say "Prêt"
 limit 90 xcrun simctl ui "$DEVICE" appearance light
 limit 90 xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 --operatorName ""
 
-shot() { limit 22 xcrun simctl io "$DEVICE" screenshot --type=png "$OUT/images/$1.png" >/dev/null 2>&1; }
+shot() { limit 42 xcrun simctl io "$DEVICE" screenshot --type=png "$OUT/images/$1.png" >/dev/null 2>&1; }
 # Après un échec : la fin du journal des tests, et quel programme a planté s'il y en a un (l'appli, ou l'outil de test).
 explain_failure() {
   echo "ECHEC fin du journal :"

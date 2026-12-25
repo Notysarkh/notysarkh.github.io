@@ -64,6 +64,8 @@ void (async () => {
         /* iPad : cache la poignée de fenêtre, dans le coin de la barre d'onglets (blanche). */
         .phone::after { content: ''; position: absolute; right: ${d.pad}px; bottom: ${d.pad}px; width: ${shape === 'ipad-' ? 44 : 0}px; height: ${shape === 'ipad-' ? 44 : 0}px;
           background: #fff; border-radius: 0 0 ${d.inner}px 0 }
+        /* iPad en français : cache la date, que le simulateur écrit en anglais dans la barre du haut. */
+        .phone::before { content: ''; position: absolute; left: ${d.pad + 124}px; top: ${d.pad + 8}px; width: ${shape === 'ipad-' && lang === 'fr' ? 106 : 0}px; height: 30px; background: #f6f2ea }
         img { display: block; width: 100%; border-radius: ${d.inner}px }
         </style><h1>${a}<b>${b}</b></h1><p>${c}</p><div class="phone"><img src="data:image/jpeg;base64,${b64(join(raw, file))}"></div></html>`)
       await page.evaluate(() => Promise.all([document.fonts.ready, document.querySelector('img').decode()]))
