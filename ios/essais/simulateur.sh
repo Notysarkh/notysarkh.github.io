@@ -8,7 +8,10 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 MODE="$1"
 LANGUAGE="${2:-fr}"
-DEVICE="${SIMULATEUR:-iPhone 17 Pro Max}"
+MODEL="${SIMULATEUR:-iPhone 18 Pro Max}"
+# Le même modèle existe pour plusieurs versions d'iOS : on prend la plus récente.
+DEVICE=$(xcrun simctl list devices available | grep "$MODEL (" | tail -1 | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+[ -n "$DEVICE" ] || { echo "Pas de simulateur $MODEL"; xcrun simctl list devices available; exit 1; }
 PRODUCTS=ios/App/build/Build/Products/Debug-iphonesimulator
 ID=io.github.notysarkh.mediamwa
 OUT=ios/essais/sortie
@@ -17,8 +20,8 @@ mkdir -p "$OUT/journal" "$OUT/images"
 
 . ios/essais/commun.sh
 
-if ! xcrun simctl list devices booted | grep -q "$DEVICE ("; then
-  say "Démarrage de $DEVICE"
+if ! xcrun simctl list devices booted | grep -q "$DEVICE"; then
+  say "Démarrage de $MODEL"
   limit 60 xcrun simctl boot "$DEVICE"
   limit 300 xcrun simctl bootstatus "$DEVICE" -b | tail -2
 fi
@@ -74,7 +77,7 @@ parcours)
   cp "$OUT/sauvegarde.json" "$DATA/${COPY#*/data/Containers/Data/Application/*/}"
   say "Parcours joués au doigt"
   rm -rf "$OUT/parcours.xcresult"
-  (cd ios/App && xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "platform=iOS Simulator,name=$DEVICE" \
+  (cd ios/App && xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "platform=iOS Simulator,id=$DEVICE" \
     -derivedDataPath build -resultBundlePath "../essais/sortie/parcours.xcresult" 2>&1) >"$OUT/journal/parcours.txt"
   RESULT=$?
   grep -E "Test Case|error:|\*\*" "$OUT/journal/parcours.txt" | head -40

@@ -30,7 +30,8 @@ Seul le titulaire peut le faire : sur un compte individuel, les certificats rest
 
 ### Avec un Mac (le plus simple)
 
-Il faut Xcode 26 ou plus récent, et Node.js 24.
+Il faut **Xcode 27.1 ou plus récent** (donc macOS 26.6 ou plus récent) et Node.js 24. Avec un Xcode plus ancien, l'appli marche mais ne remplit
+pas l'écran de l'iPhone Duo, le pliant ([Apple](https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo)).
 
 ```
 git clone https://github.com/Notysarkh/notysarkh.github.io.git mediamwa
@@ -95,6 +96,7 @@ Le simulateur n'a pas de caméra : ces points n'ont **jamais** été essayés su
 - [ ] Appui long sur l'icône : Scanner, Brocante, Chercher
 - [ ] Lancer « Infos manquantes », verrouiller l'iPhone, revenir : la recherche reprend
 - [ ] Mode sombre, et grande taille de texte
+- [ ] Si quelqu'un a un iPhone Duo : ouvrir et fermer le téléphone pendant un scan, la caméra doit se rallumer toute seule
 
 Différence avec Android : iOS **met en pause** une appli réduite après quelques secondes. Une longue recherche garde l'écran allumé, et reprend quand on revient.
 

@@ -20,8 +20,8 @@ import Icon from './Icon.vue'
 <style scoped>
 .save-error {
   position: fixed;
-  left: 12px;
-  right: 12px;
+  left: calc(12px + var(--rail-left));
+  right: calc(12px + var(--rail-right));
   top: calc(env(safe-area-inset-top) + 12px);
   z-index: 60;
   max-width: 560px;

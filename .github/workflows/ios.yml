@@ -28,14 +28,14 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Xcode 26 : le minimum exigé par Apple depuis le 28/04/2026.
-  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  # Xcode 27.1 au moins : construite avec un Xcode plus ancien, l'appli ne remplit pas l'écran de l'iPhone Duo (pliant).
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 
 jobs:
   simulateur:
     name: Simulateur
     if: github.event_name != 'push'
-    runs-on: macos-26
+    runs-on: xcode-27
     # Un seul Mac pour tous les essais : ils sont souvent rares chez GitHub, et le simulateur ne démarre qu'une fois.
     timeout-minutes: 60
     env:
@@ -55,7 +55,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug \
-            -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -derivedDataPath build 2>&1 \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 2>&1 \
             | grep -E "error|warning: .*App/App/|BUILD|\*\*"
       - name: De l'intérieur de l'appli
         run: ios/essais/simulateur.sh sonde
@@ -70,7 +70,7 @@ jobs:
         run: ios/essais/simulateur.sh parcours
   appareil:
     name: Pour l'App Store (sans signature)
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

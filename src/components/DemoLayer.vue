@@ -100,15 +100,15 @@ function hideNotice() {
 }
 .demo-turnstile {
   position: fixed;
-  left: 50%;
+  left: calc(50% + (var(--rail-left) - var(--rail-right)) / 2);
   bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 12px);
   transform: translateX(-50%);
   z-index: 60;
 }
 .demo-toast {
   position: fixed;
-  left: 12px;
-  right: 12px;
+  left: calc(12px + var(--rail-left));
+  right: calc(12px + var(--rail-right));
   top: calc(env(safe-area-inset-top) + 12px);
   z-index: 50;
   max-width: 560px;

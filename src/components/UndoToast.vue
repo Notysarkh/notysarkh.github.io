@@ -15,8 +15,8 @@ import { t } from '../i18n'
 <style scoped>
 .undo-toast {
   position: fixed;
-  left: 12px;
-  right: 12px;
+  left: calc(12px + var(--rail-left));
+  right: calc(12px + var(--rail-right));
   bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 12px);
   z-index: 50;
   max-width: 560px;

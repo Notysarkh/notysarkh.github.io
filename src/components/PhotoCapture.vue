@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import Icon from './Icon.vue'
-import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { photoToThumbnail, videoToThumbnail } from '../lib/image'
-import { cameraErrorMessage, closeCamera, openCamera } from '../lib/camera'
+import { cameraErrorMessage, closeCamera, isCameraDead, openCamera } from '../lib/camera'
+import { onFold } from '../services/foldable'
 import { photoSize, prepareRead } from '../services/photoReader'
 import { t } from '../i18n'
 
@@ -86,7 +87,24 @@ async function onFile(event: Event) {
   if (file) emit('photo', await photoToThumbnail(file, maxSize()))
 }
 
-onBeforeUnmount(stop)
+// Téléphone pliant : plié ou déplié pendant la visée, il peut couper la caméra. On la rallume.
+let foldTimer: ReturnType<typeof setTimeout> | undefined
+let stopFold = () => {}
+onMounted(() => {
+  stopFold = onFold(() => {
+    clearTimeout(foldTimer)
+    foldTimer = setTimeout(() => {
+      if (!open.value || !stream || !isCameraDead(stream)) return
+      stop()
+      void start()
+    }, 800)
+  })
+})
+onBeforeUnmount(() => {
+  stopFold()
+  clearTimeout(foldTimer)
+  stop()
+})
 </script>
 
 <template>

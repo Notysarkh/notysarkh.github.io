@@ -13,10 +13,10 @@ permissions:
 jobs:
   envoyer:
     if: github.repository_owner != 'Notysarkh'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       KEY_ID: ${{ secrets.APPLE_KEY_ID }}
       ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

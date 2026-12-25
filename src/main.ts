@@ -21,6 +21,7 @@ import { keepMissingCovers, startCoverKeeping, warmCovers } from './services/cov
 import { enrichJob, resumeEnrichIfInterrupted } from './services/enrichJob'
 import { gapsJob, resumeOnlineGapsIfInterrupted } from './services/gapsOnline'
 import { longWorks } from './services/longWork'
+import { startFoldable } from './services/foldable'
 import './styles.css'
 
 // Point de départ de l'appli : on charge les réglages, puis on affiche l'interface.
@@ -51,6 +52,8 @@ async function start() {
   const app = createApp(App)
   watchSaveErrors(app)
   app.use(router).mount('#app')
+  // Téléphone pliant : la page garde sa place quand on le plie ou le déplie.
+  startFoldable()
   // Lecture offerte : la vérification anti-robot (lente sur certains téléphones) se prépare dès l'ouverture.
   warmUpPhotoReading()
   if (Capacitor.isNativePlatform()) {

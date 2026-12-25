@@ -369,6 +369,33 @@ onBeforeUnmount(() => {
     right: calc(50% - 4px);
   }
 }
+/* iPhone Duo : les onglets, l'un sous l'autre, en bas de la bande du côté (l'heure et la caméra sont en haut). */
+:root[data-rail] .tabbar {
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width: calc(var(--rail-left) + var(--rail-right));
+  grid-auto-flow: row;
+  grid-auto-rows: 54px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+:root[data-rail='right'] .tabbar {
+  left: auto;
+}
+:root[data-rail='left'] .tabbar {
+  right: auto;
+}
+:root[data-rail] .tab {
+  flex-direction: column;
+  gap: 2px;
+  height: auto;
+  font-size: 0.68rem;
+}
+:root[data-rail] .count {
+  top: 0;
+  left: calc(50% + 8px);
+  right: auto;
+}
 /* L'icône est posée sur une pastille, dorée quand l'onglet est actif. */
 .tab .icon {
   display: inline-flex;
