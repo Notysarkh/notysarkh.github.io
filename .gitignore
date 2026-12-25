@@ -52,3 +52,5 @@ worker/.dev.vars
 private_keys/
 *.mobileprovision
 *.ipa
+
+__pycache__
