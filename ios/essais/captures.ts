@@ -1,33 +1,13 @@
-import { computeLayout, applyLayout } from '../../src/services/layout'
-import { computePlan } from '../../src/services/classification'
-import { defaultFurniture } from '../../src/layout/furniture'
-import { loadSettings, saveSetting } from '../../src/services/settings'
 import { db } from '../../src/db/database'
 import { coverDb } from '../../src/services/coverCache'
+import { en, fill, until, wait } from './fictive'
 
 // Captures de la fiche App Store (voir README.md) : remplit l'appli d'une collection FICTIVE, puis ouvre les 8 écrans
 // l'un après l'autre. À chaque écran prêt, « CAPTURE PRETE nom » sort dans le journal et simulateur.sh prend la photo.
 // La langue est celle de l'iPhone simulé. Seule la recherche MusicBrainz est imitée (les albums sont inventés) ;
 // la photo du 2e écran est vraiment lue par l'iPhone.
 
-declare global {
-  interface Window {
-    __fictive: string
-  }
-}
-
-const en = navigator.language.startsWith('en')
 const STEP = 'mediamwa-captures'
-const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
-async function until<T>(find: () => T | null | undefined | false, ms = 25_000): Promise<T> {
-  for (let t = 0; t < ms; t += 200) {
-    const v = find()
-    if (v) return v
-    await wait(200)
-  }
-  throw new Error('attente trop longue')
-}
-const buttonWith = (text: string) => [...document.querySelectorAll<HTMLElement>('button, a')].find((b) => b.textContent?.includes(text))
 const setting = (key: string, value: unknown) => db.settings.put({ key, value })
 /** Descend dans l'écran pour que cet élément arrive juste sous l'en-tête. */
 function scrollTo(el: Element | null | undefined, margin = 90) {
@@ -221,18 +201,6 @@ const screens: Screen[] = [
     },
   },
 ]
-
-async function fill() {
-  window.__fictive = `?lang=${en ? 'en' : 'fr'}&media=cd&view=liste&app=clair`
-  // @ts-expect-error fichier fabriqué par construire.mjs
-  await import('./sortie/collection-fictive')
-  await loadSettings()
-  // Un nouveau téléphone n'a pas de meuble : on en décrit un, et tout y est déjà rangé sauf le disque du 4e écran.
-  await saveSetting('furniture', defaultFurniture())
-  const plan = await computePlan('cd')
-  await applyLayout(plan, computeLayout(plan, 'cd'), 'cd')
-  await db.cds.filter((c) => c.media === 'cd' && c.title !== 'Blue Corners').modify({ shelvedAt: Date.now() })
-}
 
 async function open(step: number) {
   const s = screens[step]

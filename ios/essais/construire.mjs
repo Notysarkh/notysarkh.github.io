@@ -1,4 +1,4 @@
-// Fabrique sonde.js et captures.js (dans ios/essais/sortie), à partir du vrai code de l'appli (src/).
+// Fabrique sonde.js, captures.js et pliant.js (dans ios/essais/sortie), à partir du vrai code de l'appli (src/).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { build } from 'vite'
@@ -19,7 +19,7 @@ writeFileSync(
     .replace(/document\.getElementById\('s'\)[^\n]*/, '')}\nexport {}\n`,
 )
 
-for (const name of ['sonde', 'captures']) {
+for (const name of ['sonde', 'captures', 'pliant']) {
   await build({
     configFile: false,
     root,
