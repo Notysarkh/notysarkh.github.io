@@ -3,11 +3,12 @@
 Tout ce qui se colle dans App Store Connect, dans l'ordre des écrans. Rien n'a été envoyé à Apple.
 Les longueurs sont vérifiées par `node docs/app-store/verifier-textes.mjs`.
 
-| Fichier                        | Sert à                                                                              |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
-| `captures-fr/`, `captures-en/` | 8 captures par langue, 1320 × 2868 (iPhone 6,9 pouces, la seule taille obligatoire) |
-| `icone-1024.png`               | copie de l'icône. Elle est déjà dans l'appli, rien à déposer                        |
-| `../ios-publier.md`            | le pas à pas complet                                                                |
+| Fichier                                  | Sert à                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| `captures-fr/`, `captures-en/`           | 8 captures par langue, 1320 × 2868 (iPhone 6,9 pouces, obligatoire) |
+| `captures-ipad-fr/`, `captures-ipad-en/` | 8 captures par langue, 2064 × 2752 (iPad 13 pouces, obligatoire)    |
+| `icone-1024.png`                         | copie de l'icône. Elle est déjà dans l'appli, rien à déposer        |
+| `../ios-publier.md`                      | le pas à pas complet                                                |
 
 ## 1. Créer l'appli
 
@@ -42,7 +43,7 @@ Les longueurs sont vérifiées par `node docs/app-store/verifier-textes.mjs`.
 <!-- fr:promo:170 -->
 
 ```
-Photographie une rangée de tranches : ton iPhone lit tous les titres d'un coup. Et en brocante, un scan te dit si tu l'as déjà.
+Photographie une rangée de tranches : ton appareil lit tous les titres d'un coup. Et en brocante, un scan te dit si tu l'as déjà.
 ```
 
 **Mots-clés** (100 octets max, un accent compte double)
@@ -58,12 +59,12 @@ disque,vinyle,livre,manga,dvd,bluray,jeux,rangement,biblio,code-barres,brocante,
 <!-- fr:description:4000 -->
 
 ```
-Mediamwa range toute ta collection : disques, livres, BD, films, jeux vidéo et jeux de société. Sans compte, sans publicité, et tes données restent sur ton iPhone.
+Mediamwa range toute ta collection : disques, livres, BD, films, jeux vidéo et jeux de société. Sans compte, sans publicité, et tes données restent sur ton iPhone ou ton iPad.
 
 SCANNE, C'EST IDENTIFIÉ
 • Vise le code-barres : artiste ou auteur, titre, année et pochette sont retrouvés dans de grandes bases publiques (MusicBrainz, BnF, Open Library, Wikidata…).
 • Pas de code-barres ? Photographie la couverture, ou toute une rangée de tranches : chaque titre est lu et reconnu d'un coup.
-• La lecture peut se faire directement sur l'iPhone, sans rien envoyer, ou avec l'intelligence artificielle Claude, si tu l'acceptes.
+• La lecture peut se faire directement sur l'appareil, sans rien envoyer, ou avec l'intelligence artificielle Claude, si tu l'acceptes.
 • Ou cherche simplement par titre.
 
 CINQ UNIVERS
@@ -99,11 +100,11 @@ NE RIEN RATER
 
 PARTAGE ET FOYER
 • Envoie ta collection à tes proches pour les cadeaux : ils voient ce que tu as déjà et tes envies, sans installer l'appli.
-• Mon foyer : la même collection sur plusieurs téléphones.
+• Mon foyer : la même collection sur plusieurs téléphones et tablettes.
 • Sauvegarde automatique dans un fichier que tu choisis, par exemple dans iCloud Drive.
 
 TES DONNÉES RESTENT CHEZ TOI
-Ta collection est enregistrée uniquement sur ton iPhone. Pas de compte, pas de statistiques d'usage, pas de publicité. Pour reconnaître un objet, l'appli n'envoie que son code-barres ou son titre. Une photo ne part que si tu choisis la lecture par Claude et que tu donnes ton accord.
+Ta collection est enregistrée uniquement sur ton appareil. Pas de compte, pas de statistiques d'usage, pas de publicité. Pour reconnaître un objet, l'appli n'envoie que son code-barres ou son titre. Une photo ne part que si tu choisis la lecture par Claude et que tu donnes ton accord.
 
 Certaines sources facultatives (Discogs, TMDB, OMDb, RAWG, Claude) peuvent utiliser ta propre clé d'accès, à saisir dans les Réglages.
 ```
@@ -117,7 +118,7 @@ Certaines sources facultatives (Discogs, TMDB, OMDb, RAWG, Claude) peuvent utili
 <!-- en:promo:170 -->
 
 ```
-Snap a row of spines and your iPhone reads every title in one go. And out bargain hunting, one scan tells you whether you already own it.
+Snap a row of spines and your device reads every title in one go. And out bargain hunting, one scan tells you whether you already own it.
 ```
 
 **Keywords**
@@ -133,12 +134,12 @@ record,vinyl,book,comic,manga,dvd,bluray,movie,game,shelf,library,barcode,scanne
 <!-- en:description:4000 -->
 
 ```
-Mediamwa organises your whole collection: records, books, comics, movies, video games and board games. No account, no ads, and your data stays on your iPhone.
+Mediamwa organises your whole collection: records, books, comics, movies, video games and board games. No account, no ads, and your data stays on your iPhone or iPad.
 
 SCAN IT, IT'S IDENTIFIED
 • Point the camera at the barcode: artist or author, title, year and cover are found in large public databases (MusicBrainz, BnF, Open Library, Wikidata…).
 • No barcode? Snap the cover, or a whole row of spines: every title is read and recognised in one go.
-• Photos can be read right on your iPhone, with nothing sent, or by Claude, an artificial intelligence, if you agree to it.
+• Photos can be read right on your device, with nothing sent, or by Claude, an artificial intelligence, if you agree to it.
 • Or simply search by title.
 
 FIVE UNIVERSES
@@ -174,11 +175,11 @@ MAKE IT YOURS
 
 SHARE AND HOUSEHOLD
 • Send your collection to family and friends for gift ideas: they see what you already own and your wishlist, without installing the app.
-• My household: the same collection on several phones.
+• My household: the same collection on several phones and tablets.
 • Automatic backup to a file you choose, in iCloud Drive for instance.
 
 YOUR DATA STAYS WITH YOU
-Your collection is stored only on your iPhone. No account, no usage analytics, no ads. To recognise an item, the app only sends its barcode or title. A photo only leaves your iPhone if you choose reading by Claude and give your consent.
+Your collection is stored only on your device. No account, no usage analytics, no ads. To recognise an item, the app only sends its barcode or title. A photo only leaves your device if you choose reading by Claude and give your consent.
 
 Some optional sources (Discogs, TMDB, OMDb, RAWG, Claude) can use your own access key, entered in Settings.
 ```
@@ -231,7 +232,7 @@ Mediamwa catalogues a personal collection of physical media (records, books, com
 HOW TO TEST (about 3 minutes)
 1. On the welcome screen, tap "Commencer ma collection" / "Start my collection".
 2. Tap "Scanner", allow the camera and scan the barcode of any book or CD. If you have none at hand, type 9782070612758 (a book). Tap "Valider" / "Confirm" to add it.
-3. Tap "By photo", choose "Phone" (on-device reading with Apple's Vision framework, nothing is sent), then photograph a row of book spines.
+3. Tap "By photo", choose "Phone" ("iPad" on an iPad; on-device reading with Apple's Vision framework, nothing is sent), then photograph a row of book spines.
 4. Tap "Shelving" to describe a piece of furniture, then open an item: "Where to shelve it" gives the exact slot.
 5. Settings > Backup: pick a file location; the app then keeps that file up to date by itself.
 
@@ -270,6 +271,11 @@ All titles, names and covers in the screenshots are fictional.
 Elles viennent de l'appli iPhone, dans un simulateur d'iPhone 17 Pro Max, avec une collection **fictive**. La lecture de la photo (capture 2) est
 vraiment faite par l'iPhone ; la réponse de MusicBrainz est imitée, puisque les albums sont inventés.
 Pour les refaire : étiquette « captures » sur une PR, puis `node docs/app-store/composer.cjs` (voir `ios/essais/README.md`).
+
+### iPad
+
+Les mêmes 8 écrans, tablette debout : `captures-ipad-fr` et `captures-ipad-en` (2064 × 2752). À déposer dans la partie « iPad 13 pouces ».
+Obligatoires, car l'appli marche sur iPad. Les iPad plus petits reprennent ces images.
 
 ### iPhone Duo (le pliant)
 

@@ -1,6 +1,6 @@
-# Publier l'appli iPhone
+# Publier l'appli iPhone et iPad
 
-L'appli iPhone est la même que l'appli Android : le code de Mediamwa, dans une appli Capacitor (`ios/`). Elle est publiée sur le
+L'appli iPhone et iPad (une seule appli) est la même que l'appli Android : le code de Mediamwa, dans une appli Capacitor (`ios/`). Elle est publiée sur le
 compte développeur Apple d'un ami (« le titulaire »). Ce guide sépare ce que fait chacun, sans échanger de mot de passe.
 
 **Jamais dans ce dépôt, qui est public** : le nom du titulaire, son numéro d'équipe, ses certificats, ses clés.
@@ -96,6 +96,7 @@ Le simulateur n'a pas de caméra : ces points n'ont **jamais** été essayés su
 - [ ] Appui long sur l'icône : Scanner, Brocante, Chercher
 - [ ] Lancer « Infos manquantes », verrouiller l'iPhone, revenir : la recherche reprend
 - [ ] Mode sombre, et grande taille de texte
+- [ ] Si quelqu'un a un iPad : scanner debout et couché, réduire l'appli à une fenêtre pendant un scan, imprimer, partager une collection
 - [ ] Si quelqu'un a un iPhone Duo : ouvrir et fermer le téléphone pendant un scan, la caméra doit se rallumer toute seule
 
 Différence avec Android : iOS **met en pause** une appli réduite après quelques secondes. Une longue recherche garde l'écran allumé, et reprend quand on revient.
@@ -130,6 +131,7 @@ sortie sur l'App Store, qu'aucune ne soit en cours de contrôle, et que les deux
 ## 7. Pour qui touche au code
 
 - `npm run ios:prepare` : site → `ios/App/App/public`, version → `ios/version.xcconfig`. À lancer avant toute construction.
+- `.github/workflows/ios-ipad.yml` : l'appli dans un iPad simulé, debout, couché et en petite fenêtre.
 - `.github/workflows/ios.yml` : construit et essaie l'appli à chaque PR qui touche à l'iPhone, sans signature.
 - Modules maison : `ios/App/App/*.swift`, un par besoin, derrière les mêmes noms que sur Android quand c'est possible.
 - Essais et captures : [ios/essais/README.md](../ios/essais/README.md).

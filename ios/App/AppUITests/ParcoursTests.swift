@@ -56,3 +56,102 @@ final class ParcoursTests: XCTestCase {
         shot("4-sauvegarde-auto")
     }
 }
+
+/// Essais sur iPad : tourner la tablette, puis réduire l'appli à une petite fenêtre. Lancés par « simulateur.sh ipad », sur
+/// une copie de l'appli qui affiche ses mesures (ios/essais/pliant.ts) : taille de la page, marges, débordement.
+final class IpadTests: XCTestCase {
+
+    private let app = XCUIApplication()
+
+    override func setUp() {
+        continueAfterFailure = true
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+    }
+
+    private func element(_ predicate: String, _ text: String) -> XCUIElement {
+        app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label \(predicate) %@", text)).firstMatch
+    }
+
+    /// Ce que dit la page : « ecran=… | page=… | marges=… | deborde=… ».
+    private func measures(_ name: String) -> [String: String] {
+        let sign = element("BEGINSWITH", "MESURES")
+        XCTAssertTrue(sign.waitForExistence(timeout: 60), "Pas de mesures (\(name))")
+        sleep(2)
+        let label = sign.label
+        let note = XCTAttachment(string: "NOTE \(name) : \(label.components(separatedBy: " | visibles").first ?? label)\n")
+        note.name = "note-\(name)"
+        note.lifetime = .keepAlways
+        add(note)
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+        var values: [String: String] = [:]
+        for part in label.dropFirst("MESURES ".count).components(separatedBy: " | ") {
+            let pair = part.split(separator: "=", maxSplits: 1).map(String.init)
+            if pair.count == 2 { values[pair[0]] = pair[1] }
+        }
+        return values
+    }
+
+    private func tour(_ pose: String) {
+        for tab in ["Accueil", "Collection", "Scanner", "Rangement", "Brocante"] {
+            let link = app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH %@", tab)).firstMatch
+            XCTAssertTrue(link.waitForExistence(timeout: 20), "Onglet \(tab) introuvable (\(pose))")
+            // Le dernier lien de ce nom : l'onglet, pas le bandeau du haut.
+            app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH %@", tab)).allElementsBoundByIndex.last?.tap()
+            XCTAssertEqual(measures("\(pose)-\(tab)")["deborde"], "0", "\(tab) déborde (\(pose))")
+        }
+        element("==", "Retour").tap()
+    }
+
+    func test1DeboutEtCouche() {
+        tour("debout")
+        app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH 'Collection'")).allElementsBoundByIndex.last?.tap()
+        let before = measures("avant-de-tourner")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let after = measures("apres")
+        XCTAssertNotEqual(before["page"], after["page"], "L'appli n'a pas tourné")
+        XCTAssertEqual(before["session"], after["session"], "L'appli s'est relancée en tournant")
+        XCTAssertEqual(before["ecran"], after["ecran"])
+        tour("couche")
+    }
+
+    func test2PetiteFenetre() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        let menu = settings.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Multitasking'")).firstMatch
+        for _ in 0..<6 where !menu.isHittable { settings.swipeUp() }
+        if menu.exists { menu.tap() }
+        let windowed = settings.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Windowed Apps'")).firstMatch
+        if windowed.waitForExistence(timeout: 10) { windowed.tap() }
+        keep("reglages", settings)
+
+        app.activate()
+        let full = measures("fenetre-avant")
+        // On tire le coin en bas à droite vers le milieu de l'écran.
+        let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let corner = screen.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(CGVector(dx: -6, dy: -6))
+        corner.press(
+            forDuration: 0.4, thenDragTo: screen.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.85)), withVelocity: .slow,
+            thenHoldForDuration: 0.5)
+        let small = measures("fenetre-apres")
+        XCTAssertNotEqual(full["page"], small["page"], "La fenêtre n'a pas changé de taille")
+        XCTAssertEqual(full["session"], small["session"], "L'appli s'est relancée en changeant de taille")
+        tour("fenetre")
+    }
+
+    private func keep(_ name: String, _ other: XCUIApplication) {
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+        let tree = XCTAttachment(string: other.debugDescription.split(separator: "\n").prefix(120).map { "NOTE \(name) \($0)" }.joined(separator: "\n"))
+        tree.name = "arbre-\(name)"
+        tree.lifetime = .keepAlways
+        add(tree)
+    }
+}

@@ -5,7 +5,7 @@ Tout tourne dans le navigateur. Il n'y a ni serveur ni compte : les données res
 
 - En ligne : https://notysarkh.github.io/. Chaque push sur `main` est publié en environ 2 minutes par `.github/workflows/deploy.yml`.
 - Android : appli Google Play (Capacitor), dans `android/`. Le test fermé est en cours.
-- iPhone : appli Capacitor, dans `ios/`, à publier par un ami sur son compte Apple (`docs/ios-publier.md`). Rien de ce compte (nom, équipe, certificats, clés) ne va dans le dépôt.
+- iPhone et iPad : une seule appli Capacitor, dans `ios/`, à publier par un ami sur son compte Apple (`docs/ios-publier.md`). Rien de ce compte (nom, équipe, certificats, clés) ne va dans le dépôt.
 - **Contexte complet** (historique, décisions, questions ouvertes, méthode) : [docs/contexte/README.md](docs/contexte/README.md). Lis-le avant une grosse tâche.
 
 ## Parler avec l'utilisateur

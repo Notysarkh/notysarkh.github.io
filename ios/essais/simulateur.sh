@@ -4,6 +4,8 @@
 #   simulateur.sh sonde               vérifications de l'intérieur de l'appli (lecture de photos, bases, anti-robot…)
 #   simulateur.sh parcours            sauvegarde en quittant l'appli, puis parcours joués au doigt (ParcoursTests.swift)
 #   simulateur.sh captures fr|en      les 8 captures de la fiche App Store
+#   simulateur.sh ipad                sur un iPad : debout, couché, puis dans une petite fenêtre (IpadTests)
+# SIMULATEUR choisit le modèle, PREFIXE le début du nom des captures (« ipad- »).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 MODE="$1"
@@ -30,6 +32,27 @@ limit 90 xcrun simctl ui "$DEVICE" appearance light
 limit 90 xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 --operatorName ""
 
 shot() { limit 14 xcrun simctl io "$DEVICE" screenshot --type=png "$OUT/images/$1.png" >/dev/null 2>&1; }
+# Joue une classe de tests (ParcoursTests.swift), et rend ses images et ses notes dans le journal : play <classe>
+play() {
+  say "Joué au doigt : $1"
+  rm -rf "$OUT/parcours.xcresult" "$OUT/pieces"
+  (cd ios/App && xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "platform=iOS Simulator,id=$DEVICE" \
+    -only-testing:"AppUITests/$1" -derivedDataPath build -resultBundlePath "../essais/sortie/parcours.xcresult" 2>&1) >"$OUT/journal/parcours.txt"
+  local result=$? i=0
+  grep -E "Test Case|error:|\*\*" "$OUT/journal/parcours.txt" | head -40
+  xcrun xcresulttool export attachments --path "$OUT/parcours.xcresult" --output-path "$OUT/pieces" >/dev/null
+  for f in "$OUT"/pieces/*.png "$OUT"/pieces/*.jpg "$OUT"/pieces/*.jpeg "$OUT"/pieces/*.heic; do
+    [ -f "$f" ] || continue
+    i=$((i + 1))
+    [ $i -le 30 ] || break
+    sips -s format png "$f" --out "$OUT/images/parcours-$i.png" >/dev/null
+    echo "IMAGE parcours-$i = $(basename "$f")"
+    print_image "parcours-$i" 60 1000
+  done
+  grep -hE "^NOTE " "$OUT"/pieces/*.txt | sort
+  grep -E "exportedFileName|suggestedHumanReadableName" "$OUT/pieces/manifest.json" | head -80
+  return $result
+}
 case "$MODE" in
 sonde)
   start_with sonde
@@ -48,7 +71,16 @@ sonde)
   grep -q "SONDE FIN" "$LOG" && ! grep -q "SONDE KO" "$LOG"
   ;;
 captures)
-  take_captures "$LANGUAGE"
+  take_captures "${PREFIXE:-}$LANGUAGE"
+  ;;
+ipad)
+  # Remplit la collection, puis joue les tests sur cette copie de l'appli : elle affiche ses mesures (pliant.ts).
+  start_with pliant
+  wait_for "PLIANT PRET" 240 || exit 1
+  rm -rf "$PRODUCTS/App.app"
+  cp -R "$OUT/pliant.app" "$PRODUCTS/App.app"
+  play IpadTests
+  exit $?
   ;;
 parcours)
   # 1. L'appli remplie passe à l'arrière-plan : elle doit écrire sa copie de secours toute seule.
@@ -67,22 +99,7 @@ parcours)
   DATA=$(limit 30 xcrun simctl get_app_container "$DEVICE" "$ID" data)
   mkdir -p "$DATA/$(dirname "${COPY#*/data/Containers/Data/Application/*/}")"
   cp "$OUT/sauvegarde.json" "$DATA/${COPY#*/data/Containers/Data/Application/*/}"
-  say "Parcours joués au doigt"
-  rm -rf "$OUT/parcours.xcresult"
-  (cd ios/App && xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "platform=iOS Simulator,id=$DEVICE" \
-    -derivedDataPath build -resultBundlePath "../essais/sortie/parcours.xcresult" 2>&1) >"$OUT/journal/parcours.txt"
-  RESULT=$?
-  grep -E "Test Case|error:|\*\*" "$OUT/journal/parcours.txt" | head -40
-  xcrun xcresulttool export attachments --path "$OUT/parcours.xcresult" --output-path "$OUT/pieces" >/dev/null
-  i=0
-  for f in "$OUT"/pieces/*.png "$OUT"/pieces/*.jpg "$OUT"/pieces/*.jpeg "$OUT"/pieces/*.heic; do
-    [ -f "$f" ] || continue
-    i=$((i + 1))
-    [ $i -le 14 ] || break
-    sips -s format png "$f" --out "$OUT/images/parcours-$i.png" >/dev/null
-    print_image "parcours-$i" 60 1000
-  done
-  grep -E "exportedFileName|suggestedHumanReadableName" "$OUT/pieces/manifest.json" | head -40
-  exit $RESULT
+  play ParcoursTests
+  exit $?
   ;;
 esac

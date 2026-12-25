@@ -1,6 +1,7 @@
 // Met chaque capture brute du simulateur dans son cadre, avec sa légende : 1320 × 2868, PNG sans transparence (exigé par Apple).
 // Usage : node docs/app-store/composer.cjs <dossier des captures brutes : fr-1-accueil.jpg, en-1-accueil.jpg…>
 // Celles de l'iPhone Duo ouvert (duo-fr-1-accueil.jpg…) vont dans captures-duo-fr et captures-duo-en : 2007 × 2853.
+// Celles de l'iPad (ipad-fr-1-accueil.jpg…) vont dans captures-ipad-fr et captures-ipad-en : 2064 × 2752.
 const { readdirSync, readFileSync, mkdirSync } = require('node:fs')
 const { resolve, join } = require('node:path')
 const { chromium } = require('playwright')
@@ -34,12 +35,13 @@ const TEXTS = {
 const SHAPES = {
   '': { width: 1320, height: 2868, h1: 104, h1Top: 150, p: 45, pTop: 34, top: 600, screen: 970, pad: 20, outer: 172, inner: 152 },
   'duo-': { width: 2007, height: 2853, h1: 124, h1Top: 110, p: 56, pTop: 26, top: 560, screen: 1480, pad: 24, outer: 124, inner: 100 },
+  'ipad-': { width: 2064, height: 2752, h1: 124, h1Top: 100, p: 56, pTop: 26, top: 540, screen: 1500, pad: 46, outer: 90, inner: 44 },
 }
 
 void (async () => {
   const browser = await chromium.launch()
   const page = await browser.newPage()
-  for (const [shape, lang] of ['', 'duo-'].flatMap((s) => ['fr', 'en'].map((l) => [s, l]))) {
+  for (const [shape, lang] of Object.keys(SHAPES).flatMap((s) => ['fr', 'en'].map((l) => [s, l]))) {
     const files = readdirSync(raw).filter((f) => f.startsWith(`${shape}${lang}-`))
     if (!files.length) continue
     const d = SHAPES[shape]
@@ -48,7 +50,8 @@ void (async () => {
     mkdirSync(out, { recursive: true })
     for (const file of files) {
       const n = Number(file.slice(`${shape}${lang}-`.length).split('-')[0])
-      const [a, b, c] = TEXTS[lang][n - 1]
+      const [a, b, text] = TEXTS[lang][n - 1]
+      const c = shape === 'ipad-' ? text.replace('iPhone', 'iPad') : text
       await page.setContent(`<html lang="${lang}"><style>
         @font-face { font-family: M; src: url(data:font/woff2;base64,${b64(resolve(__dirname, '../../src/assets/fonts', font))}); font-weight: 200 800 }
         body { margin: 0; width: ${d.width}px; height: ${d.height}px; overflow: hidden; font-family: M; text-align: center;

@@ -7,6 +7,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
 
+        // iPad : une fenêtre qu'on rétrécit garde au moins la taille d'un téléphone.
+        windowScene.sizeRestrictions?.minimumSize = CGSize(width: 360, height: 560)
+
         window = UIWindow(windowScene: windowScene)
         window?.rootViewController = MainViewController()
         window?.makeKeyAndVisible()
@@ -32,6 +35,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
+    }
+
+    /// iPad en fenêtres (iPadOS 26 et plus) : les boutons fermer, réduire et agrandir ont leur place au-dessus de l'appli,
+    /// au lieu de couvrir le coin de la page (elle ne sait pas où ils sont).
+    @available(iOS 26.0, *)
+    func preferredWindowingControlStyle(for windowScene: UIWindowScene) -> UIWindowScene.WindowingControlStyle {
+        .minimal
     }
 
     /// Raccourci touché (appui long sur l'icône) quand l'appli est déjà ouverte.

@@ -48,8 +48,15 @@ class PagePrintPlugin: CAPPlugin, CAPBridgedPlugin {
             let controller = UIPrintInteractionController.shared
             controller.printInfo = info
             controller.printFormatter = webView.viewPrintFormatter()
-            controller.present(animated: true) { _, _, error in
+            let done: UIPrintInteractionController.CompletionHandler = { _, _, error in
                 if let error { call.reject(error.localizedDescription, "io", error) } else { call.resolve() }
+            }
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                // iPad : la fenêtre d'impression s'ouvre en bulle, il faut dire où.
+                let center = CGRect(x: webView.bounds.midX, y: webView.bounds.midY, width: 1, height: 1)
+                controller.present(from: center, in: webView, animated: true, completionHandler: done)
+            } else {
+                controller.present(animated: true, completionHandler: done)
             }
         }
     }

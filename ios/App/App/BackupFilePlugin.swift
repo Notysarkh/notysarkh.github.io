@@ -113,6 +113,7 @@ class BackupFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
 
     private static func provider(of url: URL) -> String {
         if FileManager.default.isUbiquitousItem(at: url) || url.path.contains("/Mobile Documents/") { return "icloud" }
-        return url.path.contains("/File Provider Storage/") ? "iphone" : ""
+        guard url.path.contains("/File Provider Storage/") else { return "" }
+        return UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
     }
 }
