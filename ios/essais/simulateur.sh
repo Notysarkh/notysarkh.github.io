@@ -45,6 +45,21 @@ limit 90 xcrun simctl ui "$DEVICE" appearance light
 limit 90 xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 --operatorName ""
 
 shot() { limit 22 xcrun simctl io "$DEVICE" screenshot --type=png "$OUT/images/$1.png" >/dev/null 2>&1; }
+# Après un échec : la fin du journal des tests, et quel programme a planté s'il y en a un (l'appli, ou l'outil de test).
+explain_failure() {
+  echo "ECHEC fin du journal :"
+  tail -40 "$OUT/journal/parcours.txt" | cut -c1-400
+  for f in "$OUT"/pieces/*.ips; do
+    [ -f "$f" ] || continue
+    echo "PLANTAGE $(head -1 "$f" | cut -c1-600)"
+    tail -n +2 "$f" | node -e '
+      const r = JSON.parse(require("fs").readFileSync(0, "utf8"));
+      console.log("PLANTAGE", JSON.stringify({ procName: r.procName, launched: r.procLaunch, crashed: r.captureTime, exception: r.exception, termination: r.termination, asi: r.asi }).slice(0, 3000));
+      const thread = (r.threads || [])[r.faultingThread] || { frames: [] };
+      for (const x of thread.frames.slice(0, 25)) console.log("PLANTAGE  ", ((r.usedImages || [])[x.imageIndex] || {}).name, x.symbol || x.imageOffset);
+    '
+  done
+}
 # Joue une classe de tests (ParcoursTests.swift), et rend ses images et ses notes dans le journal : play <classe>
 play() {
   say "Joué au doigt : $1"
@@ -62,7 +77,8 @@ play() {
     echo "IMAGE parcours-$i = $(basename "$f")"
     print_image "parcours-$i" 60 1000
   done
-  grep -hE "^NOTE " "$OUT"/pieces/*.txt | sort
+  grep -hsE "^NOTE " "$OUT"/pieces/*.txt | sort
+  [ $result -eq 0 ] || explain_failure
   grep -E "exportedFileName|suggestedHumanReadableName" "$OUT/pieces/manifest.json" | head -80
   return $result
 }
