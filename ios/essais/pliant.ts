@@ -12,15 +12,15 @@ const probe = document.createElement('div')
 probe.style.cssText =
   'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'
 
-function firstVisible(): string {
-  const items = [...document.querySelectorAll<HTMLElement>('main [data-id], main .cover-card, main .cd-list > *')]
+/** Titres des objets à l'écran, du haut vers le bas. */
+function visible(): string[] {
   const bar = document.querySelector('.universe-bar')?.getBoundingClientRect().bottom ?? 0
-  return (
-    items
-      .find((e) => e.getBoundingClientRect().bottom > bar + 20)
-      ?.textContent?.trim()
-      .slice(0, 30) ?? '-'
-  )
+  return [...document.querySelectorAll('main .cover-card, main .cd-list > li')]
+    .filter((e) => {
+      const { top, bottom } = e.getBoundingClientRect()
+      return bottom > bar + 20 && top < innerHeight - 40
+    })
+    .map((e) => e.querySelector('.title')?.textContent?.trim() ?? '')
 }
 function measures() {
   const s = getComputedStyle(probe)
@@ -36,7 +36,8 @@ function measures() {
     `deborde=${Math.max(0, root.scrollWidth - innerWidth)}`,
     `onglets=${tabs ? [tabs.left, tabs.top, tabs.width, tabs.height].map(Math.round).join(',') : '-'}`,
     `defilement=${Math.round(scrollY)}`,
-    `premier=${firstVisible()}`,
+    `premier=${visible()[0] ?? '-'}`,
+    `visibles=;${visible().join(';')};`,
     `recherche=${document.querySelector<HTMLInputElement>('main input[type=search], main input')?.value ?? '-'}`,
   ].join(' | ')
 }

@@ -45,7 +45,10 @@ export function onFold(listener: () => void): () => void {
 
 // --- La même ligne sous les yeux ---
 
+/** `top` : distance sous le bandeau du haut. Gardée jusqu'au prochain défilement de l'utilisateur, même après plusieurs pliages. */
 let anchor: { el: Element; top: number } | undefined
+/** Où ce fichier a lui-même mis la page : ce défilement-là ne compte pas comme un geste. */
+let placedAt = -1
 /** Le bas du bandeau collé en haut : la première ligne visible commence là. */
 const headerBottom = () => Math.max(0, document.querySelector('.universe-bar')?.getBoundingClientRect().bottom ?? 0)
 
@@ -59,18 +62,19 @@ function rememberAnchor() {
   const y = headerBottom() + 24
   // Plusieurs essais : le premier point peut tomber dans l'espace entre deux lignes.
   for (const dy of [0, 20, 40]) {
-    const at = document.elementFromPoint(box.left + Math.min(box.width / 2, 90), y + dy)
+    const at = document.elementFromPoint(box.left + Math.min(box.width / 2, 130), y + dy)
     const el = at?.closest('main li, main > *, main .stack > *')
     if (el && main.contains(el)) {
-      anchor = { el, top: el.getBoundingClientRect().top }
+      anchor = { el, top: el.getBoundingClientRect().top - headerBottom() }
       return
     }
   }
 }
-function restoreAnchor(kept: typeof anchor) {
-  if (!kept?.el.isConnected) return
-  const delta = kept.el.getBoundingClientRect().top - kept.top
+function restoreAnchor() {
+  if (!anchor?.el.isConnected) return
+  const delta = anchor.el.getBoundingClientRect().top - headerBottom() - anchor.top
   if (Math.abs(delta) > 1) window.scrollBy(0, delta)
+  placedAt = window.scrollY
 }
 
 // --- La bande de l'iPhone Duo ---
@@ -105,14 +109,13 @@ export function startFoldable(): void {
   let idle: ReturnType<typeof setTimeout> | undefined
   let settling: ReturnType<typeof setTimeout> | undefined
   let folded = false
-  /** La ligne à garder pendant le changement d'écran, qui peut arriver en plusieurs fois. */
-  let kept: typeof anchor
   watchRail()
 
   window.addEventListener(
     'scroll',
     () => {
-      if (settling) return
+      if (settling || Math.abs(window.scrollY - placedAt) <= 1) return
+      placedAt = -1
       clearTimeout(idle)
       idle = setTimeout(rememberAnchor, 120)
     },
@@ -127,16 +130,13 @@ export function startFoldable(): void {
     if (!fold && !wide && !settling) return
     folded ||= fold
     clearTimeout(idle)
-    kept ??= anchor
-    restoreAnchor(kept)
+    restoreAnchor()
     clearTimeout(settling)
     // Les pochettes et les marges se posent juste après : on remet la ligne une dernière fois.
     settling = setTimeout(() => {
       settling = undefined
       updateRail()
-      restoreAnchor(kept)
-      kept = undefined
-      rememberAnchor()
+      restoreAnchor()
       if (folded) foldListeners.forEach((l) => l())
       folded = false
     }, 350)

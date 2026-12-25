@@ -46,3 +46,15 @@ print_image() {
   base64 -b 6000 -i "$OUT/images/$1.jpg" | sed 's/^/IMG64 /'
   echo "IMAGE FIN $1"
 }
+# Les 8 captures de la fiche App Store (captures.ts), par la fonction « shot » du script : take_captures <début du nom des images>
+take_captures() {
+  start_with captures
+  for name in 1-accueil 2-photo 3-livres 4-ranger 5-brocante 6-manques 7-prets 8-partager; do
+    wait_for "CAPTURE PRETE $name" 200 || break
+    shot "$1-$name"
+    say "$name"
+  done
+  grep -oE "CAPTURE(S)? (RATEE|ERREUR).*" "$LOG"
+  for f in "$OUT/images/$1"-*.png; do [ -f "$f" ] && print_image "$(basename "$f" .png)" 92; done
+  ! grep -qE "CAPTURE(S)? (RATEE|ERREUR)" "$LOG" && grep -q "PRETE 8-partager" "$LOG"
+}

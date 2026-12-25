@@ -21,7 +21,9 @@ jobs:
   duo:
     name: iPhone Duo
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
+    env:
+      CAPTURES: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'captures-duo') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,3 +46,10 @@ jobs:
           ios-version: '27.2'
       - name: Plier, déplier, tourner
         run: ios/essais/pliant.sh
+      # À la demande : étiquette « captures-duo » sur la PR, ou lancement à la main.
+      - name: Captures en français
+        if: ${{ !cancelled() && env.CAPTURES == 'true' }}
+        run: ios/essais/pliant.sh captures fr
+      - name: Captures en anglais
+        if: ${{ !cancelled() && env.CAPTURES == 'true' }}
+        run: ios/essais/pliant.sh captures en

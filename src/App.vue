@@ -389,7 +389,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 2px;
   height: auto;
-  font-size: 0.68rem;
+  font-size: 0.65rem;
 }
 :root[data-rail] .count {
   top: 0;

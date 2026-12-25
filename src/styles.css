@@ -125,6 +125,9 @@ html {
   /* Pas de délai ni de zoom au double-tap sur mobile : les boutons réagissent tout de suite. */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  /* iPhone : sans ça, iOS grossit tout seul certains textes quand l'écran est large (tenu en largeur, iPhone Duo ouvert). */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {

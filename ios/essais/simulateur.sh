@@ -48,15 +48,7 @@ sonde)
   grep -q "SONDE FIN" "$LOG" && ! grep -q "SONDE KO" "$LOG"
   ;;
 captures)
-  start_with captures
-  for name in 1-accueil 2-photo 3-livres 4-ranger 5-brocante 6-manques 7-prets 8-partager; do
-    wait_for "CAPTURE PRETE $name" 200 || break
-    shot "$LANGUAGE-$name"
-    say "$name"
-  done
-  grep -oE "CAPTURE(S)? (RATEE|ERREUR).*" "$LOG"
-  for f in "$OUT/images/$LANGUAGE"-*.png; do [ -f "$f" ] && print_image "$(basename "$f" .png)" 92; done
-  ! grep -qE "CAPTURE(S)? (RATEE|ERREUR)" "$LOG" && grep -q "PRETE 8-partager" "$LOG"
+  take_captures "$LANGUAGE"
   ;;
 parcours)
   # 1. L'appli remplie passe à l'arrière-plan : elle doit écrire sa copie de secours toute seule.
