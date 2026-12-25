@@ -120,7 +120,6 @@ final class IpadTests: XCTestCase {
     }
 
     func test2PetiteFenetre() {
-        XCUIDevice.shared.orientation = .landscapeLeft
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
         let menu = settings.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Multitasking'")).firstMatch
@@ -134,9 +133,9 @@ final class IpadTests: XCTestCase {
         let full = measures("fenetre-avant")
         // On tire le coin en bas à droite vers le milieu de l'écran.
         let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let corner = screen.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(CGVector(dx: -6, dy: -6))
+        let corner = screen.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(CGVector(dx: -12, dy: -12))
         corner.press(
-            forDuration: 0.4, thenDragTo: screen.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.85)), withVelocity: .slow,
+            forDuration: 0.4, thenDragTo: screen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)), withVelocity: .slow,
             thenHoldForDuration: 0.5)
         let small = measures("fenetre-apres")
         XCTAssertNotEqual(full["page"], small["page"], "La fenêtre n'a pas changé de taille")

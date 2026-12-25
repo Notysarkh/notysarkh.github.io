@@ -22,6 +22,19 @@ mkdir -p "$OUT/journal" "$OUT/images"
 
 . ios/essais/commun.sh
 
+# iPad : la barre du haut affiche la date dans la langue du système. On la règle avant de démarrer (les tests lisent les
+# Réglages en anglais).
+if [ -n "${PREFIXE:-}" ]; then
+  [ "$MODE" = ipad ] && SYSTEM=en-GB || SYSTEM="$LANGUAGE_TAG"
+  PREFS="$HOME/Library/Developer/CoreSimulator/Devices/$DEVICE/data/Library/Preferences"
+  if [ "$(plutil -extract AppleLanguages.0 raw "$PREFS/.GlobalPreferences.plist" 2>/dev/null)" != "$SYSTEM" ]; then
+    limit 90 xcrun simctl shutdown "$DEVICE" 2>/dev/null
+    mkdir -p "$PREFS"
+    defaults write "$PREFS/.GlobalPreferences.plist" AppleLanguages -array "$SYSTEM"
+    defaults write "$PREFS/.GlobalPreferences.plist" AppleLocale "${SYSTEM/-/_}"
+    say "Langue du système : $SYSTEM"
+  fi
+fi
 if ! xcrun simctl list devices booted | grep -q "$DEVICE"; then
   say "Démarrage de $MODEL"
   limit 60 xcrun simctl boot "$DEVICE"
@@ -31,7 +44,7 @@ say "Prêt"
 limit 90 xcrun simctl ui "$DEVICE" appearance light
 limit 90 xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 --operatorName ""
 
-shot() { limit 14 xcrun simctl io "$DEVICE" screenshot --type=png "$OUT/images/$1.png" >/dev/null 2>&1; }
+shot() { limit 22 xcrun simctl io "$DEVICE" screenshot --type=png "$OUT/images/$1.png" >/dev/null 2>&1; }
 # Joue une classe de tests (ParcoursTests.swift), et rend ses images et ses notes dans le journal : play <classe>
 play() {
   say "Joué au doigt : $1"

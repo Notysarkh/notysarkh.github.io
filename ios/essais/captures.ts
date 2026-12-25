@@ -231,7 +231,8 @@ async function main() {
   }
   await wait(1200)
   console.log(`CAPTURE PRETE ${s.name}`)
-  await wait(16000)
+  await wait(24_000)
+  console.log(`CAPTURE SUIVANTE ${s.name}`)
   if (+step + 1 < screens.length) return open(+step + 1)
   console.log('CAPTURES FIN')
 }

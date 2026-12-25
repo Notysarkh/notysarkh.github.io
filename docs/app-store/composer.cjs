@@ -61,6 +61,9 @@ void (async () => {
         p { margin: ${d.pTop}px 40px 0; font-size: ${d.p}px; font-weight: 500; color: #c9cfdf; white-space: nowrap }
         .phone { position: absolute; left: 50%; top: ${d.top}px; width: ${d.screen}px; margin-left: -${d.screen / 2 + d.pad + 6}px; padding: ${d.pad}px; border-radius: ${d.outer}px; background: #080c17;
           border: 6px solid #46527a; box-shadow: 0 40px 120px #0009 }
+        /* iPad : cache la poignée de fenêtre, dans le coin de la barre d'onglets (blanche). */
+        .phone::after { content: ''; position: absolute; right: ${d.pad}px; bottom: ${d.pad}px; width: ${shape === 'ipad-' ? 44 : 0}px; height: ${shape === 'ipad-' ? 44 : 0}px;
+          background: #fff; border-radius: 0 0 ${d.inner}px 0 }
         img { display: block; width: 100%; border-radius: ${d.inner}px }
         </style><h1>${a}<b>${b}</b></h1><p>${c}</p><div class="phone"><img src="data:image/jpeg;base64,${b64(join(raw, file))}"></div></html>`)
       await page.evaluate(() => Promise.all([document.fonts.ready, document.querySelector('img').decode()]))
