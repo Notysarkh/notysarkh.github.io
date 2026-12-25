@@ -43,6 +43,7 @@ export function providerLabel(provider: string): string {
   if (/dropbox/i.test(provider)) return 'Dropbox'
   if (provider === 'icloud') return 'iCloud Drive'
   if (provider === 'iphone') return 'iPhone'
+  if (provider === 'ipad') return 'iPad'
   if (/nextcloud/i.test(provider)) return 'Nextcloud'
   if (/externalstorage|downloads|media/.test(provider)) return 'Téléphone'
   return ''

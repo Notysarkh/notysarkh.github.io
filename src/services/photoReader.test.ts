@@ -56,7 +56,7 @@ describe('choix du lecteur de photos', () => {
   })
 
   it('lit avec le lecteur demandé, et explique quand il ne peut pas', async () => {
-    await expect(readPhoto(PHOTO, 'jeu', undefined, 'telephone')).rejects.toThrow('appli Android')
+    await expect(readPhoto(PHOTO, 'jeu', undefined, 'telephone')).rejects.toThrow('n’existe que dans l’appli')
     await expect(readPhoto(PHOTO, 'jeu', undefined, 'claude')).rejects.toThrow('Clé Anthropic')
     const phone = vi.fn(async () => [{ title: 'Okami', confidence: 'haute' as const }])
     registerPhoneReader(phone)

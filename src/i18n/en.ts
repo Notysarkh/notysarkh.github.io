@@ -1126,11 +1126,11 @@ export const EN: Record<string, string> = {
   'Pense à sauvegarder ta collection': 'Remember to back up your collection',
   'Dernière sauvegarde il y a {n} jour.': 'Last backup {n} day ago.',
   'Dernière sauvegarde il y a {n} jours.': 'Last backup {n} days ago.',
-  'Aucune sauvegarde notée sur ce téléphone.': 'No backup recorded on this phone.',
+  'Aucune sauvegarde notée sur cet appareil.': 'No backup recorded on this device.',
   'Sauvegarder maintenant': 'Back up now',
   'Plus tard': 'Later',
   OK: 'OK',
-  'Dernière sauvegarde depuis ce téléphone : le {date}.': 'Last backup from this phone: {date}.',
+  'Dernière sauvegarde depuis cet appareil : le {date}.': 'Last backup from this device: {date}.',
   // Statistiques
   Stats: 'Stats',
   Statistiques: 'Statistics',
@@ -1307,9 +1307,9 @@ export const EN: Record<string, string> = {
   'Console trouvée par la recherche : à vérifier': 'Console found by the search: to check',
   'Hors connexion : les identifications reprendront avec le réseau.': 'Offline: identification will resume once back online.',
   'Pas encore disponible pour les {many} (étape {step} de la version 2).': 'Not available yet for {many} (step {step} of version 2).',
-  'Sauvegarde faite : garde-la hors du téléphone. Rappel dans {n} jours.': 'Backup done: keep it off the phone. Reminder in {n} days.',
-  'Ta collection n’est que sur ce téléphone : garde une sauvegarde ailleurs (Drive, e-mail…).':
-    'Your collection is only on this phone: keep a backup elsewhere (Drive, email…).',
+  'Sauvegarde faite : garde-la hors de l’appareil. Rappel dans {n} jours.': 'Backup done: keep it off this device. Reminder in {n} days.',
+  'Ta collection n’est que sur cet appareil : garde une sauvegarde ailleurs (Drive, e-mail…).':
+    'Your collection is only on this device: keep a backup elsewhere (Drive, email…).',
   'Aucune saga trouvée. Une série ? Choisis « Série TV ». Sinon, ajoute les films ci-dessous.':
     'No saga found. A series? Choose "TV series". Otherwise, add the movies below.',
   '{n} films de « {name} » : décoche ceux absents de ton coffret.': '{n} movies from "{name}": untick those not in your box set.',
@@ -1423,7 +1423,7 @@ export const EN: Record<string, string> = {
   'Demande une clé API gratuite (nom d’appli : « Mediamwa »).': 'Request a free API key (app name: "Mediamwa").',
   'Formule gratuite : la clé arrive par e-mail, active-la avec son lien.':
     'Free plan: the key arrives by email, activate it with its link.',
-  'Pas encore de sauvegarde notée sur ce téléphone.': 'No backup recorded on this phone yet.',
+  'Pas encore de sauvegarde notée sur cet appareil.': 'No backup recorded on this device yet.',
   'Tous les univers. À l’import, un « id » connu met l’objet à jour ; sinon, il est ajouté.':
     'All collections. On import, a known "id" updates the item; otherwise it is added.',
   'Thème « Musique française » : les artistes qui chantent en français, quel que soit leur genre (sauf classique, BO, enfants, compilations)':
@@ -1511,8 +1511,8 @@ export const EN: Record<string, string> = {
   'Un scan suffit pour savoir si tu l’as déjà, et combien il vaut.': "One scan tells you whether you already own it, and what it's worth.",
   'Les clés : facultatives, mais utiles': 'Keys: optional, but useful',
   ajoutée: 'added',
-  'Une clé se crée en quelques minutes sur le site du service ; elle reste sur ton téléphone.':
-    "A key takes a few minutes to create on the service's site; it stays on your phone.",
+  'Une clé se crée en quelques minutes sur le site du service ; elle reste sur ton appareil.':
+    "A key takes a few minutes to create on the service's site; it stays on your device.",
   'Ajouter mes clés': 'Add my keys',
   'Discogs ne répond pas, ou ton jeton est refusé : vérifie-le dans les Réglages.':
     "Discogs isn't responding, or your token was refused: check it in Settings.",
@@ -1954,7 +1954,7 @@ export const EN: Record<string, string> = {
   'Recevoir du foyer': 'Receive from household',
   'C’est la collection d’un membre de ton foyer. La fusionner avec la tienne ?':
     "This is a household member's collection. Merge it with yours?",
-  'Texte lu par le téléphone': 'Text read by the phone',
+  'Texte lu par l’appareil': 'Text read by the device',
   'Type de photo': 'Type of photo',
   'Rangée vue par la tranche': 'Row seen from the spines',
   'Couverture ou jaquette': 'Cover or sleeve',
@@ -2026,7 +2026,7 @@ export const EN: Record<string, string> = {
     'Describe your furniture, work out places: the app tells you where each {one} goes, slot by slot.',
   Bienvenue: 'Welcome',
   'Bienvenue !': 'Welcome!',
-  'Sans compte ni serveur : ta collection reste sur ce téléphone.': 'No account, no server: your collection stays on this phone.',
+  'Sans compte ni serveur : ta collection reste sur cet appareil.': 'No account, no server: your collection stays on this device.',
   'Choisis un univers ci-dessous.': 'Choose a universe below.',
   'Scanne tes objets : code-barres, titre ou photo.': 'Scan your items: barcode, title or photo.',
   'Décris tes meubles : l’appli dit où va chacun.': 'Describe your furniture: the app tells you where each item goes.',
@@ -2112,13 +2112,13 @@ export const EN: Record<string, string> = {
   Téléphone: 'Phone',
   Claude: 'Claude',
   'Gratuit, sans clé.': 'Free, no key.',
-  'La lecture sur le téléphone n’existe que dans l’appli Android. Ici, choisis Claude, ou scanne le code-barres.':
-    'Reading on the phone only exists in the Android app. Here, pick Claude, or scan the barcode.',
+  'La lecture sur l’appareil n’existe que dans l’appli. Ici, choisis Claude, ou scanne le code-barres.':
+    'On-device reading only exists in the app. Here, pick Claude, or scan the barcode.',
   'Avec ta clé : {cost}.': 'With your key: {cost}.',
-  'Claude relit la photo et remplace les titres dont le téléphone n’était pas sûr.':
-    'Claude re-reads the photo and replaces the titles the phone wasn’t sure about.',
+  'Claude relit la photo et remplace les titres dont l’appareil n’était pas sûr.':
+    'Claude re-reads the photo and replaces the titles the device wasn’t sure about.',
   'Relire avec Claude ({n} douteux)': 'Re-read with Claude ({n} unsure)',
-  'le téléphone': 'the phone',
+  'l’appareil': 'the device',
   'Lire une photo': 'Read a photo',
   changer: 'change',
   'Photos lues par : {who} · {link}': 'Photos read by: {who} · {link}',
@@ -2126,7 +2126,7 @@ export const EN: Record<string, string> = {
   'Qui lit les titres sur tes photos ?': 'Who reads the titles on your photos?',
   'Claude lit les couvertures et les rangées de tranches, même les titres stylisés.':
     'Claude reads covers and rows of spines, even stylised titles.',
-  'La lecture sur le téléphone n’existe que dans l’appli Android.': 'Reading on the phone only exists in the Android app.',
+  'La lecture sur l’appareil n’existe que dans l’appli.': 'On-device reading only exists in the app.',
   'Clé Anthropic à saisir pour lire avec Claude.': 'Enter your Anthropic key to read with Claude.',
   'Ajoute un peu de crédit (payant, environ 1 centime pour 50 photos), puis crée une clé API.':
     'Add a little credit (paid, about 1 cent for 50 photos), then create an API key.',

@@ -264,7 +264,7 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
     <p v-if="error" class="notice notice-warn small">{{ error }}</p>
     <!-- Tout le texte lu par le téléphone, pour comprendre une erreur de lecture. -->
     <details v-if="lastOcrText && lastReader === 'telephone'">
-      <summary class="small">{{ t('Texte lu par le téléphone') }}</summary>
+      <summary class="small">{{ t('Texte lu par l’appareil') }}</summary>
       <textarea class="ocr-text" readonly :value="lastOcrText" rows="12"></textarea>
     </details>
     <!-- Après le téléphone : relire seulement les lectures douteuses avec Claude. -->
@@ -275,7 +275,7 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
     <KeyPrompt
       v-if="rereadKeyAsked && !canReadWithClaude()"
       service="anthropic"
-      :why="t('Claude relit la photo et remplace les titres dont le téléphone n’était pas sûr.')"
+      :why="t('Claude relit la photo et remplace les titres dont l’appareil n’était pas sûr.')"
     />
     <p v-if="added" class="notice notice-ok small">
       {{

@@ -94,7 +94,7 @@ const boxInput = ref<HTMLInputElement>()
 
 // Lecteur pas prêt (pas de clé, ou téléphone hors de l'appli Android) : le bouton reste là et explique.
 const boxKeyAsked = ref(false)
-const readerName = computed(() => (currentReader() === 'telephone' ? t('le téléphone') : t('Claude')))
+const readerName = computed(() => (currentReader() === 'telephone' ? t('l’appareil') : t('Claude')))
 async function readBox() {
   if (!readerReady()) {
     boxKeyAsked.value = true
