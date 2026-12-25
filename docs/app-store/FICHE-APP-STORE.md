@@ -270,3 +270,10 @@ All titles, names and covers in the screenshots are fictional.
 Elles viennent de l'appli iPhone, dans un simulateur d'iPhone 17 Pro Max, avec une collection **fictive**. La lecture de la photo (capture 2) est
 vraiment faite par l'iPhone ; la réponse de MusicBrainz est imitée, puisque les albums sont inventés.
 Pour les refaire : étiquette « captures » sur une PR, puis `node docs/app-store/composer.cjs` (voir `ios/essais/README.md`).
+
+### iPhone Duo (le pliant)
+
+Les mêmes 8 écrans, téléphone ouvert : `captures-duo-fr` et `captures-duo-en` (2007 × 2853). À déposer dans la partie « iPhone Duo » des captures.
+Apple les exigera à partir d'avril 2027 pour une appli construite avec Xcode 27.1 ou plus récent, ce qui est notre cas
+([tailles demandées](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/)).
+Pour les refaire : étiquette « captures-duo » sur une PR.
