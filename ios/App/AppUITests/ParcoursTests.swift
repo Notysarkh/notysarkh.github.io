@@ -12,15 +12,20 @@ final class ParcoursTests: XCTestCase {
         app.launch()
     }
 
-    private func tap(_ label: String, timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) {
+    /// Délais larges : les Mac prêtés par GitHub sont parfois très lents (25/12/2026 : presque 5 minutes pour lancer les tests).
+    private func tap(_ label: String, timeout: TimeInterval = 90, file: StaticString = #filePath, line: UInt = #line) {
         let found = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
-        XCTAssertTrue(found.waitForExistence(timeout: timeout), "« \(label) » introuvable", file: file, line: line)
+        let there = found.waitForExistence(timeout: timeout)
+        if !there { shot("echec") }
+        XCTAssertTrue(there, "« \(label) » introuvable", file: file, line: line)
         found.tap()
     }
 
-    private func see(_ text: String, timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) {
+    private func see(_ text: String, timeout: TimeInterval = 90, file: StaticString = #filePath, line: UInt = #line) {
         let found = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-        XCTAssertTrue(found.waitForExistence(timeout: timeout), "« \(text) » introuvable", file: file, line: line)
+        let there = found.waitForExistence(timeout: timeout)
+        if !there { shot("echec") }
+        XCTAssertTrue(there, "« \(text) » introuvable", file: file, line: line)
     }
 
     private func shot(_ name: String) {
@@ -49,7 +54,7 @@ final class ParcoursTests: XCTestCase {
         tap("Choisir l’emplacement")
         // La fenêtre « Fichiers » d'iOS : « Enregistrer » (ou « Save » selon la langue du simulateur).
         let save = app.buttons.matching(NSPredicate(format: "label IN {'Enregistrer', 'Save', 'Déplacer', 'Move'}")).firstMatch
-        XCTAssertTrue(save.waitForExistence(timeout: 20), "Fenêtre Fichiers absente")
+        XCTAssertTrue(save.waitForExistence(timeout: 90), "Fenêtre Fichiers absente")
         shot("3-fichiers")
         save.tap()
         see("mediamwa-sauvegarde")
