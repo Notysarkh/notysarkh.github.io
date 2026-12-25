@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { printPage } from '../lib/print'
 import Icon from '../components/Icon.vue'
 import { useMedia } from '../composables/useMedia'
 import { furnitureFor } from '../layout/furniture'
@@ -85,7 +86,7 @@ const pileNumber = computed(() => {
 /** Thèmes présents dans une rangée (pour l'en-tête). */
 const rowThemes = (list: Cd[]) => [...new Map(list.map((cd) => [themeOf(cd).id, themeOf(cd)])).values()]
 const today = fmtDate(Date.now())
-const print = () => window.print()
+const print = () => printPage()
 </script>
 
 <template>

@@ -1,0 +1,104 @@
+# Appli iPhone (App Store) : construite et essayée par GitHub, sur un Mac (gratuit pour un dépôt public).
+# - « Simulateur » : l'appli lancée dans un simulateur d'iPhone (ios/essais/README.md).
+# - « Pour l'App Store » : construit l'appli pour un vrai iPhone, SANS signature. Elle ne s'installe pas telle quelle : la signature
+#   demande le compte Apple, et rien de ce compte (certificat, clé) ne va dans ce dépôt public. Voir docs/ios-publier.md.
+name: Appli iPhone
+
+on:
+  pull_request:
+    paths:
+      [
+        'ios/**',
+        'capacitor.config.ts',
+        'package-lock.json',
+        '.github/workflows/ios.yml',
+        'scripts/ios-version.mjs',
+        'src/services/phoneOcr.ts',
+      ]
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md', 'worker/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Xcode 27.1 au moins : construite avec un Xcode plus ancien, l'appli ne remplit pas l'écran de l'iPhone Duo (pliant).
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  simulateur:
+    name: Simulateur
+    if: github.event_name != 'push'
+    runs-on: xcode-27
+    # Un seul Mac pour tous les essais : ils sont souvent rares chez GitHub, et le simulateur ne démarre qu'une fois.
+    timeout-minutes: 60
+    env:
+      # Les captures de la fiche App Store : à la demande (étiquette « captures » sur la PR, ou lancement à la main).
+      CAPTURES: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'captures') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ios:prepare
+      - run: node ios/essais/construire.mjs
+      - name: Construction
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 2>&1 \
+            | grep -E "error|warning: .*App/App/|BUILD|\*\*"
+      - name: De l'intérieur de l'appli
+        run: ios/essais/simulateur.sh sonde
+      - name: Captures en français
+        if: ${{ !cancelled() && env.CAPTURES == 'true' }}
+        run: ios/essais/simulateur.sh captures fr
+      - name: Captures en anglais
+        if: ${{ !cancelled() && env.CAPTURES == 'true' }}
+        run: ios/essais/simulateur.sh captures en
+      - name: Parcours au doigt
+        if: ${{ !cancelled() }}
+        run: ios/essais/simulateur.sh parcours
+  appareil:
+    name: Pour l'App Store (sans signature)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ios:prepare
+      - name: Construction
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/Mediamwa.xcarchive CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error|warning: .*App/App/|ARCHIVE|\*\*"
+      - name: Contenu
+        working-directory: ios/App/build/Mediamwa.xcarchive
+        run: |
+          APP=Products/Applications/App.app
+          plutil -p $APP/Info.plist | grep -E "Version|MinimumOS|DTXcode|DTSDK|Identifier|DeviceFamily"
+          lipo -archs $APP/App
+          du -sh $APP
+          ls $APP $APP/fr.lproj
+          test -f $APP/PrivacyInfo.xcprivacy
+          test ! -e $APP/public/sonde.js
+      - run: ditto -c -k --keepParent ios/App/build/Mediamwa.xcarchive Mediamwa-iphone-non-signe.xcarchive.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appli-iphone-non-signee
+          path: Mediamwa-iphone-non-signe.xcarchive.zip
+          retention-days: 14

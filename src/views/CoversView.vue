@@ -14,6 +14,7 @@ import { kept } from '../services/screenState'
 import BackLink from '../components/BackLink.vue'
 import { beginLongWork } from '../services/longWork'
 import { isNativeApp } from '../services/native'
+import { isIosApp } from '../lib/device'
 
 // « Pochettes manquantes » : les fiches des 4 univers sans pochette (aucune adresse, ou aucune qui donne une image),
 // complétées automatiquement. Une fiche restée sans résultat est notée et n'est plus recherchée d'office.
@@ -172,7 +173,9 @@ onBeforeUnmount(() => {
             </span>
             <button class="btn btn-small btn-stop" @click="stop = true">{{ t('Arrêter') }}</button>
           </div>
-          <p v-if="!isNativeApp()" class="small muted">{{ t('Garde l’écran allumé et l’appli ouverte pendant la recherche.') }}</p>
+          <p v-if="!isNativeApp() || isIosApp()" class="small muted">
+            {{ t('Garde l’écran allumé et l’appli ouverte pendant la recherche.') }}
+          </p>
         </div>
         <template v-else>
           <p v-if="offline" class="small notice notice-warn">{{ t('Hors connexion : la recherche reprendra avec le réseau.') }}</p>

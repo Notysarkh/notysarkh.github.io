@@ -29,6 +29,8 @@ describe('sauvegarde auto', () => {
   it('reconnaît Google Drive et le stockage du téléphone', () => {
     expect(providerLabel('com.google.android.apps.docs.storage')).toBe('Drive')
     expect(providerLabel('com.android.externalstorage.documents')).toBe('Téléphone')
+    expect(providerLabel('icloud')).toBe('iCloud Drive')
+    expect(providerLabel('iphone')).toBe('iPhone')
     expect(providerLabel('com.example.inconnu')).toBe('')
   })
 

@@ -1,0 +1,7 @@
+// Version de l'appli iPhone. Les valeurs ci-dessous sont remplacées par version.xcconfig, que « npm run ios:prepare »
+// fabrique à chaque construction (hors git) : version de package.json, et numéro de construction toujours croissant.
+MARKETING_VERSION = 2.0.0
+CURRENT_PROJECT_VERSION = 1
+#include? "version.xcconfig"
+// Équipe Apple qui signe (hors git, le dépôt est public) : une ligne « DEVELOPMENT_TEAM = XXXXXXXXXX » dans equipe.xcconfig.
+#include? "equipe.xcconfig"

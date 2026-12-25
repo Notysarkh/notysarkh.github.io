@@ -11,9 +11,11 @@ src/
   views/       un fichier par écran
   i18n/        t(), plural(), en.ts (dictionnaire : clé = texte français)
   composables/ useLiveQuery (lecture réactive de Dexie ; toute la collection : services/allItems.ts, lue une seule fois pour tous les écrans), useMedia (univers courant)
-android/       projet TWA (bubblewrap) ; keystore et paquets hors git
+android/       appli Android (Capacitor) ; keystore et paquets hors git
+ios/           appli iPhone (Capacitor, Swift Package Manager) ; modules maison dans App/App/*.swift, essais dans essais/
 public/        .well-known/assetlinks.json, confidentialite.html, maquettes/ (temporaire, hors git)
 docs/google-play/  fiche Play FR/EN, captures, bannières
+docs/app-store/    fiche App Store FR/EN, captures
 scripts/       i18n-leftovers.mjs (textes français restants)
 ```
 

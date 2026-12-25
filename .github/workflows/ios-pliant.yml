@@ -1,0 +1,55 @@
+# iPhone Duo (l'iPhone pliant d'Apple) : l'appli essayée pliée, dépliée et à moitié pliée, dans un simulateur.
+# À part de ios.yml, car il faut un Mac avec Xcode 27, et l'essai ne sert que si l'affichage ou l'appli iPhone change.
+name: iPhone pliant
+
+on:
+  pull_request:
+    paths: ['ios/**', 'src/styles.css', 'src/App.vue', 'src/services/foldable.ts', '.github/workflows/ios-pliant.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-pliant-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  duo:
+    name: iPhone Duo
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      CAPTURES: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'captures-duo') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ios:prepare
+      - run: node ios/essais/construire.mjs
+      - name: Construction
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild build -project App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 2>&1 \
+            | grep -E "error|warning: .*App/App/|BUILD|\*\*"
+      # Version figée et relue (25/12/2026) : ce module est écrit par quelqu'un d'autre, et ce travail n'a aucun secret.
+      - uses: artemnovichkov/hinge@ca8e26191a085807999f11224f4a858e8791bcac # v0.4.1
+        with:
+          ios-version: '27.2'
+      - name: Plier, déplier, tourner
+        run: ios/essais/pliant.sh
+      # À la demande : étiquette « captures-duo » sur la PR, ou lancement à la main.
+      - name: Captures en français
+        if: ${{ !cancelled() && env.CAPTURES == 'true' }}
+        run: ios/essais/pliant.sh captures fr
+      - name: Captures en anglais
+        if: ${{ !cancelled() && env.CAPTURES == 'true' }}
+        run: ios/essais/pliant.sh captures en

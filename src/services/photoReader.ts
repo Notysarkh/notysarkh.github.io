@@ -2,11 +2,11 @@ import type { Platform } from '../db/types'
 import type { MediaKind } from '../lib/media'
 import { saveSetting, settings } from './settings'
 import { canReadWithClaude, hasAnthropicKey, preloadVision, readItemsFromPhoto, type SeenItem } from './vision'
-import { demo, demoReady, ensureDemoConsent, prefetchDemoToken, setDemoWanted, startDemoWarmUp } from './demo'
+import { demo, demoReady, ensureDemoConsent, ensureKeyConsent, prefetchDemoToken, setDemoWanted, startDemoWarmUp } from './demo'
 
 // Qui lit les photos ? Deux lecteurs, un seul point d'entrée pour tous les écrans (Scanner, Par photo, Brocante) :
-// - « téléphone » : ML Kit de Google, sur l'appareil (gratuit, sans clé, hors ligne). Seulement dans l'appli Android
-//   native (Capacitor) : elle s'enregistre ici au démarrage avec registerPhoneReader. Sur le web, il n'existe pas.
+// - « téléphone » : ML Kit de Google (Android) ou Vision d'Apple (iPhone), sur l'appareil (gratuit, sans clé, hors ligne).
+//   Seulement dans les vraies applis (Capacitor) : elle s'enregistre ici au démarrage avec registerPhoneReader. Sur le web, il n'existe pas.
 // - « claude » : Claude Haiku avec la clé de l'utilisateur (plus précis, payant), ou une lecture offerte (mode démo).
 // Une photo peut montrer un seul objet (couverture) ou toute une rangée : les deux lecteurs le trouvent eux-mêmes.
 
@@ -54,7 +54,8 @@ export function readerReady(reader: PhotoReader = currentReader()): boolean {
  */
 export async function prepareRead(reader: PhotoReader = currentReader()): Promise<boolean> {
   if (reader === 'claude' && hasAnthropicKey()) preloadVision()
-  if (reader !== 'claude' || hasAnthropicKey() || !demoReady()) return true
+  if (reader === 'claude' && hasAnthropicKey()) return ensureKeyConsent()
+  if (reader !== 'claude' || !demoReady()) return true
   if (!(await ensureDemoConsent())) return false
   prefetchDemoToken()
   return true

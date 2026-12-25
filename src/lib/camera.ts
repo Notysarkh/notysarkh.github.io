@@ -148,6 +148,12 @@ export async function openCamera(size: { width: number; height: number }): Promi
   return track(stream)
 }
 
+/** La caméra ne donne plus d'image (téléphone pliant plié ou déplié pendant le scan : iOS peut la couper). */
+export function isCameraDead(stream: MediaStream | null | undefined): boolean {
+  const video = stream?.getVideoTracks()[0]
+  return !video || video.readyState === 'ended' || video.muted
+}
+
 /** Message clair pour une erreur de caméra. */
 export function cameraErrorMessage(e: unknown): string {
   const name = errName(e)

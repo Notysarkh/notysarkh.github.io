@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "The camera reads barcodes and takes photos of the items you want to identify. A photo only leaves your iPhone if you choose reading by Claude.";
+"SHORTCUT_SCAN" = "Scan";
+"SHORTCUT_BROCANTE" = "Flea market";
+"SHORTCUT_SEARCH" = "Search";

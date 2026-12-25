@@ -17,10 +17,11 @@ import { listenForInstall } from './services/install'
 import { Capacitor } from '@capacitor/core'
 import { registerPhoneReader, warmUpPhotoReading } from './services/photoReader'
 import { allItemsNow, setItemsBusy, useAllItems } from './services/allItems'
-import { startCoverKeeping, warmCovers } from './services/coverCache'
+import { keepMissingCovers, startCoverKeeping, warmCovers } from './services/coverCache'
 import { enrichJob, resumeEnrichIfInterrupted } from './services/enrichJob'
 import { gapsJob, resumeOnlineGapsIfInterrupted } from './services/gapsOnline'
 import { longWorks } from './services/longWork'
+import { startFoldable } from './services/foldable'
 import './styles.css'
 
 // Point de départ de l'appli : on charge les réglages, puis on affiche l'interface.
@@ -33,7 +34,7 @@ async function start() {
   // Appli Google Play ou site ? (le bouton « Offrir un café » n'existe que sur le site)
   rememberPlayApp()
   startPerfMonitoring()
-  // Appli Android native : la lecture des photos sur le téléphone (ML Kit, sans clé) est proposée sur tous les écrans.
+  // Applis Android et iPhone : la lecture des photos sur le téléphone (sans clé) est proposée sur tous les écrans.
   if (Capacitor.isNativePlatform())
     registerPhoneReader(async (dataUrl, media, hint) =>
       (await import('./services/mlkitOcr')).readItemsWithoutKey(dataUrl, media, 'auto', hint),
@@ -51,6 +52,8 @@ async function start() {
   const app = createApp(App)
   watchSaveErrors(app)
   app.use(router).mount('#app')
+  // Téléphone pliant : la page garde sa place quand on le plie ou le déplie.
+  startFoldable()
   // Lecture offerte : la vérification anti-robot (lente sur certains téléphones) se prépare dès l'ouverture.
   warmUpPhotoReading()
   if (Capacitor.isNativePlatform()) {
@@ -65,6 +68,8 @@ async function start() {
     // Recherches longues : elles continuent quand l'appli est réduite (notification permanente).
     ;(await import('./services/backgroundWork')).startBackgroundWork()
     void (await import('./lib/appVisible')).watchNativeVisibility()
+    // iPhone : Wi-Fi ou données comptées (les pochettes d'avance attendent le Wi-Fi).
+    ;(await import('./lib/metered')).watchNetworkKind(() => void keepMissingCovers())
     // Sauvegarde auto (fichier choisi une fois, Drive…) et copie pour la sauvegarde Google du téléphone.
     void import('./services/autoBackup').then((m) => m.startAutoBackup())
   }

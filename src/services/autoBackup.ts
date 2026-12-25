@@ -11,6 +11,7 @@ import Dexie from 'dexie'
 //    Drive garde lui-même les anciennes versions du fichier.
 // C. Une copie dans l'appli (files/backup/mediamwa.json), que la sauvegarde Google du téléphone emporte
 //    (android/…/res/xml/data_extraction_rules.xml). Sur un nouveau téléphone, « Bienvenue » propose de la reprendre.
+// iPhone : pareil, avec Fichiers (iCloud Drive) pour A, et la sauvegarde iCloud de l'iPhone pour C (dossier Documents de l'appli).
 // Rien n'est réécrit si la collection n'a pas changé ; jamais une collection vide par-dessus une sauvegarde.
 
 /** Nom proposé dans « Enregistrer dans ». */
@@ -24,7 +25,8 @@ export const LOCAL_MAX_BYTES = 20 * 1024 * 1024
 
 interface BackupFilePlugin {
   pick(o: { name: string }): Promise<{ uri?: string; name?: string; provider?: string }>
-  write(o: { uri: string; text: string }): Promise<{ bytes: number }>
+  /** `uri` (iPhone) : nouveau signet, si le fichier a été déplacé ou renommé. */
+  write(o: { uri: string; text: string }): Promise<{ bytes: number; uri?: string }>
   forget(o: { uri: string }): Promise<void>
 }
 const BackupFile = registerPlugin<BackupFilePlugin>('BackupFile')
@@ -39,6 +41,8 @@ export function providerLabel(provider: string): string {
   if (/com\.google\.android\.apps\.docs/.test(provider)) return 'Drive'
   if (/microsoft\.skydrive/.test(provider)) return 'OneDrive'
   if (/dropbox/i.test(provider)) return 'Dropbox'
+  if (provider === 'icloud') return 'iCloud Drive'
+  if (provider === 'iphone') return 'iPhone'
   if (/nextcloud/i.test(provider)) return 'Nextcloud'
   if (/externalstorage|downloads|media/.test(provider)) return 'Téléphone'
   return ''
@@ -191,7 +195,8 @@ async function doRun(trigger: Trigger): Promise<void> {
   // Après une erreur, on retente à chaque occasion (la dernière empreinte n'a pas été retenue).
   if (!pick(settings.autoBackupHash, settings.autoBackupError ? 0 : settings.autoBackupAt)) return done()
   try {
-    await BackupFile.write({ uri: settings.autoBackupUri, text })
+    const { uri } = await BackupFile.write({ uri: settings.autoBackupUri, text })
+    if (uri) await saveSetting('autoBackupUri', uri)
     await saveSetting('autoBackupAt', now)
     await saveSetting('autoBackupHash', hash)
     await saveSetting('autoBackupError', '')

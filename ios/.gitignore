@@ -1,0 +1,24 @@
+App/build
+App/Pods
+App/output
+App/App/public
+DerivedData
+xcuserdata
+
+# Cordova plugins for Capacitor
+capacitor-cordova-ios-plugins
+
+# Generated Config files
+App/App/capacitor.config.json
+App/App/config.xml
+
+# Version (npm run ios:prepare) et équipe Apple : jamais dans le dépôt public, comme les certificats et les clés.
+version.xcconfig
+equipe.xcconfig
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.ipa
+*.xcarchive
+essais/sortie

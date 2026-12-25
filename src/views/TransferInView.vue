@@ -3,6 +3,7 @@ import Icon from '../components/Icon.vue'
 import AppLogo from '../components/AppLogo.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { isIosApp } from '../lib/device'
 import { mediaInfo } from '../lib/media'
 import { saveSetting } from '../services/settings'
 import { readLocalBackup } from '../services/autoBackup'
@@ -16,7 +17,10 @@ import { fmtDateTime, plural, t } from '../i18n'
 // Secours : « J'ai un fichier de sauvegarde » (fichier choisi à la main).
 // Nouveau téléphone (2.0, lot B) : la sauvegarde Google du téléphone a remis la copie de la collection : on la propose d'abord.
 
+// iPhone : pas d'ancienne appli dans un navigateur à récupérer ; on propose un fichier de sauvegarde ou une collection vide.
+
 const router = useRouter()
+const ios = isIosApp()
 type Step = 'debut' | 'attente' | 'apercu' | 'import' | 'fini'
 const step = ref<Step>('debut')
 const text = ref('')
@@ -109,7 +113,7 @@ const keys = computed(() => summary.value?.keys ?? [])
     <template v-if="step === 'debut' || step === 'attente'">
       <section v-if="found && step === 'debut'" class="card stack-tight">
         <div class="kv">
-          <span>{{ t('Sauvegarde trouvée') }}</span><b>{{ t('Google') }}</b>
+          <span>{{ t('Sauvegarde trouvée') }}</span><b>{{ ios ? 'iCloud' : t('Google') }}</b>
         </div>
         <div class="kv">
           <span>{{ t('Objets') }}</span><b>{{ found.summary.total }}</b>
@@ -121,25 +125,36 @@ const keys = computed(() => summary.value?.keys ?? [])
           <Icon name="download" /> {{ t('Reprendre ma collection') }}
         </button>
       </section>
-      <h2>{{ t('Récupère ta collection') }}</h2>
-      <p>{{ t('Elle est restée dans Chrome. On l’ouvre, tu touches « Envoyer », c’est tout.') }}</p>
-      <ol class="card steps">
-        <li>{{ t('Chrome s’ouvre sur Mediamwa.') }}</li>
-        <li>{{ t('Touche « Envoyer vers l’appli », puis choisis « Mediamwa ».') }}</li>
-        <li>{{ t('Vérifie ici, puis valide.') }}</li>
-      </ol>
-      <template v-if="step === 'attente'">
-        <p class="notice">{{ t('En attente du fichier envoyé par Chrome…') }}</p>
-        <!-- Chrome garde parfois l'ancienne version du site au 1er passage : elle se met à jour toute seule, la 2e ouverture est la bonne. -->
-        <p class="small muted">{{ t('Page vide dans Chrome ? Ferme l’onglet, puis touche « Rouvrir Chrome ».') }}</p>
+      <template v-if="ios">
+        <h2>{{ t('Bienvenue') }}</h2>
+        <p>{{ t('Scanne, identifie et range tes disques, livres, films et jeux.') }}</p>
+        <p v-if="error" class="notice notice-danger">{{ error }}</p>
+        <button class="btn btn-big" :class="{ 'btn-primary': !found }" type="button" @click="startEmpty">
+          <Icon name="plus" /> {{ t('Commencer ma collection') }}
+        </button>
+        <button class="btn" type="button" @click="pickFile"><Icon name="upload" /> {{ t('J’ai un fichier de sauvegarde') }}</button>
       </template>
-      <p v-if="error" class="notice notice-danger">{{ error }}</p>
-      <button class="btn btn-primary btn-big" type="button" @click="fetchFromChrome">
-        <Icon name="download" /> {{ step === 'attente' ? t('Rouvrir Chrome') : t('Récupérer ma collection') }}
-      </button>
-      <button class="btn" type="button" @click="pickFile"><Icon name="upload" /> {{ t('J’ai un fichier de sauvegarde') }}</button>
+      <template v-else>
+        <h2>{{ t('Récupère ta collection') }}</h2>
+        <p>{{ t('Elle est restée dans Chrome. On l’ouvre, tu touches « Envoyer », c’est tout.') }}</p>
+        <ol class="card steps">
+          <li>{{ t('Chrome s’ouvre sur Mediamwa.') }}</li>
+          <li>{{ t('Touche « Envoyer vers l’appli », puis choisis « Mediamwa ».') }}</li>
+          <li>{{ t('Vérifie ici, puis valide.') }}</li>
+        </ol>
+        <template v-if="step === 'attente'">
+          <p class="notice">{{ t('En attente du fichier envoyé par Chrome…') }}</p>
+          <!-- Chrome garde parfois l'ancienne version du site au 1er passage : elle se met à jour toute seule, la 2e ouverture est la bonne. -->
+          <p class="small muted">{{ t('Page vide dans Chrome ? Ferme l’onglet, puis touche « Rouvrir Chrome ».') }}</p>
+        </template>
+        <p v-if="error" class="notice notice-danger">{{ error }}</p>
+        <button class="btn btn-primary btn-big" type="button" @click="fetchFromChrome">
+          <Icon name="download" /> {{ step === 'attente' ? t('Rouvrir Chrome') : t('Récupérer ma collection') }}
+        </button>
+        <button class="btn" type="button" @click="pickFile"><Icon name="upload" /> {{ t('J’ai un fichier de sauvegarde') }}</button>
+        <button class="btn btn-small linkish" type="button" @click="startEmpty">{{ t('Commencer une collection vide') }}</button>
+      </template>
       <input ref="fileInput" type="file" accept=".json,.txt,application/json,text/plain" hidden @change="onFile" />
-      <button class="btn btn-small linkish" type="button" @click="startEmpty">{{ t('Commencer une collection vide') }}</button>
     </template>
 
     <template v-else-if="(step === 'apercu' || step === 'import') && summary">

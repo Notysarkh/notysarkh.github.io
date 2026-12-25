@@ -19,15 +19,16 @@ import {
   type OcrTextLine,
 } from '../lib/ocrItems'
 import type { MediaKind } from '../lib/media'
+import { readTextOnPhone } from './phoneOcr'
 import type { SeenItem } from './vision'
 
 // Lecture SANS CLÉ, dans l'appli Android (Capacitor) : ML Kit de Google lit le texte de la photo sur le téléphone
-// (≈ 2 s, gratuit, rien n'est envoyé). Sur le web, pas de lecture sans clé : la clé Anthropic reste demandée.
+// (≈ 2 s, gratuit, rien n'est envoyé) ; dans l'appli iPhone, Vision d'Apple fait de même (phoneOcr.ts). Sur le web, pas de lecture sans clé : la clé Anthropic reste demandée.
 
 /** « face » : couverture ou jaquette (un objet) ; « tranches » : rangée vue par la tranche (un objet par tranche). */
 export type OcrMode = 'face' | 'tranches'
 
-/** Lecture sans clé possible ici : seulement dans l'appli Android. */
+/** Lecture sans clé possible ici : seulement dans les applis Android et iPhone. */
 export function canReadWithoutKey(): boolean {
   return Capacitor.isNativePlatform()
 }
@@ -105,10 +106,7 @@ function mask(work: HTMLCanvasElement, box: OcrBox, degrees: number) {
  * lecture, on masque ce qui a été lu, puis on tourne l'image : le texte restant devient le sens majoritaire.
  */
 async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<{ lines: OcrTextLine[]; photo: HTMLCanvasElement }> {
-  const [{ TextRecognition }, { Filesystem, Directory }] = await Promise.all([
-    import('@capacitor-mlkit/text-recognition'),
-    import('@capacitor/filesystem'),
-  ])
+  const { Filesystem, Directory } = await import('@capacitor/filesystem')
   // Grande image : les petits codes produit (SLES 01234) restent lisibles.
   const work = await loadCanvas(dataUrl, 3072)
   // Copie intacte (avant masquage) : pour regarder la couleur des tranches.
@@ -122,9 +120,8 @@ async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<{ lines: OcrT
     const path = `ocr-${degrees}.jpg`
     const { uri } = await Filesystem.writeFile({ path, data: rotated(work, degrees), directory: Directory.Cache })
     try {
-      const result = await TextRecognition.processImage({ path: uri })
-      for (const b of result.blocks) {
-        for (const line of b.lines) {
+      for (const b of await readTextOnPhone(uri)) {
+        for (const line of b) {
           const box = line.boundingBox
           lines.push({ text: line.text, block, pass, ...(box ? { box: workBox(work, box, degrees) } : {}) })
           // Texte illisible dans ce sens (« anVNAREINVHGIIS ») : pas masqué, pour être relu dans le bon sens.

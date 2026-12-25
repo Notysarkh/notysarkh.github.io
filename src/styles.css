@@ -38,6 +38,9 @@
   --nav-height: 68px;
   /* Largeur de la colonne des écrans (le bandeau du haut s'aligne dessus). */
   --page-width: 960px;
+  /* Largeur de la bande système de l'iPhone Duo (voir plus bas) ; 0 partout ailleurs. */
+  --rail-left: 0px;
+  --rail-right: 0px;
   color-scheme: light;
   /* Police de l'appli : Manrope, livrée avec l'appli (marche hors ligne). */
   font-family:
@@ -122,6 +125,9 @@ html {
   /* Pas de délai ni de zoom au double-tap sur mobile : les boutons réagissent tout de suite. */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  /* iPhone : sans ça, iOS grossit tout seul certains textes quand l'écran est large (tenu en largeur, iPhone Duo ouvert). */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -184,6 +190,19 @@ a {
   :root {
     --nav-height: 50px;
   }
+}
+
+/* iPhone Duo (pliant) : l'heure et la caméra sont dans une bande sur le côté, et non en haut. La barre d'onglets s'y range
+   (App.vue), comme dans les applis d'Apple : l'écran fermé, court, garde toute sa hauteur pour le contenu.
+   L'attribut data-rail vient de services/foldable.ts. */
+:root[data-rail] {
+  --nav-height: 0px;
+}
+:root[data-rail='right'] {
+  --rail-right: env(safe-area-inset-right, 0px);
+}
+:root[data-rail='left'] {
+  --rail-left: env(safe-area-inset-left, 0px);
 }
 
 .muted {

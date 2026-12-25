@@ -18,8 +18,8 @@ new_sqlite_classes = ["DemoQuota"]
 DEVICE_CAP = "7"
 IP_DAILY_CAP = "20"
 DAILY_CAP = "300"
-# Sites autorisés à appeler le relais.
-ALLOWED_ORIGINS = "https://notysarkh.github.io,http://localhost:5173,http://localhost:4173"
+# Sites autorisés à appeler le relais (capacitor://… : l'appli iPhone, qui se présente ainsi).
+ALLOWED_ORIGINS = "https://notysarkh.github.io,capacitor://notysarkh.github.io,http://localhost:5173,http://localhost:4173"
 
 # GameUPC : jeux de société par code-barres. Version de TEST, avec leur clé de démonstration publique, en attendant la
 # clé de Mediamwa (secret GAMEUPC_KEY). Adresse vide = GameUPC coupé, l'appli passe aux autres bases.

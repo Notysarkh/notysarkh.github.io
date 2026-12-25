@@ -1,3 +1,4 @@
+import { isIosApp } from '../lib/device'
 import { isAppHidden, onAppVisibility } from '../lib/appVisible'
 import { reactive } from 'vue'
 import type { Platform } from '../db/types'
@@ -37,12 +38,14 @@ interface Saved {
   items: number
   /** Accord donné pour l'envoi des photos. */
   consent: boolean
+  /** Appli iPhone : accord donné pour l'envoi des photos à Anthropic avec sa propre clé (règle 5.1.2 d'Apple). */
+  keyConsent: boolean
   /** Démo en pause jusqu'à… (horodatage). */
   pausedUntil: number
 }
 
 function load(): Saved {
-  const fresh: Saved = { device: newId(), left: DEMO_SCANS, items: 0, consent: false, pausedUntil: 0 }
+  const fresh: Saved = { device: newId(), left: DEMO_SCANS, items: 0, consent: false, keyConsent: false, pausedUntil: 0 }
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null
     return raw ? { ...fresh, ...(JSON.parse(raw) as Partial<Saved>) } : fresh
@@ -62,6 +65,8 @@ export const demo = reactive({
   ...load(),
   /** Le consentement est demandé à l'écran. */
   asking: false,
+  /** Accord demandé pour une lecture avec sa propre clé (appli iPhone), et non pour une lecture offerte. */
+  askingKey: false,
   /** Message bref après une lecture offerte (« il t'en reste 4 »). */
   notice: '',
   /** Étape de la lecture offerte en cours, affichée pendant l'attente (vide sinon). */
@@ -86,9 +91,9 @@ export function demoStepLabel(): string {
 }
 
 function save(): void {
-  const { device, left, items, consent, pausedUntil } = demo
+  const { device, left, items, consent, keyConsent, pausedUntil } = demo
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ device, left, items, consent, pausedUntil }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ device, left, items, consent, keyConsent, pausedUntil }))
   } catch {
     // Stockage plein ou interdit : le relais garde de toute façon le vrai compteur.
   }
@@ -112,9 +117,10 @@ export function demoReady(): boolean {
 // --- Consentement (fenêtre affichée par DemoLayer.vue) ---
 let answer: ((ok: boolean) => void) | undefined
 
-function askConsent(): Promise<boolean> {
+function askConsent(forKey = false): Promise<boolean> {
   // Une demande déjà en attente (jamais répondue) vaut un refus : elle ne doit pas rester bloquée.
   answer?.(false)
+  demo.askingKey = forKey
   demo.asking = true
   return new Promise((resolve) => (answer = resolve))
 }
@@ -124,10 +130,26 @@ export async function ensureDemoConsent(): Promise<boolean> {
   return demo.consent || askConsent()
 }
 
+/**
+ * Appli iPhone : Apple exige un accord explicite, qui nomme Anthropic, avant d'envoyer une photo à une IA, même avec la
+ * clé de l'utilisateur. Demandé une seule fois. Ailleurs, saisir sa clé vaut accord (l'écran de la clé le dit déjà).
+ */
+export async function ensureKeyConsent(): Promise<boolean> {
+  return !isIosApp() || demo.keyConsent || askConsent(true)
+}
+
+/** Retire l'accord (Confidentialité et sources) : il sera redemandé avant la prochaine photo envoyée. */
+export function withdrawConsent(): void {
+  demo.consent = false
+  demo.keyConsent = false
+  save()
+}
+
 export function answerConsent(ok: boolean): void {
   demo.asking = false
   if (ok) {
-    demo.consent = true
+    if (demo.askingKey) demo.keyConsent = true
+    else demo.consent = true
     save()
   }
   answer?.(ok)

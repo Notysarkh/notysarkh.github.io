@@ -5,7 +5,8 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { createScanFilter, type Detection } from '../lib/scanFilter'
 import { unlockAudio } from '../lib/feedback'
 import { perf, recordScanFrame } from '../services/perf'
-import { cameraErrorMessage, closeCamera, openCamera } from '../lib/camera'
+import { cameraErrorMessage, closeCamera, isCameraDead, openCamera } from '../lib/camera'
+import { onFold } from '../services/foldable'
 import { recoverIfUpdated } from '../services/updates'
 import { t } from '../i18n'
 
@@ -224,12 +225,29 @@ function onVisibility() {
   }
 }
 
+// Téléphone pliant : plié ou déplié pendant le scan, il peut couper la caméra. On la rallume, le scan continue.
+let foldTimer: ReturnType<typeof setTimeout> | undefined
+function afterFold() {
+  clearTimeout(foldTimer)
+  foldTimer = setTimeout(() => {
+    if (isAppHidden()) return
+    if (status.value === 'running' && isCameraDead(stream)) stop()
+    else if (!(status.value === 'idle' && resumeOnVisible)) return
+    resumeOnVisible = false
+    void start()
+  }, 800)
+}
+let stopFold = () => {}
+
 onMounted(() => {
   stopVisibility = onAppVisibility(onVisibility)
+  stopFold = onFold(afterFold)
   document.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true })
 })
 onBeforeUnmount(() => {
   stopVisibility()
+  stopFold()
+  clearTimeout(foldTimer)
   document.removeEventListener('pointerdown', onPointerDown, { capture: true })
   stop()
 })

@@ -193,8 +193,8 @@ function submitSheet() {
 <style scoped>
 .bulk-bar {
   position: fixed;
-  left: 12px;
-  right: 12px;
+  left: calc(12px + var(--rail-left));
+  right: calc(12px + var(--rail-right));
   bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 10px);
   z-index: 40;
   max-width: 560px;

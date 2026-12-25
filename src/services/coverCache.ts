@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { Capacitor } from '@capacitor/core'
+import { onMeteredNetwork, savesData } from '../lib/metered'
 import type { Cd } from '../db/types'
 import { isAppHidden, onAppVisibility } from '../lib/appVisible'
 import { allItemsNow, onItemsChanged } from './allItems'
@@ -154,12 +155,6 @@ export function countKept(cds: Pick<Cd, 'coverUrls' | 'coverPhoto'>[], kept: Set
 export async function coverStats(): Promise<{ kept: number; total: number }> {
   return countKept(await allItemsNow(), await knownUrls())
 }
-
-const connection = () => (navigator as Navigator & { connection?: { type?: string; saveData?: boolean } }).connection
-/** « Économiseur de données » d'Android : on ne télécharge rien de plus. */
-const savesData = () => connection()?.saveData === true
-/** Réseau mobile (données comptées) : on attend le Wi-Fi pour télécharger toutes les pochettes. */
-const onMeteredNetwork = () => savesData() || connection()?.type === 'cellular'
 
 /** L'image n'existe pas : échec définitif, contrairement à une coupure ou à un site débordé. */
 class NoImage extends Error {}

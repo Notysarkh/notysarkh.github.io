@@ -263,7 +263,8 @@ export function removeReceived(id: string): Promise<void> {
 
 /** Adresse de la page où le proche ouvre le fichier. */
 export function shareLink(loc: Pick<Location, 'origin' | 'pathname'> = location): string {
-  return `${loc.origin}${loc.pathname}#/partage`
+  // Appli iPhone : son adresse interne (capacitor://…) ne s'ouvre nulle part ailleurs ; le lien mène au site.
+  return `${loc.origin.replace(/^capacitor:/, 'https:')}${loc.pathname}#/partage`
 }
 
 /** Le petit message qui accompagne le fichier. */
