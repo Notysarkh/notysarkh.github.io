@@ -1,0 +1,122 @@
+# Envoie l'appli iPhone et iPad à Apple, dans TestFlight. Pas à pas : docs/ios-publier.md.
+# À lancer À LA MAIN seulement, depuis « main ». Rien n'est mis en vente : la version arrive dans TestFlight.
+# Les secrets sont dans l'environnement « testflight », que GitHub n'ouvre qu'à la branche main. Le dépôt et ses journaux sont
+# PUBLICS : rien ici ne doit afficher le nom du titulaire du compte Apple (ios_signing.py le fait masquer).
+# Le compte Apple est prêté : ces secrets servent à signer et à envoyer cette appli, à rien d'autre.
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+env:
+  IOS_BUNDLE_ID: io.github.notysarkh.mediamwa
+
+jobs:
+  # Sur Linux d'abord : un secret faux ou manquant se voit ici, sans occuper un Mac.
+  verifier:
+    name: Vérifier les clés
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: testflight
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pyjwt==2.15.1 cryptography==51.0.1
+      - name: Certificat et profil
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROFILES_BASE64: ${{ secrets.IOS_PROFILES_BASE64 }}
+        run: |
+          python3 scripts/ci/ios_signing.py "$RUNNER_TEMP/signing"
+          rm -rf "$RUNNER_TEMP/signing"
+      - name: La clé App Store Connect voit Mediamwa
+        env:
+          IOS_ASC_KEY_ID: ${{ secrets.IOS_ASC_KEY_ID }}
+          IOS_ASC_KEY_P8: ${{ secrets.IOS_ASC_KEY_P8 }}
+        run: python3 scripts/ci/ios_asc_check.py
+
+  envoyer:
+    name: Construire et envoyer
+    needs: verifier
+    runs-on: xcode-27
+    environment: testflight
+    timeout-minutes: 60
+    env:
+      # Xcode 27.1 au moins, comme dans ios.yml (écran de l'iPhone Duo).
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # Tout ce qui vient d'ailleurs s'installe AVANT que le certificat arrive sur le Mac.
+      - run: npm ci
+      - run: npm run ios:prepare
+      - run: gem list -i xcodeproj >/dev/null || gem install xcodeproj --no-document
+      - name: Certificat et profil
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROFILES_BASE64: ${{ secrets.IOS_PROFILES_BASE64 }}
+        run: |
+          python3 scripts/ci/ios_signing.py "$RUNNER_TEMP/signing"
+          bash scripts/ci/ios-keychain.sh install
+          TEAM_ID="$IOS_TEAM_ID" PROFILES_JSON="$(cat "$RUNNER_TEMP/signing/profiles.json")" ruby scripts/ci/ios-manual-signing.rb ios/App/App.xcodeproj
+      - name: Construction signée
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Mediamwa.xcarchive" 2>&1 | grep -E "error|ARCHIVE|\*\*"
+      - name: Paquet pour l'App Store
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          set -o pipefail
+          python3 - <<'PY'
+          import json, os, plistlib
+          temp = os.environ["RUNNER_TEMP"]
+          options = {
+              "method": "app-store-connect",
+              "destination": "export",
+              "teamID": os.environ["TEAM_ID"],
+              "signingStyle": "manual",
+              "signingCertificate": "Apple Distribution",
+              "provisioningProfiles": json.load(open(f"{temp}/signing/profiles.json")),
+              "manageAppVersionAndBuildNumber": False,
+          }
+          with open(f"{temp}/export-options.plist", "wb") as file:
+              plistlib.dump(options, file)
+          PY
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Mediamwa.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export-options.plist" \
+            -exportPath "$RUNNER_TEMP/export" 2>&1 | grep -E "error|EXPORT|\*\*"
+      - name: Envoi à TestFlight
+        env:
+          KEY_ID: ${{ secrets.IOS_ASC_KEY_ID }}
+          KEY_P8: ${{ secrets.IOS_ASC_KEY_P8 }}
+        run: |
+          shopt -s nullglob
+          PACKAGES=("$RUNNER_TEMP"/export/*.ipa)
+          [ "${#PACKAGES[@]}" -eq 1 ] || { echo "::error::un seul .ipa attendu, ${#PACKAGES[@]} trouvé(s)"; exit 1; }
+          umask 077
+          mkdir -p "$HOME/private_keys"
+          printf '%s\n' "$KEY_P8" > "$HOME/private_keys/ApiKey_${KEY_ID}.p8"
+          # Clé individuelle : elle n'a pas d'« issuer », le sujet « user » le remplace.
+          xcrun altool --upload-app --type ios --file "${PACKAGES[0]}" --apiKey "$KEY_ID" --api-key-subject user
+          grep -E "VERSION" ios/version.xcconfig
+      - name: Effacer les clés
+        if: always()
+        run: |
+          rm -rf "$HOME/private_keys"
+          bash scripts/ci/ios-keychain.sh remove

@@ -8,10 +8,10 @@ compte développeur Apple d'un ami (« le titulaire »). Ce guide sépare ce que
 |                       | Le titulaire du compte        | L'auteur de Mediamwa                         |
 | --------------------- | ----------------------------- | -------------------------------------------- |
 | Une fois              | crée l'appli, invite l'auteur | remplit la fiche, les textes et les captures |
-| À chaque version      | signe et envoie (10 minutes)  | prévient, puis teste avec TestFlight         |
+| À chaque version      | rien                          | lance l'envoi sur GitHub, teste (TestFlight) |
 | Pour la mise en vente | donne son accord              | envoie au contrôle d'Apple, puis publie      |
 
-## 1. Le titulaire, une seule fois (environ 20 minutes)
+## 1. Le titulaire, une seule fois (environ 30 minutes)
 
 1. Vérifier sur [developer.apple.com/account](https://developer.apple.com/account) que l'abonnement est actif, et accepter les contrats en attente.
 2. [Certificates, Identifiers & Profiles → Identifiers](https://developer.apple.com/account/resources/identifiers/list) → **+** → App IDs → App :
@@ -21,14 +21,84 @@ compte développeur Apple d'un ami (« le titulaire »). Ce guide sépare ce que
    [FICHE-APP-STORE.md](app-store/FICHE-APP-STORE.md), partie 1.
    Si le nom « Mediamwa » est déjà pris, essayer `Mediamwa : ma collection`.
 4. [Utilisateurs et accès](https://appstoreconnect.apple.com/access/users) → **+** → l'adresse de l'auteur, rôle **Gestionnaire d'app**, accès limité à **Mediamwa**.
+   Laisser décochés l'accès aux certificats et les rapports : ils annuleraient cette limite. Laisser coché « Générer des clés API individuelles ».
    L'auteur se connecte avec son propre compte Apple. Il ne voit ni les autres applis, ni les certificats.
 5. Mediamwa → Informations sur l'app → **Règlement sur les services numériques** : déclarer son statut (professionnel ou non).
 
 ## 2. Signer et envoyer une version
 
-Seul le titulaire peut le faire : sur un compte individuel, les certificats restent à lui.
+GitHub prête un Mac, construit l'appli, la signe et l'envoie à TestFlight (`.github/workflows/ios-testflight.yml`). Le titulaire prête un certificat
+et un profil : le profil ne marche **que pour Mediamwa**. Il ne donne ni son mot de passe, ni une clé de son équipe, ni l'accès à son portail développeur.
 
-### Avec un Mac (le plus simple)
+### Le titulaire prépare la signature (une fois par an)
+
+1. **Certificat**, un nouveau rien que pour Mediamwa. Sur un ordinateur avec OpenSSL :
+
+   ```
+   openssl genrsa -out mediamwa.key 2048
+   openssl req -new -key mediamwa.key -out mediamwa.csr -subj "/emailAddress=ADRESSE_DU_COMPTE_APPLE/CN=Mediamwa CI/C=PAYS"
+   ```
+
+   [Certificates](https://developer.apple.com/account/resources/certificates/list) → **+** → Apple Distribution → déposer `mediamwa.csr`, télécharger `distribution.cer`. Puis :
+
+   ```
+   openssl x509 -inform der -in distribution.cer -out mediamwa.pem
+   openssl pkcs12 -export -legacy -inkey mediamwa.key -in mediamwa.pem -out mediamwa.p12
+   ```
+
+   Choisir un mot de passe. `-legacy` est pour OpenSSL 3 et plus : sans lui, le Mac peut refuser le fichier.
+
+2. **Profil** : [Profiles](https://developer.apple.com/account/resources/profiles/list) → **+** → Distribution → App Store Connect → `io.github.notysarkh.mediamwa` → ce certificat →
+   nom `Mediamwa` (sans nom de personne) → télécharger le `.mobileprovision`.
+3. Transmettre à l'auteur, par un moyen sûr : le numéro d'équipe, `mediamwa.p12`, son mot de passe (à part) et le profil. Ne pas envoyer `mediamwa.key`.
+
+Le certificat et le profil durent un an. Pour tout arrêter : révoquer ce certificat et retirer l'auteur. Le reste du compte n'en dépend pas.
+
+### L'auteur range les clés dans GitHub (une fois)
+
+1. [App Store Connect](https://appstoreconnect.apple.com) → son nom, en haut à droite → **Modifier le profil** → **Clé API individuelle** → Générer, puis télécharger le `.p8`
+   (une seule fois possible). Rubrique absente : le titulaire doit cocher « Générer des clés API individuelles » pour lui.
+2. Dépôt → [Settings → Environments](https://github.com/Notysarkh/notysarkh.github.io/settings/environments) → **New environment** → `testflight` → Deployment branches and tags :
+   **Selected branches and tags** → ajouter `main`. Les autres branches ne peuvent alors pas lire les clés.
+3. Au même endroit, **Add environment secret**, six fois :
+
+   | Secret                     | Contenu                                           |
+   | -------------------------- | ------------------------------------------------- |
+   | `IOS_TEAM_ID`              | le numéro d'équipe (10 caractères)                |
+   | `IOS_DIST_CERT_P12_BASE64` | le fichier `.p12`, en texte (commande ci-dessous) |
+   | `IOS_DIST_CERT_PASSWORD`   | le mot de passe du `.p12`                         |
+   | `IOS_PROFILES_BASE64`      | le `.mobileprovision`, en texte (même commande)   |
+   | `IOS_ASC_KEY_ID`           | l'identifiant de la clé individuelle              |
+   | `IOS_ASC_KEY_P8`           | tout le texte du `.p8`, ouvert avec le Bloc-notes |
+
+   Dans PowerShell, pour copier un fichier en texte (remplacer le chemin), puis coller dans GitHub :
+
+   ```
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\chemin\mediamwa.p12")) | Set-Clipboard
+   ```
+
+4. Effacer ces fichiers de l'ordinateur, ou les mettre dans un gestionnaire de mots de passe.
+
+Ces clés ne se collent jamais dans une discussion, un mail ou un fichier du dépôt.
+
+### À chaque version
+
+[Actions → iOS TestFlight](https://github.com/Notysarkh/notysarkh.github.io/actions/workflows/ios-testflight.yml) → **Run workflow** (branche `main`). GitHub vérifie d'abord les clés sur
+Linux. Si elles sont bonnes, il construit et envoie. Le numéro de construction augmente tout seul.
+
+Le dépôt est public, donc ses journaux aussi : le nom du titulaire y est remplacé par `***`.
+
+**Jamais essayé avec un vrai compte.** À chaque PR iPhone, `scripts/ci/ios-signing-dry-run.sh` essaie la préparation avec un faux certificat. Restent à voir : la vraie signature et
+l'envoi. En cas d'échec :
+
+| Message                                     | Cause probable                                                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `missing secret`                            | un secret manque dans l'environnement `testflight`                                                         |
+| `was not made for this certificate`         | le titulaire refait le profil avec le bon certificat                                                       |
+| `no app record`                             | l'appli n'est pas créée dans App Store Connect, ou l'auteur n'y a pas accès                                |
+| `altool` refuse la clé, demande un `issuer` | secours : mot de passe d'app du compte Apple de l'auteur, `altool --upload-app -u … -p @env:…` (à ajouter) |
+
+### Secours : depuis le Mac du titulaire
 
 Il faut **Xcode 27.1 ou plus récent** (donc macOS 26.6 ou plus récent) et Node.js 24. Avec un Xcode plus ancien, l'appli marche mais ne remplit
 pas l'écran de l'iPhone Duo, le pliant ([Apple](https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo)).
@@ -52,28 +122,6 @@ Dans Xcode :
 4. Dans la fenêtre qui s'ouvre : **Distribute App → App Store Connect → Distribute**.
 
 Pour les versions suivantes : `git pull`, `npm ci`, `npm run ios:prepare`, puis Archive. Le numéro de version avance tout seul.
-
-### Sans Mac
-
-GitHub prête un Mac. Le titulaire travaille dans **sa propre copie** du dépôt : sa clé Apple y reste, et personne d'autre ne peut la lire.
-
-1. Sur [le dépôt](https://github.com/Notysarkh/notysarkh.github.io) → **Fork**. Dans sa copie : onglet **Actions** → activer.
-2. [App Store Connect → Utilisateurs et accès → Intégrations](https://appstoreconnect.apple.com/access/integrations/api) → demander l'accès si besoin →
-   **+** → clé d'équipe, rôle **Admin** (un rôle plus petit ne peut pas signer). Télécharger le fichier `.p8` : Apple ne le donne qu'une fois.
-3. Dans sa copie → Settings → Secrets and variables → Actions → 4 secrets :
-
-   | Secret            | Contenu                                    |
-   | ----------------- | ------------------------------------------ |
-   | `APPLE_KEY_ID`    | l'identifiant de la clé                    |
-   | `APPLE_ISSUER_ID` | « Issuer ID », en haut de la page des clés |
-   | `APPLE_KEY_P8`    | tout le texte du fichier `.p8`             |
-   | `APPLE_TEAM_ID`   | le numéro d'équipe                         |
-
-4. Actions → **Envoyer à Apple** → Run workflow.
-
-Pour les versions suivantes : « Sync fork », puis Run workflow. Pour tout arrêter : révoquer la clé dans App Store Connect.
-
-Cet envoi n'a **pas encore été essayé** : il faut un vrai compte Apple pour ça.
 
 ## 3. TestFlight d'abord
 
@@ -132,6 +180,7 @@ sortie sur l'App Store, qu'aucune ne soit en cours de contrôle, et que les deux
 
 - `npm run ios:prepare` : site → `ios/App/App/public`, version → `ios/version.xcconfig`. À lancer avant toute construction.
 - `.github/workflows/ios-ipad.yml` : l'appli dans un iPad simulé, debout, couché et en petite fenêtre.
+- `.github/workflows/ios-testflight.yml` : l'envoi à TestFlight, à la main. Ses outils sont dans `scripts/ci/`.
 - `.github/workflows/ios.yml` : construit et essaie l'appli à chaque PR qui touche à l'iPhone, sans signature.
 - Modules maison : `ios/App/App/*.swift`, un par besoin, derrière les mêmes noms que sur Android quand c'est possible.
 - Essais et captures : [ios/essais/README.md](../ios/essais/README.md).

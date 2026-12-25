@@ -46,5 +46,9 @@ worker/.dev.vars
 # Appli iPhone : certificats, clés et paquets ne vont JAMAIS sur GitHub (voir aussi ios/.gitignore).
 *.p8
 *.p12
+*.key
+*.cer
+*.csr
+private_keys/
 *.mobileprovision
 *.ipa
