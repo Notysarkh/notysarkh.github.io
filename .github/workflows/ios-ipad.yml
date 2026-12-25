@@ -1,0 +1,63 @@
+# iPad : l'appli essayée debout, couchée et dans une petite fenêtre, dans un simulateur.
+# À part de ios.yml, car l'essai ne sert que si l'affichage ou l'appli iPhone / iPad change.
+name: iPad
+
+on:
+  pull_request:
+    paths:
+      [
+        'ios/**',
+        'capacitor.config.ts',
+        'src/styles.css',
+        'src/App.vue',
+        'src/views/HomeView.vue',
+        'src/views/CdDetailView.vue',
+        '.github/workflows/ios-ipad.yml',
+      ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ipad-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  SIMULATEUR: iPad Pro 13-inch (M5)
+
+jobs:
+  ipad:
+    name: iPad
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      CAPTURES: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'captures-ipad') }}
+      PREFIXE: ipad-
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ios:prepare
+      - run: node ios/essais/construire.mjs
+      - name: Construction
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 2>&1 \
+            | grep -E "error|warning: .*App/App/|BUILD|\*\*"
+      # À la demande : étiquette « captures-ipad » sur la PR, ou lancement à la main. Avant l'essai, qui change l'appli construite.
+      - name: Captures en français
+        if: ${{ !cancelled() && env.CAPTURES == 'true' }}
+        run: ios/essais/simulateur.sh captures fr
+      - name: Captures en anglais
+        if: ${{ !cancelled() && env.CAPTURES == 'true' }}
+        run: ios/essais/simulateur.sh captures en
+      - name: Debout, couché, petite fenêtre
+        if: ${{ !cancelled() }}
+        run: ios/essais/simulateur.sh ipad

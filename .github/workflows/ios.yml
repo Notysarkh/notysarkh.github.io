@@ -13,6 +13,8 @@ on:
         'package-lock.json',
         '.github/workflows/ios.yml',
         'scripts/ios-version.mjs',
+        'scripts/ci/**',
+        '.github/workflows/ios-testflight.yml',
         'src/services/phoneOcr.ts',
       ]
   push:
@@ -80,6 +82,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run ios:prepare
+      # L'envoi à TestFlight (ios-testflight.yml), essayé avec un faux certificat : trousseau, projet Xcode, outil d'Apple.
+      - name: Signature, à blanc
+        run: bash scripts/ci/ios-signing-dry-run.sh
       - name: Construction
         working-directory: ios/App
         run: |

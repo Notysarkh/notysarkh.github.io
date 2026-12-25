@@ -49,6 +49,9 @@ export function onFold(listener: () => void): () => void {
 let anchor: { el: Element; top: number } | undefined
 /** Où ce fichier a lui-même mis la page : ce défilement-là ne compte pas comme un geste. */
 let placedAt = -1
+/** L'utilisateur a touché l'écran depuis. Sans geste, un défilement vient du téléphone, qui recale la page après un pliage
+ *  (parfois une bonne seconde plus tard) : il ne change pas la ligne retenue. */
+let touched = false
 /** Le bas du bandeau collé en haut : la première ligne visible commence là. */
 const headerBottom = () => Math.max(0, document.querySelector('.universe-bar')?.getBoundingClientRect().bottom ?? 0)
 
@@ -75,6 +78,7 @@ function restoreAnchor() {
   const delta = anchor.el.getBoundingClientRect().top - headerBottom() - anchor.top
   if (Math.abs(delta) > 1) window.scrollBy(0, delta)
   placedAt = window.scrollY
+  touched = false
 }
 
 // --- La bande de l'iPhone Duo ---
@@ -111,10 +115,13 @@ export function startFoldable(): void {
   let folded = false
   watchRail()
 
+  for (const gesture of ['touchmove', 'wheel', 'keydown', 'pointerdown'])
+    window.addEventListener(gesture, () => (touched = true), { passive: true, capture: true })
   window.addEventListener(
     'scroll',
     () => {
       if (settling || Math.abs(window.scrollY - placedAt) <= 1) return
+      if (placedAt >= 0 && !touched && anchor?.el.isConnected) return
       placedAt = -1
       clearTimeout(idle)
       idle = setTimeout(rememberAnchor, 120)

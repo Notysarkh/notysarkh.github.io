@@ -181,7 +181,7 @@ async function open(media: MediaKind) {
     </section>
     <section v-if="showWelcome && !searching" class="welcome" :aria-label="t('Bienvenue')">
       <strong class="welcome-title">{{ t('Bienvenue !') }}</strong>
-      <p>{{ t('Sans compte ni serveur : ta collection reste sur ce téléphone.') }}</p>
+      <p>{{ t('Sans compte ni serveur : ta collection reste sur cet appareil.') }}</p>
       <ol>
         <li>{{ t('Choisis un univers ci-dessous.') }}</li>
         <li>{{ t('Scanne tes objets : code-barres, titre ou photo.') }}</li>
@@ -504,5 +504,38 @@ async function open(media: MediaKind) {
 }
 .text small.note.due {
   color: var(--warn);
+}
+/* Grand écran (iPad, PC) : toute la colonne de la page. Les 5 univers sur une ligne, les raccourcis par 4.
+   Un téléphone, même tenu en largeur ou déplié, n'atteint pas cette taille. */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .home {
+    max-width: var(--page-width);
+    gap: 18px;
+  }
+  .tiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .tile:nth-child(n) {
+    grid-column: auto;
+    min-height: 150px;
+    padding: 18px;
+    border-radius: 22px;
+  }
+  .tile:nth-child(n) .tile-icon {
+    width: 48px;
+    height: 48px;
+    font-size: 1.4rem;
+  }
+  .tile:nth-child(n) .tile-label {
+    font-size: 1.05rem;
+  }
+  .shortcuts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .entry {
+    min-height: 76px;
+  }
 }
 </style>

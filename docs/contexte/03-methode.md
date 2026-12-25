@@ -56,6 +56,7 @@
 - **Compte** : l'appli est publiée par un ami, sur son compte développeur Apple. Son nom, son équipe, ses certificats et ses clés ne vont **jamais** dans ce dépôt public.
 - **Pas à pas** : [docs/ios-publier.md](../ios-publier.md). **Fiche** : [docs/app-store/FICHE-APP-STORE.md](../app-store/FICHE-APP-STORE.md).
 - **Construction** : `npm run ios:prepare`, puis Xcode. GitHub Actions (`ios.yml`) construit et essaie l'appli sur un Mac à chaque PR qui y touche ; étiquette « captures » pour refaire les captures.
+- **iPad** : même appli, depuis le 25/12/2026. Essai par `ios-ipad.yml` (étiquette « captures-ipad » pour ses captures). Grand écran : `@media` à 1000 px de large (accueil) et 740 px (fiche), avec une hauteur minimale pour ne jamais toucher un téléphone.
 - **iPhone Duo (pliant)** : Xcode 27.1 au minimum. `src/services/foldable.ts` range les onglets sur le côté et garde la ligne lue quand on plie ; essai dans un iPhone Duo simulé par `ios-pliant.yml` (étiquette « captures-duo » pour ses captures).
 - **Android ou iPhone ?** `isIosApp()` (`lib/device.ts`) ; « dans une appli ou sur le site ? » : `Capacitor.isNativePlatform()`.
 - **Ce qui change sur iPhone** : photos lues par Vision (Apple) au lieu de ML Kit ; sauvegarde auto dans Fichiers ou iCloud Drive ; accord demandé avant d'envoyer une photo à Claude, même avec sa propre clé (règle d'Apple) ; une appli réduite est mise en pause par iOS, donc une longue recherche garde l'écran allumé.

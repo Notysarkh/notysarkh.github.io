@@ -83,7 +83,7 @@ export async function readPhoto(
   reader: PhotoReader = currentReader(),
 ): Promise<SeenItem[]> {
   if (reader === 'telephone') {
-    if (!phoneRead) throw new Error('La lecture sur le téléphone n’existe que dans l’appli Android.')
+    if (!phoneRead) throw new Error('La lecture sur l’appareil n’existe que dans l’appli.')
     return phoneRead(dataUrl, media, hint)
   }
   // Sans clé, readItemsFromPhoto passe par une lecture offerte s'il en reste (sinon : message clair).

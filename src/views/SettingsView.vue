@@ -365,8 +365,8 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <p class="small">
           {{
             settings.lastBackupAt
-              ? t('Dernière sauvegarde depuis ce téléphone : le {date}.', { date: fmtDate(settings.lastBackupAt) })
-              : t('Pas encore de sauvegarde notée sur ce téléphone.')
+              ? t('Dernière sauvegarde depuis cet appareil : le {date}.', { date: fmtDate(settings.lastBackupAt) })
+              : t('Pas encore de sauvegarde notée sur cet appareil.')
           }}
         </p>
         <div class="row">

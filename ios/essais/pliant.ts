@@ -42,6 +42,15 @@ function measures() {
   ].join(' | ')
 }
 
+/** Les mêmes mesures, lisibles par les tests joués au doigt (IpadTests, dans ParcoursTests.swift), qui ne voient pas le journal. */
+function showMeasures() {
+  const sign = document.createElement('div')
+  sign.setAttribute('role', 'img')
+  sign.style.cssText = 'position:fixed;left:0;bottom:0;width:4px;height:4px;pointer-events:none;z-index:200'
+  document.body.append(sign)
+  setInterval(() => sign.setAttribute('aria-label', `MESURES ${measures()}`), 400)
+}
+
 const openers: Record<string, () => Promise<unknown>> = {
   fiche: async () => {
     const cd = (await db.cds.toArray()).find((c) => c.title === 'Blue Corners')!
@@ -84,6 +93,7 @@ async function main() {
     location.reload()
     return
   }
+  showMeasures()
   let resizes = 0
   window.addEventListener('resize', () => resizes++)
   console.log(`PLIANT PRET ${measures()}`)

@@ -366,4 +366,29 @@ h1 {
 .head p {
   margin: 4px 0 8px;
 }
+/* Tablette et PC : la pochette en grand, entière (un livre est plus haut que large), et les infos à côté.
+   Un téléphone, même déplié, n'a pas à la fois cette largeur et cette hauteur. */
+@media (min-width: 740px) and (min-height: 700px) {
+  .head {
+    grid-template-rows: auto auto 1fr;
+    gap: 8px 24px;
+  }
+  .cover-col {
+    grid-row: 1 / -1;
+  }
+  .cover-col :deep(.cover) {
+    width: 220px !important;
+    height: auto !important;
+    min-height: 160px;
+    max-height: 340px;
+  }
+  .cover-col :deep(.cover img) {
+    height: auto;
+    max-height: 340px;
+  }
+  .head-pile,
+  .head-more {
+    grid-column: 2;
+  }
+}
 </style>

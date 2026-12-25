@@ -5,9 +5,10 @@ import { computed, onMounted, ref } from 'vue'
 import { currentReader, averageClaudeCostUsd, phoneReaderAvailable, setReader, type PhotoReader } from '../services/photoReader'
 import { hasAnthropicKey } from '../services/vision'
 import { demo, demoReady, prefetchDemoToken } from '../services/demo'
+import { isIpadApp } from '../lib/device'
 import { locale, plural, t } from '../i18n'
 
-// Le choix « qui lit les photos » : le téléphone (gratuit, appli Android) ou Claude (plus précis, clé).
+// Le choix « qui lit les photos » : le téléphone (gratuit, dans l'appli) ou Claude (plus précis, clé).
 // Les deux options restent toujours visibles : celle qui ne peut pas lire ici explique pourquoi et propose la solution.
 
 const props = defineProps<{
@@ -50,7 +51,7 @@ const cost = computed(() => {
         :class="{ on: reader === 'telephone' }"
         @click="setReader('telephone')"
       >
-        <Icon name="phone" /> {{ t('Téléphone') }}
+        <Icon name="phone" /> {{ isIpadApp() ? 'iPad' : t('Téléphone') }}
       </button>
       <button
         type="button"
@@ -68,7 +69,7 @@ const cost = computed(() => {
         {{ t('Gratuit, sans clé.') }}
       </p>
       <p v-else class="notice notice-warn small">
-        {{ t('La lecture sur le téléphone n’existe que dans l’appli Android. Ici, choisis Claude, ou scanne le code-barres.') }}
+        {{ t('La lecture sur l’appareil n’existe que dans l’appli. Ici, choisis Claude, ou scanne le code-barres.') }}
       </p>
     </template>
     <template v-else>

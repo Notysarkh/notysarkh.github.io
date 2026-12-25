@@ -31,6 +31,7 @@ describe('sauvegarde auto', () => {
     expect(providerLabel('com.android.externalstorage.documents')).toBe('Téléphone')
     expect(providerLabel('icloud')).toBe('iCloud Drive')
     expect(providerLabel('iphone')).toBe('iPhone')
+    expect(providerLabel('ipad')).toBe('iPad')
     expect(providerLabel('com.example.inconnu')).toBe('')
   })
 

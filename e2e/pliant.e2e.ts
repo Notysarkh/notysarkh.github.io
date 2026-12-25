@@ -73,6 +73,9 @@ test('plier et déplier garde la recherche et la même ligne de la liste', async
   await page.waitForTimeout(400)
   for (const p of [CLOSED, OPEN, OPEN_TALL, CLOSED]) {
     await pose(page, p)
+    // Le téléphone recale parfois la page de lui-même, un peu après : ce n'est pas un geste, la ligne retenue reste la même.
+    await page.evaluate(() => window.scrollBy(0, -12))
+    await page.waitForTimeout(250)
     await expect(page.locator('.cover-grid .title', { hasText: new RegExp(`^${title}$`) })).toBeInViewport()
   }
   await expect(search).toHaveValue('Livre TEST')

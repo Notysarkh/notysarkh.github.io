@@ -140,7 +140,7 @@ defineExpose({ open })
         </li>
       </ul>
       <p class="small muted">
-        {{ t('Une clé se crée en quelques minutes sur le site du service ; elle reste sur ton téléphone.') }}
+        {{ t('Une clé se crée en quelques minutes sur le site du service ; elle reste sur ton appareil.') }}
       </p>
       <div class="row">
         <button type="button" class="btn btn-primary grow" @click="goKeys"><Icon name="key" /> {{ t('Ajouter mes clés') }}</button>

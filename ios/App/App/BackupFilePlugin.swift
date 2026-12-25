@@ -45,13 +45,17 @@ class BackupFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
             call.resolve()
             return
         }
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        do {
-            let bookmark = try url.bookmarkData()
-            call.resolve(["uri": bookmark.base64EncodedString(), "name": url.lastPathComponent, "provider": Self.provider(of: url)])
-        } catch {
-            call.reject(error.localizedDescription, "io", error)
+        let device = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
+        // Hors du fil principal : Fichiers ou iCloud peuvent mettre du temps à répondre, et l'écran se figerait.
+        queue.async {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let bookmark = try url.bookmarkData()
+                call.resolve(["uri": bookmark.base64EncodedString(), "name": url.lastPathComponent, "provider": Self.provider(of: url, device: device)])
+            } catch {
+                call.reject(error.localizedDescription, "io", error)
+            }
         }
     }
 
@@ -111,8 +115,8 @@ class BackupFilePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
         }
     }
 
-    private static func provider(of url: URL) -> String {
+    private static func provider(of url: URL, device: String) -> String {
         if FileManager.default.isUbiquitousItem(at: url) || url.path.contains("/Mobile Documents/") { return "icloud" }
-        return url.path.contains("/File Provider Storage/") ? "iphone" : ""
+        return url.path.contains("/File Provider Storage/") ? device : ""
     }
 }
