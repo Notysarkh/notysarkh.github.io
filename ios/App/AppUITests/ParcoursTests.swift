@@ -104,7 +104,8 @@ final class IpadTests: XCTestCase {
     private func tour(_ pose: String) {
         for tab in ["Accueil", "Collection", "Scanner", "Rangement", "Brocante"] {
             let link = app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH %@", tab)).firstMatch
-            XCTAssertTrue(link.waitForExistence(timeout: 20), "Onglet \(tab) introuvable (\(pose))")
+            // Le premier affichage peut être très long sur un Mac prêté par GitHub.
+            XCTAssertTrue(link.waitForExistence(timeout: 90), "Onglet \(tab) introuvable (\(pose))")
             // Le dernier lien de ce nom : l'onglet, pas le bandeau du haut.
             app.webViews.links.matching(NSPredicate(format: "label BEGINSWITH %@", tab)).allElementsBoundByIndex.last?.tap()
             XCTAssertEqual(measures("\(pose)-\(tab)")["deborde"], "0", "\(tab) déborde (\(pose))")
