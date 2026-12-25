@@ -45,10 +45,23 @@ limit 90 xcrun simctl ui "$DEVICE" appearance light
 limit 90 xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 --operatorName ""
 
 shot() { limit 42 xcrun simctl io "$DEVICE" screenshot --type=png "$OUT/images/$1.png" >/dev/null 2>&1; }
+# Toutes les 20 s, note ce que fait l'appli : si un essai échoue, on saura si son écran était figé, et par quoi.
+watch_app() {
+  while sleep 20; do
+    local pid
+    pid=$(pgrep -f "/App.app/App( |$)" | tail -1)
+    [ -n "$pid" ] && limit 15 sample "$pid" 1 -file "$OUT/releves/$(date +%H%M%S).txt" >/dev/null 2>&1
+  done
+}
 # Après un échec : la fin du journal des tests, et quel programme a planté s'il y en a un (l'appli, ou l'outil de test).
 explain_failure() {
   echo "ECHEC fin du journal :"
   tail -40 "$OUT/journal/parcours.txt" | cut -c1-400
+  for f in "$OUT"/releves/*.txt; do
+    [ -f "$f" ] || continue
+    echo "RELEVE $(basename "$f" .txt)"
+    grep -m1 -A 28 "Thread_.*main-thread" "$f" | cut -c1-170
+  done
   for f in "$OUT"/pieces/*.ips; do
     [ -f "$f" ] || continue
     echo "PLANTAGE $(head -1 "$f" | cut -c1-600)"
@@ -63,10 +76,14 @@ explain_failure() {
 # Joue une classe de tests (ParcoursTests.swift), et rend ses images et ses notes dans le journal : play <classe>
 play() {
   say "Joué au doigt : $1"
-  rm -rf "$OUT/parcours.xcresult" "$OUT/pieces"
+  rm -rf "$OUT/parcours.xcresult" "$OUT/pieces" "$OUT/releves"
+  mkdir -p "$OUT/releves"
+  watch_app &
+  local watcher=$!
   (cd ios/App && xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "platform=iOS Simulator,id=$DEVICE" \
     -only-testing:"AppUITests/$1" -derivedDataPath build -resultBundlePath "../essais/sortie/parcours.xcresult" 2>&1) >"$OUT/journal/parcours.txt"
   local result=$? i=0
+  kill "$watcher" 2>/dev/null
   grep -E "Test Case|error:|\*\*" "$OUT/journal/parcours.txt" | head -40
   xcrun xcresulttool export attachments --path "$OUT/parcours.xcresult" --output-path "$OUT/pieces" >/dev/null
   for f in "$OUT"/pieces/*.png "$OUT"/pieces/*.jpg "$OUT"/pieces/*.jpeg "$OUT"/pieces/*.heic; do
