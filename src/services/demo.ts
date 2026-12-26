@@ -353,6 +353,8 @@ const isRaw = (i: unknown): i is RawSeen => {
 
 interface RelayAnswer {
   items?: unknown[]
+  /** Page de liste : ses lignes. */
+  rows?: unknown[]
   remaining?: number
   error?: string
   /** Durées mesurées par le relais (ms) : réception de la photo, vérifications, lecture par Claude. */
@@ -360,7 +362,7 @@ interface RelayAnswer {
 }
 
 /** Au-delà, la connexion est perdue : mieux vaut le dire que laisser attendre sans fin. */
-const RELAY_TIMEOUT_MS = 90_000
+const RELAY_TIMEOUT_MS = 150_000
 
 /**
  * Envoie la demande au relais. XMLHttpRequest plutôt que fetch : il dit quand la photo est entièrement partie,
@@ -390,15 +392,27 @@ function postToRelay(body: string, onSent: () => void): Promise<{ ok: boolean; o
 
 /** Lit une photo (data URL) avec une lecture offerte. Renvoie les lignes brutes de Claude. */
 export async function readWithDemo(dataUrl: string, media: MediaKind, hint?: Platform): Promise<RawSeen[]> {
+  const items = await demoRead(dataUrl, { media, ...(hint ? { hint } : {}) }, (out) => (out.items ?? []).filter(isRaw))
+  demo.items += items.length
+  save()
+  return items
+}
+
+/** Lit une page de liste (PDF scanné) avec une lecture offerte. Renvoie les lignes brutes de Claude. */
+export function readPageWithDemo(dataUrl: string, media: MediaKind, tooLong: string): Promise<unknown[]> {
+  return demoRead(dataUrl, { media, page: true }, (out) => out.rows ?? [], tooLong)
+}
+
+async function demoRead<T>(dataUrl: string, ask: object, pick: (out: RelayAnswer) => T[], tooMany?: string): Promise<T[]> {
   if (!(await ensureDemoConsent())) throw new Error(t('Lecture annulée.'))
   try {
-    return await demoRead(dataUrl, media, hint)
+    return pick(await askRelay(dataUrl, ask, tooMany))
   } finally {
     demo.step = ''
   }
 }
 
-async function demoRead(dataUrl: string, media: MediaKind, hint?: Platform): Promise<RawSeen[]> {
+async function askRelay(dataUrl: string, ask: object, tooMany?: string): Promise<RelayAnswer> {
   const started = performance.now()
   demo.step = 'check'
   const { token, readyAgo } = await takeToken()
@@ -410,7 +424,7 @@ async function demoRead(dataUrl: string, media: MediaKind, hint?: Platform): Pro
   let sendMs: number | undefined
   let res: { ok: boolean; out: RelayAnswer }
   try {
-    res = await postToRelay(JSON.stringify({ device: demo.device, token, media, ...(hint ? { hint } : {}), mediaType, image }), () => {
+    res = await postToRelay(JSON.stringify({ device: demo.device, token, ...ask, mediaType, image }), () => {
       sendMs = Math.round(performance.now() - sendStart)
       demo.step = 'read'
     })
@@ -434,14 +448,12 @@ async function demoRead(dataUrl: string, media: MediaKind, hint?: Platform): Pro
     if (out.error === 'used') demo.left = 0
     if (out.error === 'paused') demo.pausedUntil = Date.now() + PAUSE_MS
     save()
-    throw new Error(demoErrorMessage(out.error))
+    throw new Error(out.error === 'too_many' && tooMany ? tooMany : demoErrorMessage(out.error))
   }
-  const items = (out.items ?? []).filter(isRaw)
-  demo.items += items.length
   save()
   prefetchDemoToken('après lecture')
   demo.notice = demo.left
     ? plural(demo.left, 'Lecture offerte : il t’en reste {n}.', 'Lecture offerte : il t’en reste {n}.')
     : t('C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (environ 1 centime pour 50 photos).')
-  return items
+  return out
 }

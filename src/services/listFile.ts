@@ -18,8 +18,11 @@ export interface ListTable {
   rows: string[][]
   images?: (SheetImage | undefined)[]
   imageColumn?: number
-  /** PDF : pages sans texte (scan), donc pas lues. */
-  imagePages?: number
+  /** PDF : nombre de pages ; il peut être relu par Claude. */
+  pdfPages?: number
+  /** PDF : pages pas lues (image sans texte, ou lecture interrompue), et pourquoi. */
+  unreadPages?: number
+  unreadWhy?: string
 }
 
 /** Ce qu'on a reconnu dans un fichier ou un texte collé. */
@@ -28,6 +31,8 @@ export type ListFile =
   | { kind: 'mediamwa'; text: string }
   | { kind: 'tableau'; table: ListTable }
   | { kind: 'archive'; zip: ZipArchive; files: { name: string; label: string }[] }
+  /** PDF sans texte (scan, photo) : à lire avec Claude. */
+  | { kind: 'scan'; pages: number }
   | { kind: 'erreur'; message: string }
 
 const failed = (message: string): ListFile => ({ kind: 'erreur', message })

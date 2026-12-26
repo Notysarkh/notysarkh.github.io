@@ -88,5 +88,90 @@
     "msx": "MSX",
     "zx": "ZX Spectrum",
     "pc": "PC"
+  },
+  "pages": {
+    "prompts": {
+      "jeu": {
+        "question": "Recopie la liste de jeux de cette page.",
+        "system": "Tu recopies une liste de jeux tenue par un collectionneur, à partir de l'image d'une page (tableau, liste à puces, inventaire scanné ou photographié).\nUne ligne par objet, dans l'ordre de la page (colonne de gauche, puis colonne de droite). Pour chaque ligne, donne :\n- title : le titre ;\n- creator : l’éditeur ;\n- support : la console ;\n- year : l'année de sortie ou d'édition ;\n- barcode : le code-barres, l'EAN ou l'ISBN ;\n- condition : l'état ;\n- paid : le prix payé ou d'achat ;\n- value : tout autre prix (valeur, cote, prix sans précision) ;\n- date : la date d'achat, telle qu'elle est écrite ;\n- notes : les autres remarques de la ligne.\nRecopie ce qui est écrit, sans corriger ni compléter : une chaîne vide pour ce qui manque ou ne se lit pas. Un titre sur deux lignes est un seul objet.\nUn intertitre (console, artiste, genre…) vaut pour les lignes en dessous : mets-le dans le champ qui lui correspond.\nIgnore le titre de la page, les noms de colonnes, les totaux et les numéros de page. Sans liste sur la page, renvoie une liste vide."
+      },
+      "societe": {
+        "question": "Recopie la liste de jeux de cette page.",
+        "system": "Tu recopies une liste de jeux tenue par un collectionneur, à partir de l'image d'une page (tableau, liste à puces, inventaire scanné ou photographié).\nUne ligne par objet, dans l'ordre de la page (colonne de gauche, puis colonne de droite). Pour chaque ligne, donne :\n- title : le titre ;\n- creator : l’éditeur ;\n- support : chaîne vide ;\n- year : l'année de sortie ou d'édition ;\n- barcode : le code-barres, l'EAN ou l'ISBN ;\n- condition : l'état ;\n- paid : le prix payé ou d'achat ;\n- value : tout autre prix (valeur, cote, prix sans précision) ;\n- date : la date d'achat, telle qu'elle est écrite ;\n- notes : les autres remarques de la ligne.\nRecopie ce qui est écrit, sans corriger ni compléter : une chaîne vide pour ce qui manque ou ne se lit pas. Un titre sur deux lignes est un seul objet.\nUn intertitre (console, artiste, genre…) vaut pour les lignes en dessous : mets-le dans le champ qui lui correspond.\nIgnore le titre de la page, les noms de colonnes, les totaux et les numéros de page. Sans liste sur la page, renvoie une liste vide."
+      },
+      "livre": {
+        "question": "Recopie la liste de livres de cette page.",
+        "system": "Tu recopies une liste de livres tenue par un collectionneur, à partir de l'image d'une page (tableau, liste à puces, inventaire scanné ou photographié).\nUne ligne par objet, dans l'ordre de la page (colonne de gauche, puis colonne de droite). Pour chaque ligne, donne :\n- title : le titre ;\n- creator : l’auteur ;\n- support : chaîne vide ;\n- year : l'année de sortie ou d'édition ;\n- barcode : le code-barres, l'EAN ou l'ISBN ;\n- condition : l'état ;\n- paid : le prix payé ou d'achat ;\n- value : tout autre prix (valeur, cote, prix sans précision) ;\n- date : la date d'achat, telle qu'elle est écrite ;\n- notes : les autres remarques de la ligne.\nRecopie ce qui est écrit, sans corriger ni compléter : une chaîne vide pour ce qui manque ou ne se lit pas. Un titre sur deux lignes est un seul objet.\nUn intertitre (console, artiste, genre…) vaut pour les lignes en dessous : mets-le dans le champ qui lui correspond.\nIgnore le titre de la page, les noms de colonnes, les totaux et les numéros de page. Sans liste sur la page, renvoie une liste vide."
+      },
+      "cd": {
+        "question": "Recopie la liste de disques de cette page.",
+        "system": "Tu recopies une liste de disques tenue par un collectionneur, à partir de l'image d'une page (tableau, liste à puces, inventaire scanné ou photographié).\nUne ligne par objet, dans l'ordre de la page (colonne de gauche, puis colonne de droite). Pour chaque ligne, donne :\n- title : le titre ;\n- creator : l’artiste ou le groupe ;\n- support : le format (CD, vinyle, 2xLP…) ;\n- year : l'année de sortie ou d'édition ;\n- barcode : le code-barres, l'EAN ou l'ISBN ;\n- condition : l'état ;\n- paid : le prix payé ou d'achat ;\n- value : tout autre prix (valeur, cote, prix sans précision) ;\n- date : la date d'achat, telle qu'elle est écrite ;\n- notes : les autres remarques de la ligne.\nRecopie ce qui est écrit, sans corriger ni compléter : une chaîne vide pour ce qui manque ou ne se lit pas. Un titre sur deux lignes est un seul objet.\nUn intertitre (console, artiste, genre…) vaut pour les lignes en dessous : mets-le dans le champ qui lui correspond.\nIgnore le titre de la page, les noms de colonnes, les totaux et les numéros de page. Sans liste sur la page, renvoie une liste vide."
+      },
+      "video": {
+        "question": "Recopie la liste de films de cette page.",
+        "system": "Tu recopies une liste de films tenue par un collectionneur, à partir de l'image d'une page (tableau, liste à puces, inventaire scanné ou photographié).\nUne ligne par objet, dans l'ordre de la page (colonne de gauche, puis colonne de droite). Pour chaque ligne, donne :\n- title : le titre ;\n- creator : le réalisateur ;\n- support : le support (DVD, Blu-ray…) ;\n- year : l'année de sortie ou d'édition ;\n- barcode : le code-barres, l'EAN ou l'ISBN ;\n- condition : l'état ;\n- paid : le prix payé ou d'achat ;\n- value : tout autre prix (valeur, cote, prix sans précision) ;\n- date : la date d'achat, telle qu'elle est écrite ;\n- notes : les autres remarques de la ligne.\nRecopie ce qui est écrit, sans corriger ni compléter : une chaîne vide pour ce qui manque ou ne se lit pas. Un titre sur deux lignes est un seul objet.\nUn intertitre (console, artiste, genre…) vaut pour les lignes en dessous : mets-le dans le champ qui lui correspond.\nIgnore le titre de la page, les noms de colonnes, les totaux et les numéros de page. Sans liste sur la page, renvoie une liste vide."
+      }
+    },
+    "schema": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "creator": {
+                "type": "string"
+              },
+              "support": {
+                "type": "string"
+              },
+              "year": {
+                "type": "string"
+              },
+              "barcode": {
+                "type": "string"
+              },
+              "condition": {
+                "type": "string"
+              },
+              "paid": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "notes": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "creator",
+              "support",
+              "year",
+              "barcode",
+              "condition",
+              "paid",
+              "value",
+              "date",
+              "notes"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "maxTokens": 16000
   }
 }

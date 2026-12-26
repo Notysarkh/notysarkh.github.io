@@ -60,6 +60,10 @@ test('fichier PDF : lu sur l’appareil, sans rien envoyer ; un scan est refusé
   await page.getByRole('radio', { name: 'Jeux vidéo' }).click()
   await page.locator('input[type=file]').setInputFiles(scan)
   await expect(page.getByText(/ne contient que des images/)).toBeVisible()
+  // Sans clé : rien ne part sans accord.
+  await page.getByRole('button', { name: 'Lire avec Claude' }).click()
+  await page.getByRole('button', { name: 'Non merci' }).click()
+  await expect(page.getByText('Lecture annulée.')).toBeVisible()
   await page.locator('input[type=file]').setInputFiles(list)
   await expect(page.getByText('2 lignes lues')).toBeVisible()
   await expect(page.getByText(/TEST Zelda.*Switch.*payé 12,50/)).toBeVisible()
@@ -67,6 +71,54 @@ test('fichier PDF : lu sur l’appareil, sans rien envoyer ; un scan est refusé
   await page.getByLabel(/Compléter images/).uncheck()
   await page.getByRole('button', { name: 'Ajouter 2 fiches' }).click()
   await expect(page.getByText('2 fiches ajoutées.')).toBeVisible()
+})
+
+test('PDF scanné : lu par Claude page par page, ce qui est lu est gardé si une page échoue', async ({ page, context }) => {
+  await setSetting(page, 'anthropicKey', 'local-test-placeholder')
+  let calls = 0
+  await page.route('https://api.anthropic.com/**', (route) => {
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    if (++calls > 1)
+      return route.fulfill({ status: 401, headers, json: { type: 'error', error: { type: 'authentication_error', message: 'x' } } })
+    const row = {
+      title: 'TEST Zelda',
+      creator: '',
+      support: 'Switch',
+      year: '',
+      barcode: '',
+      condition: '',
+      paid: '12,50 €',
+      value: '',
+      date: '',
+      notes: '',
+    }
+    return route.fulfill({
+      headers,
+      json: {
+        id: 'm',
+        type: 'message',
+        role: 'assistant',
+        model: 'claude-haiku-5-5',
+        stop_reason: 'end_turn',
+        content: [{ type: 'text', text: JSON.stringify({ rows: [row] }) }],
+        usage: { input_tokens: 10, output_tokens: 10 },
+      },
+    })
+  })
+  const other = await context.newPage()
+  const square = '<div style="break-after: page"><svg width="300" height="300"><rect width="200" height="200" /></svg></div>'
+  await other.setContent(square + square.replace('break-after: page', ''))
+  const buffer = await other.pdf({ format: 'A4' })
+  await other.close()
+  await page.goto('/#/importer')
+  await page.getByRole('radio', { name: 'Jeux vidéo' }).click()
+  await page.locator('input[type=file]').setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer })
+  await expect(page.getByText(/2 pages.*Pages envoyées à Anthropic/)).toBeVisible()
+  expect(calls).toBe(0)
+  await page.getByRole('button', { name: 'Lire avec Claude' }).click()
+  await expect(page.getByText(/TEST Zelda.*Switch.*payé 12,50/)).toBeVisible()
+  await expect(page.getByText(/pas lue.*refuse ta clé/)).toBeVisible()
 })
 
 test('ancien classeur Excel (.xls) : lu sans connexion', async ({ page, context }) => {

@@ -54,6 +54,25 @@ function setup(claude: ClaudeResult = { ok: true, stop: 'end_turn', text: OK_TEX
   return { storage, deps, send }
 }
 
+describe('page de liste (PDF scanné)', () => {
+  const fields = Object.keys(
+    (P.pages.schema as { properties: { rows: { items: { properties: object } } } }).properties.rows.items.properties,
+  )
+  const row = Object.fromEntries(fields.map((f) => [f, f === 'title' ? 'TEST' : '']))
+  it('consignes de page, lignes complètes seulement, une lecture comptée', async () => {
+    const { send, deps } = setup({ ok: true, stop: 'end_turn', text: JSON.stringify({ rows: [{ ...row, intrus: 1 }, { title: 'x' }] }) })
+    const res = await send(body({ page: true }))
+    expect(await res.json()).toMatchObject({ rows: [row], remaining: 6 })
+    const params = vi.mocked(deps.callClaude).mock.calls[0][0]
+    expect(params.system).toBe(P.pages.prompts.livre.system)
+    expect(params.max_tokens).toBe(P.pages.maxTokens)
+  })
+  it('refuse une valeur inattendue', () => {
+    expect(parseReadRequest(body({ page: 'oui' }), P)).toBeUndefined()
+    expect(parseReadRequest(body(), P)).not.toHaveProperty('page')
+  })
+})
+
 describe('relais du mode démo', () => {
   it('accepte l’appli iPhone, telle que déclarée dans wrangler.toml', () => {
     const declared = /ALLOWED_ORIGINS\s*=\s*"([^"]+)"/.exec(readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8'))![1]

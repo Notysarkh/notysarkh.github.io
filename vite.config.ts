@@ -119,6 +119,7 @@ export default defineConfig(({ mode }) => ({
           // Lecteur de PDF (≈ 550 Ko compressés) : seulement au premier PDF importé.
           'assets/pdf-*.js',
           'assets/pdf.worker*.js',
+          'assets/{jbig2,openjpeg,qcms_bg}-*.wasm',
         ],
         navigateFallbackDenylist: [/^\/trieur-cd\//, /^\/confidentialite\.html/, /^\/\.well-known\//],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,

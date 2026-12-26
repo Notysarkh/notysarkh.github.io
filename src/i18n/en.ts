@@ -1645,6 +1645,7 @@ export const EN: Record<string, string> = {
   'Jamais lu ici': 'Never read here',
   'Jamais vu ici': 'Never watched here',
   'Jamais joué ici': 'Never played here',
+  '{n} page': '{n} page',
   '{n} pages': '{n} pages',
   'Ce soir ?': 'Tonight?',
   'Que lire, voir, écouter ou jouer': 'What to read, watch, hear or play',
@@ -2137,7 +2138,7 @@ export const EN: Record<string, string> = {
     'Photo recognition (paid, about 1 cent for 50 photos; photos sent to Anthropic).',
   // --- Mode démo (lectures offertes) et « Sans clé / Avec la clé » ---
   'Sans clé ou avec la clé ?': 'With or without a key?',
-  'D’accord, lire la photo': 'OK, read the photo',
+  'D’accord, lire': 'OK, read it',
   'Lectures offertes': 'Free reads',
   'Non merci': 'No thanks',
   'Politique de confidentialité': 'Privacy policy',
@@ -2192,15 +2193,26 @@ export const EN: Record<string, string> = {
   'Exception, si tu l’acceptes : les lectures de photos offertes passent par le relais de Mediamwa (Cloudflare), puis Anthropic. Le relais ne garde pas les photos.':
     'One exception, if you agree: free photo reads go through Mediamwa’s relay (Cloudflare), then Anthropic. The relay doesn’t keep photos.',
   'Choisir un fichier (tableur ou PDF)': 'Choose a file (spreadsheet or PDF)',
-  '{n} page en image, pas lue.': '{n} page is an image, not read.',
-  '{n} pages en image, pas lues.': '{n} pages are images, not read.',
+  '{n} page pas lue.': '{n} page not read.',
+  '{n} pages pas lues.': '{n} pages not read.',
+  'Lire avec Claude': 'Read with Claude',
+  'Mal lu ? Lire avec Claude': 'Misread? Read with Claude',
+  'Lecture du PDF : {done} / {total}': 'Reading the PDF: {done} / {total}',
+  '{done} / {n} page': '{done} / {n} page',
+  '{done} / {n} pages': '{done} / {n} pages',
+  'environ 1 centime pour 5 pages': 'about 1 cent for 5 pages',
+  '{count} pages sur {pages}': '{count} pages out of {pages}',
+  '{n} lecture offerte sur {left}': '{n} free read out of {left}',
+  '{n} lectures offertes sur {left}': '{n} free reads out of {left}',
+  'Pages envoyées à Anthropic': 'Pages sent to Anthropic',
+  'Lire un PDF scanné.': 'Read a scanned PDF.',
+  'Page trop longue pour être lue en une fois.': 'Page too long to read in one go.',
   'Ce PDF est protégé par un mot de passe : enregistre-le sans, puis réessaie.':
     'This PDF is password-protected: save it without one, then try again.',
   'Ce PDF ne se lit pas ici.': 'This PDF can’t be read here.',
   'Le premier PDF demande internet : vérifie ta connexion, puis réessaie.':
     'The first PDF needs the internet: check your connection, then try again.',
-  'Ce PDF ne contient que des images (scan ou photo) : son texte ne peut pas encore être lu.':
-    'This PDF only contains images (a scan or photo): its text can’t be read yet.',
+  'Ce PDF ne contient que des images (scan ou photo).': 'This PDF only contains images (a scan or photo).',
   'Aucune ligne trouvée dans ce PDF.': 'No rows found in this PDF.',
   Rubrique: 'Section',
   'Ou colle ici les cellules, ou le lien d’une feuille Google :': 'Or paste the cells here, or the link to a Google Sheet:',
@@ -2269,8 +2281,8 @@ export const EN: Record<string, string> = {
   'Estimer les autres': 'Value the others',
   'Enregistrer et tester': 'Save and test',
   'Tout compléter (environ {n} min)': 'Complete everything (about {n} min)',
-  'Ta photo passe par le serveur de Mediamwa, sans y être gardée, jusqu’à Claude (Anthropic), qui l’efface sous 30 jours.':
-    'Your photo goes through the Mediamwa server, without being kept there, to Claude (Anthropic), which deletes it within 30 days.',
+  'Ta photo ou ta page de PDF passe par le serveur de Mediamwa, sans y être gardée, jusqu’à Claude (Anthropic), qui l’efface sous 30 jours.':
+    'Your photo or PDF page goes through the Mediamwa server, without being kept there, to Claude (Anthropic), which deletes it within 30 days.',
   'Claude peut se tromper : tu vérifies avant de valider.': 'Claude can get things wrong: you check before confirming.',
   'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Continue avec ta propre clé :':
     'You’ve used your {total} free reads ({n} item read). Carry on with your own key:',
@@ -2373,9 +2385,9 @@ export const EN: Record<string, string> = {
   'Scanne, identifie et range tes disques, livres, films et jeux.': 'Scan, identify and shelve your music, books, movies and games.',
   'Commencer ma collection': 'Start my collection',
   'Lecture par Claude': 'Reading by Claude',
-  'Envoyer tes photos à Claude ?': 'Send your photos to Claude?',
-  'Chaque photo à lire part chez Anthropic (Claude), avec ta clé. Anthropic l’efface sous 30 jours.':
-    'Each photo to read goes to Anthropic (Claude), with your key. Anthropic deletes it within 30 days.',
+  'Envoyer tes images à Claude ?': 'Send your pictures to Claude?',
+  'Chaque photo ou page de PDF à lire part chez Anthropic (Claude), avec ta clé. Anthropic l’efface sous 30 jours.':
+    'Each photo or PDF page to read goes to Anthropic (Claude), with your key. Anthropic deletes it within 30 days.',
   'Ne plus envoyer mes photos à Claude': 'Stop sending my photos to Claude',
   'Crée une clé API sur ton compte Anthropic.': 'Create an API key in your Anthropic account.',
   'Sauvegarde auto': 'Auto backup',

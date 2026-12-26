@@ -5,21 +5,36 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // Vérifie que le SDK et zod se chargent, le format de la demande, et la conversion de la réponse.
 
 const parse = vi.fn()
+const create = vi.fn()
 vi.mock('@anthropic-ai/sdk', () => ({
   default: class {
     opts: unknown
     constructor(opts: unknown) {
       this.opts = opts
     }
-    messages = { parse }
+    messages = { parse, create }
   },
 }))
 
 import { db } from '../db/database'
 import { settings } from './settings'
-import { promptsForRelay, readGamesFromPhoto, readItemsFromPhoto, visionErrorMessage, VISION_MODEL } from './vision'
+import {
+  promptsForRelay,
+  readGamesFromPhoto,
+  readItemsFromPhoto,
+  readListPage,
+  visionErrorMessage,
+  PAGE_FIELDS,
+  VISION_MODEL,
+  type PageRow,
+} from './vision'
+import { pageTable } from './pdfList'
+import { guessMapping } from './listImport'
 
-afterEach(() => parse.mockReset())
+afterEach(() => {
+  parse.mockReset()
+  create.mockReset()
+})
 
 describe('lecture des jeux sur photo (Claude simulé)', () => {
   it('envoie la photo à Claude Haiku 5.5 et convertit les consoles', async () => {
@@ -56,6 +71,43 @@ describe('lecture des jeux sur photo (Claude simulé)', () => {
     await expect(readGamesFromPhoto('data:image/jpeg;base64,AAAA')).rejects.toThrow(/refusé/)
     parse.mockResolvedValue({ stop_reason: 'max_tokens', parsed_output: null })
     await expect(readGamesFromPhoto('data:image/jpeg;base64,AAAA')).rejects.toThrow(/deux fois/)
+  })
+})
+
+describe('page d’une liste scannée (Claude simulé)', () => {
+  const row = {
+    title: 'TEST Un',
+    creator: '',
+    support: 'PS2',
+    year: '',
+    barcode: '',
+    condition: '',
+    paid: '12 €',
+    value: '',
+    date: '',
+    notes: '',
+  }
+  const answer = (rows: unknown[]) => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ rows }) }] })
+  it('garde les lignes bien formées, qui deviennent des colonnes reconnues', async () => {
+    settings.anthropicKey = 'sk-ant-test'
+    create.mockResolvedValue(answer([row, { ...row, title: ' ' }, { title: 'sans le reste' }]))
+    const rows = await readListPage('data:image/jpeg;base64,AAAA', 'jeu')
+    expect(rows).toEqual([row])
+    expect(create.mock.calls[0][0].model).toBe(VISION_MODEL)
+    const table = pageTable(rows, 'jeu')
+    expect(table).toEqual({ headers: ['Titre', 'Console', 'Prix payé'], rows: [['TEST Un', 'PS2', '12 €']] })
+    expect(guessMapping(table.headers, 'jeu')).toEqual({ title: 0, platform: 1, paid: 2 })
+  })
+  it('chaque colonne retrouve son champ dans l’écran d’import', () => {
+    const full = Object.fromEntries(PAGE_FIELDS.map((f) => [f, 'x'])) as PageRow
+    const map = guessMapping(pageTable([full], 'cd').headers, 'cd')
+    expect(map).toMatchObject({ title: 0, creator: 1, format: 2, year: 3, barcode: 4, paid: 6, value: 7, date: 8, notes: 9 })
+  })
+  it('page trop longue ou refusée : un message clair', async () => {
+    create.mockResolvedValue({ stop_reason: 'max_tokens', content: [] })
+    await expect(readListPage('data:image/jpeg;base64,AAAA', 'cd')).rejects.toThrow(/trop longue/)
+    create.mockResolvedValue({ stop_reason: 'refusal', content: [] })
+    await expect(readListPage('data:image/jpeg;base64,AAAA', 'cd')).rejects.toThrow(/refusé/)
   })
 })
 

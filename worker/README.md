@@ -4,7 +4,7 @@ Ce petit serveur (Cloudflare Worker) permet aux utilisateurs **sans clé Anthrop
 **7 lectures offertes par appareil**, payées par la clé de Mediamwa.
 
 - Il sert aussi à trouver un jeu de société par son code-barres (GameUPC, voir plus bas).
-- Pour les photos, il ne sait faire qu'une chose : lire une photo d'objets avec les consignes de l'appli (`src/prompts.json`, copie figée
+- Pour les photos, il ne sait faire qu'une chose : lire une photo d'objets (ou une page de liste scannée) avec les consignes de l'appli (`src/prompts.json`, copie figée
   de `src/services/vision.ts`, vérifiée par les tests). Il refuse toute autre demande.
 - Verrous : 7 lectures par appareil, 20 par réseau et par jour, 300 par jour au total, Turnstile (anti-robot), et le
   **plafond de dépense mensuel** de l'espace de travail Anthropic (5 $) qui borne le pire cas.
