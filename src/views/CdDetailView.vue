@@ -19,8 +19,8 @@ import StatusBadge from '../components/StatusBadge.vue'
 import PileSwitch from '../components/PileSwitch.vue'
 import { fmtMinutes } from '../services/tonight'
 import { db } from '../db/database'
-import type { Cd, CdStatus } from '../db/types'
-import { deleteCd, restoreCd } from '../services/collection'
+import type { Cd } from '../db/types'
+import { confirmItem, deleteCd, restoreCd } from '../services/collection'
 import { saveItem } from '../services/itemEdit'
 import { offerUndo } from '../services/undo'
 import { useLiveQuery } from '../composables/useLiveQuery'
@@ -111,11 +111,18 @@ const live = useLiveQuery(
 
 // --- Image de la fiche : ta propre photo remplace l'image trouvée automatiquement ---
 const photoOpen = ref(false)
-/** Enregistre tout de suite ta photo (ou la retire pour revenir à l'image trouvée). */
+/** Enregistre tout de suite ta photo (ou la retire pour revenir à l'image trouvée). « Annuler » remet l'ancienne photo. */
 async function setPhoto(photo: string | undefined) {
-  await db.cds.update(props.id, { coverPhoto: photo, updatedAt: Date.now() })
-  for (const r of [original, edited]) if (r.value) r.value.coverPhoto = photo
+  const id = props.id
+  const before = original.value?.coverPhoto
+  await writePhoto(id, photo)
   photoOpen.value = false
+  if (before) offerUndo(photo ? t('Photo remplacée') : t('Photo retirée'), () => writePhoto(id, before))
+}
+async function writePhoto(id: string, photo: string | undefined) {
+  await db.cds.update(id, { coverPhoto: photo, updatedAt: Date.now() })
+  if (id !== props.id) return
+  for (const r of [original, edited]) if (r.value) r.value.coverPhoto = photo
 }
 
 const dirty = computed(() => JSON.stringify(original.value) !== JSON.stringify(edited.value))
@@ -123,15 +130,33 @@ const dirty = computed(() => JSON.stringify(original.value) !== JSON.stringify(e
 const moved = ref(0)
 const sortSpread = ref(0)
 
-async function save(status?: CdStatus) {
+async function save() {
   if (!edited.value || !original.value) return
-  if (status) edited.value.status = status
   const r = await saveItem(original.value, edited.value)
   sortSpread.value = r.sortSpread
   moved.value = r.moved
   original.value = clone(edited.value)
   saved.value = true
   setTimeout(() => (saved.value = false), 2500)
+}
+/** « C'est bon » : même effet et même « Annuler » que dans la liste « À vérifier ». */
+async function markRight() {
+  if (dirty.value) await save()
+  const cd = original.value
+  if (!cd) return
+  const undo = await confirmItem(cd)
+  await showStatus(cd.id)
+  offerUndo(t('« {title} » vérifié', { title: cd.title }), async () => {
+    await undo()
+    await showStatus(cd.id)
+  })
+}
+/** Reprend l'état « à vérifier » de la base, sans toucher à une modification en cours. */
+async function showStatus(id: string) {
+  const cd = await db.cds.get(id)
+  if (!cd || id !== props.id) return
+  for (const r of [original, edited])
+    if (r.value) Object.assign(r.value, { status: cd.status, confidenceReasons: [...cd.confidenceReasons] })
 }
 /** Avant une vente : les modifications pas encore enregistrées partent avec l'objet. */
 async function saveIfDirty() {
@@ -315,7 +340,7 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
       <div v-if="edited.status === 'a_verifier'" class="notice notice-warn stack">
         <span>{{ t('À vérifier : {reasons}', { reasons: edited.confidenceReasons.map((r) => t(r)).join(' · ') }) }}</span>
         <div class="row">
-          <button class="btn btn-small" @click="save('identifie')">{{ t('✓ C’est bon') }}</button>
+          <button class="btn btn-small" @click="markRight">{{ t('✓ C’est bon') }}</button>
           <RouterLink class="btn btn-small" :to="{ name: 'ajouter', query: { cd: id, code: edited.barcode } }">
             <Icon name="search" />
             {{

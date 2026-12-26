@@ -6,6 +6,7 @@ import { buildSlots, thicknessOf, type Furniture, type Slot } from '../layout/fu
 import { findByBarcode } from './collection'
 import { locationLabel } from './layout'
 import { addScan, forgetPlaces } from './scanQueue'
+import { openGaps } from './shelfGaps'
 
 // Rangement sur place : on choisit un niveau d'un meuble « sur place », puis on scanne ce qui y est posé,
 // de gauche à droite. Chaque objet scanné reçoit la place suivante ; rien n'est calculé, rien n'est déplacé.
@@ -189,13 +190,18 @@ export async function placeHere(cd: Cd, slot: Slot, furniture: Furniture[]): Pro
   return { cd, position, movedFrom }
 }
 
-/** Retire un objet scanné par erreur : il passe « sans place ». */
-export async function removeFromShelf(cd: Cd, furniture: Furniture[]): Promise<void> {
+/** Retire un objet scanné par erreur : il passe « sans place ». Renvoie de quoi l'y remettre. */
+export async function removeFromShelf(cd: Cd, furniture: Furniture[]): Promise<() => Promise<void>> {
   const now = Date.now()
+  const { location, shelvedAt } = JSON.parse(JSON.stringify(cd)) as Cd
   await db.transaction('rw', db.cds, db.scans, async () => {
     await leave(cd, furniture, now)
     await db.cds.update(cd.id, { location: undefined, shelvedAt: undefined, updatedAt: now })
   })
+  return async () => {
+    await openGaps([location])
+    await db.cds.update(cd.id, { location, shelvedAt, updatedAt: Date.now() })
+  }
 }
 
 export type ScanOutcome =

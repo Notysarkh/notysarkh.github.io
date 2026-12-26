@@ -496,7 +496,6 @@ export const EN: Record<string, string> = {
   'Ajouter un 2e exemplaire': 'Add a 2nd copy',
   'Ajouter à ma collection': 'Add to my collection',
   "Je l'achète": "I'm buying it",
-  'À mes envies': 'To my wishlist',
   'sur {platform}': 'on {platform}',
   'en jeu': 'as a game',
   'en {format}': 'on {format}',
@@ -1413,7 +1412,6 @@ export const EN: Record<string, string> = {
   'Aucun {one} reconnu : rapproche-toi, évite les reflets, cadre droit.': 'No {one} recognised: get closer, avoid glare, frame straight.',
   '{Many} ajoutés depuis le rangement : l’onglet Rangement indique leur place.':
     '{Many} added since shelving: the Shelving tab shows their spot.',
-  'Annuler la vente de « {title} » ? Il revient dans ta collection.': 'Undo the sale of "{title}"? It comes back into your collection.',
   'Aucune vente. Sur une fiche : « Prêter ou vendre », puis « Je l’ai vendu ».':
     'No sales yet. On an item: "Lend or sell", then "I sold it".',
   'File de scan vidée': 'Scan queue emptied',
@@ -1567,8 +1565,6 @@ export const EN: Record<string, string> = {
   'Ajouter un CD à la main': 'Add a CD manually',
   'Ajouter un livre à la main': 'Add a book manually',
   'Chercher par titre': 'Search by title',
-  '{name} retirée.': '{name} removed.',
-  'Annuler le retrait': 'Undo',
   '{label} : {code}': '{label}: {code}',
   'Déplacer {name} (flèches haut et bas)': 'Move {name} (up and down arrows)',
   'Pochettes manquantes': 'Missing covers',
@@ -2080,8 +2076,8 @@ export const EN: Record<string, string> = {
   'Le bon prix': 'The right price',
   'Pour les disques, la cote Discogs s’affiche (avec ton jeton Discogs). « Acheter un lot » dit si un prix pour plusieurs objets est une bonne affaire.':
     'For records, the Discogs price is shown (with your Discogs token). “Buy a bundle” tells you whether one price for several items is a good deal.',
-  'Rien n’entre dans ta collection sans toi : touche « Je l’achète », note le prix payé, et la fiche est créée. Sinon, « À mes envies » le garde pour plus tard.':
-    'Nothing goes into your collection without you: tap “I’m buying it”, note the price paid, and the item is created. Otherwise, “To my wishlist” keeps it for later.',
+  'Rien n’entre dans ta collection sans toi : touche « Je l’achète », note le prix payé, et la fiche est créée. Sinon, « Mes envies » le garde pour plus tard.':
+    'Nothing goes into your collection without you: tap “I’m buying it”, note the price paid, and the item is created. Otherwise, “My wishlist” keeps it for later.',
   'Ajoute ce que tu cherches': 'Add what you’re looking for',
   'Scanne son code-barres, lis une photo ou tape son titre, puis touche le bon résultat. Pas trouvé ? Ajoute-le tel quel.':
     'Scan its barcode, read a photo or type its title, then tap the right result. Not found? Add it as typed.',
@@ -2567,4 +2563,15 @@ export const EN: Record<string, string> = {
   '{n} codes-barres ajoutés.': '{n} barcodes added.',
   'Reprendre la fiche passée': 'Go back to the skipped item',
   'Reprendre les {n} fiches passées': 'Go back to the {n} skipped items',
+  '« {title} » vérifié': '“{title}” checked',
+  '« {title} » retiré de la file': '“{title}” removed from the queue',
+  '« {title} » est revenu dans ta collection': '“{title}” is back in your collection',
+  '« {title} » écarté': '“{title}” dismissed',
+  '{n} titre rétabli': '{n} title restored',
+  '{n} titres rétablis': '{n} titles restored',
+  '{n} nouveauté rétablie': '{n} new release restored',
+  '{n} nouveautés rétablies': '{n} new releases restored',
+  'Choix forcé retiré : {name}': 'Forced choice removed: {name}',
+  'Photo remplacée': 'Photo replaced',
+  'Photo retirée': 'Photo removed',
 }

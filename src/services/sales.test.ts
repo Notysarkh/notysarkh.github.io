@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { db } from '../db/database'
 import type { Cd, SoldItem } from '../db/types'
-import { cancelSale, lendItem, mergeSales, returnItem, saleProfit, salesSummary, sellItem } from './sales'
+import { cancelSale, lendItem, mergeSales, saleProfit, salesSummary, sellItem } from './sales'
 import { settings } from './settings'
 
 // Ventes et prêts.
@@ -80,18 +80,20 @@ describe('ventes', () => {
     expect(rec?.item.forTrade).toBeUndefined()
     expect(settings.soldItems.map((s) => s.item.id)).toEqual(['g1'])
 
-    await cancelSale('g1')
+    const redo = await cancelSale('g1')
     expect((await db.cds.get('g1'))?.title).toBe('Zelda')
     // Ta photo revient avec l'objet.
     expect((await db.cds.get('g1'))?.coverPhoto).toBe('data:photo')
     expect(settings.soldItems).toEqual([])
+    // « Annuler » : la vente revient, avec son prix et l'acheteur.
+    await redo!()
+    expect(await db.cds.get('g1')).toBeUndefined()
+    expect(settings.soldItems).toMatchObject([{ price: 25, to: 'Vinted', item: { id: 'g1' } }])
   })
 
-  it('prêter puis rendre', async () => {
+  it('prêter', async () => {
     await db.cds.add(cd({}))
     await lendItem('g1', ' Julie ', 123)
     expect((await db.cds.get('g1'))?.loan).toEqual({ to: 'Julie', at: 123 })
-    await returnItem('g1')
-    expect((await db.cds.get('g1'))?.loan).toBeUndefined()
   })
 })

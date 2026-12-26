@@ -6,8 +6,9 @@ import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { mediaOf } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
-import { updateCd } from '../services/collection'
+import { confirmItem } from '../services/collection'
 import { currentMedia } from '../services/settings'
+import { offerUndo } from '../services/undo'
 import { shown, t } from '../i18n'
 
 // Écran « À vérifier » (depuis la Collection) : les objets reconnus avec un doute, ou pas reconnus du tout.
@@ -17,8 +18,7 @@ const list = useLiveQuery(() => db.cds.where('status').equals('a_verifier').toAr
 const items = computed(() => list.value.filter((c) => mediaOf(c) === currentMedia()).sort((a, b) => b.createdAt - a.createdAt))
 
 async function confirm(cd: Cd) {
-  // Les raisons restent en français dans la fiche (donnée) ; elles sont traduites à l'affichage.
-  await updateCd(cd.id, { status: 'identifie', confidenceReasons: [...cd.confidenceReasons, 'Vérifié par toi'] })
+  offerUndo(t('« {title} » vérifié', { title: cd.title }), await confirmItem(cd))
 }
 </script>
 

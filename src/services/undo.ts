@@ -1,7 +1,9 @@
 import { ref } from 'vue'
 
-// « Annuler » après une action qui retire quelque chose (suppression d'une fiche) :
+// « Annuler » après une action qui fait disparaître quelque chose (suppression d'une fiche) :
 // un bandeau reste quelques secondes, même si on change d'écran.
+// Règle (26/12/2026, « explicite et réversible ») : si le bouton touché reste à l'écran et défait l'action d'un
+// 2e appui (étoile, « Lu ce soir », étiquette…), pas de bandeau.
 
 export interface UndoOffer {
   text: string

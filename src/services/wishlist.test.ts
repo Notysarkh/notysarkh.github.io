@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import type { Cd } from '../db/types'
 import { settings } from './settings'
-import { activeWishes, addWish, matchWish, mergeWishlists, ownedForWish, removeWish, wishFromDraft, type Wish } from './wishlist'
+import { activeWishes, addWish, matchWish, mergeWishlists, ownedForWish, removeWish, starWish, wishFromDraft, type Wish } from './wishlist'
 
 // Liste d'envies (mode Brocante, étape 3).
 
@@ -111,4 +111,20 @@ it('ajouter de nouveau la même envie, sans prix ni note : ceux d’avant resten
   await addWish({ media: 'cd', title: 'TEST Doublon', creator: 'Artiste TEST', maxPrice: 12, note: 'édition noire' })
   const again = await addWish({ media: 'cd', title: 'TEST Doublon', creator: undefined, maxPrice: undefined, note: undefined })
   expect(again).toMatchObject({ creator: 'Artiste TEST', maxPrice: 12, note: 'édition noire' })
+})
+
+it('étoile éteinte puis rallumée : la même envie revient, avec son prix et sa note', async () => {
+  settings.wishlist = []
+  const w = await addWish({ media: 'livre', title: 'XIII, tome 2', series: 'XIII', volume: 2, maxPrice: 4, note: 'TEST' })
+  await removeWish(w.id)
+  const again = await starWish({ media: 'livre', title: 'XIII, tome 2', series: 'XIII', volume: 2 })
+  expect(again).toMatchObject({ id: w.id, maxPrice: 4, note: 'TEST' })
+  expect(activeWishes().map((x) => x.id)).toEqual([w.id])
+  expect(settings.wishlist).toHaveLength(1)
+  // Trouvée et achetée : une nouvelle envie repart de zéro.
+  await removeWish(w.id, true)
+  const fresh = await starWish({ media: 'livre', title: 'XIII, tome 2', series: 'XIII', volume: 2 })
+  expect(fresh.id).not.toBe(w.id)
+  expect(fresh.maxPrice).toBeUndefined()
+  settings.wishlist = []
 })

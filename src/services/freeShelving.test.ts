@@ -126,9 +126,13 @@ describe('scan d’un niveau', () => {
     const fromTheme = await placeHere(await get(z.id), slot, settings.furniture)
     expect(fromTheme.position).toBe(2)
     expect(fromTheme.movedFrom).toContain('Billy')
-    await removeFromShelf(await get(x.id), settings.furniture)
+    const undo = await removeFromShelf(await get(x.id), settings.furniture)
     expect((await get(x.id)).location).toBeUndefined()
     expect((await get(z.id)).location?.position).toBe(1)
+    // « Annuler » : il reprend sa place et son voisin se décale.
+    await undo()
+    expect((await get(x.id)).location?.position).toBe(1)
+    expect((await get(z.id)).location?.position).toBe(2)
   })
   it('code inconnu : il part dans la file avec sa place gardée, et la place suivante en tient compte', async () => {
     const slot = levelSlots(FREE, 1)[0]

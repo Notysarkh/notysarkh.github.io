@@ -6,7 +6,8 @@ import { offerUndo } from './undo'
 import { cleanTag, hasTag, withTag, withoutTag } from '../lib/tags'
 
 // Actions sur plusieurs objets à la fois (2.0, lot C) : sélection par appui long dans Collection.
-// Chaque action met `updatedAt` à jour (synchro du foyer) et propose « Annuler » pendant 8 secondes.
+// Chaque action met `updatedAt` à jour (synchro du foyer) et propose « Annuler » pendant 8 secondes, sauf une
+// étiquette que le même appui remet comme avant (services/undo.ts).
 
 type Field = 'shelvedAt' | 'owner' | 'forTrade' | 'loan' | 'tags'
 
@@ -17,7 +18,7 @@ const plain = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T
  * Applique `change` à chaque objet (null : objet laissé tel quel) et propose de tout remettre comme avant.
  * Renvoie le nombre d'objets modifiés.
  */
-async function applyBulk(items: Cd[], change: (cd: Cd) => Partial<Pick<Cd, Field>> | null, undoText: (n: number) => string) {
+async function applyBulk(items: Cd[], change: (cd: Cd) => Partial<Pick<Cd, Field>> | null, undoText: ((n: number) => string) | null) {
   const now = Date.now()
   const before: { key: string; changes: Partial<Cd> }[] = []
   const updates: { key: string; changes: Partial<Cd> }[] = []
@@ -34,6 +35,7 @@ async function applyBulk(items: Cd[], change: (cd: Cd) => Partial<Pick<Cd, Field
   }
   if (!updates.length) return 0
   await db.cds.bulkUpdate(updates)
+  if (!undoText) return updates.length
   offerUndo(undoText(updates.length), async () => {
     const at = Date.now()
     await db.cds.bulkUpdate(before.map((b) => ({ key: b.key, changes: { ...b.changes, updatedAt: at } })))
@@ -76,10 +78,12 @@ export async function toggleTagMany(
   const name = cleanTag(tag)
   if (!name) return { n: 0, on: true }
   const on = force ?? !items.every((cd) => hasTag(cd, name))
+  // Une partie l'avait déjà : un 2e appui l'enlèverait à tous, il faut donc « Annuler » pour revenir en arrière.
+  const partial = on && items.some((cd) => hasTag(cd, name))
   const n = await applyBulk(
     items,
     (cd) => (hasTag(cd, name) === on ? null : { tags: on ? withTag(cd.tags, name) : withoutTag(cd.tags, name) }),
-    (k) => undoText(k, on),
+    partial ? (k) => undoText(k, on) : null,
   )
   return { n, on }
 }

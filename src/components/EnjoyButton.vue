@@ -11,7 +11,7 @@ import { fmtMonth, plural, t } from '../i18n'
 
 // « Vu / Lu / Écouté / Joué ce soir » : note la date (pour « Ce soir ? » et « Mon historique »).
 // Sur la fiche : « Une fois passée » (année, et mois si on s'en souvient) et la liste de toutes les fois, chacune
-// effaçable. En version courte (« Ce soir ? ») : le bouton, la dernière fois et l'annulation du jour.
+// effaçable. En version courte (« Ce soir ? ») : le bouton et la dernière fois.
 
 // Sur la fiche, le bouton du soir est avec les autres gestes (part="mark"), le reste plus bas (part="log").
 const props = defineProps<{ cd: Cd; compact?: boolean; part?: 'mark' | 'log' }>()
@@ -52,17 +52,15 @@ const countLabel = computed(() => {
   }[media.value]
 })
 
-/** Déjà noté aujourd'hui : on propose plutôt d'annuler. */
+/** Déjà noté aujourd'hui : le bouton est allumé. */
 const today = computed(() => {
   const at = props.cd.enjoyedAt?.length ? Math.max(...props.cd.enjoyedAt) : undefined
   return at != null && new Date(at).toDateString() === new Date().toDateString()
 })
 
-function mark() {
-  void markEnjoyed(props.cd.id)
-}
-function undo() {
-  void undoEnjoyed(props.cd.id)
+/** Un appui note la date du jour, un 2e l'enlève. */
+function toggle() {
+  void (today.value ? undoEnjoyed : markEnjoyed)(props.cd.id)
 }
 
 // --- Une fois passée ---
@@ -97,20 +95,25 @@ async function remove(e: Enjoyment) {
 </script>
 
 <template>
-  <button v-if="part === 'mark'" type="button" class="btn btn-primary main-mark" :disabled="today" @click="mark">
+  <button
+    v-if="part === 'mark'"
+    type="button"
+    class="btn main-mark"
+    :class="today ? 'done' : 'btn-primary'"
+    :aria-pressed="today"
+    @click="toggle"
+  >
     <Icon name="check" /> {{ label }}
   </button>
   <div v-else class="enjoy">
     <div class="enjoy-actions">
-      <button v-if="!today && !part" class="btn btn-small" @click="mark"><Icon name="check" /> {{ label }}</button>
-      <span v-else-if="!part" class="badge badge-ok"><Icon name="check" /> {{ label }}</span>
+      <button v-if="!part" type="button" class="btn btn-small" :class="{ done: today }" :aria-pressed="today" @click="toggle">
+        <Icon name="check" /> {{ label }}
+      </button>
       <button v-if="!compact" class="btn btn-small" :aria-expanded="adding" @click="adding = !adding">
         <Icon name="plus" /> {{ t('Une fois passée') }}
       </button>
-      <template v-if="compact">
-        <span v-if="summary" class="small muted">{{ summary }}</span>
-        <button v-if="today" class="linkish small" @click="undo"><Icon name="undo" /> {{ t('Annuler') }}</button>
-      </template>
+      <span v-if="compact && summary" class="small muted">{{ summary }}</span>
     </div>
 
     <form v-if="!compact && adding" class="past" @submit.prevent="addPast">
@@ -141,6 +144,12 @@ async function remove(e: Enjoyment) {
 </template>
 
 <style scoped>
+/* Noté aujourd'hui : bouton allumé, un 2e appui l'éteint. */
+.done {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok);
+}
 .main-mark {
   min-height: 48px;
   padding: 0 10px;

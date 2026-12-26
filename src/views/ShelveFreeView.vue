@@ -50,6 +50,7 @@ import {
 } from '../services/freeShelving'
 import { currentMedia, settings } from '../services/settings'
 import { fmtTime, shown as shownName, t, plural } from '../i18n'
+import { offerUndo } from '../services/undo'
 
 /** Les univers, du plus rempli au moins rempli. */
 const universeOrder = useUniverseOrder()
@@ -224,8 +225,8 @@ function placeFound(picked: Cd) {
   })
 }
 
-function remove(cd: Cd) {
-  void removeFromShelf(cd, settings.furniture)
+async function remove(cd: Cd) {
+  offerUndo(t('« {name} » retiré', { name: cd.title }), await removeFromShelf(cd, settings.furniture))
 }
 
 // Ce qui est noté sur le niveau, rangée par rangée, avec les objets en cours d'identification.

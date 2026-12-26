@@ -71,7 +71,7 @@ defineExpose({ open })
             ><strong>{{ t('Je l’achète') }}</strong>
             {{
               t(
-                'Rien n’entre dans ta collection sans toi : touche « Je l’achète », note le prix payé, et la fiche est créée. Sinon, « À mes envies » le garde pour plus tard.',
+                'Rien n’entre dans ta collection sans toi : touche « Je l’achète », note le prix payé, et la fiche est créée. Sinon, « Mes envies » le garde pour plus tard.',
               )
             }}</span
           >

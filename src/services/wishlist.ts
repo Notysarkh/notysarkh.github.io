@@ -109,6 +109,26 @@ export async function addWish(w: Omit<Wish, 'id' | 'addedAt' | 'updatedAt'>, now
   return wish
 }
 
+/**
+ * Étoile allumée. Si elle vient d'être éteinte, l'envie retirée revient telle quelle (prix max, note, édition) :
+ * deux appuis ne changent rien. Une envie trouvée et achetée ne revient pas.
+ */
+export async function starWish(w: Omit<Wish, 'id' | 'addedAt' | 'updatedAt'>, now = Date.now()): Promise<Wish> {
+  const target = { ...w, artist: w.creator ?? '' }
+  if (!matchWish(target)) {
+    const removed = settings.wishlist
+      .filter((x) => x.removedAt && !x.foundAt)
+      .sort((a, b) => b.removedAt! - a.removedAt!)
+      .map((x) => ({ ...x, removedAt: undefined }))
+    const before = matchWish(target, removed)
+    if (before) {
+      await updateWish(before.id, { removedAt: undefined }, now)
+      return { ...before, updatedAt: now }
+    }
+  }
+  return addWish(w, now)
+}
+
 /** Modifie une envie (prix max, note…). */
 export async function updateWish(id: string, changes: Partial<Wish>, now = Date.now()): Promise<void> {
   await save(settings.wishlist.map((w) => (w.id === id ? { ...w, ...changes, updatedAt: now } : w)))
