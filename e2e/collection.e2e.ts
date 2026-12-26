@@ -152,3 +152,22 @@ test('musique : artiste en gras, puis album, support et année ; films : le titr
   await expect(rows.locator('.title')).toHaveText('TEST Film')
   await expect(rows.locator('.artist')).toHaveText('DVD · Réal TEST · 2001')
 })
+
+test('vue Pochettes : artiste ou auteur en gras, puis le titre ; films : le titre d’abord', async ({ page }) => {
+  await fill(page, [
+    item('t-a', 'TEST Bal', { artist: 'Zoé TEST', artistSort: 'TEST, Zoé' }),
+    item('t-l', 'TEST Roman', { media: 'livre', artist: 'Lina TEST', artistSort: 'TEST, Lina' }),
+    item('t-f', 'TEST Film', { media: 'video', videoFormat: 'dvd', artist: 'Réal TEST' }),
+  ])
+  await setSetting(page, 'collectionView', 'pochettes')
+  for (const [media, first, second] of [
+    ['cd', 'Zoé TEST', 'TEST Bal'],
+    ['livre', 'Lina TEST', 'TEST Roman'],
+    ['video', 'TEST Film', 'Réal TEST'],
+  ]) {
+    await setSetting(page, 'lastMedia', media)
+    await page.goto('/#/collection')
+    await expect(page.locator('.cover-card .title')).toHaveText(first)
+    await expect(page.locator('.cover-card .artist')).toHaveText(second)
+  }
+})

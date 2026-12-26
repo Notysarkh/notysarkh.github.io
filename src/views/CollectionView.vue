@@ -438,9 +438,10 @@ function switchView() {
           /></span>
           <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" fill :ratio="coverRatio" :later="i >= 12" />
           <StatusBadge v-if="cd.status === 'a_verifier'" :status="cd.status" class="on-cover" />
-          <strong class="title">{{ cd.title }}</strong>
-          <span class="artist">
+          <strong class="title" :class="{ work: !creatorFirst(cd) }">{{ creatorFirst(cd) ? shown(cd.artist) : cd.title }}</strong>
+          <span class="artist" :class="{ work: creatorFirst(cd) }">
             <template v-if="cd.media === 'jeu'">{{ platformLabel(cd.platform) }}</template>
+            <template v-else-if="creatorFirst(cd)">{{ cd.title }}</template>
             <template v-else>{{ shown(cd.artist) }}</template>
           </span>
           <span v-if="shortLocation(cd)" class="small where" :class="{ todo: !cd.shelvedAt }">
