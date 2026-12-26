@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
 import Icon from '../components/Icon.vue'
 import UniverseChips from '../components/UniverseChips.vue'
-import { currentMedia } from '../services/settings'
-import { useAllItems } from '../services/allItems'
+import { allItemsNow, useAllItems } from '../services/allItems'
 import type { Cd } from '../db/types'
 import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { useUniverseOrder } from '../services/universeOrder'
@@ -34,8 +33,15 @@ const all = useAllItems()
 const loaded = kept('loaded', ref(false))
 /** La base a été lue au moins une fois (collection vide comprise : on affiche alors l'état vide). */
 const ready = ref(false)
-// L'univers en cours est présélectionné (sinon « Ce soir » propose des jeux vidéo depuis la Musique).
-const filters = kept('filters', ref<TonightFilters>({ media: currentMedia(), genre: '', time: 'any', mood: 'any', minRating: 0 })).value
+onMounted(async () => {
+  await allItemsNow().catch(() => {})
+  ready.value = true
+})
+// L'univers le plus rempli est présélectionné (demande du 26/12/2026 ; avant : l'univers en cours).
+const filters = kept(
+  'filters',
+  ref<TonightFilters>({ media: universeOrder.value[0].id, genre: '', time: 'any', mood: 'any', minRating: 0 }),
+).value
 
 /** Univers présents dans la collection (les autres ne sont pas proposés). */
 const universes = computed(() => universeOrder.value.filter((m) => all.value.some((c) => mediaOf(c) === m.id)))
@@ -69,14 +75,17 @@ function restart() {
   another()
 }
 
-// Premier tirage dès que la collection est lue ; nouveau tirage à chaque changement de filtre.
-watch(all, (v) => {
-  ready.value = true
-  if (!loaded.value && v.length) {
+// Premier tirage dès que la collection est lue (souvent déjà le cas à l'ouverture) ; nouveau tirage à chaque changement de filtre.
+watch(
+  all,
+  (v) => {
+    if (loaded.value || !v.length) return
     loaded.value = true
+    filters.media = universeOrder.value[0].id
     another()
-  }
-})
+  },
+  { immediate: true },
+)
 watch(
   () => filters.media,
   () => {
