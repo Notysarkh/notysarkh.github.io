@@ -2479,7 +2479,6 @@ export const EN: Record<string, string> = {
   Édition: 'Edition',
   'En magasin': 'In store',
   'Disquaires autour de moi': 'Record stores near me',
-  'Librairies indépendantes': 'Independent bookshops',
   'Prix constatés': 'Recent prices',
   Neuf: 'New',
   Occasion: 'Second-hand',

@@ -43,7 +43,7 @@ describe('liens « Chercher chez… »', () => {
   it('édition connue : les boutiques s’ouvrent sur son code-barres, les petites annonces sur le titre', () => {
     const url = (l: { label: string; url: string }[], label: string) => l.find((x) => x.label === label)?.url
     const g = shopLinks('L’Écume des jours Boris Vian', 'livre', 'FR', { code: '9782253140870' })
-    expect(url(g.neuf, 'Librairies indépendantes')).toBe('https://www.librairiesindependantes.com/product/9782253140870/')
+    expect(url(g.neuf, 'Place des Libraires')).toBe('https://www.placedeslibraires.fr/listeliv.php?mots_recherche=9782253140870')
     expect(url(g.neuf, 'Fnac')).toMatch(/Search=9782253140870$/)
     expect(url(g.neuf, 'Amazon')).toBe('https://www.amazon.fr/dp/2253140872')
     expect(url(g.occasion, 'eBay')).toMatch(/_nkw=9782253140870$/)
