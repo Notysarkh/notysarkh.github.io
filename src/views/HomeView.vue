@@ -59,6 +59,9 @@ const all = useAllItems()
 /** Nombre d'envies en cours (bouton « Mes envies »). */
 const wishCount = computed(() => activeWishes(settings.wishlist).length)
 
+/** Univers aux boîtes carrées ; les autres sont plus hautes que larges. (Les tuiles se dessinent dans n'importe quel ordre.) */
+const SQUARE: MediaKind[] = ['cd', 'societe']
+
 /** Nombre d'objets et dernières pochettes par univers (la progression du rangement n'est plus affichée sur l'accueil). */
 const stats = computed(() => {
   const s = new Map<MediaKind, { total: number; latest: Cd[] }>()
@@ -222,7 +225,7 @@ async function open(media: MediaKind) {
           <span class="tile-label">{{ m.label }}</span>
           <span v-if="stats.get(m.id)!.total" class="tile-count">{{ stats.get(m.id)!.total }}</span>
           <!-- Les dernières pochettes de l'univers ; sans pochette, son icône en grand. -->
-          <span class="tile-art" :class="`art-${m.id}`" aria-hidden="true">
+          <span class="tile-art" :class="{ tall: !SQUARE.includes(m.id) }" aria-hidden="true">
             <CoverImage
               v-for="cd in stats.get(m.id)!.latest"
               :key="cd.id"
@@ -360,30 +363,26 @@ async function open(media: MediaKind) {
   transform: rotate(-8deg);
   z-index: 1;
 }
-.art-livre,
-.art-video {
+.tall {
   --shape: 1.42;
 }
-.art-jeu {
-  --shape: 1.4;
-}
-.art-livre .art.cover {
+.tall .art.cover {
   --w: 70px;
   bottom: -26px;
 }
-.art-livre .art.cover + .art.cover {
+.tall .art.cover + .art.cover {
   bottom: -38px;
 }
 /* Petites tuiles : une seule pochette. */
 .tile:nth-child(n + 3) .art.cover {
-  --w: 60px;
-  right: 10px;
-  bottom: -24px;
-}
-.tile:nth-child(n + 3) .art-societe .art.cover {
   --w: 70px;
   right: 6px;
   bottom: -16px;
+}
+.tile:nth-child(n + 3) .tall .art.cover {
+  --w: 60px;
+  right: 10px;
+  bottom: -24px;
 }
 .tile:nth-child(n + 3) .art.cover + .art.cover {
   display: none;
@@ -605,15 +604,13 @@ async function open(media: MediaKind) {
   .tile:nth-child(n) .tile-label {
     font-size: 1.15rem;
   }
-  .tile:nth-child(n) .art.cover,
-  .tile:nth-child(n) .art-societe .art.cover {
+  .tile:nth-child(n) .art.cover {
     --w: 96px;
     right: 6px;
     bottom: -14px;
   }
-  .tile:nth-child(n) .art-livre .art.cover,
-  .tile:nth-child(n) .art-video .art.cover,
-  .tile:nth-child(n) .art-jeu .art.cover {
+  .tile:nth-child(n) .tall .art.cover {
+    right: 6px;
     --w: 82px;
     bottom: -22px;
   }
