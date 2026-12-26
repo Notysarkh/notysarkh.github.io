@@ -1,11 +1,15 @@
 import { t } from '../i18n'
-import { readXlsx, isZip, type SheetImage } from '../lib/xlsx'
+import { readOds } from '../lib/ods'
+import { LockedSheet, type SheetImage } from '../lib/sheet'
+import { isOldOffice, readXls } from '../lib/xls'
+import { isZip, readXlsx } from '../lib/xlsx'
 import { openZip, type ZipArchive } from '../lib/zip'
 import { isOwnExport } from './csvExport'
 import { readDiscogsExport, type DiscogsItem } from './discogsImport'
+import { fetchGoogleSheet, googleSheetCsvUrl } from './googleSheet'
 import { decodeText, knownExport, letterboxdTable, readTable, zipCsvFiles } from './listImport'
 
-/** Un tableau lu ; `images` : photos du classeur Excel, ligne par ligne. */
+/** Un tableau lu ; `images` : photos du classeur, ligne par ligne. */
 export interface ListTable {
   headers: string[]
   rows: string[][]
@@ -35,28 +39,43 @@ export function readListText(text: string): ListFile {
   return tableOrError(readTable(text))
 }
 
-/** Fichier choisi : CSV, classeur Excel, ou archive ZIP d'un export en plusieurs fichiers (Letterboxd…). */
-export async function readListFile(name: string, buffer: ArrayBuffer): Promise<ListFile> {
-  if (!isZip(buffer)) {
-    if (/\.xls$/i.test(name))
-      return failed(t('Ancien format Excel (.xls) : dans Excel, « Enregistrer sous → Classeur Excel (.xlsx) », puis réessaie.'))
-    return readListText(decodeText(buffer))
+/** Texte collé : des cellules, ou le lien d'une feuille Google. */
+export async function readPasted(text: string): Promise<ListFile> {
+  const url = googleSheetCsvUrl(text)
+  if (!url) return readListText(text)
+  try {
+    return readListText(await fetchGoogleSheet(url))
+  } catch (e) {
+    return failed(e instanceof Error ? e.message : String(e))
   }
-  let zip: ZipArchive | undefined
+}
+
+/** Fichier choisi : CSV, classeur (.xlsx, .xls, .ods), ou archive ZIP d'un export en plusieurs fichiers (Letterboxd…).
+ *  Le contenu décide, pas le nom : certains sites donnent un « .xls » qui est en fait un texte. */
+export async function readListFile(buffer: ArrayBuffer): Promise<ListFile> {
+  if (isOldOffice(buffer)) return workbook(() => readXls(buffer))
+  if (!isZip(buffer)) {
+    const text = decodeText(buffer)
+    return /^\s*<(!doctype|html|\?xml|table)/i.test(text) ? unreadable() : readListText(text)
+  }
+  let zip: ZipArchive
   try {
     zip = openZip(buffer)
   } catch {
-    zip = undefined
+    return unreadable()
   }
-  // Un classeur Excel est aussi une archive ZIP.
-  if (zip && !zip.names.includes('xl/workbook.xml')) {
-    const files = zipCsvFiles(zip.names)
-    return files.length ? { kind: 'archive', zip, files } : failed(t('Aucun fichier CSV dans cette archive.'))
-  }
+  if (zip.names.includes('xl/workbook.xml')) return workbook(() => readXlsx(buffer))
+  if (zip.names.includes('content.xml')) return workbook(() => readOds(zip))
+  const files = zipCsvFiles(zip.names)
+  return files.length ? { kind: 'archive', zip, files } : failed(t('Aucun fichier CSV dans cette archive.'))
+}
+
+const unreadable = () => failed(t('Ce tableur ne se lit pas : enregistre-le en .xlsx ou en .csv, puis réessaie.'))
+async function workbook(read: () => ListTable | Promise<ListTable>): Promise<ListFile> {
   try {
-    return tableOrError(await readXlsx(buffer))
-  } catch {
-    return failed(t('Ce fichier ne se lit pas comme un classeur Excel (.xlsx).'))
+    return tableOrError(await read())
+  } catch (e) {
+    return e instanceof LockedSheet ? failed(t('Ce tableur est protégé par un mot de passe : enlève-le, puis réessaie.')) : unreadable()
   }
 }
 

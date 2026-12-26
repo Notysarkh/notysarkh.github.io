@@ -79,6 +79,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
         <li>{{ t('Jeux : BnF et Wikidata ; RAWG avec ta clé.') }}</li>
         <li>{{ t('Jeux de société : Wikidata ; GameUPC par le relais de Mediamwa (Cloudflare), code-barres et titre cherché.') }}</li>
         <li>{{ t('Code-barres inconnu (film ou jeu) : Open Products Facts.') }}</li>
+        <li>{{ t('Google Sheets : contacté seulement si tu colles le lien d’une feuille à importer.') }}</li>
         <li>{{ t('Photos : envoyées à Anthropic seulement si tu as une clé et demandes leur lecture.') }}</li>
         <li>{{ t('Chaque clé n’est envoyée qu’à son propre service.') }}</li>
         <li>{{ t('Les images viennent de ces services, qui voient ton adresse IP (comme tout site).') }}</li>

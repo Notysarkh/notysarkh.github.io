@@ -5,7 +5,8 @@ import DiscogsSend from '../components/importlist/DiscogsSend.vue'
 import DiscogsSync from '../components/importlist/DiscogsSync.vue'
 import RunProgress from '../components/importlist/RunProgress.vue'
 import type { DiscogsAccount } from '../services/discogsAccount'
-import { readListFile, readListText, readZipFile, type ListFile, type ListTable } from '../services/listFile'
+import { readListFile, readPasted, readZipFile, type ListFile, type ListTable } from '../services/listFile'
+import { googleSheetCsvUrl } from '../services/googleSheet'
 import { computed, ref } from 'vue'
 import { useAllItems } from '../services/allItems'
 import { CONDITION_SHORT, REGION_SHORT } from '../lib/gameInfo'
@@ -42,7 +43,8 @@ import { beginCountedWork } from '../services/longWork'
 const universeOrder = useUniverseOrder()
 
 // Importer une liste tenue dans Excel (ou un autre tableur), ou exportée de PriceCharting / d'une autre appli.
-// 1. le fichier (CSV) ou les cellules copiées-collées ; 2. quelle colonne est quoi (deviné, modifiable) ;
+// 1. le fichier (.xlsx, .xls, .ods, CSV), les cellules copiées-collées ou le lien d'une feuille Google ;
+// 2. quelle colonne est quoi (deviné, modifiable) ;
 // 3. import, avec recherche en ligne de chaque titre pour l'image, l'année et les genres (facultatif).
 // Un fichier exporté par Mediamwa (Réglages → Tableur) est reconnu : il est réimporté tel quel, tous univers,
 // et met à jour les fiches qui ont le même « id ».
@@ -99,9 +101,22 @@ async function onFile(e: Event) {
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
-  const list = await readListFile(file.name, await file.arrayBuffer())
+  const list = await readListFile(await file.arrayBuffer())
   show(list)
   if (list.kind === 'archive' && list.files.length === 1) await pickZipFile(list.files[0].name)
+}
+const reading = ref(false)
+const isSheetLink = computed(() => googleSheetCsvUrl(pasted.value) !== undefined)
+async function readPaste() {
+  const text = pasted.value
+  reading.value = true
+  try {
+    const list = await readPasted(text)
+    // Le texte a changé pendant le téléchargement : ce résultat n'est plus attendu.
+    if (pasted.value === text) show(list)
+  } finally {
+    reading.value = false
+  }
 }
 /** Archive ZIP en attente : quel fichier lire ? */
 const zipChoice = ref<{ zip: ZipArchive; files: { name: string; label: string }[]; picked?: string } | null>(null)
@@ -354,10 +369,10 @@ function again() {
           </button>
         </div>
         <label class="btn">
-          <Icon name="file-up" /> {{ t('Choisir un fichier (Excel ou CSV)') }}
+          <Icon name="file-up" /> {{ t('Choisir un fichier (Excel, ODS, CSV)') }}
           <input
             type="file"
-            accept=".xlsx,.xls,.csv,.tsv,.txt,.zip,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            accept=".xlsx,.xls,.ods,.csv,.tsv,.txt,.zip,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet"
             class="sr-only"
             @change="onFile"
           />
@@ -369,15 +384,11 @@ function again() {
             <option v-for="f in zipChoice.files" :key="f.name" :value="f.name">{{ f.label }}</option>
           </select>
         </label>
-        <p class="small muted">
-          {{
-            t(
-              'Les photos rangées dans un classeur Excel servent de pochette si rien n’est trouvé en ligne. Ou copie les cellules et colle-les ici :',
-            )
-          }}
-        </p>
+        <p class="small muted">{{ t('Ou colle ici les cellules, ou le lien d’une feuille Google :') }}</p>
         <textarea v-model="pasted" class="paste" rows="4" :placeholder="pasteExample" :aria-label="t('Cellules collées')"></textarea>
-        <button class="btn" :disabled="!pasted.trim()" @click="show(readListText(pasted))">{{ t('Lire le texte collé') }}</button>
+        <button class="btn" :disabled="!pasted.trim() || reading" @click="readPaste">
+          {{ reading ? t('Lecture…') : isSheetLink ? t('Lire la feuille Google') : t('Lire le texte collé') }}
+        </button>
         <p v-if="error" class="notice notice-danger small">{{ error }}</p>
       </section>
 

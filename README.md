@@ -17,7 +17,7 @@ Tout fonctionne **dans le navigateur** : pas de serveur, pas de compte, données
 - **Au quotidien** : « Ce soir ? » (3 idées tirées de la collection), historique de ce qui a été lu, vu, écouté ou joué, statistiques, avis extérieurs, valeur des disques (Discogs).
 - **Mode Brocante** : « tu l'as déjà ? » en scannant en magasin, liste d'envies, manques dans les séries, achats.
 - **Partager** : la collection en fichier pour les proches (idées cadeaux, scan en magasin sans l'appli), et **Mon foyer** pour avoir la même collection sur plusieurs téléphones.
-- **Import / export** : sauvegarde complète, tableur CSV, import Discogs, MyLudo et BoardGameGeek.
+- **Import / export** : sauvegarde complète, tableur CSV, import de listes (.xlsx, .xls, .ods, CSV, lien Google Sheets), Discogs, MyLudo et BoardGameGeek.
 - Français et anglais, mode sombre, fonctionne hors ligne pour la consultation.
 
 ## Avec ou sans clé
