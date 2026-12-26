@@ -70,7 +70,7 @@ describe('CSV de tous les univers', () => {
     const again = await importCsv(new File([csv], 'export.csv'))
     expect(again.unchanged).toBe(3)
 
-    // L'écran « Importer un tableur » reconnaît ce fichier, mais pas une liste PriceCharting ni un tableur maison.
+    // L'écran « Importer une liste » reconnaît ce fichier, mais pas une liste PriceCharting ni un tableur maison.
     expect(isOwnExport(csv)).toBe(true)
     expect(isOwnExport('id,product-name,console-name,loose-price\n1,Zelda,SNES,30')).toBe(false)
     expect(isOwnExport('Titre;Console;Prix payé\nZelda;SNES;12')).toBe(false)

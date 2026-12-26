@@ -4,10 +4,13 @@ import { LockedSheet, type SheetImage } from '../lib/sheet'
 import { isOldOffice, readXls } from '../lib/xls'
 import { isZip, readXlsx } from '../lib/xlsx'
 import { openZip, type ZipArchive } from '../lib/zip'
+import type { MediaKind } from '../lib/media'
 import { isOwnExport } from './csvExport'
 import { readDiscogsExport, type DiscogsItem } from './discogsImport'
 import { fetchGoogleSheet, googleSheetCsvUrl } from './googleSheet'
 import { decodeText, knownExport, letterboxdTable, readTable, zipCsvFiles } from './listImport'
+import { isPdf } from '../lib/pdf'
+import { readPdfFile } from './pdfList'
 
 /** Un tableau lu ; `images` : photos du classeur, ligne par ligne. */
 export interface ListTable {
@@ -15,6 +18,8 @@ export interface ListTable {
   rows: string[][]
   images?: (SheetImage | undefined)[]
   imageColumn?: number
+  /** PDF : pages sans texte (scan), donc pas lues. */
+  imagePages?: number
 }
 
 /** Ce qu'on a reconnu dans un fichier ou un texte collé. */
@@ -50,9 +55,10 @@ export async function readPasted(text: string): Promise<ListFile> {
   }
 }
 
-/** Fichier choisi : CSV, classeur (.xlsx, .xls, .ods), ou archive ZIP d'un export en plusieurs fichiers (Letterboxd…).
+/** Fichier choisi : CSV, PDF, classeur (.xlsx, .xls, .ods), ou archive ZIP d'un export en plusieurs fichiers (Letterboxd…).
  *  Le contenu décide, pas le nom : certains sites donnent un « .xls » qui est en fait un texte. */
-export async function readListFile(buffer: ArrayBuffer): Promise<ListFile> {
+export async function readListFile(buffer: ArrayBuffer, media: MediaKind = 'jeu'): Promise<ListFile> {
+  if (isPdf(buffer)) return readPdfFile(buffer, media)
   if (isOldOffice(buffer)) return workbook(() => readXls(buffer))
   if (!isZip(buffer)) {
     const text = decodeText(buffer)

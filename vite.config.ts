@@ -116,6 +116,9 @@ export default defineConfig(({ mode }) => ({
           'assets/sdk-*.js',
           'assets/zod-*.js',
           'assets/json-schema-processors-*.js',
+          // Lecteur de PDF (≈ 550 Ko compressés) : seulement au premier PDF importé.
+          'assets/pdf-*.js',
+          'assets/pdf.worker*.js',
         ],
         navigateFallbackDenylist: [/^\/trieur-cd\//, /^\/confidentialite\.html/, /^\/\.well-known\//],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
@@ -139,8 +142,8 @@ export default defineConfig(({ mode }) => ({
             },
           },
           {
-            // Lecture de photos : gardée après le premier usage (noms de fichiers uniques par version).
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(sdk|zod|json-schema-processors)-[\w-]+\.js$/.test(url.pathname),
+            // Lecture de photos et de PDF : gardée après le premier usage (noms de fichiers uniques par version).
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(sdk|zod|json-schema-processors|pdf|pdf\.worker\.min)-[\w-]+\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'lecture-photos',

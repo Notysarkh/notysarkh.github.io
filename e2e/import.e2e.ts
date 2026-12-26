@@ -38,6 +38,37 @@ test('fichier Goodreads : « à lire » va dans les envies', async ({ page }) =>
   await expect(page.getByRole('heading', { name: '1. La liste' })).toBeVisible()
 })
 
+test('fichier PDF : lu sur l’appareil, sans rien envoyer ; un scan est refusé clairement', async ({ page, context }) => {
+  const pdf = async (html: string) => {
+    const other = await context.newPage()
+    await other.setContent(html)
+    const buffer = await other.pdf({ format: 'A4' })
+    await other.close()
+    return { name: 'liste.pdf', mimeType: 'application/pdf', buffer }
+  }
+  const row = (tag: string, cells: string[]) => `<tr>${cells.map((c) => `<${tag}>${c}</${tag}>`).join('')}</tr>`
+  const list = await pdf(
+    `<style>td, th { padding: 6px 20px }</style><h1>Mes jeux</h1><table>${row('th', ['Titre', 'Console', 'Prix payé'])}` +
+      `${row('td', ['TEST Zelda', 'Switch', '12,50 €'])}${row('td', ['TEST Okami', 'PS2', ''])}</table>`,
+  )
+  const scan = await pdf('<svg width="300" height="300"><rect width="200" height="200" /></svg>')
+  const outside: string[] = []
+  page.on('request', (r) => {
+    if (!/^(http:\/\/localhost|blob:|data:)/.test(r.url())) outside.push(r.url())
+  })
+  await page.goto('/#/importer')
+  await page.getByRole('radio', { name: 'Jeux vidéo' }).click()
+  await page.locator('input[type=file]').setInputFiles(scan)
+  await expect(page.getByText(/ne contient que des images/)).toBeVisible()
+  await page.locator('input[type=file]').setInputFiles(list)
+  await expect(page.getByText('2 lignes lues')).toBeVisible()
+  await expect(page.getByText(/TEST Zelda.*Switch.*payé 12,50/)).toBeVisible()
+  expect(outside).toEqual([])
+  await page.getByLabel(/Compléter images/).uncheck()
+  await page.getByRole('button', { name: 'Ajouter 2 fiches' }).click()
+  await expect(page.getByText('2 fiches ajoutées.')).toBeVisible()
+})
+
 test('ancien classeur Excel (.xls) : lu sans connexion', async ({ page, context }) => {
   await page.goto('/#/importer')
   await expect(page.getByRole('heading', { name: '1. La liste' })).toBeVisible()
