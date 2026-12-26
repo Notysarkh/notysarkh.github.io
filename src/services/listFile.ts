@@ -1,9 +1,12 @@
 import { t } from '../i18n'
 import { readXlsx, isZip, type SheetImage } from '../lib/xlsx'
 import { openZip, type ZipArchive } from '../lib/zip'
+import type { MediaKind } from '../lib/media'
 import { isOwnExport } from './csvExport'
 import { readDiscogsExport, type DiscogsItem } from './discogsImport'
 import { decodeText, knownExport, letterboxdTable, readTable, zipCsvFiles } from './listImport'
+import { isPdf } from '../lib/pdf'
+import { readPdfFile } from './pdfList'
 
 /** Un tableau lu ; `images` : photos du classeur Excel, ligne par ligne. */
 export interface ListTable {
@@ -11,6 +14,8 @@ export interface ListTable {
   rows: string[][]
   images?: (SheetImage | undefined)[]
   imageColumn?: number
+  /** PDF : pages sans texte (scan), donc pas lues. */
+  imagePages?: number
 }
 
 /** Ce qu'on a reconnu dans un fichier ou un texte collé. */
@@ -35,8 +40,9 @@ export function readListText(text: string): ListFile {
   return tableOrError(readTable(text))
 }
 
-/** Fichier choisi : CSV, classeur Excel, ou archive ZIP d'un export en plusieurs fichiers (Letterboxd…). */
-export async function readListFile(name: string, buffer: ArrayBuffer): Promise<ListFile> {
+/** Fichier choisi : CSV, PDF, classeur Excel, ou archive ZIP d'un export en plusieurs fichiers (Letterboxd…). */
+export async function readListFile(name: string, buffer: ArrayBuffer, media: MediaKind = 'jeu'): Promise<ListFile> {
+  if (isPdf(buffer)) return readPdfFile(buffer, media)
   if (!isZip(buffer)) {
     if (/\.xls$/i.test(name))
       return failed(t('Ancien format Excel (.xls) : dans Excel, « Enregistrer sous → Classeur Excel (.xlsx) », puis réessaie.'))

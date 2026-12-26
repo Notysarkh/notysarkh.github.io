@@ -94,12 +94,18 @@ function show(list: ListFile) {
   table.value = null
   if (list.kind === 'tableau') useTable(list.table)
 }
+/** Lecture en cours : le premier PDF demande de télécharger son lecteur. */
+const reading = ref(false)
 async function onFile(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
-  const list = await readListFile(file.name, await file.arrayBuffer())
+  reading.value = true
+  const list = await file
+    .arrayBuffer()
+    .then((buffer) => readListFile(file.name, buffer, media.value))
+    .finally(() => (reading.value = false))
   show(list)
   if (list.kind === 'archive' && list.files.length === 1) await pickZipFile(list.files[0].name)
 }
@@ -278,7 +284,7 @@ function again() {
 
 <template>
   <main class="page stack">
-    <h1><Icon name="file-up" /> {{ t('Importer un tableur') }}</h1>
+    <h1><Icon name="file-up" /> {{ t('Importer une liste') }}</h1>
 
     <!-- Export Mediamwa réimporté -->
     <section v-if="ownReport" class="card stack">
@@ -353,12 +359,13 @@ function again() {
             <Icon :name="m.icon" /> {{ m.label }}
           </button>
         </div>
-        <label class="btn">
-          <Icon name="file-up" /> {{ t('Choisir un fichier (Excel ou CSV)') }}
+        <label class="btn" :aria-busy="reading">
+          <Icon name="file-up" /> {{ reading ? t('Lecture…') : t('Choisir un fichier (tableur ou PDF)') }}
           <input
             type="file"
-            accept=".xlsx,.xls,.csv,.tsv,.txt,.zip,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            accept=".xlsx,.xls,.csv,.tsv,.txt,.zip,.pdf,application/pdf,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             class="sr-only"
+            :disabled="reading"
             @change="onFile"
           />
         </label>
@@ -413,6 +420,9 @@ function again() {
           <template v-if="noPlatform">
             · {{ plural(noPlatform, '{n} sans console reconnue (à vérifier)', '{n} sans console reconnue (à vérifier)') }}</template
           >
+        </p>
+        <p v-if="table.imagePages" class="notice notice-warn small">
+          {{ plural(table.imagePages, '{n} page en image, pas lue.', '{n} pages en image, pas lues.') }}
         </p>
       </section>
 

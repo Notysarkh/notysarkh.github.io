@@ -36,6 +36,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
   { name: 'GameUPC', url: 'https://gameupc.com', note: 'Jeux de société par leur code-barres.' },
   { name: 'Open Products Facts', url: 'https://world.openproductsfacts.org', note: 'Noms de produits (base sous licence ODbL).' },
   { name: 'Phosphor', url: 'https://phosphoricons.com', note: 'Icônes de l’appli (licence MIT).' },
+  { name: 'PDF.js', url: 'https://mozilla.github.io/pdf.js/', note: 'Lecture des listes en PDF (Mozilla, licence Apache 2.0).' },
 ]
 </script>
 

@@ -369,7 +369,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         <h2 class="sub">{{ t('Tableur (CSV)') }}</h2>
         <div class="row">
           <button class="btn" @click="exportCsv"><Icon name="file-down" /> {{ t('Exporter pour Excel') }}</button>
-          <RouterLink to="/importer" class="btn"><Icon name="file-up" /> {{ t('Importer un tableur') }}</RouterLink>
+          <RouterLink to="/importer" class="btn"><Icon name="file-up" /> {{ t('Importer une liste') }}</RouterLink>
         </div>
         <label class="row small">
           <input v-model="replaceRules" type="checkbox" />

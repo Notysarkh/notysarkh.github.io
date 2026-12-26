@@ -290,6 +290,13 @@ export function readTable(text: string): { headers: string[]; rows: string[][] }
   return { headers: all[0].map((h) => h.trim()), rows: all.slice(1) }
 }
 
+/** Un nom de colonne connu, dans n'importe quel univers (« Titre », « Prix payé (€) ») : sert à trouver l'en-tête d'un PDF. */
+export function isColumnName(text: string): boolean {
+  const name = norm(text)
+  // Nom exact seulement : « Game Boy » commence comme « Game », et une ligne prise pour un en-tête serait perdue.
+  return LIST_FIELDS.some((f) => f.names.some((n) => name === norm(n)))
+}
+
 /** Devine quelle colonne correspond à chaque champ, d'après le nom des colonnes. */
 export function guessMapping(headers: string[], media: MediaKind): Mapping {
   const map: Mapping = {}

@@ -1121,6 +1121,7 @@ export const EN: Record<string, string> = {
   Affichage: 'View',
   Liste: 'List',
   Pochettes: 'Covers',
+  'Lecture des listes en PDF (Mozilla, licence Apache 2.0).': 'Reading PDF lists (Mozilla, Apache 2.0 licence).',
   'Icônes de l’appli (licence MIT).': 'App icons (MIT licence).',
   'Offrir un café au développeur': 'Buy the developer a coffee',
   // Rappel de sauvegarde
@@ -1435,7 +1436,6 @@ export const EN: Record<string, string> = {
     'None. To force an author or series, choose its theme on the Sorting screen.',
   'Pour tes amis : tes envies et tes objets « À échanger / à vendre ».':
     'For your friends: your wishes and your items "To trade / for sale".',
-  'Importer un tableur': 'Import a spreadsheet',
   '{n} ligne ignorée.': '{n} row skipped.',
   '{n} lignes ignorées.': '{n} rows skipped.',
   'Fichier exporté par Mediamwa': 'File exported by Mediamwa',
@@ -2191,7 +2191,18 @@ export const EN: Record<string, string> = {
   'Lectures offertes sur cet appareil : {left} sur {n}.': 'Free reads on this device: {left} of {n}.',
   'Exception, si tu l’acceptes : les lectures de photos offertes passent par le relais de Mediamwa (Cloudflare), puis Anthropic. Le relais ne garde pas les photos.':
     'One exception, if you agree: free photo reads go through Mediamwa’s relay (Cloudflare), then Anthropic. The relay doesn’t keep photos.',
-  'Choisir un fichier (Excel ou CSV)': 'Choose a file (Excel or CSV)',
+  'Choisir un fichier (tableur ou PDF)': 'Choose a file (spreadsheet or PDF)',
+  '{n} page en image, pas lue.': '{n} page is an image, not read.',
+  '{n} pages en image, pas lues.': '{n} pages are images, not read.',
+  'Ce PDF est protégé par un mot de passe : enregistre-le sans, puis réessaie.':
+    'This PDF is password-protected: save it without one, then try again.',
+  'Ce PDF ne se lit pas ici.': 'This PDF can’t be read here.',
+  'Le premier PDF demande internet : vérifie ta connexion, puis réessaie.':
+    'The first PDF needs the internet: check your connection, then try again.',
+  'Ce PDF ne contient que des images (scan ou photo) : son texte ne peut pas encore être lu.':
+    'This PDF only contains images (a scan or photo): its text can’t be read yet.',
+  'Aucune ligne trouvée dans ce PDF.': 'No rows found in this PDF.',
+  Rubrique: 'Section',
   'Les photos rangées dans un classeur Excel servent de pochette si rien n’est trouvé en ligne. Ou copie les cellules et colle-les ici :':
     'Photos stored in an Excel workbook are used as the cover if nothing is found online. Or copy the cells and paste them here:',
   'Ancien format Excel (.xls) : dans Excel, « Enregistrer sous → Classeur Excel (.xlsx) », puis réessaie.':

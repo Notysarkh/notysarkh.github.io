@@ -454,7 +454,7 @@ export interface CsvReport {
 
 /**
  * Fichier exporté par Mediamwa (colonne « id » + colonne « Univers », ou « Artiste » et « Titre ») :
- * l'écran « Importer un tableur » le réimporte tel quel, en mettant à jour les fiches existantes.
+ * l'écran « Importer une liste » le réimporte tel quel, en mettant à jour les fiches existantes.
  */
 export function isOwnExport(text: string): boolean {
   const header = (parseCsv(text)[0] ?? []).map((h) => normalizeText(h))
