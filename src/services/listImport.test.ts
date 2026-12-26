@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import type { CdDraft } from '../db/types'
 import { isOwnExport } from './csvExport'
+import { settings } from './settings'
 import {
   boardConditionCell,
   catalogCell,
@@ -23,6 +24,7 @@ import {
   regionCell,
   rowsToDrafts,
   sameKey,
+  ownedIn,
   barcodeCell,
   decodeText,
   knownExport,
@@ -471,5 +473,45 @@ describe('exports Goodreads, Babelio, Letterboxd, CLZ', () => {
   it('MyLudo garde sa note sur 10, même si toutes les notes sont basses', () => {
     const tbl = readTable('Titre;Note personnelle\nJeu Inventé;4')
     expect(rowsToDrafts(tbl.rows, guessMapping(tbl.headers, 'societe'), 'societe')[0].draft.rating).toBe(40)
+  })
+})
+
+describe('cellules abîmées par un tableur', () => {
+  it('code-barres : zéro du début remis, écriture scientifique refusée', () => {
+    expect(barcodeCell('45496420246')).toBe('045496420246')
+    expect(barcodeCell('439023483')).toBe(barcodeCell('0439023483'))
+    expect(barcodeCell('3,76012E+12')).toBe('')
+    expect(barcodeCell('12345678901')).toBe('12345678901')
+  })
+  it('dates : une date sans ambiguïté donne le sens de toute la colonne, sinon le pays', () => {
+    const read = (...dates: string[]) =>
+      rowsToDrafts(
+        dates.map((d) => ['TEST', d]),
+        { title: 0, date: 1 },
+        'jeu',
+      ).map((r) => new Date(r.draft.purchase!.date!).getMonth() + 1)
+    expect(read('05/12/2026')).toEqual([12])
+    expect(read('05/12/2026', '12/25/2026')).toEqual([5, 12])
+    settings.country = 'US'
+    expect(read('05/12/2026')).toEqual([5])
+    expect(read('05/12/2026', '25/12/2026')).toEqual([12, 12])
+    settings.country = 'FR'
+  })
+})
+
+describe('déjà dans la collection', () => {
+  const cd = (title: string, artist: string, o: object = {}) => ({ title, artist, ...o }) as CdDraft
+  it('le même titre d’un autre artiste n’est pas un doublon', () => {
+    const owned = ownedIn([cd('Greatest Hits', 'ABBA'), cd('Harry Potter', 'J.K. Rowling', { media: 'livre' })])
+    expect(owned(cd('Greatest Hits', 'ABBA'))).toBe(true)
+    expect(owned(cd('Greatest Hits', 'Queen'))).toBe(false)
+    expect(owned(cd('Best of', 'ABBA'))).toBe(false)
+    expect(owned(cd('Harry Potter', 'Rowling, J. K.', { media: 'livre' }))).toBe(true)
+    expect(owned(cd('Harry Potter', 'Auteur inconnu', { media: 'livre' }))).toBe(true)
+  })
+  it('jeux : même console, quel que soit l’éditeur', () => {
+    const owned = ownedIn([cd('Okami', 'Capcom', { media: 'jeu', platform: 'ps2' })])
+    expect(owned(cd('Okami', 'Activision', { media: 'jeu', platform: 'ps2' }))).toBe(true)
+    expect(owned(cd('Okami', 'Capcom', { media: 'jeu', platform: 'wii' }))).toBe(false)
   })
 })

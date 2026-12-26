@@ -65,6 +65,22 @@ test('envie par code-barres : l’univers est trouvé, rien n’est ajouté avan
   await expect(page.getByText('TEST Scanné').first()).toBeVisible()
 })
 
+test('un code inconnu efface les résultats du code précédent', async ({ page }) => {
+  await mockBooks(page)
+  // Les autres bases répondent « rien trouvé » (coupées, le code ne serait pas dit inconnu).
+  await page.route(/openlibrary\.org|googleapis\.com/, (route) => route.fulfill({ headers: cors, json: {} }))
+  await openWishes(page)
+  const look = async (code: string) => {
+    await page.getByLabel('Code-barres', { exact: true }).fill(code)
+    await page.getByRole('button', { name: 'Chercher ce code' }).click()
+  }
+  await look('9782070360024')
+  await expect(page.getByRole('button', { name: /TEST Scanné/ })).toBeVisible()
+  await look('9782070408504')
+  await expect(page.getByText('Code inconnu : cherche par le titre.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /TEST Scanné/ })).toHaveCount(0)
+})
+
 test('envies par photo : plusieurs livres, on touche ceux qu’on veut, même inconnus des bases', async ({ page }) => {
   await mockBooks(page)
   await mockClaude(page, ['TEST Alpha', 'TEST Bravo', 'TEST Zoulou'])

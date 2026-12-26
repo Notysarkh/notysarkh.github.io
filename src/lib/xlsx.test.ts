@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { zip } from './__fixtures__/zip'
+import { moneyCell } from '../services/listImport'
 import { columnIndex, isZip, readXlsx } from './xlsx'
 
 // Petit classeur fabriqué pour le test (données inventées), au format d'Excel 365 :
@@ -78,5 +79,35 @@ describe('readXlsx', () => {
   })
   it('colonnes : A = 0, Z = 25, AA = 26', () => {
     expect([columnIndex('A1'), columnIndex('Z9'), columnIndex('AA10')]).toEqual([0, 25, 26])
+  })
+})
+
+describe('classeurs particuliers', () => {
+  const cell = (text: string) => `<c t="inlineStr"><is><t>${text}</t></is></c>`
+  const read = (rows: string, more: Record<string, string> = {}) =>
+    readXlsx(
+      zip({
+        'xl/workbook.xml': '<workbook><sheets><sheet name="TEST"/></sheets></workbook>',
+        'xl/worksheets/sheet1.xml': `<worksheet><sheetData>${rows}</sheetData></worksheet>`,
+        ...more,
+      }),
+    )
+  it('un texte partagé vide ne décale pas les suivants', async () => {
+    const { headers, rows } = await read('<row><c t="s"><v>0</v></c></row><row><c t="s"><v>2</v></c></row>', {
+      'xl/sharedStrings.xml': '<sst><si><t>Titre</t></si><si/><si><t>Bon titre</t></si></sst>',
+    })
+    expect([headers, ...rows]).toEqual([['Titre'], ['Bon titre']])
+  })
+  it('dates comptées depuis 1904', async () => {
+    const { rows } = await read(`<row>${cell('Date')}</row><row><c s="0"><v>44909</v></c></row>`, {
+      'xl/workbook.xml': '<workbook><workbookPr date1904="1"/><sheets><sheet name="TEST"/></sheets></workbook>',
+      'xl/styles.xml': '<styleSheet><cellXfs><xf numFmtId="14"/></cellXfs></styleSheet>',
+    })
+    expect(rows).toEqual([['2026-12-15']])
+  })
+  it('un prix calculé à 3 décimales ne devient pas des milliers ; un code-barres « E12 » reste entier', async () => {
+    const { rows } = await read(`<row>${cell('Prix')}${cell('EAN')}</row><row><c><v>13.189</v></c><c><v>3.76014664E12</v></c></row>`)
+    expect(moneyCell(rows[0][0])).toBe(13.19)
+    expect(rows[0][1]).toBe('3760146640000')
   })
 })

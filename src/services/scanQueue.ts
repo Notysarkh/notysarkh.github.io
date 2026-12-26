@@ -187,17 +187,18 @@ async function processItem(item: ScanItem): Promise<void> {
         hint = byName.hint
         if (byName.candidates.length) result = { state: 'a_choisir', candidates: byName.candidates }
       }
-      item = {
-        ...item,
+      // Seulement ce que la recherche apporte : la place sur l'étagère ou la case cochée ont pu changer entre-temps.
+      // (retiré de la file pendant la recherche : « update » ne le recrée pas)
+      await db.scans.update(item.id, {
         hint,
         state: result.state,
         candidates: result.candidates,
         chosenKey: result.state === 'trouve' ? result.candidates[0].key : undefined,
         error: undefined,
-      }
-      // Retiré de la file pendant la recherche : on ne le recrée pas.
-      if (!(await db.scans.get(item.id))) return
-      await db.scans.put(item)
+      })
+      const fresh = await db.scans.get(item.id)
+      if (!fresh) return
+      item = fresh
       if (item.state === 'introuvable') await autoPlace(item.id)
     } catch (e) {
       await db.scans.update(item.id, {
@@ -290,8 +291,16 @@ async function enrichChosen(item: ScanItem): Promise<void> {
   const fresh = await db.scans.get(item.id)
   if (!fresh) return // supprimé entre-temps
   await db.scans.update(item.id, {
-    candidates: fresh.candidates.map((c) => (c.key === enriched.key ? enriched : c)),
+    candidates: fresh.candidates.map((c) => (c.key === enriched.key ? { ...enriched, draft: keepEdits(enriched, chosen, c) } : c)),
   })
+}
+
+/** La fiche complétée, avec ce que tu as changé pendant la recherche (console, support et leurs dimensions). */
+function keepEdits(enriched: Candidate, before: Candidate, now: Candidate): CdDraft {
+  const same = (k: keyof CdDraft) => JSON.stringify(before.draft[k]) === JSON.stringify(now.draft[k])
+  const keys = Object.keys({ ...before.draft, ...now.draft }) as (keyof CdDraft)[]
+  const edits = Object.fromEntries(keys.filter((k) => !same(k)).map((k) => [k, now.draft[k]]))
+  return { ...enriched.draft, ...edits }
 }
 
 /** Au démarrage : remet en attente ce qui était en cours quand l'appli a été fermée. */

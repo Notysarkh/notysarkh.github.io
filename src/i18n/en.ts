@@ -2547,4 +2547,7 @@ export const EN: Record<string, string> = {
   'Terminé : {infos} avec des infos en plus, {scores} avec une note, {durations} avec une durée, {prices} avec un prix.':
     'Done: {infos} with new details, {scores} with a rating, {durations} with a length, {prices} with a price.',
   'Compléter : {label} (≈ {n} min)': 'Complete: {label} (≈ {n} min)',
+  'Import en cours': 'Import in progress',
+  'Ce fichier ne s’ouvre pas : enregistre-le sur l’appareil, puis réessaie.':
+    'This file can’t be opened: save it on the device, then try again.',
 }

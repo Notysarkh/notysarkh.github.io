@@ -1,5 +1,5 @@
 import { BOARD_BOX } from '../lib/boardGames'
-import type { BoardCondition, CdDraft, GameCondition, GameRegion, Platform, PlayStatus } from '../db/types'
+import type { BoardCondition, Cd, CdDraft, GameCondition, GameRegion, Platform, PlayStatus } from '../db/types'
 import { digitsOnly, isValidGtin } from '../lib/barcode'
 import { parseCsv } from '../lib/csv'
 import type { SheetImage } from '../lib/sheet'
@@ -14,6 +14,7 @@ import { gameSize } from './games'
 import { pileCell, pileStatusesFor } from './pile'
 import { key as titleKey } from './photoItems'
 import { settings } from './settings'
+import { sameCreator } from './wishlist'
 import { t } from '../i18n'
 
 // Importer une liste tenue ailleurs : tableur Excel / LibreOffice / Google Sheets (enregistré en CSV, ou cellules
@@ -368,16 +369,25 @@ export function shelfLabel(shelf: string): string {
   return SHELF_LABELS[k] ? t(SHELF_LABELS[k]) : shelf || t('Sans étagère')
 }
 
-/** ISBN-10 (« 043902348X ») → EAN-13 (978…), le code-barres imprimé sur le livre. Le reste : les chiffres. */
+/**
+ * ISBN-10 (« 043902348X ») → EAN-13 (978…), le code-barres imprimé sur le livre. Le reste : les chiffres.
+ * Un tableur qui prend le code pour un nombre l'abîme : zéros du début perdus (remis si la clé de contrôle le confirme),
+ * ou « 3,76E+12 » (les derniers chiffres sont perdus : pas de code du tout plutôt qu'un faux).
+ */
 export function barcodeCell(v: string): string {
-  const x = v.replace(/[\s-]/g, '').toUpperCase()
+  let x = v.replace(/[\s-]/g, '').toUpperCase()
+  if (/^\d+([.,]\d+)?E\+?\d+$/.test(x)) return ''
+  if (/^\d{8}[\dX]$/.test(x) && isIsbn10(`0${x}`)) x = `0${x}`
+  if (/^(\d{7}|\d{11})$/.test(x) && isValidGtin(`0${x}`)) x = `0${x}`
   if (/^\d{9}[\dX]$/.test(x)) {
     const base = `978${x.slice(0, 9)}`
     const sum = [...base].reduce((s, d, i) => s + Number(d) * (i % 2 ? 3 : 1), 0)
     return base + ((10 - (sum % 10)) % 10)
   }
-  return digitsOnly(v)
+  return digitsOnly(x)
 }
+
+const isIsbn10 = (x: string) => [...x].reduce((sum, c, i) => sum + (c === 'X' ? 10 : Number(c)) * (10 - i), 0) % 11 === 0
 
 /** Fichiers d'une archive ZIP qu'on sait lire (export Letterboxd…), avec un nom parlant, les plus utiles d'abord. */
 export function zipCsvFiles(names: string[]): { name: string; label: string }[] {
@@ -544,14 +554,27 @@ export function moneyCell(v: string): number | undefined {
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : undefined
 }
 
+/**
+ * Les dates d'une colonne commencent-elles par le mois (« 12/25/2026 ») ? Une date sans ambiguïté le dit pour toute la
+ * colonne ; sinon, l'usage du pays de la collection.
+ */
+export function monthFirst(cells: string[]): boolean {
+  for (const c of cells) {
+    const m = c.trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-]\d{4}$/)
+    if (m && Number(m[1]) > 12) return false
+    if (m && Number(m[2]) > 12) return true
+  }
+  return settings.country === 'US'
+}
+
 /** « 05/12/2026 », « 2026-12-05 », « 12/05/2026 » (format américain si le jour dépasse 12) → horodatage. */
-export function dateCell(v: string): number | undefined {
+export function dateCell(v: string, usStyle = monthFirst([v])): number | undefined {
   const x = v.trim()
   let m = x.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)
   if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12).getTime()
   m = x.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/)
   if (!m) return undefined
-  let [d, mo] = [Number(m[1]), Number(m[2])]
+  let [d, mo] = usStyle ? [Number(m[2]), Number(m[1])] : [Number(m[1]), Number(m[2])]
   if (mo > 12 && d <= 12) [d, mo] = [mo, d]
   return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? new Date(Number(m[3]), mo - 1, d, 12).getTime() : undefined
 }
@@ -737,6 +760,7 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
   const out: ListRow[] = []
   // Notes sur 5 (Goodreads, Babelio, Letterboxd) ou sur 10 (MyLudo, BoardGameGeek, CLZ) : deviné d'après les valeurs.
   const ratingScale = media === 'societe' || rows.some((r) => Number(cell(r, 'myRating').replace(',', '.')) > 5) ? 10 : 5
+  const usDates = monthFirst(rows.map((r) => cell(r, 'date')))
   rows.forEach((row, i) => {
     const title = cell(row, 'title')
     if (!title) return
@@ -820,7 +844,7 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
       if (pages > 0 && pages < 20000) draft.pages = pages
     }
     const paid = moneyCell(cell(row, 'paid'))
-    const date = dateCell(cell(row, 'date'))
+    const date = dateCell(cell(row, 'date'), usDates)
     const place = cell(row, 'place')
     if (paid != null || date || place)
       draft.purchase = { ...(paid != null ? { price: paid } : {}), ...(date ? { date } : {}), ...(place ? { place } : {}) }
@@ -854,9 +878,31 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
   return out
 }
 
-/** Clé « même objet » pour repérer ce qui est déjà dans la collection : titre (sans mentions d'édition) + console. */
+/** Clé « même objet » : titre (sans mentions d'édition) + console. */
 export function sameKey(d: Pick<CdDraft, 'title' | 'platform' | 'media'>): string {
   return `${d.media ?? 'cd'}|${titleKey(d.title)}|${d.platform ?? ''}`
+}
+
+/** « Rowling, J.K. » et « J.K. Rowling » : les mêmes mots, dans un autre ordre. */
+const wordsOf = (name: string) => normalizeText(name).split(' ').sort().join(' ')
+
+/**
+ * Repère ce qui est déjà dans la collection. Musique, livres et films : l'artiste ou l'auteur compte aussi (deux groupes
+ * ont chacun leur « Greatest Hits »). Jeux : la console suffit, l'éditeur change d'un pays à l'autre.
+ */
+export function ownedIn(all: Pick<Cd, 'title' | 'platform' | 'media' | 'artist'>[]): (d: CdDraft) => boolean {
+  const creators = new Map<string, string[]>()
+  for (const c of all) {
+    const k = sameKey(c)
+    const list = creators.get(k)
+    if (list) list.push(c.artist)
+    else creators.set(k, [c.artist])
+  }
+  return (d) => {
+    const mine = creators.get(sameKey(d))
+    if (!mine || d.media === 'jeu' || d.media === 'societe') return !!mine
+    return mine.some((a) => sameCreator(a, d.artist) || sameCreator(wordsOf(a), wordsOf(d.artist)))
+  }
 }
 
 /**
