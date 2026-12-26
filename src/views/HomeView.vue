@@ -254,7 +254,7 @@ async function open(media: MediaKind) {
           v-for="m in universes"
           :key="m.id"
           class="tile"
-          :class="{ current: currentMedia() === m.id, soon: m.comingInStep }"
+          :class="{ current: currentMedia() === m.id }"
           :aria-current="currentMedia() === m.id ? 'true' : undefined"
           :style="{ '--uni': `var(--uni-${m.id})`, '--vivid': `var(--tint-${m.id})` }"
           :aria-label="tileName(m)"
@@ -277,9 +277,6 @@ async function open(media: MediaKind) {
             />
             <Icon v-if="!stats.get(m.id)!.covers.length" :name="m.icon" filled class="art-icon" />
           </span>
-          <span v-if="!stats.get(m.id)!.total && m.comingInStep" class="tile-soon">{{
-            t('Bientôt (étape {step})', { step: m.comingInStep })
-          }}</span>
         </button>
       </div>
 
@@ -388,10 +385,6 @@ async function open(media: MediaKind) {
 .tile-count {
   font-size: 0.9rem;
   opacity: 0.75;
-}
-.tile-soon {
-  font-size: 0.82rem;
-  color: var(--muted);
 }
 /* Pochettes posées de travers dans le coin, coupées par le bord de la tuile. Leur forme suit l'univers. */
 .tile-art {

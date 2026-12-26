@@ -12,7 +12,7 @@ export function isNativeApp(): boolean {
 }
 
 /** Adresse du site (Chrome garde la collection de l'ancienne appli Play pour cette adresse). */
-export const SITE_URL = 'https://notysarkh.github.io/'
+const SITE_URL = 'https://notysarkh.github.io/'
 
 /** Politique de confidentialité : dans une appli, la page du site (le navigateur du téléphone ne peut pas ouvrir un fichier de l'appli). */
 export const PRIVACY_URL = `${isNativeApp() ? SITE_URL : './'}confidentialite.html`
@@ -27,7 +27,7 @@ export async function openSiteInBrowser(hash: string): Promise<void> {
 }
 
 /** Referme l'onglet Chrome ouvert par l'appli (sans effet s'il est déjà fermé). */
-export async function closeBrowser(): Promise<void> {
+async function closeBrowser(): Promise<void> {
   try {
     const { Browser } = await import('@capacitor/browser')
     await Browser.close()

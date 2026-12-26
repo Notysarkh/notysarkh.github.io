@@ -479,7 +479,7 @@ export function purchaseSummary(items: BrocanteItem[]): {
 // ---------------------------------------------------------------------------
 
 /** Valeur connue d'un objet du lot : prix Discogs (musique), sinon ta valeur pour cet objet ou la même œuvre. */
-export function lotItemValue(item: Pick<BrocanteItem, 'price' | 'exact' | 'sameWork'>): number | undefined {
+function lotItemValue(item: Pick<BrocanteItem, 'price' | 'exact' | 'sameWork'>): number | undefined {
   const market = marketValue(item)
   if (market != null) return market
   for (const c of [...item.exact, ...item.sameWork]) {

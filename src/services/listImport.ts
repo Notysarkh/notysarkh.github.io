@@ -538,7 +538,7 @@ export function moneyCell(v: string): number | undefined {
  * Les dates d'une colonne commencent-elles par le mois (« 12/25/2026 ») ? Une date sans ambiguïté le dit pour toute la
  * colonne ; sinon, l'usage du pays de la collection.
  */
-export function monthFirst(cells: string[]): boolean {
+function monthFirst(cells: string[]): boolean {
   for (const c of cells) {
     const m = c.trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-]\d{4}$/)
     if (m && Number(m[1]) > 12) return false

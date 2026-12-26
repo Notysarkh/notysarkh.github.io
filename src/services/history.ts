@@ -29,7 +29,7 @@ export function parsePast(value: string): { year: number; month?: number } | und
   return { year, month }
 }
 
-export const pastValue = (year: number, month?: number): string => (month ? `${year}-${String(month).padStart(2, '0')}` : String(year))
+const pastValue = (year: number, month?: number): string => (month ? `${year}-${String(month).padStart(2, '0')}` : String(year))
 
 function pastAt(year: number, month: number | undefined, now: number): number {
   const at = month ? new Date(year, month - 1, 15, 12).getTime() : new Date(year, 6, 1, 12).getTime()
@@ -93,7 +93,7 @@ export async function removeEnjoyment(id: string, e: Enjoyment, now = Date.now()
 
 // --- Écran « Mon historique » ---
 
-export interface HistoryEntry {
+interface HistoryEntry {
   cd: Cd
   e: Enjoyment
 }
@@ -109,7 +109,11 @@ export function historyByYear(all: Cd[], media: MediaKind | 'any' = 'any', now =
   const years = new Map<number, HistoryEntry[]>()
   for (const cd of all) {
     if (media !== 'any' && mediaOf(cd) !== media) continue
-    for (const e of enjoymentsOf(cd, now)) years.set(e.year, [...(years.get(e.year) ?? []), { cd, e }])
+    for (const e of enjoymentsOf(cd, now)) {
+      const entries = years.get(e.year)
+      if (entries) entries.push({ cd, e })
+      else years.set(e.year, [{ cd, e }])
+    }
   }
   return [...years.entries()]
     .sort((a, b) => b[0] - a[0])

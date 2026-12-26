@@ -523,7 +523,7 @@ function union(a: OcrBox | undefined, b: OcrBox | undefined): OcrBox | undefined
  * (horizontale pour un titre plus large que haut, verticale sinon), et la mention la recouvre au moins de moitié.
  * Les cadres sont sur la photo d'origine : peu importe le sens où chaque ligne a été lue.
  */
-export function sameSpine(title: SpineTitle, mark: OcrTextLine): boolean {
+function sameSpine(title: SpineTitle, mark: OcrTextLine): boolean {
   const a = title.box
   const b = mark.box
   if (!a || !b) return false

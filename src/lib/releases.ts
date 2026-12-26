@@ -11,8 +11,8 @@ import { sparqlString, titleKey } from './gapsOnline'
 // - Séries TV : TVmaze (saisons annoncées, même sans date). Données CC BY-SA : TVmaze est cité, avec un lien.
 // - Jeux vidéo et sagas de films : Wikidata (jeux et films annoncés, avec leur date quand elle est connue).
 
-export type ReleaseSource = 'bnf' | 'tvmaze' | 'wikidata'
-export type ReleaseMedia = 'livre' | 'video' | 'jeu'
+type ReleaseSource = 'bnf' | 'tvmaze' | 'wikidata'
+type ReleaseMedia = 'livre' | 'video' | 'jeu'
 
 /** Une nouveauté trouvée en ligne pour une de tes séries. */
 export interface Release {

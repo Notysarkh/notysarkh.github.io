@@ -24,7 +24,7 @@ export const QUIET_MS = 30_000
  * Pas encore cherchable : fiche « à vérifier » (son titre est peut-être faux), ou livre ou film sans série qu'« À remplir »
  * n'a pas encore regardé. L'objet reste noté.
  */
-export function notReadyYet(cd: Cd): boolean {
+function notReadyYet(cd: Cd): boolean {
   if (cd.status === 'a_verifier') return true
   return GAP_MEDIA.includes(mediaOf(cd)) && !cd.series?.trim() && needsInfo(cd)
 }

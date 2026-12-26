@@ -13,8 +13,8 @@ import { finishedChanges, inPile } from './pile'
 // - « Peu importe » : on tire d'abord l'univers (sinon la musique, souvent bien plus nombreuse, prendrait toute la place) ;
 // - les objets prêtés ne sont jamais proposés.
 
-export type TimeChoice = 'any' | 'court' | 'moyen'
-export type MoodChoice = 'any' | 'new' | 'loved' | 'similar' | 'pile'
+type TimeChoice = 'any' | 'court' | 'moyen'
+type MoodChoice = 'any' | 'new' | 'loved' | 'similar' | 'pile'
 export interface TonightFilters {
   media: MediaKind | 'any'
   genre: string
@@ -41,7 +41,7 @@ export const TIME_LIMITS: Partial<Record<MediaKind, Record<'court' | 'moyen', nu
 const DAY = 24 * 3600 * 1000
 
 /** Durée (minutes) ou longueur (pages) de l'objet, si connue. */
-export function lengthOf(cd: Cd): number | undefined {
+function lengthOf(cd: Cd): number | undefined {
   return mediaOf(cd) === 'livre' ? cd.pages : cd.durationMin
 }
 
@@ -57,7 +57,6 @@ export function neverEnjoyed(cd: Cd): boolean {
 }
 export const loved = (cd: Cd): boolean => (cd.rating ?? 0) >= 70 || enjoyCount(cd) >= 2
 
-/** Qualité sur 100 : ma note, sinon la moyenne des avis extérieurs, sinon 60. */
 /** Note connue sur 100 : la mienne, sinon la moyenne des avis extérieurs ; absente s'il n'y a ni l'une ni les autres. */
 export function knownRating(cd: Cd): number | undefined {
   if (cd.rating != null) return cd.rating
@@ -72,7 +71,8 @@ export function knownRating(cd: Cd): number | undefined {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined
 }
 
-export function quality(cd: Cd): number {
+/** Qualité sur 100 : la note connue, sinon 60. */
+function quality(cd: Cd): number {
   return knownRating(cd) ?? 60
 }
 

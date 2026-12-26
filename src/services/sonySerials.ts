@@ -13,7 +13,7 @@ export async function serialBase(): Promise<(code: string) => { title: string; p
 }
 
 /** Titre et console d'un code produit (« SLES02688 » → Theme Park World, PS1), ou rien si inconnu / hors ligne. */
-export async function lookupSerial(code: string): Promise<{ title: string; platform: Platform } | undefined> {
+async function lookupSerial(code: string): Promise<{ title: string; platform: Platform } | undefined> {
   base ??= fetch(`${import.meta.env.BASE_URL}data/sony-serials.json`)
     .then((r) => (r.ok ? r.json() : {}))
     .catch(() => {

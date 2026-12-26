@@ -93,7 +93,7 @@ async function fetchGameSeries(all: Cd[], ask: Ask, onSeries: (count: number) =>
 }
 
 /** Musique : après ce nombre d'artistes en échec à la suite, on arrête (service en panne). */
-export const MAX_FAILURES_IN_A_ROW = 3
+const MAX_FAILURES_IN_A_ROW = 3
 
 /** Un artiste déjà vérifié il y a moins de 30 jours n'est pas redemandé (sa discographie bouge peu). */
 export const ARTIST_RECHECK_MS = 30 * 86_400_000

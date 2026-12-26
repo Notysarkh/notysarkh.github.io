@@ -11,7 +11,7 @@ export interface StatBar {
   color?: string
 }
 
-export interface MonthBar {
+interface MonthBar {
   key: string
   label: string
   /** Nombre d'achats notés ce mois-là. */

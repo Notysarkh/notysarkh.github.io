@@ -1,4 +1,3 @@
-import { ref } from 'vue'
 import type { Cd } from '../db/types'
 import {
   bnfReleaseQuery,
@@ -38,12 +37,10 @@ const TVMAZE = 'https://api.tvmaze.com'
 const tvmazeThrottle = new Throttle(600)
 
 /** Séries de livres et séries TV vérifiées par ouverture (les autres attendent la prochaine). */
-export const PER_RUN = 12
+const PER_RUN = 12
 /** Au plus une vérification automatique par jour. */
 const RUN_EVERY_MS = 20 * 3_600_000
 
-/** Vérification en cours (l'écran Mes manques peut l'afficher). */
-export const releasesRunning = ref(false)
 let running: Promise<void> | null = null
 
 const today = (now: number) => new Date(now).toISOString().slice(0, 10)
@@ -130,10 +127,8 @@ export function checkReleases(all: Cd[], now = Date.now(), force = false, only?:
   if (typeof navigator !== 'undefined' && !navigator.onLine) return Promise.resolve()
   const state = settings.releases
   if (!force && now - (state.checked['*'] ?? 0) < RUN_EVERY_MS) return Promise.resolve()
-  releasesRunning.value = true
   running = doCheck(all, now, only).finally(() => {
     running = null
-    releasesRunning.value = false
   })
   return running
 }

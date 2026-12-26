@@ -23,6 +23,10 @@ import { retryAdditions, startAutoGaps } from './services/autoGaps'
 import { gapsJob, resumeOnlineGapsIfInterrupted } from './services/gapsOnline'
 import { longWorks } from './services/longWork'
 import { startFoldable } from './services/foldable'
+import { startIncomingFiles, startShortcuts } from './services/native'
+import { startReleaseChecks } from './services/releases'
+import { watchNativeVisibility } from './lib/appVisible'
+import { watchNetworkKind } from './lib/metered'
 import './styles.css'
 
 // Point de départ de l'appli : on charge les réglages, puis on affiche l'interface.
@@ -58,7 +62,6 @@ async function start() {
   // Lecture offerte : la vérification anti-robot (lente sur certains téléphones) se prépare dès l'ouverture.
   warmUpPhotoReading()
   if (Capacitor.isNativePlatform()) {
-    const { startIncomingFiles, startShortcuts } = await import('./services/native')
     const { needsNativeWelcome } = await import('./services/transfer')
     // Premier lancement de l'appli native (2.0) : la collection est restée dans Chrome, on propose de la récupérer.
     if (await needsNativeWelcome()) await router.replace('/bienvenue-appli')
@@ -68,9 +71,9 @@ async function start() {
     void startShortcuts(router)
     // Recherches longues : elles continuent quand l'appli est réduite (notification permanente).
     ;(await import('./services/backgroundWork')).startBackgroundWork()
-    void (await import('./lib/appVisible')).watchNativeVisibility()
+    void watchNativeVisibility()
     // iPhone : Wi-Fi ou données comptées (les pochettes d'avance attendent le Wi-Fi).
-    ;(await import('./lib/metered')).watchNetworkKind(() => {
+    watchNetworkKind(() => {
       void keepMissingCovers()
       retryAdditions()
     })
@@ -92,7 +95,7 @@ async function start() {
   // Demande au navigateur de ne pas effacer nos données.
   void requestPersistentStorage()
   // Nouveautés de tes séries (tomes, saisons, jeux, films) : vérifiées toutes seules, sans clé, au plus une fois par jour.
-  void import('./services/releases').then((m) => m.startReleaseChecks(() => allItemsNow()))
+  startReleaseChecks(() => allItemsNow())
   // Les écrans les plus ouverts se chargent d'avance, pour s'afficher dès le premier appui.
   setTimeout(() => {
     for (const name of ['collection', 'cd', 'scan', 'envies', 'brocante']) {

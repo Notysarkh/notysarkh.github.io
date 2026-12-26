@@ -1,4 +1,4 @@
-import { expect, fill, item, test } from './app.ts'
+import { expect, fill, item, test, titles } from './app.ts'
 
 // Fiche : étiquettes, prêt, propriétaire, correction du nom de tri, champs vidés, liens.
 
@@ -84,4 +84,15 @@ test('jeu de société introuvable par son titre : le code-barres de la boîte l
   await expect(page.getByText('TEST Pict').first()).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Compléter la fiche' }).click()
   await expect(page.getByText('3770011651009')).toBeVisible()
+})
+
+test('saisie à la main : deux appuis sur « Enregistrer » ne font qu’une fiche', async ({ page }) => {
+  await page.goto('/#/ajouter')
+  await page.getByLabel('Artiste').first().fill('Artiste TEST')
+  await page.getByLabel('Titre').first().fill('TEST Double appui')
+  await page.getByRole('button', { name: /main/ }).click()
+  await page.getByRole('button', { name: 'Enregistrer' }).dblclick()
+  await expect(page.getByRole('heading', { name: 'TEST Double appui' })).toBeVisible()
+  await page.goto('/#/collection')
+  await expect(titles(page)).toHaveText(['TEST Double appui'])
 })

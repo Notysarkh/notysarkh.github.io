@@ -19,7 +19,7 @@ export function inFreeShelving(cd: Pick<Cd, 'location'>, furniture = settings.fu
 }
 
 /** Le classement sans les objets posés dans un meuble rangé sur place (ils restent où ils sont). */
-export function withoutFreeShelved(plan: Plan, furniture = settings.furniture): Plan {
+function withoutFreeShelved(plan: Plan, furniture = settings.furniture): Plan {
   const free = (cd: Cd) => inFreeShelving(cd, furniture)
   if (!plan.themes.some((t) => t.cds.some(free))) return plan
   return {

@@ -5,7 +5,7 @@ import type { OcrBox } from '../lib/ocrItems'
 // Le moteur qui lit le texte d'une photo sur le téléphone, derrière la même porte : ML Kit (Google) sur Android,
 // Vision (Apple) sur iPhone (ios/App/App/PhoneOcrPlugin.swift). La suite (mlkitOcr.ts) est commune aux deux.
 
-export interface PhoneLine {
+interface PhoneLine {
   text: string
   boundingBox?: OcrBox
 }

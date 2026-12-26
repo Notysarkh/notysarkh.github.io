@@ -11,7 +11,7 @@ import { enjoyCount } from './history'
 // - un livre ou un film déjà lu ou vu une fois (historique) compte comme « lu » / « vu » sans rien noter.
 
 /** Univers qui ont une pile. */
-export const PILE_MEDIA: MediaKind[] = ['livre', 'video']
+const PILE_MEDIA: MediaKind[] = ['livre', 'video']
 
 export const hasPile = (media: MediaKind): boolean => PILE_MEDIA.includes(media)
 

@@ -5,11 +5,11 @@ const DAY = 86_400_000
 /** Rappel quand la dernière sauvegarde a plus de 30 jours. */
 export const REMIND_AFTER_DAYS = 30
 /** Jamais sauvegardé : premier rappel 14 jours après la mise en place du rappel (ou l'installation). */
-export const FIRST_REMIND_DAYS = 14
+const FIRST_REMIND_DAYS = 14
 /** « Plus tard » : on n'en reparle pas avant 7 jours. */
 export const SNOOZE_DAYS = 7
 /** En dessous de 10 objets, rien d'important à perdre : pas de rappel. */
-export const MIN_ITEMS = 10
+const MIN_ITEMS = 10
 
 export interface BackupState {
   count: number

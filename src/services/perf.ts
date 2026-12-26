@@ -3,7 +3,7 @@ import { reactive } from 'vue'
 // Mesures de performance, affichées dans Réglages → Diagnostic.
 // Elles servent à comprendre une lenteur sur un téléphone qu'on ne peut pas tester soi-même.
 
-export interface SlowInteraction {
+interface SlowInteraction {
   what: string
   ms: number
   at: string

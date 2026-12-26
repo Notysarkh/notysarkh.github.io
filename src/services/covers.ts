@@ -69,7 +69,7 @@ export function coverMatch(cands: Candidate[], cd: Pick<Cd, 'title' | 'artist' |
 }
 
 /** Tous les résultats sûrs, du plus ressemblant au moins ressemblant (si la pochette du premier ne se charge pas). */
-export function coverMatches(cands: Candidate[], cd: Pick<Cd, 'title' | 'artist' | 'media'>): Candidate[] {
+function coverMatches(cands: Candidate[], cd: Pick<Cd, 'title' | 'artist' | 'media'>): Candidate[] {
   return sureMatches(
     cands.filter((c) => c.draft.coverUrls.length),
     cd,

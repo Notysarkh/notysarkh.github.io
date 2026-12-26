@@ -334,7 +334,7 @@ function switchView() {
     </RouterLink>
 
     <!-- Recherche et bouton « Filtres » sur une ligne ; filtre, tri et thème repliés (revue du 17/12/2026). -->
-    <div v-if="!media.comingInStep" class="search-row">
+    <div class="search-row">
       <Icon name="search" class="search-icon" />
       <input
         v-model="search"
@@ -370,7 +370,7 @@ function switchView() {
     </p>
 
     <!-- Filtre, tri et thème : trois menus identiques sur une ligne ; celui qui n'est pas « par défaut » est surligné. -->
-    <div v-if="!media.comingInStep && cds.length" v-show="controlsOpen" id="collection-controls" class="controls">
+    <div v-if="cds.length" v-show="controlsOpen" id="collection-controls" class="controls">
       <label :class="{ on: filter !== 'tous' }">
         <span>{{ t('Filtre') }}</span>
         <select v-model="filter">
@@ -512,19 +512,7 @@ function switchView() {
     <!-- RAWG demande un lien sur chaque page qui montre ses données. -->
     <SourceCredits :keys="cds.some((c) => c.rawgId) ? ['rawg:'] : []" />
 
-    <div v-if="!cds.length && media.comingInStep" class="card stack">
-      <p>
-        <Icon :name="media.icon" />
-        {{
-          t('L’univers {label} arrive à l’étape {step} de la version 2.', {
-            label: media.label,
-            step: media.comingInStep,
-          })
-        }}
-      </p>
-      <RouterLink to="/" class="btn">{{ t('← Choisir un autre univers') }}</RouterLink>
-    </div>
-    <div v-else-if="!cds.length" class="card stack">
+    <div v-if="!cds.length" class="card stack">
       <p>{{ t('Ta collection est vide pour l’instant.') }}</p>
       <RouterLink to="/scan" class="btn btn-primary btn-big"
         ><Icon name="scan" /> {{ t('Scanner mes premiers {many}', { many: media.many }) }}</RouterLink

@@ -295,11 +295,6 @@ onBeforeUnmount(() => {
   font-weight: 700;
   color: var(--text);
 }
-.chevron {
-  width: 1em;
-  height: 1em;
-  color: var(--muted);
-}
 @media print {
   .universe-bar {
     display: none;

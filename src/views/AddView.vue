@@ -209,11 +209,21 @@ function fromBoxSet(b: BoxSetResult) {
 
 const canSave = computed(() => !!draft.value?.artist.trim() && !!draft.value?.title.trim())
 
+const saving = ref(false)
 async function save() {
-  if (!draft.value || !canSave.value) return
+  // Double appui : une seule fiche.
+  if (!draft.value || !canSave.value || saving.value) return
+  saving.value = true
+  try {
+    await store(draft.value)
+  } finally {
+    saving.value = false
+  }
+}
+async function store(d: CdDraft) {
   let id = cdId
-  if (cdId) await replaceIdentity(cdId, draft.value)
-  else id = await addCd(draft.value)
+  if (cdId) await replaceIdentity(cdId, d)
+  else id = await addCd(d)
   // Notes extérieures (Metacritic, IMDb…) récupérées en arrière-plan.
   if (id) void refreshScoresOf(id)
   if (scanId) {
@@ -370,7 +380,7 @@ async function save() {
       <CdForm v-model="draft" />
       <div class="row">
         <button class="btn" @click="draft = null">{{ t('← Retour') }}</button>
-        <button class="btn btn-primary grow" :disabled="!canSave" @click="save">{{ t('Enregistrer') }}</button>
+        <button class="btn btn-primary grow" :disabled="!canSave || saving" @click="save">{{ t('Enregistrer') }}</button>
       </div>
     </template>
   </main>

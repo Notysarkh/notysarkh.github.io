@@ -74,7 +74,6 @@ function keepSnapshot(s: LevelSnapshot | null) {
     // Trop gros ou stockage indisponible : la photo reste en mémoire tant que l'appli est ouverte.
   }
 }
-export const forgetSnapshot = () => keepSnapshot(null)
 
 async function takeSnapshot(slots: Slot[], level: number): Promise<LevelSnapshot> {
   const cds = await db.cds.toArray()

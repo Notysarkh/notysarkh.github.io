@@ -37,7 +37,7 @@ export function saveErrorOf(err: unknown, depth = 0): SaveError | null {
   return DB_ERRORS.has(e.name ?? '') || (e.name === 'AbortError' && !!e.inner) ? 'echec' : null
 }
 
-export function reportError(err: unknown): void {
+function reportError(err: unknown): void {
   const kind = saveErrorOf(err)
   if (kind) saveError.value = kind
 }

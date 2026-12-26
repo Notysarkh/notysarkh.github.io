@@ -17,8 +17,6 @@ export interface MediaInfo {
   /** Qui l'a créé, pour les textes (« artiste », « auteur »…), au singulier et au pluriel. */
   creator: string
   creators: string
-  /** Étape de la v2 qui ajoute le scan, le classement et le rangement de cet univers ; absent = prêt. */
-  comingInStep?: string
   /** Tous les mots de l'univers, en français et en anglais (pour relire un fichier, quelle que soit sa langue). */
   allWords: string[]
 }
