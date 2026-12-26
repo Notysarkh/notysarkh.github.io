@@ -7,7 +7,8 @@ import UniverseChips from '../components/UniverseChips.vue'
 import { currentMedia } from '../services/settings'
 import { useAllItems } from '../services/allItems'
 import type { Cd } from '../db/types'
-import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import { hasPile } from '../services/pile'
 import { locationLabel } from '../services/layout'
 import {
@@ -24,6 +25,9 @@ import {
 import { plural, shown as shownName, t } from '../i18n'
 import { kept } from '../services/screenState'
 
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
+
 // « Que lire, voir, écouter ou jouer ce soir ? » : 3 suggestions, et « Autre chose » pour en tirer 3 autres.
 
 const all = useAllItems()
@@ -34,7 +38,7 @@ const ready = ref(false)
 const filters = kept('filters', ref<TonightFilters>({ media: currentMedia(), genre: '', time: 'any', mood: 'any', minRating: 0 })).value
 
 /** Univers présents dans la collection (les autres ne sont pas proposés). */
-const universes = computed(() => MEDIA.filter((m) => all.value.some((c) => mediaOf(c) === m.id)))
+const universes = computed(() => universeOrder.value.filter((m) => all.value.some((c) => mediaOf(c) === m.id)))
 // Univers en cours vide : on repasse sur « Tout ».
 watch(universes, (list) => {
   if (list.length && filters.media !== 'any' && !list.some((m) => m.id === filters.media)) filters.media = 'any'

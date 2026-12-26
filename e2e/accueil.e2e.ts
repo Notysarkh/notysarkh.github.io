@@ -9,4 +9,10 @@ test('accueil : les univers vont du plus rempli au moins rempli, dès l’ouvert
   await expect(labels).toHaveText(sorted)
   // Retenu sur l'appareil : prêt avant la lecture de la collection.
   expect(await page.evaluate(() => localStorage.getItem('mediamwa-ordre-univers'))).toBe('cd,jeu,livre,video,societe')
+  // Le même ordre sur les autres écrans.
+  await page.goto('/#/statistiques')
+  const chips = page.locator('.universe-chips .chip')
+  await expect(chips).toHaveText([/^\s*Tous/, /Musique/, /Jeux vidéo/, /Livres & BD/, /Films/, /Jeux de société/])
+  await page.goto('/#/ce-soir')
+  await expect(chips).toHaveText([/./, /Musique/, /Jeux vidéo/, /Livres & BD/, /Films/, /Jeux de société/])
 })

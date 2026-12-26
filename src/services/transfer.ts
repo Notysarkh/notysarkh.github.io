@@ -1,7 +1,7 @@
 import { db } from '../db/database'
 import { t } from '../i18n'
 import type { Cd } from '../db/types'
-import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
+import { universesByCount, mediaOf, type MediaKind } from '../lib/media'
 import { buildBackup, importBackup, type ImportReport } from './backup'
 import { isHouseholdText, lastArranged } from './household'
 import { saveSetting, settings, type Settings } from './settings'
@@ -69,7 +69,9 @@ export function summarizeTransfer(text: string): TransferSummary {
   const keys = Array.isArray(data.keysToRetype) ? KEY_SETTINGS.filter((k) => (data.keysToRetype as unknown[]).includes(k)) : []
   return {
     total: [...counts.values()].reduce((a, b) => a + b, 0),
-    perMedia: MEDIA.map((m) => ({ media: m.id, count: counts.get(m.id) ?? 0 })).filter((m) => m.count > 0),
+    perMedia: universesByCount(data.cds.filter(Boolean))
+      .map((m) => ({ media: m.id, count: counts.get(m.id) ?? 0 }))
+      .filter((m) => m.count > 0),
     wishes: Array.isArray(data.wishlist) ? data.wishlist.length : 0,
     arranged: lastArranged(data as Parameters<typeof lastArranged>[0]) > 0,
     keys,

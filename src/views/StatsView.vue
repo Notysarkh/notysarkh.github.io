@@ -12,6 +12,7 @@ import { db } from '../db/database'
 import type { ArtistInfo, Cd } from '../db/types'
 import { BOOK_KIND_LABELS } from '../lib/formats'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { platformLabel } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
@@ -26,6 +27,9 @@ import { settings } from '../services/settings'
 import { historyFor, historyForAllMedia, recordValues } from '../services/valueHistory'
 import { kept } from '../services/screenState'
 import BackLink from '../components/BackLink.vue'
+
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
 
 // Statistiques : chiffres-clés, répartitions, achats des 12 derniers mois.
 // Depuis l'Accueil : toute la collection, avec un filtre par univers. Depuis la Collection (?univers=cd) :
@@ -42,7 +46,7 @@ const w = computed(() => (single.value ? mediaInfo(single.value) : undefined))
 const everything = useAllItems()
 const all = computed(() => (single.value ? everything.value.filter((cd) => mediaOf(cd) === single.value) : everything.value))
 /** Univers présents, avec leur nombre d'objets (dans les pastilles). */
-const universes = computed(() => MEDIA.filter((m) => everything.value.some((cd) => mediaOf(cd) === m.id)))
+const universes = computed(() => universeOrder.value.filter((m) => everything.value.some((cd) => mediaOf(cd) === m.id)))
 const counts = computed(() => Object.fromEntries(MEDIA.map((m) => [m.id, everything.value.filter((cd) => mediaOf(cd) === m.id).length])))
 const artistInfos = useLiveQuery(
   async () => new Map((await db.artists.toArray()).map((a) => [a.mbArtistId, a])),

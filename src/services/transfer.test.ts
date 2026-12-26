@@ -83,8 +83,8 @@ describe('Transfert vers l’appli native', () => {
     )
     expect(s.total).toBe(3)
     expect(s.perMedia).toEqual([
-      { media: 'cd', count: 1 },
       { media: 'livre', count: 2 },
+      { media: 'cd', count: 1 },
     ])
     expect(s.wishes).toBe(1)
     expect(s.arranged).toBe(true)

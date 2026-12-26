@@ -1,7 +1,7 @@
 import type { Cd } from '../db/types'
 import { digitsOnly } from '../lib/barcode'
 import { fuzzyFilter } from '../lib/fuzzy'
-import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
+import { universesByCount, mediaOf, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { normalizeText } from '../lib/text'
 
@@ -53,11 +53,13 @@ export interface SearchGroup {
   total: number
 }
 
-/** Résultats regroupés par univers, dans l'ordre des univers de l'accueil ; les univers sans résultat sont omis. */
+/** Résultats regroupés par univers, le plus rempli de la collection d'abord (comme l'accueil) ; les univers sans résultat sont omis. */
 export function searchAll(items: Cd[], query: string, perGroup = 5): SearchGroup[] {
   const found = searchItems(items, query)
-  return MEDIA.map((m) => {
-    const list = found.filter((cd) => mediaOf(cd) === m.id)
-    return { media: m.id, items: list.slice(0, perGroup), total: list.length }
-  }).filter((g) => g.total > 0)
+  return universesByCount(items)
+    .map((m) => {
+      const list = found.filter((cd) => mediaOf(cd) === m.id)
+      return { media: m.id, items: list.slice(0, perGroup), total: list.length }
+    })
+    .filter((g) => g.total > 0)
 }

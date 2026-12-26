@@ -3,7 +3,8 @@ import { reactive, ref } from 'vue'
 import { beginLongWork, LONG_ENOUGH } from '../../services/longWork'
 import type { CdDraft, Platform } from '../../db/types'
 import { plural, t } from '../../i18n'
-import { MEDIA, type MediaKind } from '../../lib/media'
+import { type MediaKind } from '../../lib/media'
+import { useUniverseOrder } from '../../services/universeOrder'
 import { checkFound } from '../../services/brocante'
 import { brocante, putItem } from '../../services/brocanteStore'
 import { demoStepLabel } from '../../services/demo'
@@ -14,6 +15,9 @@ import Icon from '../Icon.vue'
 import PhotoCapture from '../PhotoCapture.vue'
 import PlatformSelect from '../PlatformSelect.vue'
 import ReaderSwitch from '../ReaderSwitch.vue'
+
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
 
 // Brocante, sans code-barres : chercher par titre ou lire une photo. Il faut dire l'univers.
 
@@ -115,7 +119,7 @@ async function onPhoto(dataUrl: string) {
     <template v-if="mode">
       <div class="row chips" role="radiogroup" :aria-label="t('Univers')">
         <button
-          v-for="m in MEDIA"
+          v-for="m in universeOrder"
           :key="m.id"
           type="button"
           class="chip"

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { MediaKind } from '../lib/media'
-import { MEDIA } from '../lib/media'
-import { universesByCount } from './universeOrder'
+import type { MediaKind } from './media'
+import { MEDIA, universesByCount } from './media'
 
 const items = (n: Partial<Record<MediaKind, number>>) =>
   Object.entries(n).flatMap(([media, k]) => Array.from({ length: k }, () => ({ media: media as MediaKind })))

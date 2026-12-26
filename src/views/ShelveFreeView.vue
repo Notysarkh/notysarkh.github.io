@@ -33,7 +33,8 @@ import { useLiveQuery } from '../composables/useLiveQuery'
 import { useAllItems } from '../services/allItems'
 import { db } from '../db/database'
 import type { Cd, ScanItem } from '../db/types'
-import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import { normalizeText } from '../lib/text'
 import {
   levelItems,
@@ -49,6 +50,9 @@ import {
 } from '../services/freeShelving'
 import { currentMedia, settings } from '../services/settings'
 import { fmtTime, shown as shownName, t, plural } from '../i18n'
+
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
 
 // Rangement sur place : choisir un niveau d'un meuble « sur place », puis scanner ce qui y est posé,
 // de gauche à droite. Voir services/freeShelving.ts.
@@ -358,7 +362,7 @@ const lastText = computed(() => {
         <label class="field small">
           {{ t('Objet absent de ta collection : l’ajouter dans') }}
           <select v-model="unknownMedia">
-            <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.label }}</option>
+            <option v-for="m in universeOrder" :key="m.id" :value="m.id">{{ m.label }}</option>
           </select>
         </label>
       </section>
