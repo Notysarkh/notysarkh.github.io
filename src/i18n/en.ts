@@ -82,6 +82,7 @@ export const EN: Record<string, string> = {
   Diagnostic: 'Diagnostics',
   Effacer: 'Delete',
   'Vider la file de scan': 'Empty the scan queue',
+  Vider: 'Empty',
   'Effacer toute la collection': 'Delete the whole collection',
   'Mediamwa · version': 'Mediamwa · version',
   'Données : MusicBrainz, Discogs, Cover Art Archive, BnF, Open Library, Google Books, Open Products Facts, TMDB (non approuvé ni certifié par TMDB), RAWG, OMDb. Sans compte ni serveur.':

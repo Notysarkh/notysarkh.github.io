@@ -22,8 +22,7 @@ import ApiKeyField from '../components/ApiKeyField.vue'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
 import { saveSetting, settings, type Appearance } from '../services/settings'
 import type { IconName } from '../lib/icons'
-import { offerUndo } from '../services/undo'
-import { recoverQueue, startProcessing } from '../services/scanQueue'
+import { emptyQueue, startProcessing } from '../services/scanQueue'
 import DiagnosticPanel from '../components/DiagnosticPanel.vue'
 import { useRoute } from 'vue-router'
 import { APP_VERSION } from '../version'
@@ -131,15 +130,6 @@ async function askPersist() {
 }
 
 // --- Effacement ---
-async function clearQueue() {
-  const before = await db.scans.toArray()
-  if (!before.length) return
-  await db.scans.clear()
-  offerUndo(t('File de scan vidée'), async () => {
-    await db.scans.bulkPut(before)
-    await recoverQueue()
-  })
-}
 async function wipeAll() {
   const answer = window.prompt(t('Efface TOUTE la collection de cet appareil (exporte une sauvegarde avant). Tape EFFACER pour confirmer.'))
   // Le mot à taper dépend de la langue (EFFACER, DELETE) ; le mot français marche toujours.
@@ -402,7 +392,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
     <details class="card group">
       <summary><Icon name="trash" /> {{ t('Effacer') }}</summary>
       <div class="row body">
-        <button class="btn" @click="clearQueue">{{ t('Vider la file de scan') }}</button>
+        <button class="btn" @click="emptyQueue">{{ t('Vider la file de scan') }}</button>
         <button class="btn btn-danger" @click="wipeAll">{{ t('Effacer toute la collection') }}</button>
       </div>
     </details>

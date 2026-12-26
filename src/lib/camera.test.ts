@@ -30,6 +30,17 @@ describe('caméra', () => {
     expect(b.track.stop).not.toHaveBeenCalled()
   })
 
+  it('prévient l’écran à qui on prend la caméra, une seule fois', async () => {
+    const getUserMedia = vi.fn().mockImplementation(async () => fakeStream())
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
+    const taken = vi.fn()
+    await openCamera({ width: 1280, height: 720 }, taken)
+    expect(taken).not.toHaveBeenCalled()
+    await openCamera({ width: 1920, height: 1920 })
+    await openCamera({ width: 1920, height: 1920 })
+    expect(taken).toHaveBeenCalledTimes(1)
+  })
+
   it('caméra occupée : réessaie, puis avec des réglages plus simples', async () => {
     vi.useFakeTimers()
     const ok = fakeStream()
