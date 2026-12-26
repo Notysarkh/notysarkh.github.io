@@ -93,6 +93,7 @@ const FROM_HOME = [
   'partager',
   'a-propos',
   'completer-fiches',
+  'codes-barres',
   'sante',
 ]
 /** Statistiques ouvertes depuis la Collection (filtrées sur l'univers) : c'est l'onglet Collection qui reste allumé. */

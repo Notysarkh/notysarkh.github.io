@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { dropAutoNoBarcode } from '../lib/barcode'
 import { cleanTags, latinArtistName } from '../lib/cleanup'
 import type { ArtistInfo, Cd, ScanItem, SettingRow } from './types'
 import { mediaOf, type MediaKind } from '../lib/media'
@@ -47,6 +48,12 @@ db.version(3)
         if (cd.format === 'double' && cd.thicknessMm === 24) cd.thicknessMm = 22
       }),
   )
+
+// Version 4 (26/12/2026) : « Sans code-barres » mis d'office par l'import d'une liste ou une photo, retiré une fois.
+// (`updatedAt` ne change pas : chaque téléphone du foyer fait ce nettoyage de son côté.)
+db.version(4)
+  .stores({})
+  .upgrade((tx) => tx.table('cds').toCollection().modify(dropAutoNoBarcode))
 
 /** Crée un identifiant unique. */
 /** Les fiches d'un univers (les CD, les livres…). */

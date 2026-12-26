@@ -226,7 +226,6 @@ export function draftForPhotoItem(
   const sure = !!item.chosen && item.seen.confidence !== 'basse' && !missing
   return {
     ...base,
-    noBarcode: base.barcode ? undefined : true,
     status: sure ? 'identifie' : 'a_verifier',
     confidence: sure ? Math.max(base.confidence, 85) : Math.min(base.confidence, 60),
     confidenceReasons: [

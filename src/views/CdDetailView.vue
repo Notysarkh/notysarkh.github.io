@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
+import AddCode from '../components/AddCode.vue'
 import CompleteOnline from '../components/CompleteOnline.vue'
-import { canCompleteOnline, type Applied } from '../services/completeItem'
+import type { CodeSaved } from '../services/addBarcode'
+import { canCompleteOnline, compareWith, type Applied } from '../services/completeItem'
 import CdForm from '../components/CdForm.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
 import CoverImage from '../components/CoverImage.vue'
@@ -64,6 +66,42 @@ async function onCompleted({ more, undo }: Applied) {
   if (id === props.id && !editing.value) await load(id)
 }
 
+// --- « Ajouter le code-barres » : scanné ou tapé, il est écrit, puis on montre ce qu'il permet de compléter ---
+const coding = ref(false)
+const codeBox = ref<HTMLElement>()
+async function openCode() {
+  coding.value = true
+  await nextTick()
+  codeBox.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+const startWith = ref<CodeSaved>()
+function openComplete(start?: CodeSaved) {
+  coding.value = false
+  startWith.value = start
+  completing.value = true
+}
+/** Le code est écrit : la fiche affichée le reprend, et « Annuler » le retire. */
+async function onCoded({ undo }: CodeSaved) {
+  const id = props.id
+  offerUndo(
+    t('Code-barres ajouté'),
+    async () => {
+      await undo()
+      if (id === props.id) await load(id)
+    },
+    5000,
+  ) // court : le bandeau couvre « Compléter la fiche »
+  await load(id)
+}
+async function onCodeSaved(saved: CodeSaved) {
+  coding.value = false
+  await onCoded(saved)
+  const cd = original.value
+  if (!cd) return
+  if (saved.found && compareWith(cd, saved.found.draft, true).rows.length) openComplete(saved)
+  else if (canCompleteOnline(cd)) openComplete()
+}
+
 // --- Emplacement dans les meubles (lu en direct : se met à jour après « C'est rangé ») ---
 const live = useLiveQuery(
   () => db.cds.get(props.id),
@@ -105,6 +143,7 @@ const editing = ref(false)
 const loanBox = ref<InstanceType<typeof ItemLoan>>()
 function startEdit() {
   completing.value = false
+  coding.value = false
   editing.value = true
 }
 function cancelEdit() {
@@ -134,8 +173,12 @@ watch(
   () => {
     editing.value = false
     completing.value = false
+    coding.value = false
   },
 )
+
+/** Fiche sans code (même notée « Sans code-barres ») : le bouton pour l'ajouter. */
+const canAddCode = computed(() => !!live.value && !live.value.barcode && !live.value.personalCompilation)
 
 /** Infos utiles en lecture (le formulaire complet reste derrière « Modifier »). */
 const readInfo = computed(() => {
@@ -239,10 +282,28 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
 
       <ItemPlace v-if="live" :key="live.id" :cd="live" />
 
-      <CompleteOnline v-if="live && completing" :key="live.id" :cd="live" @close="completing = false" @done="onCompleted" />
-      <button v-else-if="live && !editing && canCompleteOnline(live)" class="btn" @click="completing = true">
-        <Icon name="search" /> {{ t('Compléter en ligne') }}
-      </button>
+      <CompleteOnline
+        v-if="live && completing"
+        :key="live.id"
+        :cd="live"
+        :start="startWith"
+        @close="completing = false"
+        @done="onCompleted"
+        @coded="onCoded"
+      />
+      <section v-else-if="live && coding" ref="codeBox" class="card stack code-box">
+        <div class="row code-top">
+          <h2 class="grow">{{ t('Ajouter le code-barres') }}</h2>
+          <button type="button" class="btn btn-small" :aria-label="t('Fermer')" @click="coding = false"><Icon name="close" /></button>
+        </div>
+        <AddCode :key="live.id" :cd="live" autostart @saved="onCodeSaved" />
+      </section>
+      <div v-else-if="live && !editing && (canAddCode || canCompleteOnline(live))" class="row complete">
+        <button v-if="canAddCode" class="btn grow" @click="openCode"><Icon name="barcode" /> {{ t('Ajouter le code-barres') }}</button>
+        <button v-if="canCompleteOnline(live)" class="btn grow" @click="openComplete()">
+          <Icon name="search" /> {{ t('Compléter en ligne') }}
+        </button>
+      </div>
 
       <dl v-if="!editing && readInfo.length" class="card read-info">
         <template v-for="r in readInfo" :key="r.label">
@@ -369,6 +430,16 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
   font-weight: 600;
   text-align: right;
   overflow-wrap: anywhere;
+}
+.code-box {
+  scroll-margin-top: 64px;
+}
+.code-top {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.code-top h2 {
+  margin: 0;
 }
 .edit-bar {
   position: sticky;

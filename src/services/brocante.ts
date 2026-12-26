@@ -391,7 +391,7 @@ export async function purchaseDraft(item: BrocanteItem, choice: BuyChoice, now =
     draft = (await enrichCandidate({ key: 'brocante', draft, enriched: false }, 'high').catch(() => ({ draft }))).draft
   }
   if (item.code) draft.barcode = item.code
-  draft.noBarcode = draft.barcode ? undefined : true
+  delete draft.noBarcode
   if (media === 'cd' && item.price?.releaseId) {
     draft.discogsReleaseId = item.price.releaseId
     draft.market = {

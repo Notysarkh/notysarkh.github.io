@@ -46,7 +46,7 @@ export function needsInfo(cd: Cd, all = false): boolean {
 }
 
 /** Même code-barres : le titre doit quand même se ressembler (un chiffre mal tapé donne un autre objet). */
-function sameCodeMatches(cands: Candidate[], cd: Cd): Candidate[] {
+export function sameCodeMatches(cands: Candidate[], cd: Cd): Candidate[] {
   const mine = key(cd.title)
   return cands.filter((c) => {
     const theirs = key(c.draft.title)
@@ -108,15 +108,18 @@ export interface InfoSearch {
   failed: boolean
 }
 
-/** Cherche ce qui manque à une fiche : par le code-barres, puis par le titre (jeux : aussi Wikidata). */
-export async function findInfo(cd: Cd, loads: Loader = imageLoads): Promise<InfoSearch> {
+/**
+ * Cherche ce qui manque à une fiche : par le code-barres, puis par le titre (jeux : aussi Wikidata).
+ * `byCode` : résultats du code-barres déjà cherchés et acceptés (code ajouté à la main).
+ */
+export async function findInfo(cd: Cd, loads: Loader = imageLoads, byCode?: Candidate[]): Promise<InfoSearch> {
   const media = mediaOf(cd)
   const work: Cd = { ...cd }
   const changes: Partial<Cd> = {}
   let failed = false
   const titled = !/^(Code|ISBN) /.test(cd.title)
   const steps: { sameEdition: boolean; find: () => Promise<Candidate[]> }[] = [
-    { sameEdition: true, find: async () => sameCodeMatches(await searchByCode(cd, 'normal'), cd) },
+    { sameEdition: true, find: async () => byCode ?? sameCodeMatches(await searchByCode(cd, 'normal'), cd) },
     ...(titled
       ? [
           {
@@ -156,12 +159,12 @@ export async function findInfo(cd: Cd, loads: Loader = imageLoads): Promise<Info
 }
 
 /** Écrit les infos trouvées, sans toucher à ce qui a été rempli ou modifié pendant la recherche. */
-async function saveInfo(cd: Cd, { changes, failed }: InfoSearch): Promise<boolean> {
+async function saveInfo(cd: Cd, { changes, failed }: InfoSearch): Promise<{ found: boolean; written: Partial<Cd> }> {
   const now = await db.cds.get(cd.id)
-  if (!now) return false
+  if (!now) return { found: false, written: {} }
   const same = (k: string) => JSON.stringify(now[k as keyof Cd]) === JSON.stringify(cd[k as keyof Cd])
   // Titre ou code corrigé entre-temps : ces réponses parlent d'un autre objet.
-  if (!same('title') || !same('barcode')) return false
+  if (!same('title') || !same('barcode')) return { found: false, written: {} }
   const kept = Object.fromEntries(Object.entries(changes).filter(([k]) => same(k))) as Partial<Cd>
   const before = wantedInfo(now).length
   const found = wantedInfo({ ...now, ...kept }).length < before
@@ -170,7 +173,14 @@ async function saveInfo(cd: Cd, { changes, failed }: InfoSearch): Promise<boolea
     ...(Object.keys(kept).length ? { updatedAt: Date.now() } : {}),
     ...(failed ? {} : { infoSearched: { at: Date.now(), key: keyFor(mediaOf(cd)) } }),
   })
-  return found
+  return { found, written: kept }
+}
+
+/** Remplit les cases vides d'une seule fiche, après l'ajout de son code-barres. Rend ce qui a été écrit. */
+export async function fillInfo(id: string, byCode?: Candidate[], loads?: Loader): Promise<Partial<Cd>> {
+  const cd = await db.cds.get(id)
+  if (!cd || !needsInfo(cd, true)) return {}
+  return (await saveInfo(cd, await findInfo(cd, loads, byCode))).written
 }
 
 export interface InfoProgress {
@@ -195,7 +205,7 @@ export async function refreshInfo(
   for (const cd of items) {
     // Hors connexion : on s'arrête là, sans noter les fiches comme cherchées.
     if (options.shouldStop?.() || (typeof navigator !== 'undefined' && navigator.onLine === false)) break
-    if (await saveInfo(cd, await findInfo(cd, options.loads)).catch(() => false)) p.found++
+    if ((await saveInfo(cd, await findInfo(cd, options.loads)).catch(() => undefined))?.found) p.found++
     p.done++
     onProgress({ ...p })
   }

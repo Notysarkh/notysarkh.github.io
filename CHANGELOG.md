@@ -10,6 +10,7 @@ Le numéro de version se lit en bas des Réglages (forme 1.AAMMJJ.hhmm, heure de
 - **Nouvelle icône** : cinq tranches côte à côte, une par univers. Nouvelles icônes dans toute l'appli, nouvelle police.
 - **L'icône s'adapte au téléphone** : recadrée pour les icônes rondes d'Android, à la couleur du thème (Android 13 et suivants), et claire, sombre, transparente ou teintée sur iPhone. Dans l'appli, le logo n'a plus de carré noir.
 - **Acheter une envie** : le caddie de Mes envies remplace la loupe. On choisit l'édition, et la Fnac, Amazon, eBay ou les librairies indépendantes s'ouvrent sur son code-barres. Pour la musique, « En magasin » cherche le vinyle dans le stock des disquaires et montre ceux autour de toi. Une envie ajoutée par scan retient son code-barres. Toujours sans commission.
+- **Ajouter un code-barres manquant** : un bouton sur chaque fiche sans code, à scanner ou à taper (ISBN à 10 chiffres accepté), puis la fiche se complète. Dans À remplir, « Scanner un par un » enchaîne les fiches sans code. Un code qui désigne un autre objet, ou déjà dans la collection, demande un accord. Une liste importée sans code ne coche plus « Sans code-barres ».
 - **Accueil** : l'univers en cours a un contour, et les pochettes des tuiles changent à chaque retour (jamais de vignette sans image).
 
 ## 15 décembre 2026

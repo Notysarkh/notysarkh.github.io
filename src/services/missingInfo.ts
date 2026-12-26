@@ -24,7 +24,7 @@ export function missingOf(cd: Cd): MissingKey[] {
   if (!cd.coverPhoto && !cd.coverUrls?.length) out.push('cover')
   if (!cd.genres?.length && !cd.styles?.length) out.push('genre')
   if (!cd.year) out.push('year')
-  if (!cd.barcode && !cd.noBarcode && !cd.boxSet && !cd.isExpansion) out.push('barcode')
+  if (!cd.barcode && !cd.noBarcode && !cd.boxSet && !cd.isExpansion && !cd.personalCompilation) out.push('barcode')
   // Avis : seulement là où l'appli sait les chercher (musique ; jeux et films avec leur clé).
   if (SCORE_MEDIA.includes(media) && scoresAvailable(media) && needsScores(cd)) out.push('scores')
   if (needsDuration(cd)) out.push('duration')
