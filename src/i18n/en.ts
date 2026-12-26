@@ -1121,7 +1121,7 @@ export const EN: Record<string, string> = {
   Affichage: 'View',
   Liste: 'List',
   Pochettes: 'Covers',
-  'Icônes de l’appli (licence ISC).': 'App icons (ISC licence).',
+  'Icônes de l’appli (licence MIT).': 'App icons (MIT licence).',
   'Offrir un café au développeur': 'Buy the developer a coffee',
   // Rappel de sauvegarde
   'Pense à sauvegarder ta collection': 'Remember to back up your collection',

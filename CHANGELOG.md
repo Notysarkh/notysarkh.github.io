@@ -2,6 +2,12 @@
 
 Le numéro de version se lit en bas des Réglages (forme 1.AAMMJJ.hhmm, heure de Paris de la mise en ligne). L'appli installée se met à jour toute seule à la prochaine ouverture.
 
+## 26 décembre 2026
+
+- **Nouvelle identité.** Fond neutre (blanc, ou presque noir en sombre) : la couleur vient de tes pochettes et des univers. Sur l'accueil, chaque univers montre ses dernières pochettes, et les raccourcis tiennent sur deux lignes. La fiche met la pochette en grand, avec sa couleur derrière. La Collection montre trois pochettes par ligne.
+- **Scanner** a sa pastille vermillon au milieu de la barre du bas.
+- **Nouvelle icône** : cinq tranches côte à côte, une par univers. Nouvelles icônes dans toute l'appli, nouvelle police.
+
 ## 15 décembre 2026
 
 - **Scanner plus simple : 3 façons d'ajouter.** Le code-barres (caméra ou code tapé), « Lire une photo » (une couverture, ou toute une rangée de tranches : l'appli trouve seule s'il y a un ou plusieurs objets) et « Par titre » (chercher, ou saisir à la main). « Lire la boîte » n'apparaît plus que pour un jeu au code-barres inconnu.

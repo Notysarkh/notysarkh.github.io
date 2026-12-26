@@ -17,7 +17,7 @@
   - la complétion par console est hors sujet : ne plus la proposer.
 - **Interface** :
   - style « Doux » : bleu nuit + doré, fond crème en clair, cartes arrondies sans contour ;
-  - icônes Lucide, pas d'émojis ;
+  - icônes dessinées (Phosphor depuis le 26/12/2026), pas d'émojis ;
   - apparence Auto / Clair / Sombre ;
   - Collection en liste ou en pochettes ;
   - accueil sans défilement ; textes courts, surtout sur les écrans de scan ; réglages en rubriques dépliables.
@@ -73,3 +73,12 @@
 - Limite d'Android 15 et plus : 6 h par 24 h, remise à zéro à chaque retour dans l'appli. Appli fermée (balayée) : la recherche s'arrête et reprend à la prochaine ouverture.
 - **Recherche planifiée la nuit** : pas faite, à rediscuter seulement si ça ne suffit pas.
 - Le premier envoi sur le Play Store demande une déclaration et une vidéo : voir `docs/android-publier.md`.
+
+## Identité visuelle (26/12/2026)
+
+- **Choix de l'utilisateur** : l'icône de la proposition B (« Tranches ») et tout le reste de la proposition A (« Vitrine »). Remplace l'identité crème, bleu nuit et doré du 17/12.
+- **Principe** : fond neutre, cartes à plat sans ombre ; la couleur vient des pochettes et des univers. Le vermillon (`--accent`) est réservé au bouton Scanner ; un bouton avec du texte blanc prend `--accent-strong`.
+- **Couleurs d'univers** : `--uni-*` pour un texte ou un dessin (lisible), `--tint-*` pour un aplat (les couleurs de l'icône).
+- **Police** : Instrument Sans (OFL), livrée avec l'appli. **Icônes** : Phosphor (MIT) ; la liste est dans `scripts/build-icons.mjs`, puis `npm run icons:ui`.
+- **Icône de l'appli** : un seul dessin, dans `scripts/build-app-icons.mjs` ; `npm run icons` refait le site, Android, iPhone et les fiches des magasins.
+- **Collection** : l'univers est le titre de l'écran (un appui ramène à l'accueil), avec le « ? » sur la même ligne ; il n'y a plus de bandeau au-dessus.

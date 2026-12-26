@@ -124,7 +124,7 @@ const initials = computed(
 .cover {
   position: relative;
   flex: none;
-  border-radius: 12px;
+  border-radius: 9px;
   overflow: hidden;
   background: var(--surface-2);
   display: flex;
@@ -135,7 +135,7 @@ const initials = computed(
 }
 .cover.fill {
   width: 100%;
-  border-radius: 16px;
+  border-radius: 10px;
   font-size: 1.8rem;
 }
 img {

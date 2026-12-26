@@ -7,7 +7,7 @@ const { resolve, join } = require('node:path')
 const { chromium } = require('playwright')
 
 const raw = resolve(process.argv[2])
-const font = readdirSync(resolve(__dirname, '../../src/assets/fonts')).find((f) => /manrope.*latin.*woff2$/i.test(f) && !/ext/.test(f))
+const font = readdirSync(resolve(__dirname, '../../src/assets/fonts')).find((f) => /instrument-sans.*latin.*woff2$/i.test(f) && !/ext/.test(f))
 const b64 = (path) => readFileSync(path).toString('base64')
 const TEXTS = {
   fr: [
@@ -53,19 +53,19 @@ void (async () => {
       const [a, b, text] = TEXTS[lang][n - 1]
       const c = shape === 'ipad-' ? text.replace('iPhone', 'iPad') : text
       await page.setContent(`<html lang="${lang}"><style>
-        @font-face { font-family: M; src: url(data:font/woff2;base64,${b64(resolve(__dirname, '../../src/assets/fonts', font))}); font-weight: 200 800 }
+        @font-face { font-family: M; src: url(data:font/woff2;base64,${b64(resolve(__dirname, '../../src/assets/fonts', font))}); font-weight: 400 700 }
         body { margin: 0; width: ${d.width}px; height: ${d.height}px; overflow: hidden; font-family: M; text-align: center;
-          background: radial-gradient(circle at 50% 8%, #2a3760, #1d2740 45%, #171e33) }
-        h1 { margin: ${d.h1Top}px 0 0; font-size: ${d.h1}px; line-height: 1.12; letter-spacing: -0.02em; font-weight: 800; color: #f7f4ea }
-        h1 b { display: block; font-weight: 800; color: #e8b04b }
-        p { margin: ${d.pTop}px 40px 0; font-size: ${d.p}px; font-weight: 500; color: #c9cfdf; white-space: nowrap }
-        .phone { position: absolute; left: 50%; top: ${d.top}px; width: ${d.screen}px; margin-left: -${d.screen / 2 + d.pad + 6}px; padding: ${d.pad}px; border-radius: ${d.outer}px; background: #080c17;
-          border: 6px solid #46527a; box-shadow: 0 40px 120px #0009 }
+          background: #131317 }
+        h1 { margin: ${d.h1Top}px 0 0; font-size: ${d.h1}px; line-height: 1.12; letter-spacing: -0.02em; font-weight: 800; color: #ffffff }
+        h1 b { display: block; font-weight: 800; color: #ff7a4d }
+        p { margin: ${d.pTop}px 40px 0; font-size: ${d.p}px; font-weight: 500; color: #c4c4cd; white-space: nowrap }
+        .phone { position: absolute; left: 50%; top: ${d.top}px; width: ${d.screen}px; margin-left: -${d.screen / 2 + d.pad + 6}px; padding: ${d.pad}px; border-radius: ${d.outer}px; background: #000;
+          border: 6px solid #3b3b44; box-shadow: 0 40px 120px #0009 }
         /* iPad : cache la poignée de fenêtre, dans le coin de la barre d'onglets (blanche). */
         .phone::after { content: ''; position: absolute; right: ${d.pad}px; bottom: ${d.pad}px; width: ${shape === 'ipad-' ? 44 : 0}px; height: ${shape === 'ipad-' ? 44 : 0}px;
           background: #fff; border-radius: 0 0 ${d.inner}px 0 }
         /* iPad en français : cache la date, que le simulateur écrit en anglais dans la barre du haut. */
-        .phone::before { content: ''; position: absolute; left: ${d.pad + 124}px; top: ${d.pad + 8}px; width: ${shape === 'ipad-' && lang === 'fr' ? 106 : 0}px; height: 30px; background: #f6f2ea }
+        .phone::before { content: ''; position: absolute; left: ${d.pad + 124}px; top: ${d.pad + 8}px; width: ${shape === 'ipad-' && lang === 'fr' ? 106 : 0}px; height: 30px; background: #ffffff }
         img { display: block; width: 100%; border-radius: ${d.inner}px }
         </style><h1>${a}<b>${b}</b></h1><p>${c}</p><div class="phone"><img src="data:image/jpeg;base64,${b64(join(raw, file))}"></div></html>`)
       await page.evaluate(() => Promise.all([document.fonts.ready, document.querySelector('img').decode()]))

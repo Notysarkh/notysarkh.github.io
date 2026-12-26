@@ -70,9 +70,9 @@ export default defineConfig(({ mode }) => ({
         description:
           'Scan, identify and shelve your music, books, movies and games. Scanne, identifie et range tes disques, livres, films et jeux.',
         lang: 'en',
-        theme_color: '#1d2740',
-        // Fond de l'écran d'ouverture : le même bleu nuit que l'icône.
-        background_color: '#1d2740',
+        theme_color: '#ffffff',
+        // Fond de l'écran d'ouverture : celui de l'appli en clair.
+        background_color: '#ffffff',
         display: 'standalone',
         start_url: '.',
         scope: '.',

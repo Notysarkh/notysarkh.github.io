@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Couleurs de l'ancienne appli Play (android/twa-manifest.json, avant la 2.0) : bleu nuit. -->
+<!-- Couleurs de l'appli (identité du 26/12/2026). -->
 <resources>
-    <color name="colorPrimary">#1D2740</color>
-    <color name="colorPrimaryDark">#1D2740</color>
-    <color name="colorAccent">#E8B04A</color>
+    <color name="colorPrimary">#131317</color>
+    <color name="colorPrimaryDark">#131317</color>
+    <color name="colorAccent">#D23A0A</color>
     <!-- Écran de démarrage (20/12/2026) : fond de l'appli, clair ici, sombre dans values-night. -->
-    <color name="splashBackground">#F5F2EA</color>
-    <color name="splashBackgroundLight">#F5F2EA</color>
-    <color name="splashBackgroundDark">#12151D</color>
+    <color name="splashBackground">#FFFFFF</color>
+    <color name="splashBackgroundLight">#FFFFFF</color>
+    <color name="splashBackgroundDark">#0C0C0F</color>
 </resources>

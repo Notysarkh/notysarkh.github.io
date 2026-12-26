@@ -48,7 +48,7 @@ npm run build && npm run e2e
 
 ## Conventions du code
 
-- **Stack** : Vue 3 + TypeScript, Vite, Dexie (IndexedDB, base `trieur-cd`), Vitest, vite-plugin-pwa, icônes Lucide (`components/Icon.vue` + registre `lib/icons.ts`).
+- **Stack** : Vue 3 + TypeScript, Vite, Dexie (IndexedDB, base `trieur-cd`), Vitest, vite-plugin-pwa, icônes Phosphor (`components/Icon.vue` ; liste dans `scripts/build-icons.mjs`, puis `npm run icons:ui`).
 - **Traduction** : chaque texte affiché passe par `t('Texte français')`, avec son anglais dans `src/i18n/en.ts`. Sinon, `i18n.test.ts` échoue. Les pluriels utilisent `plural()`.
 - **Prettier** casse les gestionnaires Vue en ligne qui contiennent deux instructions : utilise toujours une fonction.
 - **Toute la collection dans un écran** : `useAllItems()` (`services/allItems.ts`), lue une fois et partagée. Pas de `db.cds.toArray()` par écran, et ne jamais trier ou modifier cette liste sur place.

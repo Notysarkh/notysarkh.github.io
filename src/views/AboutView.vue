@@ -35,7 +35,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
   { name: 'Wikidata', url: 'https://www.wikidata.org', note: 'Films, séries et jeux (données CC0).' },
   { name: 'GameUPC', url: 'https://gameupc.com', note: 'Jeux de société par leur code-barres.' },
   { name: 'Open Products Facts', url: 'https://world.openproductsfacts.org', note: 'Noms de produits (base sous licence ODbL).' },
-  { name: 'Lucide', url: 'https://lucide.dev', note: 'Icônes de l’appli (licence ISC).' },
+  { name: 'Phosphor', url: 'https://phosphoricons.com', note: 'Icônes de l’appli (licence MIT).' },
 ]
 </script>
 

@@ -17,7 +17,7 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <imageView userInteractionEnabled="NO" contentMode="center" image="LaunchLogo" translatesAutoresizingMaskIntoConstraints="NO" id="snD-IY-ifK">
-                                <rect key="frame" x="116.5" y="368" width="160" height="116"/>
+                                <rect key="frame" x="116.5" y="368" width="116" height="116"/>
                             </imageView>
                         </subviews>
                         <color key="backgroundColor" name="Background"/>
@@ -33,9 +33,9 @@
         </scene>
     </scenes>
     <resources>
-        <image name="LaunchLogo" width="160" height="116"/>
+        <image name="LaunchLogo" width="116" height="116"/>
         <namedColor name="Background">
-            <color red="0.96078431372549022" green="0.94901960784313721" blue="0.91764705882352937" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+            <color red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
         </namedColor>
     </resources>
 </document>

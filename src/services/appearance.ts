@@ -8,7 +8,7 @@ import { settings, type Appearance } from './settings'
 
 const STORAGE_KEY = 'mediamwa-appearance'
 /** Couleur de la barre d'état du téléphone : celle du fond de l'appli. */
-const BAR_COLOR = { light: '#f5f2ea', dark: '#12151d' }
+const BAR_COLOR = { light: '#ffffff', dark: '#0c0c0f' }
 
 /** Module maison de l'appli Android : garde le mode pour l'écran de démarrage suivant (Android 13 et plus). */
 const SplashTheme = registerPlugin<{ set(o: { mode: Appearance }): Promise<void> }>('SplashTheme')

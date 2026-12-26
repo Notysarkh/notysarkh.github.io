@@ -456,7 +456,7 @@ async function apply() {
   height: 64px;
   margin-bottom: 6px;
   padding: 3px;
-  border: 3px solid var(--accent-text);
+  border: 3px solid var(--text);
   border-radius: 4px;
 }
 .shelf i {
