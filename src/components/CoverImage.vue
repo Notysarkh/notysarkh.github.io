@@ -41,6 +41,9 @@ const props = withDefaults(
   },
 )
 
+/** loaded : une image est à l'écran. missing : aucune adresse ne marche, il ne reste que les initiales. */
+const emit = defineEmits<{ loaded: []; missing: [] }>()
+
 const sources = computed(() => [...(props.photo ? [props.photo] : []), ...props.urls])
 /** Adresses qui n'ont pas marché sur cette fiche. */
 const failed = ref<string[]>([])
@@ -87,6 +90,18 @@ const isRemote = computed(() => !!current.value && /^https?:/.test(current.value
 function onError() {
   if (wanted.value) failed.value.push(wanted.value)
 }
+function onLoad(e: Event) {
+  // Certains sites répondent par un point vide quand ils n'ont pas l'image.
+  const img = e.target as HTMLImageElement
+  if (isRemote.value && img.naturalWidth <= 2 && img.naturalHeight <= 2) return onError()
+  if (isRemote.value && current.value) coverShown(current.value)
+  emit('loaded')
+}
+watch(
+  () => !current.value && !looking.value,
+  (none) => none && emit('missing'),
+  { immediate: true },
+)
 const initials = computed(
   () =>
     props.label
@@ -112,7 +127,7 @@ const initials = computed(
       :alt="label ? t('Image de {label}', { label }) : t('Image')"
       :loading="isRemote ? 'lazy' : 'eager'"
       :decoding="isRemote || later ? 'async' : 'sync'"
-      @load="isRemote && coverShown(current)"
+      @load="onLoad"
       @error="onError"
     />
     <span v-else-if="!looking && !$slots.default" aria-hidden="true">{{ initials }}</span>
