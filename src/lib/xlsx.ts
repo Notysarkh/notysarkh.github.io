@@ -1,3 +1,4 @@
+import { IMAGE_TYPES, decodeXml, excelDate, gridToTable, isDateFormat, type SheetImage, type SheetTable } from './sheet'
 import { openZip, type ZipArchive } from './zip'
 
 // Lecture d'un classeur Excel (.xlsx) : la première feuille, ses cellules en texte, et ses photos.
@@ -6,40 +7,6 @@ import { openZip, type ZipArchive } from './zip'
 //   la cellule affiche alors #VALUE! pour les autres logiciels, mais l'image est rangée dans le fichier ;
 // - image posée sur la feuille (flottante) : rattachée à la ligne où se trouve son coin haut gauche.
 // Seules les images rangées DANS le fichier sont lues : un lien vers un site privé (SharePoint…) ne mène nulle part.
-
-export interface SheetImage {
-  bytes: Uint8Array
-  /** Type MIME (« image/jpeg »). */
-  type: string
-}
-
-export interface XlsxTable {
-  headers: string[]
-  rows: string[][]
-  /** Photo de chaque ligne de données (même numéro que `rows`), s'il y en a une. */
-  images: (SheetImage | undefined)[]
-  /** Colonne où sont les photos (images dans les cellules), s'il y en a. */
-  imageColumn?: number
-}
-
-const IMAGE_TYPES: Record<string, string> = {
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  png: 'image/png',
-  gif: 'image/gif',
-  webp: 'image/webp',
-  bmp: 'image/bmp',
-}
-
-const decodeXml = (s: string) =>
-  s
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
-    .replace(/&amp;/g, '&')
 
 /** Valeur d'un attribut dans une balise ouvrante (préfixe d'espace de noms ignoré). */
 const attr = (tag: string, name: string) => tag.match(new RegExp(`\\s(?:[\\w]+:)?${name}="([^"]*)"`))?.[1]
@@ -93,10 +60,6 @@ async function imageAt(zip: ZipArchive, path: string | undefined): Promise<Sheet
   return bytes?.length ? { bytes, type } : undefined
 }
 
-// --- Dates : Excel range une date comme un nombre de jours ; le style de la cellule dit si c'est une date. ---
-
-const BUILTIN_DATE_FORMATS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 30, 36, 45, 46, 47, 50, 57])
-
 /** Pour chaque style de cellule (s="n") : vrai s'il affiche une date. */
 function dateStyles(stylesXml: string | undefined): boolean[] {
   if (!stylesXml) return []
@@ -106,21 +69,12 @@ function dateStyles(stylesXml: string | undefined): boolean[] {
   const xfs = stylesXml.match(/<cellXfs\b[\s\S]*?<\/cellXfs>/)?.[0] ?? ''
   return [...xfs.matchAll(/<xf\b[^>]*>/g)].map((m) => {
     const id = Number(attr(m[0], 'numFmtId') ?? 0)
-    if (BUILTIN_DATE_FORMATS.has(id)) return true
-    // Format personnalisé : une date contient j/m/a (d, m, y), hors texte entre guillemets et couleurs.
-    const code = (custom.get(id) ?? '').replace(/"[^"]*"|\[[^\]]*\]/g, '')
-    return /[dy]/i.test(code) || /m{3,}/i.test(code)
+    return isDateFormat(id, custom.get(id))
   })
 }
 
-/** Nombre de jours Excel → « 2026-12-15 ». */
-function excelDate(n: number): string {
-  const d = new Date(Math.round((n - 25569) * 86400000))
-  return d.toISOString().slice(0, 10)
-}
-
 /** Lit la première feuille d'un fichier .xlsx. Lève une erreur si le fichier n'est pas lisible. */
-export async function readXlsx(buffer: ArrayBuffer): Promise<XlsxTable> {
+export async function readXlsx(buffer: ArrayBuffer): Promise<SheetTable> {
   const zip = openZip(buffer)
   const workbook = await zip.text('xl/workbook.xml')
   if (!workbook) throw new Error('Pas un classeur Excel')
@@ -164,7 +118,7 @@ export async function readXlsx(buffer: ArrayBuffer): Promise<XlsxTable> {
       const vm = attr(open, 'vm')
       const img = vm ? cellImages[Number(vm) - 1] : undefined
       if (img) {
-        imgByRow.set(rowNo, img)
+        imgByRow.set(rowNo - 1, img)
         imageColumns.set(col, (imageColumns.get(col) ?? 0) + 1)
       }
     }
@@ -183,27 +137,13 @@ export async function readXlsx(buffer: ArrayBuffer): Promise<XlsxTable> {
       const row = Number(from.match(/<xdr:row>(\d+)<\/xdr:row>/)?.[1])
       const embed = am[0].match(/<a:blip\b[^>]*>/)?.[0]
       const id = embed ? attr(embed, 'embed') : undefined
-      if (!Number.isFinite(row) || !id || imgByRow.has(row + 1)) continue
+      if (!Number.isFinite(row) || !id || imgByRow.has(row)) continue
       const img = await imageAt(zip, dRels.get(id)?.target)
-      if (img) imgByRow.set(row + 1, img)
+      if (img) imgByRow.set(row, img)
     }
   }
 
-  // Les lignes vides du haut sont sautées : la première ligne remplie donne le nom des colonnes.
-  const first = grid.findIndex((r) => r?.some((c) => c.trim()))
-  if (first < 0) return { headers: [], rows: [], images: [] }
-  const headers = grid[first].map((h) => h.trim())
-  const rows: string[][] = []
-  const images: (SheetImage | undefined)[] = []
-  for (let i = first + 1; i < grid.length; i++) {
-    const r = grid[i] ?? []
-    const img = imgByRow.get(i + 1)
-    if (!r.some((c) => c.trim()) && !img) continue
-    rows.push(r)
-    images.push(img)
-  }
-  const imageColumn = [...imageColumns.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
-  return { headers, rows, images, ...(imageColumn !== undefined ? { imageColumn } : {}) }
+  return gridToTable(grid, imgByRow, imageColumns)
 }
 
 /**
