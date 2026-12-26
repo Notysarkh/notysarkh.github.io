@@ -38,6 +38,31 @@ test('fichier Goodreads : « à lire » va dans les envies', async ({ page }) =>
   await expect(page.getByRole('heading', { name: '1. La liste' })).toBeVisible()
 })
 
+test('ancien classeur Excel (.xls) : lu sans connexion', async ({ page, context }) => {
+  await page.goto('/#/importer')
+  await expect(page.getByRole('heading', { name: '1. La liste' })).toBeVisible()
+  await context.setOffline(true)
+  await page.locator('input[type=file]').setInputFiles('src/lib/__fixtures__/liste.xls')
+  await expect(page.getByText('40 lignes lues')).toBeVisible()
+  await context.setOffline(false)
+})
+
+test('lien Google Sheets : feuille ouverte lue, feuille privée expliquée', async ({ page }) => {
+  await page.route('https://docs.google.com/**', (route) =>
+    route.request().url().includes('/OUVERTE/export?format=csv&gid=5')
+      ? route.fulfill({ body: 'Titre,Année\nTEST Heat,1995\n', contentType: 'text/csv', headers: { 'access-control-allow-origin': '*' } })
+      : route.abort(),
+  )
+  await page.goto('/#/importer')
+  await page.getByLabel('Cellules collées').fill('https://docs.google.com/spreadsheets/d/PRIVEE/edit')
+  await page.getByRole('button', { name: 'Lire la feuille Google' }).click()
+  await expect(page.getByText(/Google refuse l’accès/)).toBeVisible()
+  await page.getByLabel('Cellules collées').fill('https://docs.google.com/spreadsheets/d/OUVERTE/edit?gid=5#gid=5')
+  await page.getByRole('button', { name: 'Lire la feuille Google' }).click()
+  await expect(page.getByText('1 ligne lue')).toBeVisible()
+  await expect(page.getByText(/Google refuse l’accès/)).toBeHidden()
+})
+
 test('fichier Discogs : seuls les disques manquants sont ajoutés', async ({ page }) => {
   await fill(page, [item('a', 'TEST Un', { discogsReleaseId: 11 })])
   await page.goto('/#/importer')

@@ -2191,12 +2191,19 @@ export const EN: Record<string, string> = {
   'Lectures offertes sur cet appareil : {left} sur {n}.': 'Free reads on this device: {left} of {n}.',
   'Exception, si tu l’acceptes : les lectures de photos offertes passent par le relais de Mediamwa (Cloudflare), puis Anthropic. Le relais ne garde pas les photos.':
     'One exception, if you agree: free photo reads go through Mediamwa’s relay (Cloudflare), then Anthropic. The relay doesn’t keep photos.',
-  'Choisir un fichier (Excel ou CSV)': 'Choose a file (Excel or CSV)',
-  'Les photos rangées dans un classeur Excel servent de pochette si rien n’est trouvé en ligne. Ou copie les cellules et colle-les ici :':
-    'Photos stored in an Excel workbook are used as the cover if nothing is found online. Or copy the cells and paste them here:',
-  'Ancien format Excel (.xls) : dans Excel, « Enregistrer sous → Classeur Excel (.xlsx) », puis réessaie.':
-    'Old Excel format (.xls): in Excel, "Save as → Excel Workbook (.xlsx)", then try again.',
-  'Ce fichier ne se lit pas comme un classeur Excel (.xlsx).': 'This file can’t be read as an Excel workbook (.xlsx).',
+  'Choisir un fichier (Excel, ODS, CSV)': 'Choose a file (Excel, ODS, CSV)',
+  'Ou colle ici les cellules, ou le lien d’une feuille Google :': 'Or paste the cells here, or the link to a Google Sheet:',
+  'Google Sheets : contacté seulement si tu colles le lien d’une feuille à importer.':
+    'Google Sheets: contacted only if you paste the link of a sheet to import.',
+  'Lire la feuille Google': 'Read the Google Sheet',
+  'Google refuse l’accès. Dans Sheets : Partager → Accès général → « Tous les utilisateurs disposant du lien », puis réessaie.':
+    'Google denied access. In Sheets: Share → General access → "Anyone with the link", then try again.',
+  'Feuille Google introuvable : vérifie le lien.': 'Google Sheet not found: check the link.',
+  'Google ne répond pas : réessaie dans un moment.': 'Google isn’t responding: try again in a moment.',
+  'Ce tableur ne se lit pas : enregistre-le en .xlsx ou en .csv, puis réessaie.':
+    'This spreadsheet can’t be read: save it as .xlsx or .csv, then try again.',
+  'Ce tableur est protégé par un mot de passe : enlève-le, puis réessaie.':
+    'This spreadsheet is password-protected: remove the password, then try again.',
   '{n} avec photo (pochette de secours)': '{n} with a photo (backup cover)',
   'N° de catalogue': 'Catalogue no.',
   'Format (ex. CD, Album, Dig)': 'Format (e.g. CD, Album, Dig)',
