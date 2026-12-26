@@ -53,14 +53,18 @@ function hideNotice() {
       <p class="lead">
         <Icon name="new" />
         <strong>{{
-          demo.askingKey ? t('Envoyer tes photos à Claude ?') : t('{n} lectures offertes pour essayer Claude', { n: DEMO_SCANS })
+          demo.askingKey ? t('Envoyer tes images à Claude ?') : t('{n} lectures offertes pour essayer Claude', { n: DEMO_SCANS })
         }}</strong>
       </p>
       <p v-if="demo.askingKey" class="small">
-        {{ t('Chaque photo à lire part chez Anthropic (Claude), avec ta clé. Anthropic l’efface sous 30 jours.') }}
+        {{ t('Chaque photo ou page de PDF à lire part chez Anthropic (Claude), avec ta clé. Anthropic l’efface sous 30 jours.') }}
       </p>
       <p v-else class="small">
-        {{ t('Ta photo passe par le serveur de Mediamwa, sans y être gardée, jusqu’à Claude (Anthropic), qui l’efface sous 30 jours.') }}
+        {{
+          t(
+            'Ta photo ou ta page de PDF passe par le serveur de Mediamwa, sans y être gardée, jusqu’à Claude (Anthropic), qui l’efface sous 30 jours.',
+          )
+        }}
       </p>
       <p class="small muted">{{ t('Claude peut se tromper : tu vérifies avant de valider.') }}</p>
       <p class="small">
@@ -68,7 +72,7 @@ function hideNotice() {
       </p>
       <div class="row actions">
         <button class="btn" type="button" @click="refuse">{{ t('Non merci') }}</button>
-        <button class="btn btn-primary" type="button" autofocus @click="accept">{{ t('D’accord, lire la photo') }}</button>
+        <button class="btn btn-primary" type="button" autofocus @click="accept">{{ t('D’accord, lire') }}</button>
       </div>
     </div>
   </dialog>

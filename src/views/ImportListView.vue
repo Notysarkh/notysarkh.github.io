@@ -3,11 +3,12 @@ import Icon from '../components/Icon.vue'
 import DiscogsReceive from '../components/importlist/DiscogsReceive.vue'
 import DiscogsSend from '../components/importlist/DiscogsSend.vue'
 import DiscogsSync from '../components/importlist/DiscogsSync.vue'
+import PdfClaude from '../components/importlist/PdfClaude.vue'
 import RunProgress from '../components/importlist/RunProgress.vue'
 import type { DiscogsAccount } from '../services/discogsAccount'
 import { readListFile, readPasted, readZipFile, type ListFile, type ListTable } from '../services/listFile'
 import { googleSheetCsvUrl } from '../services/googleSheet'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { useAllItems } from '../services/allItems'
 import { CONDITION_SHORT, REGION_SHORT } from '../lib/gameInfo'
 import { mediaOf, type MediaKind } from '../lib/media'
@@ -69,6 +70,9 @@ const fromAccount = ref(false)
 /** Compte Discogs lu, pour y envoyer ce qui manque. */
 const sendAccount = ref<DiscogsAccount | null>(null)
 
+/** PDF choisi, gardé pour le faire lire par Claude : scan, ou tableau mal lu. */
+const pdf = shallowRef<{ buffer: ArrayBuffer; pages: number; scan: boolean } | null>(null)
+
 function useTable(tbl: NonNullable<typeof table.value>) {
   table.value = tbl
   routes.value = {}
@@ -80,6 +84,11 @@ function useTable(tbl: NonNullable<typeof table.value>) {
   // Liste de disques (« Catalog# », « Format »…) : univers Musique.
   else if (looksLikeMusicList(tbl.headers)) media.value = 'cd'
   mapping.value = withPhotoColumn(guessMapping(tbl.headers, media.value))
+}
+/** Tableau lu par Claude : il remplace celui de l'appareil. */
+function useClaudeTable(read: ListTable) {
+  pdf.value = null
+  useTable(read)
 }
 /** Les photos d'un classeur sont dans une colonne qu'on connaît, même si elle porte un autre nom. */
 function withPhotoColumn(map: Mapping): Mapping {
@@ -94,6 +103,7 @@ function show(list: ListFile) {
   fromAccount.value = false
   zipChoice.value = list.kind === 'archive' ? { zip: list.zip, files: list.files } : null
   table.value = null
+  pdf.value = null
   if (list.kind === 'tableau') useTable(list.table)
 }
 /** Lecture en cours : le premier PDF demande de télécharger son lecteur. */
@@ -104,11 +114,11 @@ async function onFile(e: Event) {
   input.value = ''
   if (!file) return
   readingFile.value = true
-  const list = await file
-    .arrayBuffer()
-    .then((buffer) => readListFile(buffer, media.value))
-    .finally(() => (readingFile.value = false))
+  const buffer = await file.arrayBuffer()
+  const list = await readListFile(buffer, media.value).finally(() => (readingFile.value = false))
   show(list)
+  if (list.kind === 'scan') pdf.value = { buffer, pages: list.pages, scan: true }
+  if (list.kind === 'tableau' && list.table.pdfPages) pdf.value = { buffer, pages: list.table.pdfPages, scan: false }
   if (list.kind === 'archive' && list.files.length === 1) await pickZipFile(list.files[0].name)
 }
 const reading = ref(false)
@@ -292,6 +302,7 @@ function again() {
   ownReport.value = null
   ownText.value = ''
   table.value = null
+  pdf.value = null
   zipChoice.value = null
   pasted.value = ''
 }
@@ -399,6 +410,11 @@ function again() {
         <p v-if="error" class="notice notice-danger small">{{ error }}</p>
       </section>
 
+      <section v-if="pdf?.scan && !table" class="card stack">
+        <p class="notice notice-warn small">{{ t('Ce PDF ne contient que des images (scan ou photo).') }}</p>
+        <PdfClaude :buffer="pdf.buffer" :pages="pdf.pages" :media="media" scan @read="useClaudeTable" />
+      </section>
+
       <!-- Replié, sous l'import de liste (revue du 17/12/2026). -->
       <DiscogsSync @receive="receiveDiscogs" @send="sendDiscogs" />
 
@@ -432,9 +448,18 @@ function again() {
             · {{ plural(noPlatform, '{n} sans console reconnue (à vérifier)', '{n} sans console reconnue (à vérifier)') }}</template
           >
         </p>
-        <p v-if="table.imagePages" class="notice notice-warn small">
-          {{ plural(table.imagePages, '{n} page en image, pas lue.', '{n} pages en image, pas lues.') }}
+        <p v-if="table.unreadPages" class="notice notice-warn small">
+          {{ plural(table.unreadPages, '{n} page pas lue.', '{n} pages pas lues.') }} {{ table.unreadWhy }}
         </p>
+        <PdfClaude
+          v-if="pdf && !pdf.scan"
+          :key="pdf.pages"
+          :buffer="pdf.buffer"
+          :pages="pdf.pages"
+          :media="media"
+          :scan="false"
+          @read="useClaudeTable"
+        />
       </section>
 
       <!-- 3. Import -->

@@ -27,7 +27,7 @@ scripts/       i18n-leftovers.mjs (textes français restants)
 | Sources | `musicbrainz.ts`, `discogs.ts`, `books.ts` (BnF, lecture du leader UNIMARC), `googleBooks.ts`, `films.ts`, `tmdb.ts`, `omdb.ts`, `games.ts`, `rawg.ts`, `wikidata.ts`, `products.ts` (Open Products Facts) |
 | Photos (Claude) | `vision.ts` (seul appel Claude), `photoItems.ts` (lecture → recherche → résultats) |
 | Rythme des demandes | `lib/throttle.ts` : une file par base (délai entre deux départs, `maxInFlight` = réponses attendues en même temps, priorité haute pour ce que l'utilisateur regarde). `lib/scanFilter.ts` : quel code de la caméra est retenu. `bnfByEan` (`books.ts`) : seul chemin pour un code-barres à la BnF |
-| Collection | `collection.ts`, `settings.ts` (loadSettings, saveSetting), `backup.ts` (JSON), `csvExport.ts`, `listImport.ts`, `pdfList.ts` (PDF avec du texte, lu sur l'appareil par pdf.js : `lib/pdf.ts`, `lib/pdfTable.ts`), `discogsImport.ts`, `discogsSend.ts` |
+| Collection | `collection.ts`, `settings.ts` (loadSettings, saveSetting), `backup.ts` (JSON), `csvExport.ts`, `listImport.ts`, `pdfList.ts` (PDF avec du texte, lu sur l'appareil par pdf.js : `lib/pdf.ts`, `lib/pdfTable.ts` ; scan ou tableau mal lu : pages en images lues par Claude, bouton de `PdfClaude.vue`), `discogsImport.ts`, `discogsSend.ts` |
 | Rangement | `layout.ts` (computeLayout, applyLayout), `shelving.ts`, `freeShelving.ts` (sur place), `classification.ts` |
 | Profiter | `tonight.ts` (« Ce soir ? »), `history.ts`, `stats.ts`, `valueHistory.ts` |
 | Brocante et achats | `brocante.ts`, `brocanteStore.ts`, `wishlist.ts`, `gaps.ts` (À compléter), `sales.ts`, `shareLists.ts` |

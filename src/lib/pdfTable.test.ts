@@ -77,6 +77,7 @@ describe('liste d’un PDF', () => {
       ...line(70, [0, '• TEST Trois']),
     ]
     expect(pdfTable([page], 'cd')).toEqual({
+      pdfPages: 1,
       headers: ['Artiste', 'Titre', 'Année'],
       rows: [
         ['Björk', 'TEST Un', '1997'],
@@ -112,7 +113,8 @@ describe('liste d’un PDF', () => {
         ['TEST Deux', 'Wii'],
         ['TEST Trois', 'PlayStation 2'],
       ],
-      imagePages: 1,
+      pdfPages: 2,
+      unreadPages: 1,
     })
   })
 })

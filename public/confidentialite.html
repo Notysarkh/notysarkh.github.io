@@ -98,6 +98,10 @@
             à Anthropic. Sans clé, avec une lecture offerte, elle passe par le relais de Mediamwa (voir ci-dessous). Dans l'appli
             iPhone ou Android, tu peux aussi choisir la lecture par le téléphone : la photo n'est alors envoyée à personne.
           </li>
+          <li>
+            PDF : son texte est lu sur ton appareil, sans rien envoyer. Si tu appuies sur « Lire avec Claude » (page scannée ou
+            mal lue), chaque page est envoyée comme une image, par le même chemin qu'une photo.
+          </li>
           <li>Chaque clé n'est envoyée qu'à son propre service.</li>
           <li>
             Les images (pochettes, couvertures) viennent de ces services : comme tout site web, ils voient ton adresse IP.
@@ -108,19 +112,19 @@
 
         <h2 id="lectures-offertes">Lectures offertes (sans clé)</h2>
         <p>
-          Sans clé Anthropic, l'appli propose quelques lectures de photos offertes. Avant la première, elle te demande ton accord.
+          Sans clé Anthropic, l'appli propose quelques lectures offertes (une photo ou une page de PDF chacune). Avant la première, elle te demande ton accord.
           Si tu acceptes, pour chaque lecture :
         </p>
         <ul>
           <li>
-            la photo, le type d'objets (musique, livres…) et un identifiant aléatoire de l'appareil sont envoyés au relais de
+            la photo ou la page, le type d'objets (musique, livres…) et un identifiant aléatoire de l'appareil sont envoyés au relais de
             Mediamwa, hébergé par Cloudflare (Cloudflare Workers) ;
           </li>
           <li>
             Cloudflare Turnstile vérifie que la demande vient d'une personne et non d'un robot (sans cookie publicitaire) ;
           </li>
           <li>
-            le relais envoie la photo à Anthropic (Claude), sous le compte de Mediamwa, pour la lire. Il ne garde pas la photo.
+            le relais envoie cette image à Anthropic (Claude), sous le compte de Mediamwa, pour la lire. Il ne la garde pas.
             Anthropic efface les données reçues par son API sous 30 jours ;
           </li>
           <li>
@@ -139,7 +143,7 @@
         <h2>Caméra</h2>
         <p>
           La caméra sert à lire les codes-barres et à prendre les photos que tu demandes. Une photo gardée comme pochette est
-          enregistrée sur ton appareil avec ta collection. Aucune image n'est envoyée, sauf la photo à lire décrite ci-dessus.
+          enregistrée sur ton appareil avec ta collection. Aucune image n'est envoyée, sauf la photo ou la page de PDF à lire décrite ci-dessus.
         </p>
 
         <h2>Enfants</h2>
@@ -210,6 +214,10 @@
             Anthropic. Without a key, with a free read, it goes through Mediamwa's relay (see below). In the iPhone or Android app,
             you can also choose reading by the phone: the photo is then sent to no one.
           </li>
+          <li>
+            PDF: its text is read on your device, and nothing is sent. If you tap “Read with Claude” (scanned or misread page),
+            each page is sent as a picture, the same way as a photo.
+          </li>
           <li>Each key is only sent to its own service.</li>
           <li>Pictures (sleeves, covers) come from these services: like any website, they see your IP address.</li>
           <li>Sale sites (eBay, Leboncoin, Vinted, CeX, Mercari, PriceCharting): opened only when you tap a link.</li>
@@ -218,17 +226,17 @@
 
         <h2 id="free-reads">Free reads (no key)</h2>
         <p>
-          Without an Anthropic key, the app offers a few free photo reads. Before the first one, it asks for your consent. If you
+          Without an Anthropic key, the app offers a few free reads (one photo or one PDF page each). Before the first one, it asks for your consent. If you
           agree, for each read:
         </p>
         <ul>
           <li>
-            the photo, the kind of items (music, books…) and a random device identifier are sent to Mediamwa's relay, hosted by
+            the photo or page, the kind of items (music, books…) and a random device identifier are sent to Mediamwa's relay, hosted by
             Cloudflare (Cloudflare Workers);
           </li>
           <li>Cloudflare Turnstile checks that the request comes from a person, not a bot (no advertising cookie);</li>
           <li>
-            the relay sends the photo to Anthropic (Claude), under Mediamwa's account, to read it. It does not keep the photo.
+            the relay sends this picture to Anthropic (Claude), under Mediamwa's account, to read it. It does not keep it.
             Anthropic deletes data received through its API within 30 days;
           </li>
           <li>
@@ -246,7 +254,7 @@
         <h2>Camera</h2>
         <p>
           The camera is used to read barcodes and to take the photos you ask for. A photo kept as a cover is stored on your
-          device with your collection. No picture is sent, except the photo to be read described above.
+          device with your collection. No picture is sent, except the photo or PDF page to be read described above.
         </p>
 
         <h2>Children</h2>
