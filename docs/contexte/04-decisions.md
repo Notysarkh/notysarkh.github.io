@@ -56,7 +56,7 @@
 
 - **Choix A + C** : dans l'appli Android, un fichier choisi une fois avec « Enregistrer dans » (Google Drive en général) est réécrit tout seul (`services/autoBackup.ts`, `BackupFilePlugin.java`) ; plus une copie dans l'appli que la sauvegarde Google du téléphone emporte (`res/xml/data_extraction_rules.xml`), proposée par « Bienvenue » sur un nouveau téléphone.
 - L'appli Google Drive ne synchronise pas les dossiers du téléphone : d'où le fichier écrit directement dans Drive. Pas de connexion Google dans l'appli.
-- Jamais une collection vide par-dessus une sauvegarde. Au plus une écriture par heure, toujours une en quittant l'appli.
+- Jamais une collection vide par-dessus une sauvegarde. Au plus une écriture par heure, toujours une en quittant l'appli. Sur iPhone, aussi 30 s après la dernière modification (26/12/2026) : l'appli quittée est figée trop vite pour être sûr de finir.
 - Pochettes gardées en vignettes dans une base à part (`mediamwa-pochettes`, `services/coverCache.ts`), hors sauvegarde. Tout ce qui manque se télécharge en Wi-Fi ; sur le réseau mobile, seulement ce qui a été affiché (24/12/2026).
 - Batterie (24/12/2026) : dans l'appli Android, l'écran peut s'éteindre pendant une longue recherche (la notification la fait continuer) ; la caméra du scanner s'éteint après 2 minutes sans code lu ni geste ; la sauvegarde auto ne relit rien si rien n'a changé.
 - Écran « Santé » (`#/sante`). Le site (Chrome, iPhone) garde le rappel : un navigateur ne sait pas écrire un fichier tout seul.
