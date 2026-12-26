@@ -28,8 +28,13 @@ test('acheter un objet, puis un lot', async ({ page }) => {
     await expect(page.locator('article')).toHaveCount(i + 1)
   }
   const card = page.locator('article').filter({ hasText: 'TEST Un' })
-  await card.getByRole('button', { name: 'À mes envies' }).click()
-  await expect(card.getByText('Dans ta liste d’envies')).toBeVisible()
+  // Étoile : allumée, éteinte, rallumée, sans bandeau « Annuler ».
+  const star = card.getByRole('button', { name: 'Mes envies' })
+  for (const on of ['true', 'false', 'true']) {
+    await star.click()
+    await expect(star).toHaveAttribute('aria-pressed', on)
+  }
+  await expect(page.getByRole('button', { name: 'Annuler' })).toHaveCount(0)
   await card.getByRole('button', { name: 'Je l’achète' }).click()
   await card.getByLabel(/^Prix payé/).fill('2,50')
   await card.getByRole('button', { name: 'Ajouter à ma collection' }).click()

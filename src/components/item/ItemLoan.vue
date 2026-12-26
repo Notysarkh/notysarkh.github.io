@@ -3,11 +3,12 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAllItems } from '../../services/allItems'
 import type { Cd } from '../../db/types'
-import { fmtDate, t } from '../../i18n'
+import { fmtDate, plural, t } from '../../i18n'
 import { toNumber } from '../../lib/formInput'
 import { currencySymbol } from '../../lib/region'
 import { ownersOf, setOwner } from '../../services/collection'
-import { lendItem, returnItem, sellItem } from '../../services/sales'
+import { lendMany } from '../../services/bulk'
+import { lendItem, sellItem } from '../../services/sales'
 import { settings } from '../../services/settings'
 import Icon from '../Icon.vue'
 
@@ -47,6 +48,10 @@ async function lend() {
   if (!lendTo.value.trim()) return
   await lendItem(props.cd.id, lendTo.value)
   lendTo.value = ''
+}
+/** Rendu : comme sur l'écran Prêtés, « Annuler » remet le nom et la date du prêt. */
+function giveBack() {
+  void lendMany([props.cd], '', (n) => plural(n, '{n} objet rendu', '{n} objets rendus'))
 }
 const selling = ref(false)
 const sellPrice = ref('')
@@ -90,7 +95,7 @@ async function sell() {
       </label>
       <div v-if="cd.loan" class="row">
         <span class="grow small">{{ t('Prêté à {name} depuis le {date}', { name: cd.loan.to, date: fmtDate(cd.loan.at) }) }}</span>
-        <button class="btn btn-small btn-primary" @click="returnItem(cd.id)">{{ t('✓ Rendu') }}</button>
+        <button class="btn btn-small btn-primary" @click="giveBack">{{ t('✓ Rendu') }}</button>
       </div>
       <form v-else class="row" @submit.prevent="lend">
         <input v-model="lendTo" class="grow" :placeholder="t('À qui ?')" :aria-label="t('Prêté à')" autocomplete="off" />

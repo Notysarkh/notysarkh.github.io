@@ -89,3 +89,10 @@
   - Logo dans l'appli et à l'ouverture : `logo.svg`, sans fond (demande du 26/12/2026).
 - **Accueil** : la tuile de l'univers en cours a un contour ; les pochettes sont tirées au sort à chaque retour (`lib/pickCovers.ts`).
 - **Collection** : l'univers est le titre de l'écran (un appui ramène à l'accueil), avec le « ? » sur la même ligne ; il n'y a plus de bandeau au-dessus.
+
+## Explicite et réversible (26/12/2026)
+
+- **Règle de l'utilisateur** : si le bouton touché reste à l'écran et défait l'action, un 2e appui suffit et aucun message « Annuler » ne s'affiche (étoile des envies, « Lu ce soir », étiquettes, « Où j'en suis »). Le 2e appui remet tout comme avant : prix max d'une envie, « À lire »…
+- **« Annuler » (8 s, `offerUndo`)** : seulement quand ce qu'on touche disparaît ou perd une info (supprimer, écarter, « Rendu », « C'est bon », retirer de la file, photo remplacée, vente annulée).
+- **Question avant d'agir** : seulement pour ce qui touche beaucoup d'objets et ne s'annule pas ensuite (fusionner deux thèmes, remettre « rangés » à zéro, tout effacer).
+- **Envies** : la même étoile partout où l'on ajoute d'un appui (Mes manques, Brocante), vide ou pleine.

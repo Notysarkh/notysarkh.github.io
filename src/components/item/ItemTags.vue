@@ -16,16 +16,19 @@ const props = defineProps<{ cd: Cd }>()
 const items = useAllItems()
 const allTags = computed(() => tagCounts(items.value).map((x) => x.name))
 const tagDraft = ref('')
+/** Retirées pendant cette visite : elles restent proposées, un appui les remet (même si aucune autre fiche ne les a). */
+const removed = ref<string[]>([])
 /** Suggestions : mes étiquettes déjà utilisées, puis quelques idées de départ, sauf celles déjà sur la fiche. */
 const tagSuggestions = computed(() => {
   const mine = new Set((props.cd.tags ?? []).map(tagKey))
-  return tagChoices(allTags.value, starterTags()).filter((x) => !mine.has(tagKey(x)))
+  return tagChoices([...new Set([...removed.value, ...allTags.value])], starterTags()).filter((x) => !mine.has(tagKey(x)))
 })
 async function addTag(raw: string) {
   tagDraft.value = ''
   if (cleanTag(raw)) await addTags(props.cd.id, [raw])
 }
 async function removeTag(tag: string) {
+  removed.value = [tag, ...removed.value.filter((x) => tagKey(x) !== tagKey(tag))]
   const tags = withoutTag(props.cd.tags, tag)
   if (tags) await updateCd(props.cd.id, { tags })
   else {

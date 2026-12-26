@@ -25,17 +25,23 @@ export async function sellItem(id: string, sale: { price?: number; to?: string; 
   return record
 }
 
-/** Annule une vente : l'objet revient dans la collection (à ranger de nouveau). */
-export async function cancelSale(id: string): Promise<void> {
-  const record = settings.soldItems.find((s) => s.item.id === id)
-  if (!record) return
-  // Copie simple : l'historique est « réactif » (Vue), la base ne sait pas l'enregistrer tel quel.
-  const item = JSON.parse(JSON.stringify(record.item)) as Cd
-  if (!(await db.cds.get(id))) await db.cds.add({ ...item, updatedAt: Date.now() })
+/** Annule une vente : l'objet revient dans la collection (à ranger de nouveau). Renvoie de quoi remettre la vente. */
+export async function cancelSale(id: string): Promise<(() => Promise<void>) | undefined> {
+  const at = settings.soldItems.findIndex((s) => s.item.id === id)
+  if (at < 0) return undefined
+  const record = JSON.parse(JSON.stringify(settings.soldItems[at])) as SoldItem
+  const absent = !(await db.cds.get(id))
+  if (absent) await db.cds.add({ ...record.item, updatedAt: Date.now() })
   await saveSetting(
     'soldItems',
     settings.soldItems.filter((s) => s.item.id !== id),
   )
+  return async () => {
+    if (absent) await db.cds.delete(id)
+    const list = settings.soldItems.filter((s) => s.item.id !== id)
+    list.splice(at, 0, record)
+    await saveSetting('soldItems', JSON.parse(JSON.stringify(list)))
+  }
 }
 
 /** Bénéfice d'une vente (vendu − payé), si les deux prix sont connus. */
@@ -96,9 +102,4 @@ export function mergeSales(mine: SoldItem[], theirs: SoldItem[]): SoldItem[] {
 /** Prête un objet (à qui, depuis aujourd'hui). */
 export async function lendItem(id: string, to: string, at = Date.now()): Promise<void> {
   await db.cds.update(id, { loan: { to: to.trim(), at }, updatedAt: Date.now() })
-}
-
-/** L'objet prêté est rendu. */
-export async function returnItem(id: string): Promise<void> {
-  await db.cds.update(id, { loan: undefined, updatedAt: Date.now() })
 }

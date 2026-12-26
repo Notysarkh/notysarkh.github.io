@@ -96,8 +96,11 @@ describe('actions groupées', () => {
     expect((await get(b.id))!.tags).toEqual(['Collector'])
     const both = [(await get(a.id))!, (await get(b.id))!]
     await toggleTagMany(both, 'Dédicacé', text)
+    undoOffer.value = null
     res = await toggleTagMany([(await get(a.id))!, (await get(b.id))!], 'dédicacé', text)
     expect(res).toEqual({ n: 2, on: false })
+    // Un 2e appui la remettrait à tous : pas d'« Annuler ».
+    expect(undoOffer.value).toBeNull()
     expect((await get(a.id))!.tags).toBeUndefined()
     expect((await get(b.id))!.tags).toEqual(['Collector'])
     // Étiquette tapée : toujours un ajout, même si tous l'ont déjà.

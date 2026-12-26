@@ -63,6 +63,12 @@ const artistNames = computed(() => {
 const open = kept('open', ref<string | null>(null))
 const nameOf = (id: string | undefined) => rules.themes.find((t) => t.id === id)?.name ?? '—'
 
+/** « Annuler » remet les règles telles qu'elles sont maintenant (à appeler avant de les modifier). */
+function undoWith(text: string) {
+  const before = JSON.parse(JSON.stringify(rules)) as ClassificationRules
+  offerUndo(text, () => saveRules(before, media))
+}
+
 // --- Ordre ---
 function move(index: number, delta: number) {
   const j = index + delta
@@ -82,8 +88,9 @@ function addKeyword(t: ThemeDef) {
   }
   newKeyword.value = ''
 }
-function removeKeyword(t: ThemeDef, k: string) {
-  t.keywords = t.keywords.filter((x) => x !== k)
+function removeKeyword(th: ThemeDef, k: string) {
+  undoWith(t('« {name} » retiré', { name: k }))
+  th.keywords = th.keywords.filter((x) => x !== k)
   void commit()
 }
 
@@ -163,8 +170,7 @@ function addTheme() {
   void commit()
 }
 function remove(th: ThemeDef) {
-  const before = JSON.parse(JSON.stringify(rules)) as ClassificationRules
-  offerUndo(t('Thème « {name} » supprimé', { name: th.name }), () => saveRules(before, media))
+  undoWith(t('Thème « {name} » supprimé', { name: th.name }))
   rules.themes = rules.themes.filter((x) => x.id !== th.id)
   for (const map of [rules.artistOverrides, rules.cdOverrides]) {
     for (const k of Object.keys(map)) if (map[k] === th.id) delete map[k]
@@ -180,11 +186,13 @@ function setParent(th: ThemeDef, id: string) {
 }
 
 // --- Artistes forcés ---
+const overrideName = (o: { key: string; cd: boolean }) => artistNames.value.get(o.cd ? `cd:${o.key}` : o.key) ?? o.key
 const overrides = computed(() => [
   ...Object.entries(rules.artistOverrides).map(([key, themeId]) => ({ key, themeId, cd: false })),
   ...Object.entries(rules.cdOverrides).map(([key, themeId]) => ({ key, themeId, cd: true })),
 ])
 function removeOverride(o: { key: string; cd: boolean }) {
+  undoWith(t('Choix forcé retiré : {name}', { name: overrideName(o) }))
   delete (o.cd ? rules.cdOverrides : rules.artistOverrides)[o.key]
   void commit()
 }
@@ -373,9 +381,9 @@ const SORTS: Record<ThemeSort, string> =
       <ul class="plain">
         <li v-for="o in overrides" :key="o.key" class="row small">
           <span class="grow">
-            <strong>{{ artistNames.get(o.cd ? `cd:${o.key}` : o.key) ?? o.key }}</strong> → {{ nameOf(o.themeId) }}
+            <strong>{{ overrideName(o) }}</strong> → {{ nameOf(o.themeId) }}
           </span>
-          <button class="btn btn-small" @click="removeOverride(o)">{{ t('Annuler') }}</button>
+          <button class="btn btn-small" @click="removeOverride(o)">{{ t('Retirer') }}</button>
         </li>
       </ul>
     </section>

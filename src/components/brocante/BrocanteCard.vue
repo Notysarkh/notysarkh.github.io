@@ -13,7 +13,7 @@ import { brocante, putItem } from '../../services/brocanteStore'
 import { unitsOf } from '../../services/gaps'
 import { conditionShort, estimatedValue, money } from '../../services/prices'
 import { currentMedia, settings } from '../../services/settings'
-import { addWish, wishFromDraft } from '../../services/wishlist'
+import { activeWishes, removeWish, starWish, wishFromDraft } from '../../services/wishlist'
 import CoverImage from '../CoverImage.vue'
 import Icon from '../Icon.vue'
 
@@ -90,12 +90,20 @@ async function confirmBuy() {
   }
 }
 
-// --- Liste d'envies ---
-async function wishIt() {
+// --- Liste d'envies : la même étoile que dans Mes manques, un 2e appui la retire ---
+/** L'envie en cours (rien si elle a été retirée ici ou dans Mes envies). */
+const wish = computed(() => activeWishes().find((w) => w.id === props.item.wish?.id))
+/** Ajoutée à l'instant : l'étoile suffit, pas d'alerte en plus (le bouton ne bouge pas sous le doigt). */
+const starred = ref(false)
+async function toggleWish() {
   const item = props.item
-  if (!item.draft || !item.media) return
-  const wish = await addWish(wishFromDraft(item.draft, item.media))
-  putItem({ ...item, wish })
+  if (wish.value) {
+    await removeWish(wish.value.id)
+    putItem({ ...item, wish: undefined })
+  } else if (item.draft && item.media) {
+    starred.value = true
+    putItem({ ...item, wish: await starWish(wishFromDraft(item.draft, item.media)) })
+  }
 }
 </script>
 
@@ -155,10 +163,10 @@ async function wishIt() {
         {{ t(VERSUS[versus.verdict], { mine: CONDITION_SHORT[versus.mine] }) }}
       </p>
     </div>
-    <p v-if="item.wish && !item.bought" class="wish-alert">
+    <p v-if="wish && !item.bought && (!starred || wish.maxPrice != null || wish.note)" class="wish-alert">
       <Icon name="star" /> {{ t('Dans ta liste d’envies')
-      }}<template v-if="item.wish.maxPrice != null"> · {{ t('prix max {price}', { price: money(item.wish.maxPrice) }) }}</template
-      ><template v-if="item.wish.note"> · {{ item.wish.note }}</template>
+      }}<template v-if="wish.maxPrice != null"> · {{ t('prix max {price}', { price: money(wish.maxPrice) }) }}</template
+      ><template v-if="wish.note"> · {{ wish.note }}</template>
     </p>
     <p v-if="item.gap && !item.bought" class="gap-alert" :class="{ completes: item.gap.completes }">
       <Icon name="puzzle" />
@@ -260,8 +268,15 @@ async function wishIt() {
       <button class="btn btn-primary grow" :disabled="item.state === 'recherche'" @click="openBuy">
         <Icon name="cart" /> {{ t('Je l’achète') }}
       </button>
-      <button v-if="!item.wish && item.draft && item.media && !item.exact.length" class="btn" @click="wishIt">
-        <Icon name="star" /> {{ t('À mes envies') }}
+      <button
+        v-if="wish || (item.draft && item.media && !item.exact.length)"
+        type="button"
+        class="btn star"
+        :class="{ on: wish }"
+        :aria-pressed="!!wish"
+        @click="toggleWish"
+      >
+        <Icon name="star" :filled="!!wish" /> {{ t('Mes envies') }}
       </button>
     </div>
 
@@ -273,6 +288,9 @@ async function wishIt() {
 </template>
 
 <style scoped>
+.star.on :deep(svg) {
+  color: var(--accent);
+}
 .chips {
   gap: 6px;
 }

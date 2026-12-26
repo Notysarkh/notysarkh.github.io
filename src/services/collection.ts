@@ -37,6 +37,14 @@ export async function updateCd(id: string, changes: Partial<Cd>): Promise<void> 
   await db.cds.update(id, { ...clean, updatedAt: Date.now() })
 }
 
+/** « C'est bon » : la fiche n'est plus à vérifier. Renvoie de quoi la remettre dans la liste. */
+export async function confirmItem(cd: Pick<Cd, 'id' | 'confidenceReasons'>): Promise<() => Promise<void>> {
+  const reasons = [...cd.confidenceReasons]
+  // Les raisons restent en français dans la fiche (donnée) ; elles sont traduites à l'affichage.
+  await updateCd(cd.id, { status: 'identifie', confidenceReasons: [...reasons, 'Vérifié par toi'] })
+  return () => updateCd(cd.id, { status: 'a_verifier', confidenceReasons: reasons })
+}
+
 /** Infos qui décrivent l'œuvre ou l'édition : remplacées en bloc quand on corrige une fiche mal identifiée. */
 const IDENTITY_FIELDS = [
   'artistOriginal',

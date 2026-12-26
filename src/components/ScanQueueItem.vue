@@ -8,11 +8,11 @@ import { VIDEO_FORMAT_LABELS } from '../services/films'
 import { CONFIDENCE_THRESHOLD } from '../services/identify'
 import {
   chooseCandidate,
+  dropScan,
   finalDraft,
   isBookScan,
   isReady,
   needsAction,
-  removeScan,
   retryErrors,
   setInclude,
   setScanPlatform,
@@ -360,7 +360,7 @@ const otherEdition = computed(
         >
           {{ item.state === 'introuvable' ? t('Saisir à la main') : t('Chercher par titre') }}
         </RouterLink>
-        <button class="btn btn-small btn-danger" @click="removeScan(item.id)">{{ t('Retirer de la file') }}</button>
+        <button class="btn btn-small btn-danger" @click="dropScan(item.id)">{{ t('Retirer de la file') }}</button>
       </div>
     </template>
   </li>

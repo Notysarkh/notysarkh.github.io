@@ -138,6 +138,13 @@ describe('« Vu ce soir »', () => {
     await undoEnjoyed(g.id, NOW + 1)
     saved = await db.cds.get(g.id)
     expect(saved?.enjoyedAt).toBeUndefined()
+    // Un 2e appui remet aussi « Où j'en suis ».
+    expect(saved?.playStatus).toBe('jamais')
+    // Sauf si tu l'as changé entre-temps.
+    await markEnjoyed(g.id, NOW)
+    await db.cds.update(g.id, { playStatus: 'termine' })
+    await undoEnjoyed(g.id, NOW + 1)
+    expect((await db.cds.get(g.id))?.playStatus).toBe('termine')
   })
 })
 

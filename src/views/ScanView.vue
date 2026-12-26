@@ -38,6 +38,7 @@ import { hasRawgKey } from '../services/rawg'
 import PlatformSelect from '../components/PlatformSelect.vue'
 import type { Platform } from '../db/types'
 import { currentMedia, layoutAppliedAtFor, saveSetting, settings } from '../services/settings'
+import { offerUndo } from '../services/undo'
 import { mediaInfo } from '../lib/media'
 import { plural, shown, t } from '../i18n'
 import T from '../components/T.vue'
@@ -211,7 +212,11 @@ const subtitle = (cd: Cd) =>
   [cd.media === 'jeu' ? platformLabel(cd.platform) : shown(cd.artist), locationLabel(cd)].filter(Boolean).join(' · ')
 function clearRecent() {
   openId.value = undefined
+  const before = [...recentAdds.value]
   clearRecentAdds()
+  offerUndo(t('Liste effacée'), () => {
+    recentAdds.value = [...new Set([...recentAdds.value, ...before])]
+  })
 }
 
 async function unknownToReview() {

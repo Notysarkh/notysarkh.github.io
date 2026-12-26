@@ -18,7 +18,7 @@ import { followedOnly, ignoreKey, isUpcoming, unfollowedKeys, visibleReleases, w
 import { checkReleases, dismissRelease, followAgain, unfollowSeries } from '../services/releases'
 import { coverArtUrls } from '../services/musicbrainz'
 import { offerUndo } from '../services/undo'
-import { activeWishes, addWish, matchWish, removeWish, updateWish, type Wish } from '../services/wishlist'
+import { activeWishes, matchWish, removeWish, starWish, type Wish } from '../services/wishlist'
 import { kept } from '../services/screenState'
 
 /** Les univers, du plus rempli au moins rempli. */
@@ -124,8 +124,12 @@ function shortTitle(g: OnlineGaps, e: OnlineEntry): string {
   return e.title.toLowerCase().startsWith(prefix) && rest.length >= 3 && rest !== e.title.slice(prefix.length) ? rest : e.title
 }
 function ignore(g: OnlineGaps, e: OnlineEntry) {
+  const id = entryId(g, e)
   void ignoreOnlineEntry(g.key, e.id)
+  offerUndo(t('« {title} » écarté', { title: e.title }), () => saveSetting('gapsIgnored', without(settings.gapsIgnored, id)))
 }
+const without = (list: string[], id: string) => list.filter((x) => x !== id)
+const together = (a: string[], b: string[]) => [...new Set([...a, ...b])]
 const entryWish = (g: OnlineGaps, e: OnlineEntry) => wishFromEntry(g, e, entryPlatform(g, e))
 const entryId = (g: OnlineGaps, e: OnlineEntry) => `${g.key}/${e.id}`
 /** Les titres affichés déjà dans tes envies (étoile pleine). */
@@ -141,19 +145,15 @@ const wished = computed(() => {
     }
   return out
 })
-/** Étoile : ajoute le titre à tes envies ; un 2e appui le retire. */
+/** Étoile : ajoute le titre à tes envies ; un 2e appui le retire. Elle reste là pour changer d'avis : pas d'« Annuler ». */
 async function toggleWish(g: OnlineGaps, e: OnlineEntry) {
   const hit = wished.value.get(entryId(g, e))
   if (!hit) {
     const coverUrl = g.media === 'cd' ? coverArtUrls(undefined, e.id)[0] : undefined
-    await addWish({ ...entryWish(g, e), ...(coverUrl ? { coverUrl } : {}) })
+    await starWish({ ...entryWish(g, e), ...(coverUrl ? { coverUrl } : {}) })
     return
   }
-  await dropWish(hit)
-}
-async function dropWish(hit: Wish) {
   await removeWish(hit.id)
-  offerUndo(t('« {title} » retiré de tes envies', { title: hit.title }), () => updateWish(hit.id, { removedAt: undefined }))
 }
 /** Tomes, saisons, films numérotés (22/12/2026) : l'étoile de la carte ouvre les numéros, chacun avec la sienne. */
 const picking = kept('picking', ref(new Set<string>()))
@@ -187,11 +187,15 @@ function togglePicking(s: SeriesGaps) {
 }
 async function toggleNumber(s: SeriesGaps, n: number) {
   const hit = wishedNumbers.value.get(s.key)?.get(n)
-  if (hit) await dropWish(hit)
-  else await addWish(numberWish(s, n))
+  if (hit) await removeWish(hit.id)
+  else await starWish(numberWish(s, n))
 }
 function restoreIgnored() {
+  const before = [...settings.gapsIgnored]
   void saveSetting('gapsIgnored', [])
+  offerUndo(plural(before.length, '{n} titre rétabli', '{n} titres rétablis'), () =>
+    saveSetting('gapsIgnored', together(before, settings.gapsIgnored)),
+  )
 }
 
 // Nouveautés de tes séries (20/12/2026) : tomes (BnF), saisons (TVmaze), jeux et films annoncés (Wikidata).
@@ -233,11 +237,14 @@ const wishedReleases = computed(() => {
 /** Étoile d'une nouveauté : ajoute aux envies ; un 2e appui la retire (26/12/2026). */
 async function toggleRelease(r: Release) {
   const hit = wishedReleases.value.get(r.id)
-  if (hit) await dropWish(hit)
-  else await addWish(wishOf(r))
+  if (hit) await removeWish(hit.id)
+  else await starWish(wishOf(r))
 }
 function dismiss(r: Release) {
   void dismissRelease(r)
+  offerUndo(t('« {title} » écarté', { title: wishOf(r).title }), () =>
+    saveSetting('releasesIgnored', without(settings.releasesIgnored, ignoreKey.release(r.id))),
+  )
 }
 /** « Ne plus suivre » une série ou un artiste (21/12/2026) : ses manques et ses nouveautés disparaissent. */
 async function unfollow(key: string, name: string) {
@@ -262,6 +269,9 @@ function restoreReleases() {
   void saveSetting(
     'releasesIgnored',
     settings.releasesIgnored.filter((x) => !gone.has(x)),
+  )
+  offerUndo(plural(gone.size, '{n} nouveauté rétablie', '{n} nouveautés rétablies'), () =>
+    saveSetting('releasesIgnored', together([...gone], settings.releasesIgnored)),
   )
 }
 onMounted(() => {

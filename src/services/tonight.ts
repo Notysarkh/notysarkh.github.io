@@ -339,19 +339,31 @@ export function reasonsFor(cd: Cd, now = Date.now()): string[] {
 
 // --- « Vu / Lu / Écouté / Joué » ---
 
+/** Ce que « Lu / Vu / Joué ce soir » a changé en plus de la date, pour le remettre si on touche le bouton une 2e fois. */
+const statusBefore = new Map<string, { before: Pick<Cd, 'playStatus' | 'pileStatus'>; set: Pick<Cd, 'playStatus' | 'pileStatus'> }>()
+
 /** Note que je l'ai vu (lu, écouté, joué) maintenant. Un jeu jamais commencé passe « en cours ». */
 export async function markEnjoyed(id: string, now = Date.now()): Promise<void> {
   const cd = await db.cds.get(id)
   if (!cd) return
   const changes: Partial<Cd> = { enjoyedAt: [...(cd.enjoyedAt ?? []), now], updatedAt: now, ...finishedChanges(cd) }
   if (mediaOf(cd) === 'jeu' && (!cd.playStatus || cd.playStatus === 'jamais')) changes.playStatus = 'en_cours'
+  statusBefore.set(id, {
+    before: { playStatus: cd.playStatus, pileStatus: cd.pileStatus },
+    set: { playStatus: changes.playStatus, pileStatus: changes.pileStatus },
+  })
   await db.cds.update(id, changes)
 }
 
-/** Annule la dernière date notée (toucher par erreur). */
+/** Annule la dernière date notée (2e appui). « Où j'en suis » revient aussi, sauf si tu l'as changé depuis. */
 export async function undoEnjoyed(id: string, now = Date.now()): Promise<void> {
   const cd = await db.cds.get(id)
   if (!cd?.enjoyedAt?.length) return
   const rest = cd.enjoyedAt.slice(0, -1)
-  await db.cds.update(id, { enjoyedAt: rest.length ? rest : undefined, updatedAt: now })
+  const changes: Partial<Cd> = { enjoyedAt: rest.length ? rest : undefined, updatedAt: now }
+  const s = statusBefore.get(id)
+  if (s?.set.playStatus && cd.playStatus === s.set.playStatus) changes.playStatus = s.before.playStatus
+  if (s?.set.pileStatus && cd.pileStatus === s.set.pileStatus) changes.pileStatus = s.before.pileStatus
+  statusBefore.delete(id)
+  await db.cds.update(id, changes)
 }

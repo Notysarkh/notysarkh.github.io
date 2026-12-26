@@ -10,6 +10,7 @@ import { gameCopyText } from '../lib/gameInfo'
 import { money } from '../services/prices'
 import { cancelSale, saleProfit, salesSummary } from '../services/sales'
 import { settings } from '../services/settings'
+import { offerUndo } from '../services/undo'
 
 // Mes ventes : les objets vendus (sortis de la collection), le total encaissé et le bénéfice (vendu − payé).
 
@@ -24,9 +25,9 @@ const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + money(Math.ab
 async function undo(id: string) {
   const s = sales.value.find((x) => x.item.id === id)
   if (!s) return
-  if (window.confirm(t('Annuler la vente de « {title} » ? Il revient dans ta collection.', { title: s.item.title }))) {
-    await cancelSale(id)
-  }
+  const title = s.item.title
+  const redo = await cancelSale(id)
+  if (redo) offerUndo(t('« {title} » est revenu dans ta collection', { title }), redo)
 }
 </script>
 

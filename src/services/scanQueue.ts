@@ -420,6 +420,18 @@ export async function removeScan(itemId: string): Promise<void> {
   await db.scans.delete(itemId)
 }
 
+/** « Retirer de la file », avec « Annuler » pendant quelques secondes. */
+export async function dropScan(itemId: string): Promise<void> {
+  const before = await db.scans.get(itemId)
+  if (!before) return
+  await removeScan(itemId)
+  const title = finalDraft(before)?.title ?? before.barcode
+  offerUndo(t('« {title} » retiré de la file', { title }), async () => {
+    await db.scans.put(before)
+    await recoverQueue()
+  })
+}
+
 /** Vide toute la file (tous les univers), avec « Annuler » pendant quelques secondes. */
 export async function emptyQueue(): Promise<void> {
   const before = await db.scans.toArray()

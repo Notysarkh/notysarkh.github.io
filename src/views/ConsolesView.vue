@@ -6,6 +6,7 @@ import type { Platform } from '../db/types'
 import { byMaker, PLATFORMS, platformLabel } from '../lib/platforms'
 import { setMyPlatforms } from '../services/classification'
 import { settings } from '../services/settings'
+import { dismissUndo, offerUndo, undoOffer } from '../services/undo'
 import { t } from '../i18n'
 import BackLink from '../components/BackLink.vue'
 
@@ -23,23 +24,18 @@ const available = computed(() => byMaker(PLATFORMS.filter((p) => p.id !== 'autre
 function add(id: Platform) {
   chosen.value.push(id)
 }
-/** Dernière console retirée : un bandeau propose de l'annuler pendant quelques secondes. */
-const removed = ref<{ id: Platform; index: number } | null>(null)
-let removedTimer: ReturnType<typeof setTimeout> | undefined
+/** Le bandeau « Annuler » de cet écran : il part avec lui (la liste n'est enregistrée qu'avec « Valider »). */
+let offer: typeof undoOffer.value = null
 function remove(i: number) {
   const [id] = chosen.value.splice(i, 1)
-  removed.value = { id, index: i }
-  clearTimeout(removedTimer)
-  removedTimer = setTimeout(() => (removed.value = null), 8000)
+  offerUndo(t('« {name} » retiré', { name: platformLabel(id) }), () => {
+    if (!chosen.value.includes(id)) chosen.value.splice(Math.min(i, chosen.value.length), 0, id)
+  })
+  offer = undoOffer.value
 }
-function undoRemove() {
-  const r = removed.value
-  if (!r) return
-  if (!chosen.value.includes(r.id)) chosen.value.splice(Math.min(r.index, chosen.value.length), 0, r.id)
-  removed.value = null
-  clearTimeout(removedTimer)
-}
-onBeforeUnmount(() => clearTimeout(removedTimer))
+onBeforeUnmount(() => {
+  if (offer && undoOffer.value === offer) dismissUndo()
+})
 function move(i: number, delta: number) {
   const j = i + delta
   if (j < 0 || j >= chosen.value.length) return
@@ -158,14 +154,10 @@ async function save() {
           <span class="badge badge-info">{{ i + 1 }}</span>
           <strong class="grow">{{ platformLabel(id) }}</strong>
           <button class="btn btn-small btn-danger" :aria-label="t('Retirer {title}', { title: platformLabel(id) })" @click="remove(i)">
-            ✕
+            <Icon name="close" />
           </button>
         </li>
       </ol>
-      <p v-if="removed" class="notice row undo" role="status">
-        <span class="grow">{{ t('{name} retirée.', { name: platformLabel(removed.id) }) }}</span>
-        <button class="btn btn-small" @click="undoRemove"><Icon name="undo" /> {{ t('Annuler le retrait') }}</button>
-      </p>
     </section>
 
     <section class="card stack">
@@ -233,9 +225,6 @@ async function save() {
 }
 .chosen li {
   gap: 6px;
-}
-.undo {
-  flex-wrap: nowrap;
 }
 .group h3 {
   margin: 0 0 4px;
