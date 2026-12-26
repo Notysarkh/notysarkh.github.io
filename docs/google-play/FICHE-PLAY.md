@@ -60,7 +60,7 @@ CHAQUE OBJET A SA PLACE
 EN BROCANTE
 • Un scan suffit pour savoir si tu as déjà le disque, le livre ou le jeu.
 • Ta liste d'envies, avec un prix maximum.
-• Liens « Chercher chez… » vers les grands sites marchands, sans commission.
+• Liens d'achat « Acheter » et « Chercher chez… » vers les grands sites marchands, sans commission.
 
 NE RIEN RATER
 • Mes manques : les tomes qui manquent à tes séries.

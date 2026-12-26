@@ -70,6 +70,10 @@ describe('jeux : notices BnF', () => {
   it('ne prend pas un livre ou un DVD pour un jeu', () => {
     expect(isGame(rec(tunguska))).toBe(true)
     expect(isGame(rec(mk8Deluxe))).toBe(true)
+    // Pré-notice d'un jeu récent (Elden Ring sur PS5) : seul le support le dit.
+    const field = (a: string) => ({ tag: '215', sub: { a: [a] } })
+    expect(isGame({ fields: [field('1 Blu-ray Disc propriétaire/PlayStation 5')] } as never)).toBe(true)
+    expect(isGame({ fields: [field('1 Blu-ray vidéo/1 h 57 min')] } as never)).toBe(false)
     expect(isGame(rec(amelieDvd))).toBe(false)
     expect(isGame(rec(asterix))).toBe(false)
   })

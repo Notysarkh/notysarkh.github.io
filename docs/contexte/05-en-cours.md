@@ -14,6 +14,7 @@
 
 - **13/12 : jeux de société** faits en premier, en univers à part (5e univers `societe`), sans BoardGameGeek (son API exige un jeton depuis fin 2025). Fiche à la main ou « Lire la boîte » (Claude), joueurs / durée / âge / extension / pièces manquantes / état, filtre « Joueurs » dans « Ce soir ? », import de l'export de collection BGG.
 - **19/12 : liens « Chercher chez… »** (2.1, lot I) pour rendre service, **sans commission ni affiliation**. Boutiques : Fnac, Amazon, Leboncoin, Vinted, eBay, plus Discogs pour la musique. Adresses dans `src/lib/shops.ts`.
+- **26/12 : « Acheter » dans Mes envies** (option B) : choix de l'édition (`services/editions.ts` : BnF, MusicBrainz, Open Library hors de France), liens par code-barres, groupe « En magasin » pour la musique (TrouveTonVinyle, carte des disquaires). Le code est gardé dans `Wish.barcode`, qui ne restreint pas l'envie en Brocante. Écartés : les prix (accord eBay, Amazon et Fnac réservés aux affiliés). Liens sponsorisés : place prévue (`PARTNERS` dans `src/lib/shops.ts`), rien d'allumé ; les conditions sont écrites à côté. Liens des boutiques à essayer sur un vrai téléphone.
 - **19/12 : NAS abandonné**, on ne le fait pas.
 
 ## Flux de scan unifié (15/12, option A choisie)

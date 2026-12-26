@@ -25,6 +25,15 @@ describe('liste d’envies', () => {
     expect(matchWish({ title: 'Abbey Road', artist: 'The Beatles' }, [wish({ creator: 'The Beatles', removedAt: 1 })])).toBeUndefined()
   })
 
+  it('une édition retenue pour l’achat ne restreint pas l’envie : une autre édition est reconnue aussi', () => {
+    const list = [wish({ id: 'd', media: 'livre', title: 'Dune', creator: 'Frank Herbert', barcode: '9782266320481' })]
+    const dune = { media: 'livre' as const, title: 'Dune', artist: 'Frank Herbert' }
+    expect(matchWish({ ...dune, barcode: '9782221252055' }, list)?.id).toBe('d')
+    // Même code, titre écrit autrement.
+    expect(matchWish({ ...dune, title: 'Cycle de Dune 1', barcode: '9782266320481' }, list)?.id).toBe('d')
+    expect(matchWish({ ...dune, title: 'Le Messie de Dune', barcode: '9782266320500' }, list)).toBeUndefined()
+  })
+
   it('un tome ou une saison choisi dans Mes manques : reconnu par sa série et son numéro, même sous son vrai titre', async () => {
     const list = [
       wish({ id: 't2', media: 'livre', title: 'XIII, tome 2', series: 'XIII', volume: 2, creator: 'Van Hamme' }),
