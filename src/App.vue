@@ -427,31 +427,14 @@ onBeforeUnmount(() => {
   color: var(--text);
 }
 .tab-scan .icon {
-  height: 40px;
-  width: 50px;
-  margin-top: -10px;
-  border-radius: 14px;
+  /* Même hauteur que les autres icônes : la pastille reste dans la barre, sur la même ligne. */
+  width: 46px;
+  border-radius: 10px;
   background: var(--accent);
   color: #fff;
-  font-size: 1.7rem;
 }
 .tab-scan.active .icon {
   box-shadow: 0 0 0 3px var(--accent-soft);
-}
-/* Barre basse (téléphone en largeur) ou rangée sur le côté (iPhone Duo) : la pastille tient dans la ligne. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .tab-scan .icon {
-    height: 34px;
-    width: 42px;
-    margin-top: 0;
-    font-size: 1.4rem;
-  }
-}
-:root[data-rail] .tab-scan .icon {
-  height: 32px;
-  width: 42px;
-  margin-top: 0;
-  font-size: 1.4rem;
 }
 .count {
   position: absolute;
