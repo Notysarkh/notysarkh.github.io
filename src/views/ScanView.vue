@@ -17,6 +17,7 @@ import { signal, unlockAudio } from '../lib/feedback'
 import { hasDiscogsToken } from '../services/discogs'
 import {
   addScan,
+  emptyQueue,
   isReady,
   needsAction,
   retryErrors,
@@ -345,7 +346,12 @@ const missingKey = computed(() =>
     </section>
 
     <section v-if="queue.length" class="stack">
-      <h2>{{ t('File d’attente ({n})', { n: queue.length }) }}</h2>
+      <div class="row queue-head">
+        <h2 class="grow">{{ t('File d’attente ({n})', { n: queue.length }) }}</h2>
+        <button class="btn btn-small btn-danger" :disabled="busy" :aria-label="t('Vider la file de scan')" @click="emptyQueue">
+          <Icon name="trash" /> {{ t('Vider') }}
+        </button>
+      </div>
       <p class="muted small">
         {{ plural(counts.prets, '{n} prêt', '{n} prêts') }}
         <template v-if="counts.attente"> · {{ t('{n} en cours (≈ {s} s)', { n: counts.attente, s: counts.attente * 2 }) }}</template>
@@ -394,6 +400,16 @@ const missingKey = computed(() =>
   bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 8px);
   z-index: 5;
   box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
+}
+/* Photo d'une couverture en cours : la barre se remet à sa place, sinon elle couvre « Prendre la photo ». */
+section:has(.camera) .validate-bar {
+  position: static;
+}
+.queue-head {
+  margin-top: 16px;
+}
+.queue-head h2 {
+  margin: 0;
 }
 .door {
   justify-content: flex-start;

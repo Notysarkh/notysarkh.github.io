@@ -15,6 +15,7 @@ import { musicSize } from '../lib/musicFormats'
 import type { MediaKind } from '../lib/media'
 import { reactive } from 'vue'
 import { t } from '../i18n'
+import { offerUndo } from './undo'
 import { boardDraft } from '../lib/boardGames'
 import { searchBoardGames, searchBoardsByCode, type BoardCodeResult } from './boardSearch'
 
@@ -408,6 +409,17 @@ export async function setInclude(itemId: string, include: boolean): Promise<void
 
 export async function removeScan(itemId: string): Promise<void> {
   await db.scans.delete(itemId)
+}
+
+/** Vide toute la file (tous les univers), avec « Annuler » pendant quelques secondes. */
+export async function emptyQueue(): Promise<void> {
+  const before = await db.scans.toArray()
+  if (!before.length) return
+  await db.scans.clear()
+  offerUndo(t('File de scan vidée'), async () => {
+    await db.scans.bulkPut(before)
+    await recoverQueue()
+  })
 }
 
 /**

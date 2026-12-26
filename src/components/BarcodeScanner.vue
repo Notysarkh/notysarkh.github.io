@@ -82,7 +82,7 @@ async function start() {
   errorMessage.value = ''
   const mine = ++generation
   try {
-    const s = await openCamera({ width: 1280, height: 720 })
+    const s = await openCamera({ width: 1280, height: 720 }, stop)
     // Arrêté (ou écran quitté) pendant l'ouverture : on referme tout de suite, sinon la caméra resterait prise.
     if (mine !== generation || !video.value) {
       closeCamera(s)

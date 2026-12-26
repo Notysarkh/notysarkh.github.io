@@ -21,6 +21,9 @@ const props = defineProps<{
   maxSize?: number
   /** La photo sera lue (Claude ou téléphone) : en lecture offerte, l'accord est demandé avant d'ouvrir la caméra. */
   reads?: boolean
+  /** Petits boutons (dans une carte). */
+  small?: boolean
+  disabled?: boolean
 }>()
 const maxSize = () => props.maxSize ?? (props.reads ? photoSize() : props.hd ? 1568 : 320)
 const emit = defineEmits<{ photo: [dataUrl: string] }>()
@@ -44,7 +47,7 @@ async function start() {
   open.value = true
   const mine = ++generation
   try {
-    const s = await openCamera({ width: props.hd ? 1920 : 1280, height: props.hd ? 1920 : 1280 })
+    const s = await openCamera({ width: props.hd ? 1920 : 1280, height: props.hd ? 1920 : 1280 }, cancel)
     await nextTick()
     // Annulé (ou écran quitté) pendant l'ouverture : on referme tout de suite.
     if (mine !== generation || !video.value) {
@@ -83,8 +86,17 @@ function cancel() {
 }
 
 async function onFile(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
-  if (file) emit('photo', await photoToThumbnail(file, maxSize()))
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  // Vidé tout de suite : la même image peut être choisie une 2e fois.
+  input.value = ''
+  if (!file) return
+  error.value = ''
+  try {
+    emit('photo', await photoToThumbnail(file, maxSize()))
+  } catch {
+    error.value = t('Lecture de la photo impossible.')
+  }
 }
 
 // Téléphone pliant : plié ou déplié pendant la visée, il peut couper la caméra. On la rallume.
@@ -112,15 +124,17 @@ onBeforeUnmount(() => {
     <div v-if="open" class="camera">
       <video ref="video" muted playsinline></video>
       <div ref="actions" class="row actions">
-        <button class="btn btn-primary grow" @click="shoot"><Icon name="camera" /> {{ t('Prendre la photo') }}</button>
-        <button class="btn" @click="cancel">{{ t('Annuler') }}</button>
+        <button class="btn btn-primary grow" type="button" @click="shoot"><Icon name="camera" /> {{ t('Prendre la photo') }}</button>
+        <button class="btn" type="button" @click="cancel">{{ t('Annuler') }}</button>
       </div>
     </div>
-    <div v-else class="photo-row">
-      <button class="btn photo-btn" @click="start">
+    <div v-else class="photo-row" :class="{ small }">
+      <button class="btn photo-btn" :class="{ 'btn-small': small }" type="button" :disabled="disabled" @click="start">
         <Icon name="camera" /> {{ props.label ?? (props.hasPhoto ? t('Reprendre la photo') : t('Prendre une photo')) }}
       </button>
-      <button class="btn photo-btn" type="button" @click="chooseFile"><Icon name="image" /> {{ t('Choisir une image') }}</button>
+      <button class="btn photo-btn" :class="{ 'btn-small': small }" type="button" :disabled="disabled" @click="chooseFile">
+        <Icon name="image" /> {{ t('Choisir une image') }}
+      </button>
       <input ref="fileInput" type="file" accept="image/*" hidden @change="onFile" />
     </div>
     <p v-if="error" class="notice notice-warn small">{{ error }}</p>
@@ -133,6 +147,13 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: 8px;
+}
+.photo-row.small {
+  display: flex;
+  flex-wrap: wrap;
+}
+.photo-row.small .btn {
+  flex: 1 1 auto;
 }
 .actions {
   scroll-margin-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 12px);

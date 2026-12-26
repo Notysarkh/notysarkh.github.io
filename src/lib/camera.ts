@@ -10,7 +10,8 @@
 //    l'appli a encore ouvert ; si elle est occupée, on réessaie après une courte pause.
 
 import { t } from '../i18n'
-const open = new Set<MediaStream>()
+/** Les ouvertures en cours, chacune avec ce que son écran doit faire si une autre prend la caméra. */
+const open = new Map<MediaStream, (() => void) | undefined>()
 const SAVED_KEY = 'mediamwa-camera-principale'
 
 /** Referme une ouverture de la caméra (sans erreur si elle l'est déjà). */
@@ -20,9 +21,12 @@ export function closeCamera(stream: MediaStream | null | undefined): void {
   open.delete(stream)
 }
 
-/** Referme toutes les ouvertures de la caméra faites par l'appli. */
+/** Referme toutes les ouvertures de la caméra faites par l'appli, et prévient les écrans qui s'en servaient. */
 export function closeAllCameras(): void {
-  for (const s of [...open]) closeCamera(s)
+  for (const [s, onTaken] of [...open]) {
+    closeCamera(s)
+    onTaken?.()
+  }
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -75,8 +79,8 @@ function save(id: string | undefined) {
   }
 }
 
-function track(stream: MediaStream): MediaStream {
-  open.add(stream)
+function track(stream: MediaStream, onTaken?: () => void): MediaStream {
+  open.set(stream, onTaken)
   // Mise au point continue (quand la caméra le permet) : net quand on approche ou recule l'objet, code ou photo.
   const video = stream.getVideoTracks()[0]
   const caps = (video?.getCapabilities?.() ?? {}) as { focusMode?: string[] }
@@ -107,8 +111,9 @@ async function tryAll(attempts: MediaStreamConstraints[]): Promise<MediaStream> 
  * Ouvre la caméra arrière principale. `width`/`height` : résolution souhaitée (pas obligatoire).
  * Essais : caméra principale retenue → caméra arrière (exigée) → caméra arrière (souhaitée, deux fois)
  * → caméra arrière sans résolution → n'importe quelle caméra.
+ * `onTaken` : appelé si un autre endroit de l'appli prend la caméra (sinon l'aperçu resterait figé).
  */
-export async function openCamera(size: { width: number; height: number }): Promise<MediaStream> {
+export async function openCamera(size: { width: number; height: number }, onTaken?: () => void): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error("Ce navigateur ne donne pas accès à la caméra. L'appli doit être ouverte via une adresse sécurisée (https).")
   }
@@ -125,7 +130,7 @@ export async function openCamera(size: { width: number; height: number }): Promi
   ]
   let stream = await tryAll(attempts)
   const current = stream.getVideoTracks()[0]?.getSettings?.().deviceId
-  if (saved && current === saved) return track(stream)
+  if (saved && current === saved) return track(stream, onTaken)
 
   // Première fois (ou caméra retenue disparue) : on repère la principale et on bascule dessus si besoin.
   try {
@@ -138,14 +143,14 @@ export async function openCamera(size: { width: number; height: number }): Promi
         // La principale refuse de s'ouvrir : on reprend celle du navigateur.
         stream = await tryAll(attempts.slice(saved ? 1 : 0))
         save(undefined)
-        return track(stream)
+        return track(stream, onTaken)
       }
     }
     save(main)
   } catch {
     // Liste des caméras indisponible : on garde celle choisie par le navigateur.
   }
-  return track(stream)
+  return track(stream, onTaken)
 }
 
 /** La caméra ne donne plus d'image (téléphone pliant plié ou déplié pendant le scan : iOS peut la couper). */

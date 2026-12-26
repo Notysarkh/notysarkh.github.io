@@ -30,8 +30,9 @@ import { platformLabel } from '../lib/platforms'
 import CoverImage from './CoverImage.vue'
 import ReaderSwitch from './ReaderSwitch.vue'
 import PlatformSelect from './PlatformSelect.vue'
-import { photoSize, prepareRead, readerReady, readPhoto } from '../services/photoReader'
-import { photoToThumbnail } from '../lib/image'
+import { readerReady, readPhoto } from '../services/photoReader'
+import { shrinkPhoto } from '../lib/image'
+import PhotoCapture from './PhotoCapture.vue'
 import { sourceLabel } from '../lib/sources'
 import SourceCredits from './SourceCredits.vue'
 import { shown, t } from '../i18n'
@@ -131,20 +132,12 @@ async function searchTitle() {
 const readingPhoto = ref(false)
 /** Photo de la boîte d'un jeu de société : image de la fiche si aucune n'est trouvée en ligne. */
 const boxPhoto = ref<string>()
-const coverInput = ref<HTMLInputElement>()
-/** Lecture offerte : l'accord d'abord (la vérification anti-robot se prépare pendant la photo), puis l'appareil photo. */
-async function pickCover() {
-  if (!(await prepareRead())) return
-  coverInput.value?.click()
-}
-async function readCover(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
-  if (!file) return
+async function readCover(photo: string) {
   readingPhoto.value = true
   searchError.value = ''
   try {
     const m = media.value
-    const [g] = await readPhoto(await photoToThumbnail(file, photoSize()), m, m === 'jeu' ? searchPlatform.value : undefined)
+    const [g] = await readPhoto(photo, m, m === 'jeu' ? searchPlatform.value : undefined)
     if (!g) {
       searchError.value = t('Rien de reconnu sur la photo : tape le titre.')
       return
@@ -152,7 +145,7 @@ async function readCover(event: Event) {
     query.value = g.title
     // Jeu de société : ce qui est lu sur la boîte fait la fiche (joueurs, durée, âge compris).
     if (m === 'societe') {
-      boxPhoto.value = await photoToThumbnail(file, 320)
+      boxPhoto.value = await shrinkPhoto(photo, 320)
       if (g.creator) who.value = g.creator
       searching.value = true
       try {
@@ -301,10 +294,16 @@ const otherEdition = computed(
           <Icon name="camera" /> {{ photoLabel }}
         </button>
         <ReaderSwitch v-if="keyAsked && !readerReady()" :why="t('Code inconnu ? Une photo de la pochette ou de la boîte suffit.')" />
-        <button v-if="readerReady()" type="button" class="btn btn-small photo-btn" :disabled="readingPhoto" @click="pickCover">
-          <Icon name="camera" /> {{ readingPhoto ? t('Lecture de la photo…') : photoLabel }}
-        </button>
-        <input ref="coverInput" type="file" accept="image/*" capture="environment" hidden @change="readCover" />
+        <PhotoCapture
+          v-if="readerReady()"
+          :has-photo="false"
+          hd
+          reads
+          small
+          :disabled="readingPhoto"
+          :label="readingPhoto ? t('Lecture de la photo…') : photoLabel"
+          @photo="readCover"
+        />
         <p v-if="searchError" class="notice notice-danger small">{{ searchError }}</p>
         <p v-if="results && !results.length" class="small muted">{{ t('Aucun résultat : moins de mots ?') }}</p>
         <p v-if="media === 'societe' && results && query.trim()" class="small">
