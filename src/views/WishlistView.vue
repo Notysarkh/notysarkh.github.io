@@ -86,6 +86,7 @@ watch([media, title, who, platform], () => {
   results.value = null
   several.value = false
   searchError.value = ''
+  scannedCode = undefined
 })
 
 async function search() {
@@ -130,6 +131,8 @@ async function setForm(m: MediaKind, o: { title?: string; creator?: string; plat
 
 // --- Par code-barres : l'univers est trouvé tout seul, comme en Brocante. L'envie vaut pour toutes les éditions. ---
 const typedCode = ref('')
+/** Le code des résultats affichés : l'envie le garde, pour l'acheter dans cette édition. */
+let scannedCode: string | undefined
 async function onCode(raw: string) {
   if (busy.value) return
   const code = canonicalBarcode(raw)
@@ -148,6 +151,7 @@ async function onCode(raw: string) {
     const found = await identifyAnyUniverse(code)
     signal(found.candidates.length ? 'ok' : 'warn')
     await setForm(found.media ?? media.value)
+    scannedCode = code
     message.value = found.candidates.length ? '' : t('Code inconnu : cherche par le titre.')
     if (found.candidates.length) results.value = found.candidates.slice(0, 12)
   } catch (e) {
@@ -210,7 +214,15 @@ async function add(picked?: Candidate) {
     picked && !picked.enriched && !picked.draft.coverUrls.length ? await enrichCandidate(picked, 'high').catch(() => picked) : picked
   const extra = { maxPrice: toNumber(maxPrice.value), note: note.value.trim() || undefined }
   const w = c
-    ? wishFromDraft({ ...c.draft, ...(media.value === 'jeu' && platform.value ? { platform: platform.value } : {}) }, media.value, extra)
+    ? wishFromDraft(
+        {
+          ...c.draft,
+          barcode: scannedCode ?? c.draft.barcode,
+          ...(media.value === 'jeu' && platform.value ? { platform: platform.value } : {}),
+        },
+        media.value,
+        extra,
+      )
     : { media: media.value, title: title.value.trim(), creator: who.value.trim() || undefined, platform: platform.value, ...extra }
   try {
     const saved = await addWish(w)
@@ -239,11 +251,15 @@ function remove(w: Wish) {
   void removeWish(w.id)
   offerUndo(t('« {title} » retiré de tes envies', { title: w.title }), () => updateWish(w.id, { removedAt: undefined }))
 }
-/** « Chercher chez… » : titre et créateur (et console pour un jeu), comme on le taperait dans une boutique. */
+/** « Acheter » : titre et créateur (et console pour un jeu), comme on le taperait dans une boutique. */
 const shopSheet = ref<InstanceType<typeof ShopSheet>>()
 function searchShops(w: Wish) {
   const q = [w.title, w.creator, w.platform && platformLabel(w.platform)].filter(Boolean).join(' ')
-  shopSheet.value?.open({ query: q, media: w.media })
+  shopSheet.value?.open({ query: q, media: w.media, wish: w })
+}
+/** L'édition choisie dans « Acheter » est retenue pour la prochaine fois. */
+function keepEdition(id: string, barcode: string | undefined) {
+  void updateWish(id, { barcode })
 }
 const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform)].filter(Boolean).join(' · ')
 </script>
@@ -407,8 +423,8 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
             />
             {{ currencySymbol(settings.currency) }}
           </label>
-          <button type="button" class="shop" :aria-label="t('Chercher {title} chez…', { title: w.title })" @click="searchShops(w)">
-            <Icon name="search" />
+          <button type="button" class="shop" :aria-label="t('Acheter {title}', { title: w.title })" @click="searchShops(w)">
+            <Icon name="cart" />
           </button>
           <button type="button" class="remove" :aria-label="t('Retirer {title}', { title: w.title })" @click="remove(w)">
             <Icon name="close" />
@@ -424,7 +440,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
         </p>
       </section>
     </div>
-    <ShopSheet ref="shopSheet" />
+    <ShopSheet ref="shopSheet" @edition="keepEdition" />
   </main>
 </template>
 
@@ -498,8 +514,8 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
   cursor: pointer;
 }
 .shop {
-  background: var(--surface-2);
-  color: var(--text);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .remove:active {
   background: var(--danger-bg);

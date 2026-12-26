@@ -34,14 +34,15 @@ function gameGenres(forms: string[]): string[] {
   return forms.filter((f) => !NOISE.test(normalizeText(f)))
 }
 
-/** La notice décrit-elle un jeu (et non un livre, un DVD, un CD) ? */
+/** La notice décrit-elle un jeu (et non un livre, un DVD, un CD) ? « Blu-ray Disc propriétaire » : Elden Ring sur PS5. */
 export function isGame(r: BnfRecord): boolean {
   const kind = first(r, '200', 'b') ?? ''
   const physical = all(r, '215', 'a').join(' ')
   if (/texte imprim|images anim|enregistrement sonore|musique/i.test(kind)) return false
   if (/DVD vid|BD vid|\bvol\.|\bp\.\)/i.test(physical)) return false
   return (
-    /ressource [ée]lectronique/i.test(kind) || /cartouche|disque optique|\bUMD\b|carte de jeu|code de t[ée]l[ée]chargement/i.test(physical)
+    /ressource [ée]lectronique/i.test(kind) ||
+    /cartouche|disque optique|disc propri[ée]taire|\bUMD\b|carte de jeu|code de t[ée]l[ée]chargement/i.test(physical)
   )
 }
 

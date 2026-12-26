@@ -56,3 +56,14 @@ export function sameBarcode(a: string | undefined, b: string | undefined): boole
   if (!a || !b) return false
   return canonicalBarcode(a) === canonicalBarcode(b)
 }
+
+/** ISBN à 10 chiffres d'un ISBN 978… (les notices anciennes de la BnF ne connaissent que celui-là). */
+export function isbn10(isbn13: string): string | undefined {
+  const c = canonicalBarcode(isbn13)
+  if (!/^978\d{10}$/.test(c)) return undefined
+  const core = c.slice(3, 12)
+  let sum = 0
+  for (let i = 0; i < 9; i++) sum += Number(core[i]) * (10 - i)
+  const check = (11 - (sum % 11)) % 11
+  return core + (check === 10 ? 'X' : String(check))
+}

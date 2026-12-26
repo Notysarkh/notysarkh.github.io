@@ -84,7 +84,7 @@ describe('livres : genre (hypothèses)', () => {
 
 describe('livres : cas réels corrigés', () => {
   it('calcule l’ISBN à 10 chiffres (notices anciennes de la BnF)', async () => {
-    const { isbn10 } = await import('./books')
+    const { isbn10 } = await import('../lib/barcode')
     expect(isbn10('9782070360024')).toBe('2070360024')
     expect(isbn10('9782012101333')).toBe('201210133X')
     expect(isbn10('9791090636071')).toBeUndefined()
