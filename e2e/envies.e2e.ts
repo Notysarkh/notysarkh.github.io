@@ -125,7 +125,7 @@ test('acheter une envie : choisir une édition ouvre les boutiques sur son code-
   await sheet.getByRole('button', { name: /Toutes les éditions/ }).click()
   await sheet.getByRole('radio', { name: /TEST Alpha/ }).click()
   await expect(sheet.getByRole('link', { name: /Fnac/ })).toHaveAttribute('href', /Search=9782070360024$/)
-  await expect(sheet.getByRole('link', { name: /Librairies indépendantes/ })).toHaveAttribute('href', /9782070360024/)
+  await expect(sheet.getByRole('link', { name: /Place des Libraires/ })).toHaveAttribute('href', /9782070360024/)
   await sheet.getByRole('button', { name: 'Fermer' }).click()
   await page.getByRole('button', { name: 'Acheter TEST Alpha' }).click()
   await expect(sheet.getByRole('link', { name: /Fnac/ })).toHaveAttribute('href', /Search=9782070360024$/)

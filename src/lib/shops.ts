@@ -67,12 +67,9 @@ export function shopLinks(query: string, media: MediaKind | undefined, country: 
 
   const neuf: ShopLink[] = []
   // Librairies, Fnac et Leboncoin : France seulement.
+  // (librairiesindependantes.com écarté le 26/12/2026 : grosse vérification anti-robot à l'ouverture)
   if (country === 'FR' && media === 'livre')
-    neuf.push(
-      code
-        ? { label: 'Librairies indépendantes', url: `https://www.librairiesindependantes.com/product/${code}/` }
-        : { label: 'Place des Libraires', url: `https://www.placedeslibraires.fr/listeliv.php?mots_recherche=${e}` },
-    )
+    neuf.push({ label: 'Place des Libraires', url: `https://www.placedeslibraires.fr/listeliv.php?mots_recherche=${code ?? e}` })
   if (country === 'FR') neuf.push({ label: 'Fnac', url: `https://www.fnac.com/SearchResult/ResultList.aspx?Search=${code ?? e}` })
   // Chez Amazon, un livre a pour adresse son ISBN à 10 chiffres.
   const asin = code && media === 'livre' ? isbn10(code) : undefined
