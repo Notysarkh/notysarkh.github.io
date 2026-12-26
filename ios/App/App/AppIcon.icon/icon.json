@@ -25,11 +25,20 @@
             {
               "appearance": "tinted",
               "value": {
-                "solid": "srgb:0.10000,0.10000,0.10000,1.00000"
+                "solid": "srgb:1.00000,0.95294,0.90196,1.00000"
               }
             }
           ],
           "glass": false,
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ],
           "image-name": "music-motif.svg",
           "name": "music-motif"
         },
@@ -43,11 +52,20 @@
             {
               "appearance": "tinted",
               "value": {
-                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+                "solid": "srgb:0.91765,1.00000,0.96471,1.00000"
               }
             }
           ],
           "glass": false,
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ],
           "image-name": "book-motif.svg",
           "name": "book-motif"
         },
@@ -61,11 +79,20 @@
             {
               "appearance": "tinted",
               "value": {
-                "solid": "srgb:0.10000,0.10000,0.10000,1.00000"
+                "solid": "srgb:1.00000,0.91373,0.92549,1.00000"
               }
             }
           ],
           "glass": false,
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ],
           "image-name": "film-motif.svg",
           "name": "film-motif"
         },
@@ -79,11 +106,20 @@
             {
               "appearance": "tinted",
               "value": {
-                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+                "solid": "srgb:0.91765,0.94118,1.00000,1.00000"
               }
             }
           ],
           "glass": false,
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ],
           "image-name": "game-motif.svg",
           "name": "game-motif"
         },
@@ -97,11 +133,20 @@
             {
               "appearance": "tinted",
               "value": {
-                "solid": "srgb:0.10000,0.10000,0.10000,1.00000"
+                "solid": "srgb:0.08627,0.07843,0.07059,1.00000"
               }
             }
           ],
           "glass": false,
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ],
           "image-name": "board-motif.svg",
           "name": "board-motif"
         }
@@ -128,11 +173,20 @@
             {
               "appearance": "tinted",
               "value": {
-                "solid": "srgb:0.62000,0.62000,0.62000,1.00000"
+                "solid": "srgb:1.00000,0.47843,0.10196,1.00000"
               }
             }
           ],
           "glass": true,
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ],
           "image-name": "music.svg",
           "name": "music"
         },
@@ -146,11 +200,20 @@
             {
               "appearance": "tinted",
               "value": {
-                "solid": "srgb:0.42000,0.42000,0.42000,1.00000"
+                "solid": "srgb:0.05882,0.54118,0.37255,1.00000"
               }
             }
           ],
           "glass": true,
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ],
           "image-name": "book.svg",
           "name": "book"
         },
@@ -164,11 +227,20 @@
             {
               "appearance": "tinted",
               "value": {
-                "solid": "srgb:0.88000,0.88000,0.88000,1.00000"
+                "solid": "srgb:0.83137,0.12941,0.23922,1.00000"
               }
             }
           ],
           "glass": true,
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ],
           "image-name": "film.svg",
           "name": "film"
         },
@@ -182,11 +254,20 @@
             {
               "appearance": "tinted",
               "value": {
-                "solid": "srgb:0.50000,0.50000,0.50000,1.00000"
+                "solid": "srgb:0.16471,0.35686,0.84314,1.00000"
               }
             }
           ],
           "glass": true,
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ],
           "image-name": "game.svg",
           "name": "game"
         },
@@ -200,11 +281,20 @@
             {
               "appearance": "tinted",
               "value": {
-                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+                "solid": "srgb:1.00000,0.76078,0.10196,1.00000"
               }
             }
           ],
           "glass": true,
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ],
           "image-name": "board.svg",
           "name": "board"
         }
@@ -215,8 +305,156 @@
         "opacity": 0.5
       },
       "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "layers": [
+        {
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.80000,0.80000,0.80000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.80000,0.80000,0.80000,1.00000"
+              }
+            }
+          ],
+          "glass": true,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": false
+            }
+          ],
+          "image-name": "music-seule.svg",
+          "name": "music-seule"
+        },
+        {
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.62000,0.62000,0.62000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.62000,0.62000,0.62000,1.00000"
+              }
+            }
+          ],
+          "glass": true,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": false
+            }
+          ],
+          "image-name": "book-seule.svg",
+          "name": "book-seule"
+        },
+        {
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
+          "glass": true,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": false
+            }
+          ],
+          "image-name": "film-seule.svg",
+          "name": "film-seule"
+        },
+        {
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.70000,0.70000,0.70000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.70000,0.70000,0.70000,1.00000"
+              }
+            }
+          ],
+          "glass": true,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": false
+            }
+          ],
+          "image-name": "game-seule.svg",
+          "name": "game-seule"
+        },
+        {
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.90000,0.90000,0.90000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.90000,0.90000,0.90000,1.00000"
+              }
+            }
+          ],
+          "glass": true,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": false
+            }
+          ],
+          "image-name": "board-seule.svg",
+          "name": "board-seule"
+        }
+      ],
+      "name": "sans-fond",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
         "enabled": true,
-        "value": 0.3
+        "value": 0.4
       }
     }
   ],

@@ -7,6 +7,8 @@ Le numéro de version se lit en bas des Réglages (forme 1.AAMMJJ.hhmm, heure de
 - **Nouvelle identité.** Fond neutre (blanc, ou presque noir en sombre) : la couleur vient de tes pochettes et des univers. Sur l'accueil, chaque univers montre ses dernières pochettes, et les raccourcis tiennent sur deux lignes. La fiche met la pochette en grand, avec sa couleur derrière. La Collection montre trois pochettes par ligne.
 - **Scanner** a sa pastille vermillon au milieu de la barre du bas.
 - **Nouvelle icône** : cinq tranches côte à côte, une par univers. Nouvelles icônes dans toute l'appli, nouvelle police.
+- **L'icône s'adapte au téléphone** : recadrée pour les icônes rondes d'Android, à la couleur du thème (Android 13 et suivants), et claire, sombre, transparente ou teintée sur iPhone. Dans l'appli, le logo n'a plus de carré noir.
+- **Accueil** : l'univers en cours a un contour, et les pochettes des tuiles changent à chaque retour.
 
 ## 15 décembre 2026
 

@@ -85,13 +85,14 @@ const mono = (zoom) =>
 
 // --- iPhone : un fichier Icon Composer (iOS 26 et suivants). Le téléphone en tire lui-même les six aspects : clair, sombre,
 //     transparent clair ou sombre, teinté clair ou sombre. Pour les iPhone plus anciens, Xcode en fait des images. ---
-/** Tranches de l'icône carrée, sans l'ombre du bord (le verre la donne). Gris : clarté de la tranche en transparent et en teinté. */
+/** Tranches de l'icône carrée, sans l'ombre du bord (le verre la donne). En transparent et en teinté, elles
+ *  cacheraient le fond d'écran : on montre à la place le dessin sans fond (FREE), motifs percés. */
 const GLASS = [
-  { kind: 'music', x: -60, y: 96, w: 153, grey: 0.62 },
-  { kind: 'book', x: 97, y: 40, w: 84, grey: 0.42 },
-  { kind: 'film', x: 185, y: -60, w: 94, grey: 0.88 },
-  { kind: 'game', x: 283, y: 128, w: 82, grey: 0.5 },
-  { kind: 'board', x: 0, y: -470, w: 92, grey: 1, tilt: true },
+  { kind: 'music', x: -60, y: 96, w: 153 },
+  { kind: 'book', x: 97, y: 40, w: 84 },
+  { kind: 'film', x: 185, y: -60, w: 94 },
+  { kind: 'game', x: 283, y: 128, w: 82 },
+  { kind: 'board', x: 0, y: -470, w: 92, tilt: true },
 ]
 const GLASS_MARK = {
   music: circle(41, 170, 22),
@@ -111,9 +112,10 @@ function writeGlassIcon(dir) {
       `${dir}/Assets/${name}.svg`,
       `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512"><path ${s.tilt ? tilt + ' ' : ''}fill="#fff" d="${d}"/></svg>\n`,
     )
-  const layer = (name, color, grey, glass) => ({
-    'fill-specializations': [{ value: { solid: rgb(color) } }, { appearance: 'tinted', value: { solid: white(grey) } }],
+  const layer = (name, fill, glass, onlyMono) => ({
+    'fill-specializations': [{ value: { solid: fill } }, { appearance: 'tinted', value: { solid: fill } }],
     glass,
+    'hidden-specializations': [{ value: onlyMono }, { appearance: 'tinted', value: !onlyMono }],
     'image-name': `${name}.svg`,
     name,
   })
@@ -122,9 +124,18 @@ function writeGlassIcon(dir) {
   for (const s of GLASS) {
     save(s.kind, s, `M${s.x} ${s.y}h${s.w}v${(s.tilt ? 50 : 572) - s.y}h${-s.w}z`)
     save(`${s.kind}-motif`, s, GLASS_MARK[s.kind])
-    spines.push(layer(s.kind, COLORS[s.kind][0], s.grey, true))
-    marks.push(layer(`${s.kind}-motif`, COLORS[s.kind][2], s.grey > 0.6 ? 0.1 : 1, false))
+    spines.push(layer(s.kind, rgb(COLORS[s.kind][0]), true, false))
+    marks.push(layer(`${s.kind}-motif`, rgb(COLORS[s.kind][2]), false, false))
   }
+  // Clarté de chaque tranche, dans l'ordre : assez différentes pour qu'on les distingue sans couleur.
+  const GREY = [0.8, 0.62, 1, 0.7, 0.9]
+  const alone = FREE.map((s, i) => {
+    writeFileSync(
+      `${dir}/Assets/${s.kind}-seule.svg`,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512"><g transform="translate(256 256) scale(0.74) translate(-256 -256)"><path transform="${pose(s)}" fill="#fff" fill-rule="evenodd" d="${body(s.w, s.h, 9)}${mark[s.kind](s.w)}"/></g></svg>\n`,
+    )
+    return layer(`${s.kind}-seule`, white(GREY[i]), true, true)
+  })
   const group = (name, layers, translucency) => ({
     layers,
     name,
@@ -137,7 +148,7 @@ function writeGlassIcon(dir) {
       {
         'fill-specializations': [{ value: { solid: rgb(COLORS.back) } }, { appearance: 'dark', value: { solid: rgb('#000000') } }],
         // Le premier groupe est au-dessus.
-        groups: [group('motifs', marks, 0), group('tranches', spines, 0.3)],
+        groups: [group('motifs', marks, 0), group('tranches', spines, 0), group('sans-fond', alone, 0.4)],
         'supported-platforms': { squares: ['iOS'] },
       },
       null,

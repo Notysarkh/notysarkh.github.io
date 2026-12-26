@@ -328,7 +328,16 @@ async function open(media: MediaKind) {
 /* L'univers en cours : celui que montrent Collection, Scanner et Rangement. */
 .tile.current {
   background: color-mix(in oklab, var(--vivid) calc(var(--tint) * 1.7), var(--bg));
-  box-shadow: inset 0 0 0 3px var(--uni);
+}
+/* Le contour passe par-dessus les pochettes, pour faire tout le tour. */
+.tile.current::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 3px solid var(--uni);
+  border-radius: inherit;
+  pointer-events: none;
 }
 .tile:active {
   transform: scale(0.98);
