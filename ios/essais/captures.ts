@@ -211,7 +211,20 @@ async function open(step: number) {
   location.reload()
 }
 
+/** « parcours » : l'appli a-t-elle su qu'elle partait à l'arrière-plan, et combien de temps a-t-elle encore tourné ? */
+function followPause() {
+  const app = (window as { Capacitor?: { Plugins?: { App?: { addListener(e: string, f: () => void): unknown } } } }).Capacitor?.Plugins?.App
+  app?.addListener('pause', () => {
+    const from = Date.now()
+    console.log('ESSAI pause reçue')
+    const beat = setInterval(() => console.log(`ESSAI encore active ${Date.now() - from} ms`), 250)
+    setTimeout(() => clearInterval(beat), 10_000)
+  })
+  window.addEventListener('unhandledrejection', (e) => console.log(`ESSAI erreur ${String(e.reason).slice(0, 300)}`))
+}
+
 async function main() {
+  followPause()
   await wait(1500)
   // Essai sur un ordinateur (sans iPhone) : ?ecran=6 commence à cet écran.
   const step = localStorage.getItem(STEP)

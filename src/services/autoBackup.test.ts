@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { contentOf, hashText, MIN_INTERVAL_MS, providerLabel, shouldWrite, withoutPhotos } from './autoBackup'
+import { describe, expect, it, vi } from 'vitest'
+import { contentOf, hashText, MIN_INTERVAL_MS, providerLabel, shouldWrite, whenSettled, withoutPhotos } from './autoBackup'
 import { countKept } from './coverCache'
 
 describe('sauvegarde auto', () => {
@@ -16,7 +16,22 @@ describe('sauvegarde auto', () => {
     expect(shouldWrite({ ...recent, trigger: 'timer' })).toBe(false)
     expect(shouldWrite({ ...recent, trigger: 'start' })).toBe(false)
     expect(shouldWrite({ ...recent, trigger: 'pause' })).toBe(true)
+    expect(shouldWrite({ ...recent, trigger: 'settled' })).toBe(true)
     expect(shouldWrite({ ...base, trigger: 'timer' })).toBe(true)
+  })
+
+  it('iPhone : une seule sauvegarde, une fois les modifications finies', () => {
+    vi.useFakeTimers()
+    const run = vi.fn()
+    const change = whenSettled(run, 30_000)
+    change()
+    vi.advanceTimersByTime(20_000)
+    change()
+    vi.advanceTimersByTime(29_000)
+    expect(run).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1_000)
+    expect(run).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
   })
 
   it('la date d’export ne compte pas comme un changement', () => {

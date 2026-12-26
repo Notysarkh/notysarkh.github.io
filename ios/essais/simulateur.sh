@@ -136,7 +136,18 @@ parcours)
   sleep 8
   DATA=$(limit 30 xcrun simctl get_app_container "$DEVICE" "$ID" data)
   COPY=$(find "$DATA" -path "*backup/mediamwa.json" | head -1)
-  [ -n "$COPY" ] || { say "KO : pas de sauvegarde en quittant l'appli"; find "$DATA/Documents" "$DATA/Library" -maxdepth 2; exit 1; }
+  # Ce que l'appli a vu en partant (captures.ts) : pause reçue ou non, temps de vie à l'arrière-plan, erreurs.
+  grep -E "ESSAI|rror" "$LOG" | cut -c1-300 | tail -60
+  if [ -z "$COPY" ]; then
+    say "KO : pas de sauvegarde en quittant l'appli"
+    # Seulement en retard, ou perdue ? Et l'appli se rattrape-t-elle une fois rouverte (sauvegarde 20 s après l'ouverture) ?
+    sleep 15
+    find "$DATA" -path "*backup*" | sed 's/^/15 s plus tard : /'
+    limit 60 xcrun simctl launch "$DEVICE" "$ID"
+    sleep 40
+    find "$DATA" -path "*backup*" | sed "s/^/Appli rouverte : /"
+    exit 1
+  fi
   say "OK : sauvegarde écrite en quittant l'appli : ${COPY#"$DATA"/} ($(wc -c <"$COPY") octets)"
   cp "$COPY" "$OUT/sauvegarde.json"
   # 2. Téléphone neuf : l'appli réinstallée ne trouve que cette copie (ce que fait la sauvegarde iCloud de l'iPhone).

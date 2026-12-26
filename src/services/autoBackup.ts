@@ -3,6 +3,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
 import { db } from '../db/database'
 import { buildBackup } from './backup'
 import { saveSetting, settings } from './settings'
+import { isIosApp } from '../lib/device'
 import { t } from '../i18n'
 import Dexie from 'dexie'
 
@@ -20,6 +21,8 @@ export const BACKUP_FILE_NAME = 'mediamwa-sauvegarde.json'
 export const LOCAL_BACKUP_PATH = 'backup/mediamwa.json'
 /** Au plus une écriture par heure pendant qu'on se sert de l'appli (toujours une en quittant l'appli). */
 export const MIN_INTERVAL_MS = 60 * 60_000
+/** iPhone : la sauvegarde part quand la collection n'a plus bougé depuis ce délai (voir startAutoBackup). */
+export const SETTLED_MS = 30_000
 /** La sauvegarde Google du téléphone ignore une appli au-delà de 25 Mo : on garde de la marge. */
 export const LOCAL_MAX_BYTES = 20 * 1024 * 1024
 
@@ -31,7 +34,7 @@ interface BackupFilePlugin {
 }
 const BackupFile = registerPlugin<BackupFilePlugin>('BackupFile')
 
-export type Trigger = 'start' | 'pause' | 'timer' | 'manual'
+export type Trigger = 'start' | 'pause' | 'settled' | 'timer' | 'manual'
 
 /** Sauvegarde en cours (bouton « Sauvegarder maintenant »). */
 export const autoBackupRunning = ref(false)
@@ -78,12 +81,12 @@ export function contentOf(text: string): string {
 
 /**
  * Faut-il écrire ? Seulement si la collection a changé, et au plus une fois par heure,
- * sauf en quittant l'appli ou sur demande (« Sauvegarder maintenant » écrit toujours).
+ * sauf en quittant l'appli, une fois les modifications finies (iPhone) ou sur demande (« Sauvegarder maintenant » écrit toujours).
  */
 export function shouldWrite(o: { trigger: Trigger; hash: string; lastHash: string; lastAt: number; now: number }): boolean {
   if (o.trigger === 'manual') return true
   if (o.hash === o.lastHash) return false
-  return o.trigger === 'pause' || o.now - o.lastAt >= MIN_INTERVAL_MS
+  return o.trigger === 'pause' || o.trigger === 'settled' || o.now - o.lastAt >= MIN_INTERVAL_MS
 }
 
 /** Sauvegarde trop lourde pour la sauvegarde Google du téléphone : sans les photos prises soi-même. */
@@ -158,7 +161,20 @@ export function runAutoBackup(trigger: Trigger): Promise<void> {
 let changes = 1
 let checked = 0
 const countChanges = (parts: object) => {
-  if (Object.keys(parts).some((k) => k.startsWith(`idb://${db.name}/`) || k === 'all')) changes++
+  if (!Object.keys(parts).some((k) => k.startsWith(`idb://${db.name}/`) || k === 'all')) return
+  changes++
+  // Les écritures de la sauvegarde elle-même (sa date, son empreinte) ne la relancent pas.
+  if (!running) onChange?.()
+}
+let onChange: (() => void) | undefined
+
+/** Lance `run` quand on ne l'a plus appelée depuis `ms`. */
+export function whenSettled(run: () => void, ms: number): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  return () => {
+    clearTimeout(timer)
+    timer = setTimeout(run, ms)
+  }
 }
 
 async function doRun(trigger: Trigger): Promise<void> {
@@ -215,6 +231,9 @@ export async function startAutoBackup(): Promise<void> {
   if (!isAutoBackupAvailable()) return
   Dexie.on('storagemutated', countChanges)
   const { App } = await import('@capacitor/app')
+  // iPhone : l'appli quittée est figée au bout d'une à deux secondes (mesuré le 26/12/2026), parfois avant la fin de l'écriture.
+  // On n'attend donc pas ce moment : la sauvegarde se fait dès que les modifications sont finies.
+  if (isIosApp()) onChange = whenSettled(() => void runAutoBackup('settled'), SETTLED_MS)
   void App.addListener('pause', () => void runAutoBackup('pause'))
   setTimeout(() => void runAutoBackup('start'), 20_000)
   setInterval(() => void runAutoBackup('timer'), 10 * 60_000)
