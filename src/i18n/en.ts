@@ -542,7 +542,6 @@ export const EN: Record<string, string> = {
   Nouveautés: 'New releases',
   'Tome {n}': 'Volume {n}',
   Annoncée: 'Announced',
-  'Dans tes envies': 'In your wishlist',
   'Ne plus suivre': 'Unfollow',
   'Ne plus suivre {name}': 'Unfollow {name}',
   '« {name} » n’est plus suivi': '“{name}” unfollowed',
