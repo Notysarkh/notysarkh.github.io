@@ -74,6 +74,9 @@ export function bestCover(urls: string[], bad: ReadonlySet<string> = badUrls): s
   return urls.find((u) => !bad.has(u)) ?? urls[0]
 }
 
+/** Faux si on sait déjà qu'aucune de ces images n'existe. */
+export const mayHaveCover = (urls: string[], bad: ReadonlySet<string> = badUrls): boolean => urls.some((u) => !bad.has(u))
+
 /** Vignette gardée, sans attendre : undefined si elle n'est pas (encore) prête. */
 export function coverNow(url: string): string | undefined {
   let local = objectUrls.get(url)

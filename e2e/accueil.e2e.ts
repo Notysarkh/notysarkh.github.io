@@ -36,3 +36,21 @@ test('l’accueil montre l’univers en cours, et d’autres pochettes à chaque
   const after = await shown()
   expect(after.some((src) => before.includes(src))).toBe(false)
 })
+
+test('l’accueil remplace une pochette qui ne répond plus par une autre', async ({ page }) => {
+  await page.route('https://images.test/**', (r) => r.fulfill({ status: 404 }))
+  const good = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>'
+  await fill(page, [
+    ...Array.from({ length: 8 }, (_, i) =>
+      item(`test-morte-${i}`, `TEST morte ${i}`, { media: 'livre', coverUrls: [`https://images.test/${i}.jpg`] }),
+    ),
+    item('test-bonne', 'TEST bonne', { media: 'livre', coverUrls: [good] }),
+    item('test-seule', 'TEST seule', { media: 'jeu', coverUrls: ['https://images.test/seule.jpg'] }),
+  ])
+  const books = page.getByRole('button', { name: /^Livres/ })
+  await expect(books.locator('.art')).toHaveCount(1)
+  await expect(books.locator('.art img')).toHaveAttribute('src', good)
+  // Aucune image dans l'univers : son icône, pas de vignette vide.
+  await expect(page.getByRole('button', { name: /^Jeux vidéo/ }).locator('.art')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Jeux vidéo/ }).locator('.art-icon')).toBeVisible()
+})

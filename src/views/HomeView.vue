@@ -1,6 +1,8 @@
 <script lang="ts">
 /** Pochettes montrées à la dernière visite de l'accueil (gardé d'une visite à l'autre). */
 let lastCovers: ReadonlySet<string> = new Set()
+/** Fiches dont aucune image ne répond (jusqu'à la fermeture de l'appli). */
+const knownMissing = new Set<string>()
 </script>
 
 <script setup lang="ts">
@@ -16,6 +18,7 @@ import { pickRandom } from '../lib/pickCovers'
 import { platformLabel } from '../lib/platforms'
 import { searchAll } from '../services/globalSearch'
 import { clearHomeSearch, homeQuery } from '../services/homeSearch'
+import { mayHaveCover } from '../services/coverCache'
 import { shortLocation } from '../services/layout'
 import CoverImage from '../components/CoverImage.vue'
 import { currentMedia, saveSetting, settings } from '../services/settings'
@@ -78,16 +81,37 @@ const seenBefore = lastCovers
 onBeforeUnmount(() => {
   lastCovers = new Set([...stats.value.values()].flatMap((s) => s.covers.map((cd) => cd.id)))
 })
-/** Nombre d'objets et pochettes à montrer, par univers. */
-const stats = computed(() => {
-  const s = new Map<MediaKind, { total: number; pictured: Cd[]; covers: Cd[] }>()
-  for (const m of MEDIA) s.set(m.id, { total: 0, pictured: [], covers: [] })
+/** Nombre d'objets, et fiches qui ont une pochette, par univers. */
+const counted = computed(() => {
+  const s = new Map<MediaKind, { total: number; pictured: Cd[] }>()
+  for (const m of MEDIA) s.set(m.id, { total: 0, pictured: [] })
   for (const item of all.value) {
     const u = s.get(mediaOf(item))!
     u.total++
-    if (item.coverPhoto || item.coverUrls.length) u.pictured.push(item)
+    if (item.coverPhoto || mayHaveCover(item.coverUrls)) u.pictured.push(item)
   }
-  for (const u of s.values()) u.covers = pickRandom(u.pictured, 2, seed, seenBefore)
+  return s
+})
+// Une adresse de pochette peut ne plus répondre : la fiche laisse alors sa place à une autre (demande du 26/12/2026).
+const missingAtStart = new Set(knownMissing)
+const missing = ref(new Set(knownMissing))
+const loaded = ref(new Set<string>())
+function onMissing(id: string) {
+  missing.value.add(id)
+  // Hors connexion, l'image n'y est pour rien : on la réessaiera à la prochaine visite.
+  if (navigator.onLine) knownMissing.add(id)
+}
+/** Sans réseau, tout peut échouer : au-delà, on s'en tient aux images déjà affichées. */
+const MAX_TRIES = 12
+const missedBefore = (list: Cd[]) => list.filter((cd) => missingAtStart.has(cd.id)).length
+/** Nombre d'objets et pochettes à montrer, par univers. */
+const stats = computed(() => {
+  const s = new Map<MediaKind, { total: number; covers: Cd[] }>()
+  for (const [media, { total, pictured }] of counted.value) {
+    let list = pictured.filter((cd) => !missing.value.has(cd.id))
+    if (pictured.length - list.length - missedBefore(pictured) >= MAX_TRIES) list = list.filter((cd) => loaded.value.has(cd.id))
+    s.set(media, { total, covers: pickRandom(list, 2, seed, seenBefore) })
+  }
   return s
 })
 
@@ -247,6 +271,9 @@ async function open(media: MediaKind) {
               :photo="cd.coverPhoto"
               :label="cd.title"
               class="art"
+              :class="{ waiting: !loaded.has(cd.id) }"
+              @loaded="loaded.add(cd.id)"
+              @missing="onMissing(cd.id)"
             />
             <Icon v-if="!stats.get(m.id)!.covers.length" :name="m.icon" filled class="art-icon" />
           </span>
@@ -383,6 +410,10 @@ async function open(media: MediaKind) {
   border-radius: 7px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
   transform: rotate(7deg);
+}
+/* Rien à la place d'une image pas encore arrivée. */
+.art.waiting {
+  opacity: 0;
 }
 .art.cover + .art.cover {
   right: 58px;

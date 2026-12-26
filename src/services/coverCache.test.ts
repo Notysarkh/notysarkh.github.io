@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestCover, toKeep } from './coverCache'
+import { bestCover, mayHaveCover, toKeep } from './coverCache'
 
 const none = () => false
 
@@ -11,6 +11,14 @@ describe('Quelle pochette montrer', () => {
   it('toutes absentes : la première quand même (elle a pu revenir)', () => {
     expect(bestCover(['a', 'b'], new Set(['a', 'b']))).toBe('a')
     expect(bestCover([], new Set())).toBeUndefined()
+  })
+})
+
+describe('Fiche avec une pochette', () => {
+  it('non si toutes ses images sont absentes, ou sans adresse', () => {
+    expect(mayHaveCover(['a', 'b'], new Set(['a']))).toBe(true)
+    expect(mayHaveCover(['a', 'b'], new Set(['a', 'b']))).toBe(false)
+    expect(mayHaveCover([], new Set())).toBe(false)
   })
 })
 
