@@ -1,6 +1,6 @@
 import { BOARD_BOX } from '../lib/boardGames'
 import type { BoardCondition, Cd, CdDraft, GameCondition, GameRegion, Platform, PlayStatus } from '../db/types'
-import { digitsOnly, isValidGtin } from '../lib/barcode'
+import { barcodeCell, isValidGtin } from '../lib/barcode'
 import { parseCsv } from '../lib/csv'
 import type { SheetImage } from '../lib/sheet'
 import { discogsFormatFields } from './discogsFormat'
@@ -369,26 +369,6 @@ export function shelfLabel(shelf: string): string {
   return SHELF_LABELS[k] ? t(SHELF_LABELS[k]) : shelf || t('Sans étagère')
 }
 
-/**
- * ISBN-10 (« 043902348X ») → EAN-13 (978…), le code-barres imprimé sur le livre. Le reste : les chiffres.
- * Un tableur qui prend le code pour un nombre l'abîme : zéros du début perdus (remis si la clé de contrôle le confirme),
- * ou « 3,76E+12 » (les derniers chiffres sont perdus : pas de code du tout plutôt qu'un faux).
- */
-export function barcodeCell(v: string): string {
-  let x = v.replace(/[\s-]/g, '').toUpperCase()
-  if (/^\d+([.,]\d+)?E\+?\d+$/.test(x)) return ''
-  if (/^\d{8}[\dX]$/.test(x) && isIsbn10(`0${x}`)) x = `0${x}`
-  if (/^(\d{7}|\d{11})$/.test(x) && isValidGtin(`0${x}`)) x = `0${x}`
-  if (/^\d{9}[\dX]$/.test(x)) {
-    const base = `978${x.slice(0, 9)}`
-    const sum = [...base].reduce((s, d, i) => s + Number(d) * (i % 2 ? 3 : 1), 0)
-    return base + ((10 - (sum % 10)) % 10)
-  }
-  return digitsOnly(x)
-}
-
-const isIsbn10 = (x: string) => [...x].reduce((sum, c, i) => sum + (c === 'X' ? 10 : Number(c)) * (10 - i), 0) % 11 === 0
-
 /** Fichiers d'une archive ZIP qu'on sait lire (export Letterboxd…), avec un nom parlant, les plus utiles d'abord. */
 export function zipCsvFiles(names: string[]): { name: string; label: string }[] {
   const order = (n: string) => (/(^|\/)watched\.csv$/.test(n) ? 0 : /(^|\/)watchlist\.csv$/.test(n) ? 1 : /lists\//.test(n) ? 2 : 3)
@@ -657,7 +637,6 @@ function baseDraft(media: MediaKind, title: string, creator: string | undefined,
     ...size,
     coverUrls: [],
     isCompilation: false,
-    noBarcode: true,
     status: 'a_verifier',
     confidence: 50,
     confidenceReasons: ['Importé depuis une liste (tableur)'],
@@ -771,7 +750,6 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
     const code = barcodeCell(cell(row, 'barcode'))
     if (code.length >= 8) {
       draft.barcode = code
-      draft.noBarcode = undefined
     }
     const extra: Pick<ListRow, 'catalogNumbers' | 'listFormat'> = {}
     let edition: string | undefined
@@ -783,7 +761,6 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
       }
       if (cat.barcode && !draft.barcode) {
         draft.barcode = cat.barcode
-        draft.noBarcode = undefined
       }
       const format = cell(row, 'format')
       if (format) {
@@ -953,9 +930,7 @@ export function mergeFound(mine: CdDraft, found: CdDraft | undefined, keepFormat
           ...(mine.scores ? { scores: { ...found.scores, ...mine.scores } } : {}),
         }
       : {}),
-    ...(mine.barcode
-      ? { barcode: mine.barcode, noBarcode: undefined }
-      : { barcode: found.barcode, noBarcode: found.barcode ? undefined : true }),
+    barcode: mine.barcode ?? found.barcode,
   }
   const creatorKnown = !/inconnu/i.test(mine.artist)
   const merged: CdDraft = {

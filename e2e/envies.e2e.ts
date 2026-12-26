@@ -115,7 +115,9 @@ test('compléter en ligne un livre sans code-barres : celui du livre le retrouve
   await expect(page.getByRole('button', { name: 'Scanner un code-barres' })).toBeVisible({ timeout: 15_000 })
   await page.getByLabel('Code-barres', { exact: true }).fill('9782070360024')
   await page.getByLabel('Code-barres', { exact: true }).press('Enter')
-  await page.getByRole('button', { name: /TEST Scanné/ }).click({ timeout: 15_000 })
+  // Le titre trouvé n'est pas celui de la fiche : l'appli demande avant d'écrire le code.
+  await expect(page.getByText('Ce code correspond à :')).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: 'Garder ce code' }).click()
   await page.getByRole('button', { name: 'Compléter la fiche' }).click()
   await expect(page.getByText('9782070360024')).toBeVisible()
 })

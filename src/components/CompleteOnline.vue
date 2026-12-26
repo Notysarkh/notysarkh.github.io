@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import type { Candidate, Cd } from '../db/types'
-import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { boardInfoText } from '../lib/boardGames'
 import { mediaOf } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
@@ -21,7 +20,8 @@ import { hasRawgKey } from '../services/rawg'
 import { hasTmdbKey } from '../services/tmdb'
 import { fmtMinutes } from '../services/tonight'
 import { shown, t } from '../i18n'
-import BarcodeScanner from './BarcodeScanner.vue'
+import type { CodeSaved } from '../services/addBarcode'
+import AddCode from './AddCode.vue'
 import CoverImage from './CoverImage.vue'
 import Icon from './Icon.vue'
 import KeyPrompt from './KeyPrompt.vue'
@@ -31,8 +31,12 @@ import SourceCredits from './SourceCredits.vue'
 // « Compléter en ligne » : 1. la recherche part toute seule avec ce que dit la fiche ; 2. on touche le bon résultat ;
 // 3. on voit ce qui va changer (cases à cocher) avant d'enregistrer.
 
-const props = defineProps<{ cd: Cd }>()
-const emit = defineEmits<{ close: []; done: [Applied] }>()
+const props = defineProps<{
+  cd: Cd
+  /** Code-barres tout juste ajouté : on montre directement ce que son résultat apporte. */
+  start?: CodeSaved
+}>()
+const emit = defineEmits<{ close: []; done: [Applied]; coded: [CodeSaved] }>()
 
 const media = mediaOf(props.cd)
 const title = ref(props.cd.title)
@@ -47,19 +51,21 @@ let exact = new Set<string>()
 let run = 0
 
 /** Fiche sans code-barres : on peut lire celui de la boîte ici, dans tous les univers (c'est la recherche la plus sûre). */
-const scanned = ref<string>()
-const typed = ref('')
-const codeError = ref('')
-const askCode = computed(() => !props.cd.barcode && !searching.value && !(scanned.value && results.value?.length))
-function onCode(raw: string) {
-  const code = canonicalBarcode(raw)
-  codeError.value = isValidGtin(code) ? '' : t('Le code {code} semble faux (clé de contrôle incorrecte). Vérifie-le.', { code: raw.trim() })
-  if (codeError.value) return
-  typed.value = ''
-  scanned.value = code
-  void search(true)
+const code = ref<string>()
+/** La fiche, avec le code tout juste écrit (la fiche affichée le reçoit un instant plus tard). */
+const item = computed<Cd>(() => (code.value && !props.cd.barcode ? { ...props.cd, barcode: code.value, noBarcode: undefined } : props.cd))
+const askCode = computed(() => !item.value.barcode && !searching.value)
+function onCode(saved: CodeSaved) {
+  emit('coded', saved)
+  open(saved)
 }
-
+/** Un code vient d'être ajouté : son résultat s'ouvre directement, sinon la recherche repart avec lui. */
+function open(saved?: CodeSaved) {
+  code.value = saved?.code
+  if (!saved?.found) return void search(true)
+  exact = new Set([saved.found.key])
+  void pick(saved.found)
+}
 async function search(byCode = false) {
   if (!title.value.trim() && !byCode) return
   const mine = ++run
@@ -67,7 +73,7 @@ async function search(byCode = false) {
   error.value = ''
   results.value = null
   try {
-    const found = await searchForItem(scanned.value ? { ...props.cd, barcode: scanned.value } : props.cd, {
+    const found = await searchForItem(item.value, {
       title: title.value,
       creator: creator.value,
       platform: platform.value,
@@ -86,8 +92,13 @@ async function search(byCode = false) {
 const box = ref<HTMLElement>()
 onMounted(() => {
   box.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  void search(true)
+  open(props.start)
 })
+/** Retour à la liste ; ouvert directement sur un résultat, la recherche n'a pas encore eu lieu. */
+function back() {
+  picked.value = undefined
+  if (!results.value) void search(true)
+}
 
 /** Images des jeux et des films : il faut une clé gratuite, à saisir ici même. */
 const missingKey = computed(() =>
@@ -105,7 +116,7 @@ async function pick(c: Candidate) {
   const full = c.enriched ? c : await enrichCandidate(c, 'high').catch(() => c)
   picking.value = undefined
   picked.value = full
-  completion.value = compareWith(props.cd, full.draft, exact.has(c.key), scanned.value)
+  completion.value = compareWith(item.value, full.draft, exact.has(c.key))
 }
 
 const LABELS: Record<RowKey, () => string> = {
@@ -195,7 +206,7 @@ async function apply() {
         </li>
       </ul>
       <div class="row">
-        <button type="button" class="btn" @click="picked = undefined">{{ t('← Retour') }}</button>
+        <button type="button" class="btn" @click="back">{{ t('← Retour') }}</button>
         <button type="button" class="btn btn-primary grow" :disabled="saving" @click="apply">{{ t('Compléter la fiche') }}</button>
       </div>
     </template>
@@ -213,21 +224,7 @@ async function apply() {
           <Icon name="search" /> {{ searching ? t('Recherche…') : t('Rechercher') }}
         </button>
       </form>
-      <template v-if="askCode">
-        <BarcodeScanner compact @detected="onCode" />
-        <form class="row" @submit.prevent="onCode(typed)">
-          <input
-            v-model="typed"
-            class="grow"
-            inputmode="numeric"
-            autocomplete="off"
-            :placeholder="t('…ou tape le code-barres')"
-            :aria-label="t('Code-barres')"
-          />
-          <button class="btn" type="submit" :disabled="!typed.trim()">{{ t('Rechercher') }}</button>
-        </form>
-        <p v-if="codeError" class="notice notice-danger small" role="alert">{{ codeError }}</p>
-      </template>
+      <AddCode v-if="askCode" :cd="cd" @saved="onCode" />
       <p v-if="error" class="notice notice-danger" role="alert">{{ error }} {{ t('Réessaie dans quelques secondes.') }}</p>
       <p v-if="results && !results.length" class="notice" role="status">
         {{ media === 'societe' ? t('Aucun résultat.') : t('Aucun résultat : moins de mots ?') }}

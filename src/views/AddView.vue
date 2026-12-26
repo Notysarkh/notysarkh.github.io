@@ -123,7 +123,6 @@ async function pick(c: Candidate) {
     ...full.draft,
     ...chosenPlatform,
     barcode: barcode ?? full.draft.barcode,
-    noBarcode: !(barcode ?? full.draft.barcode) || undefined,
     coverPhoto: photo.value,
     status: 'identifie',
     confidence: 85,
@@ -145,7 +144,6 @@ function manual() {
       barcode,
       coverPhoto: photo.value,
       confidenceReasons: ['Saisi à la main'],
-      noBarcode: !barcode || undefined,
     }
     window.scrollTo(0, 0)
     return
@@ -171,7 +169,6 @@ function manual() {
     status: 'manuel',
     confidence: 100,
     confidenceReasons: ['Saisi à la main'],
-    noBarcode: !barcode || undefined,
     source: 'manuel',
   }
   window.scrollTo(0, 0)
@@ -190,7 +187,6 @@ function fromBoxSet(b: BoxSetResult) {
     // Coffret de série : ses saisons ; il se range à la place de sa première saison.
     ...(b.seasons?.length ? { seasons: b.seasons, volume: Math.min(...b.seasons.filter((n) => n > 0)) || undefined } : {}),
     barcode: barcode ? canonicalBarcode(barcode) : undefined,
-    noBarcode: !barcode || undefined,
     artist: b.artist,
     artistSort: b.artistSort,
     title: b.name,

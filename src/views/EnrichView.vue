@@ -37,13 +37,15 @@ const INFO: Record<MissingKey, { icon: IconName; label: string; action?: { icon:
   cover: { icon: 'image', label: 'Pochette', action: { icon: 'image', label: 'Trouver les pochettes' } },
   genre: { icon: 'tag', label: 'Genre' },
   year: { icon: 'calendar', label: 'Année' },
-  barcode: { icon: 'barcode', label: 'Code-barres' },
+  barcode: { icon: 'barcode', label: 'Code-barres', action: { icon: 'barcode', label: 'Scanner un par un' } },
   scores: { icon: 'star', label: 'Avis' },
   duration: { icon: 'clock', label: 'Durée' },
   value: { icon: 'euro', label: 'Valeur', action: { icon: 'euro', label: 'Estimer les autres' } },
   place: { icon: 'pin', label: 'Place', action: { icon: 'box', label: 'Ranger' } },
 }
 const rows = computed(() => MISSING_KEYS.map((k) => ({ key: k, ...INFO[k], items: summary.value.byKey[k] })).filter((r) => r.items.length))
+/** L'univers choisi en haut suit dans « Scanner un par un ». */
+const universe = computed(() => (filter.value === 'any' ? {} : { univers: filter.value }))
 /** Fiches montrées sous une ligne ouverte (au-delà, on dit combien il en reste). */
 const SHOWN = 30
 </script>
@@ -74,14 +76,24 @@ const SHOWN = 30
           <Icon name="chevron-down" class="chev" />
         </summary>
         <div class="stack info-body">
-          <RouterLink v-if="r.action" :to="HELP_TO[r.key]!" class="btn btn-small"
+          <RouterLink
+            v-if="r.action"
+            :to="r.key === 'barcode' ? { path: '/codes-barres', query: universe } : HELP_TO[r.key]!"
+            class="btn btn-small"
             ><Icon :name="r.action.icon" /> {{ t(r.action.label) }}</RouterLink
           >
           <ul class="plain list">
             <li v-for="c in r.items.slice(0, SHOWN)" :key="c.id">
-              <RouterLink :to="`/cd/${c.id}`"
+              <RouterLink :to="`/cd/${c.id}`" class="grow"
                 >{{ c.title }}<span class="muted small"> · {{ c.artist }}</span></RouterLink
               >
+              <RouterLink
+                v-if="r.key === 'barcode'"
+                :to="{ path: '/codes-barres', query: { ...universe, cd: c.id } }"
+                class="btn btn-small"
+                :aria-label="t('Ajouter le code-barres de {title}', { title: c.title })"
+                ><Icon name="barcode"
+              /></RouterLink>
             </li>
           </ul>
           <p v-if="r.items.length > SHOWN" class="small muted">
@@ -160,6 +172,9 @@ const SHOWN = 30
   list-style: none;
 }
 .list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 4px 0;
 }
 .score .grow {

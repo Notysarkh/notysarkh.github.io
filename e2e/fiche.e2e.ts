@@ -81,7 +81,7 @@ test('jeu de société introuvable par son titre : le code-barres de la boîte l
   await expect(page.getByRole('button', { name: 'Scanner un code-barres' })).toBeVisible()
   await page.getByLabel('Code-barres', { exact: true }).fill('3770011651009')
   await page.getByLabel('Code-barres', { exact: true }).press('Enter')
-  await page.getByRole('button', { name: /TEST Pict/ }).click({ timeout: 15_000 })
+  await expect(page.getByText('TEST Pict').first()).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Compléter la fiche' }).click()
   await expect(page.getByText('3770011651009')).toBeVisible()
 })

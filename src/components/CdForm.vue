@@ -27,6 +27,14 @@ const isVideo = computed(() => mediaOf(model.value) === 'video')
 const isGame = computed(() => mediaOf(model.value) === 'jeu')
 const isBoard = computed(() => mediaOf(model.value) === 'societe')
 
+// Un code tapé : la case « Sans code-barres » n'a plus de sens.
+watch(
+  () => model.value.barcode,
+  (code) => {
+    if (code?.trim()) model.value.noBarcode = undefined
+  },
+)
+
 // Mon achat : prix payé, date, lieu (vide partout = pas d'achat enregistré).
 function setPurchase<K extends 'price' | 'date' | 'place'>(field: K, value: Purchase[K] | undefined) {
   const p: Purchase = { ...model.value.purchase, [field]: value }

@@ -139,7 +139,8 @@ const COLUMNS: Column[] = [
   { header: 'Compositeur', get: (c) => c.composer, set: (d, v) => (d.composer = v) },
   {
     header: 'Sans code-barres',
-    get: (c) => yesNo(withoutBarcode(c)),
+    // Vide : pas de code et rien de coché (il reste à remplir).
+    get: (c) => (c.noBarcode || c.barcode ? yesNo(c.noBarcode) : ''),
     set: (d, v) => setFlag(d, 'noBarcode', v),
   },
   {

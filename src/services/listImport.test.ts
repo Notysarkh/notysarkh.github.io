@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import type { CdDraft } from '../db/types'
+import { barcodeCell } from '../lib/barcode'
 import { isOwnExport } from './csvExport'
 import { settings } from './settings'
 import {
@@ -25,7 +26,6 @@ import {
   rowsToDrafts,
   sameKey,
   ownedIn,
-  barcodeCell,
   decodeText,
   knownExport,
   letterboxdTable,

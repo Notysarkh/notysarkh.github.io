@@ -4,6 +4,7 @@ import type { ClassificationRules } from '../classification/themes'
 import type { Furniture, LayoutOptions } from '../layout/furniture'
 import type { Platform } from '../db/types'
 import type { Cd, SoldItem, ValuePoint } from '../db/types'
+import { dropAutoNoBarcode } from '../lib/barcode'
 import { mergeSales } from './sales'
 import { mergeHistory } from './valueHistory'
 import { openGaps } from './shelfGaps'
@@ -32,6 +33,8 @@ interface BackupFile {
   version: number
   exportedAt: string
   cds: Cd[]
+  /** « Sans code-barres » n'y est que coché par toi (absent : fichier d'avant le 26/12/2026, à nettoyer). */
+  noBarcodeChosen?: boolean
   /** Thèmes et règles de classement (depuis l'étape 2). */
   classification?: ClassificationRules
   /** Meubles et options de répartition (depuis l'étape 3). */
@@ -83,6 +86,7 @@ export async function buildBackup(): Promise<File> {
     version: VERSION,
     exportedAt: new Date().toISOString(),
     cds: await db.cds.toArray(),
+    noBarcodeChosen: true,
     classification: JSON.parse(JSON.stringify(settings.classification)),
     furniture: JSON.parse(JSON.stringify(settings.furniture)),
     layout: { ...settings.layout },
@@ -202,6 +206,7 @@ export async function importBackup(file: File, replaceRules = false, restore = f
   if (data.version > VERSION) {
     throw new Error("Cette sauvegarde vient d'une version plus récente de l'appli : mets l'appli à jour.")
   }
+  if (!data.noBarcodeChosen) for (const cd of data.cds) if (cd) dropAutoNoBarcode(cd)
   const report: ImportReport = { added: 0, updated: 0, unchanged: 0, rulesReplaced: false, layoutAdopted: false, sold: 0, deleted: 0 }
   // Suppressions : celles des deux appareils. Un objet supprimé n'est pas recréé, sauf s'il a été modifié après.
   const inFile = Array.isArray(data.deleted) ? data.deleted : []

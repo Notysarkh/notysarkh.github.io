@@ -44,7 +44,7 @@ describe('jeux par photo', () => {
       { seen: { title: 'Okami', platform: 'ps2', confidence: 'haute' }, candidates: [], chosen: cand(2, 'Ōkami') },
       'ps2',
     )
-    expect(sure).toMatchObject({ status: 'identifie', platform: 'ps2', noBarcode: true, heightCm: 19 })
+    expect(sure).toMatchObject({ status: 'identifie', platform: 'ps2', heightCm: 19 })
     const unsure = draftForPhotoGame({ seen: { title: 'Okm', confidence: 'basse' }, candidates: [] }, undefined)
     expect(unsure.status).toBe('a_verifier')
     expect(unsure.title).toBe('Okm')
