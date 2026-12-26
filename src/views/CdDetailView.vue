@@ -132,10 +132,12 @@ const sortSpread = ref(0)
 
 async function save() {
   if (!edited.value || !original.value) return
+  const id = props.id
   const r = await saveItem(original.value, edited.value)
   sortSpread.value = r.sortSpread
   moved.value = r.moved
-  original.value = clone(edited.value)
+  // Relue dans la base : une recherche a pu la compléter pendant la modification.
+  await load(id)
   saved.value = true
   setTimeout(() => (saved.value = false), 2500)
 }

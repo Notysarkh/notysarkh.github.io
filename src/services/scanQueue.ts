@@ -101,10 +101,13 @@ const claimed = new Set<string>()
 // Beaucoup de scans en attente (saisis hors connexion, par exemple) : le travail continue appli réduite (Android).
 const progress = reactive({ done: 0, total: 0 })
 let stopped = false
+/** Un code est arrivé alors que tous les travailleurs étaient pris : à revoir quand le dernier s'arrête. */
+let again = false
 let endLong: (() => void) | undefined
 
 /** Lance le traitement de la file (sans effet s'il tourne déjà au complet). */
 export function startProcessing(): void {
+  if (active === WORKERS) again = true
   // (nombre fixé d'avance : hors connexion, chaque recherche s'arrête aussitôt)
   for (let n = active; n < WORKERS; n++) {
     active++
@@ -131,8 +134,11 @@ async function work(): Promise<void> {
     if (!active) {
       endLong?.()
       endLong = undefined
-      stopped = false
       Object.assign(progress, { done: 0, total: 0 })
+      const restart = again && !stopped
+      stopped = false
+      again = false
+      if (restart) startProcessing()
     }
   }
 }
@@ -213,9 +219,13 @@ async function processItem(item: ScanItem): Promise<void> {
   await autoPlace(item.id)
 }
 
-/** Ajoute une fiche venue de la file ; scannée sur place, elle est posée à sa place sur l'étagère. */
-async function addFromScan(item: ScanItem, draft: CdDraft): Promise<string> {
+/**
+ * Ajoute une fiche venue de la file ; scannée sur place, elle est posée à sa place sur l'étagère.
+ * Rien si elle a déjà quitté la file (double appui sur « Valider », ou posée au même moment) : jamais ajoutée deux fois.
+ */
+async function addFromScan(item: ScanItem, draft: CdDraft): Promise<string | undefined> {
   return db.transaction('rw', db.cds, db.scans, async () => {
+    if (!(await db.scans.get(item.id))) return undefined
     const id = await addCd(draft)
     if (item.placeAt) await db.cds.update(id, { location: { ...item.placeAt }, shelvedAt: Date.now(), updatedAt: Date.now() })
     await db.scans.delete(item.id)
@@ -285,8 +295,8 @@ async function enrichChosen(item: ScanItem): Promise<void> {
     enriched = await enrichCandidate(chosen, item.chosenByUser ? 'high' : 'normal')
   } catch {
     // Pas grave : on garde les infos déjà obtenues (l'année sera celle de l'édition).
-    enriched = { ...chosen, enriched: true }
-    enriched.draft.confidenceReasons = [...chosen.draft.confidenceReasons, 'Détails incomplets (réseau)']
+    const confidenceReasons = [...chosen.draft.confidenceReasons, 'Détails incomplets (réseau)']
+    enriched = { ...chosen, enriched: true, draft: { ...chosen.draft, confidenceReasons } }
   }
   const fresh = await db.scans.get(item.id)
   if (!fresh) return // supprimé entre-temps
@@ -478,15 +488,15 @@ export function finalDraft(item: ScanItem): CdDraft | undefined {
   return draft
 }
 
-/** Validation groupée : ajoute à la collection tous les éléments prêts et cochés. */
-/** Ajoute à la collection les éléments prêts ; renvoie les identifiants des fiches créées (pour « Ranger » ensuite). */
+/** Validation groupée : ajoute à la collection les éléments prêts et cochés ; renvoie les identifiants des fiches créées (pour « Ranger » ensuite). */
 export async function validateReady(): Promise<string[]> {
   const items = await db.scans.where('state').equals('trouve').toArray()
   const added: string[] = []
   for (const item of items) {
     const draft = finalDraft(item)
     if (!item.include || !draft || !isReady(item)) continue
-    added.push(await addFromScan(item, draft))
+    const id = await addFromScan(item, draft)
+    if (id) added.push(id)
   }
   return added
 }
@@ -542,8 +552,9 @@ function unknownDraft(item: ScanItem): CdDraft {
  */
 export async function sendUnknownToReview(): Promise<number> {
   const items = await db.scans.where('state').equals('introuvable').toArray()
-  for (const item of items) await addFromScan(item, unknownDraft(item))
-  return items.length
+  let added = 0
+  for (const item of items) if (await addFromScan(item, unknownDraft(item))) added++
+  return added
 }
 
 // Quand la connexion revient, on reprend le travail.

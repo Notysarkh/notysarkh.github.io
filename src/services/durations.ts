@@ -75,7 +75,7 @@ export async function refreshDurations(
     try {
       const min = await durationOf(cd)
       if (min) p.found++
-      await db.cds.update(cd.id, { ...(min ? { durationMin: min } : {}), durationCheckedAt: Date.now() })
+      await db.cds.update(cd.id, { ...(min ? { durationMin: min, updatedAt: Date.now() } : {}), durationCheckedAt: Date.now() })
     } catch {
       // Source injoignable : on retentera.
     }

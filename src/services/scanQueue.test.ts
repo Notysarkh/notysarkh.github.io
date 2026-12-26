@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../db/database'
-import type { Candidate, CdDraft } from '../db/types'
-import { addScan, setInclude, setScanPlatform, startProcessing } from './scanQueue'
+import type { Candidate, CdDraft, ScanItem } from '../db/types'
+import { addScan, setInclude, setScanPlatform, startProcessing, validateReady } from './scanQueue'
 
 // Ce que tu changes dans la file PENDANT qu'un code est cherché en ligne n'est pas effacé par la réponse.
 
@@ -25,10 +25,29 @@ const draft: CdDraft = {
 }
 const candidate: Candidate = { key: 'a', draft, enriched: false }
 
+const found = (id: string, enriched: boolean): ScanItem => ({
+  id,
+  barcode: '5055060923825',
+  media: 'jeu',
+  scannedAt: 0,
+  state: 'trouve',
+  candidates: [{ ...candidate, enriched }],
+  chosenKey: 'a',
+  chosenByUser: false,
+  duplicateOfIds: [],
+  include: true,
+  attempts: 0,
+})
+
 /** Réponse de la recherche en cours : le test décide quand elle arrive. */
 const net = vi.hoisted(() => ({
   answer: undefined as ((v: unknown) => void) | undefined,
-  later: () => new Promise((resolve) => (net.answer = resolve)),
+  fail: undefined as ((e: Error) => void) | undefined,
+  later: () =>
+    new Promise((resolve, reject) => {
+      net.answer = resolve
+      net.fail = reject
+    }),
 }))
 vi.mock('./games', async (original) => ({ ...(await original<object>()), identifyGame: net.later }))
 vi.mock('./identify', async (original) => ({ ...(await original<object>()), enrichCandidate: net.later }))
@@ -36,6 +55,7 @@ vi.mock('./identify', async (original) => ({ ...(await original<object>()), enri
 describe('file de scan : modifications pendant une recherche', () => {
   beforeEach(async () => {
     await db.scans.clear()
+    await db.cds.clear()
     net.answer = undefined
     vi.stubGlobal('navigator', { onLine: true })
   })
@@ -52,24 +72,28 @@ describe('file de scan : modifications pendant une recherche', () => {
   })
 
   it('garde la console choisie pendant que les détails arrivent', async () => {
-    await db.scans.add({
-      id: 's',
-      barcode: '5055060923825',
-      media: 'jeu',
-      scannedAt: 0,
-      state: 'trouve',
-      candidates: [candidate],
-      chosenKey: 'a',
-      chosenByUser: false,
-      duplicateOfIds: [],
-      include: true,
-      attempts: 0,
-    })
+    await db.scans.add(found('s', false))
     startProcessing()
     await vi.waitUntil(() => net.answer)
     await setScanPlatform('s', 'ps2')
     net.answer!({ ...candidate, enriched: true, draft: { ...draft, year: 2006 } })
     await vi.waitUntil(async () => (await db.scans.get('s'))?.candidates[0].enriched)
     expect((await db.scans.get('s'))!.candidates[0].draft).toMatchObject({ platform: 'ps2', heightCm: 19, year: 2006 })
+  })
+
+  it('détails impossibles à récupérer (réseau) : la fiche le dit', async () => {
+    await db.scans.add(found('s', false))
+    startProcessing()
+    await vi.waitUntil(() => net.answer)
+    net.fail!(new Error('réseau'))
+    await vi.waitUntil(async () => (await db.scans.get('s'))?.candidates[0].enriched)
+    expect((await db.scans.get('s'))!.candidates[0].draft.confidenceReasons).toEqual(['Détails incomplets (réseau)'])
+  })
+
+  it('deux appuis sur « Valider » : l’objet n’est ajouté qu’une fois', async () => {
+    await db.scans.add(found('s', true))
+    const [first, second] = await Promise.all([validateReady(), validateReady()])
+    expect([...first, ...second]).toHaveLength(1)
+    expect(await db.cds.count()).toBe(1)
   })
 })

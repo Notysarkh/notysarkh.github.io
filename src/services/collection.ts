@@ -37,6 +37,16 @@ export async function updateCd(id: string, changes: Partial<Cd>): Promise<void> 
   await db.cds.update(id, { ...clean, updatedAt: Date.now() })
 }
 
+const isEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/** « Annuler » : remet les champs écrits (`written`) comme dans `before` ; un champ modifié entre-temps est gardé. */
+export async function putBack(id: string, before: Cd, written: Partial<Cd>): Promise<void> {
+  const now = await db.cds.get(id)
+  if (!now) return
+  const keys = (Object.keys(written) as (keyof Cd)[]).filter((k) => isEqual(now[k], written[k]))
+  await db.cds.update(id, { ...Object.fromEntries(keys.map((k) => [k, before[k]])), updatedAt: Date.now() })
+}
+
 /** « C'est bon » : la fiche n'est plus à vérifier. Renvoie de quoi la remettre dans la liste. */
 export async function confirmItem(cd: Pick<Cd, 'id' | 'confidenceReasons'>): Promise<() => Promise<void>> {
   const reasons = [...cd.confidenceReasons]

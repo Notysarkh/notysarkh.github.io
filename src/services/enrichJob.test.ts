@@ -18,10 +18,11 @@ vi.mock('./classification', () => ({
   cdsWithoutDiscogs: async () => [],
   cdsWithoutReleaseDetails: async () => [],
   missingArtistIds: async () => [],
-  completion: { running: false, done: 0, total: 0, cancelled: false },
-  completeCollection: async () => {
+  completion: { running: false, done: 0, total: 0 },
+  completeCollection: async (shouldStop: () => boolean) => {
     calls.push('genres:début')
     await new Promise<void>((r) => (releaseInfo = r))
+    if (shouldStop()) calls.push('genres:arrêt')
     calls.push('genres:fin')
   },
 }))
@@ -156,5 +157,24 @@ describe('Remplissage à l’ouverture', () => {
     vi.stubGlobal('navigator', { onLine: false })
     await open()
     expect(infoMedia).toEqual([])
+  })
+  it('Wi-Fi quitté en route : ce que l’appli a lancé seule s’arrête, ce que tu as demandé continue', async () => {
+    world.items = [{ missing: true }]
+    const job = await open()
+    world.metered = true
+    releasePrices()
+    releaseInfo()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(job.running).toBe(false)
+    expect(calls).toContain('genres:arrêt')
+
+    calls.length = 0
+    const { startEnrich } = await import('./enrichJob')
+    const asked = startEnrich(false)
+    await vi.advanceTimersByTimeAsync(10)
+    releasePrices()
+    releaseInfo()
+    await asked
+    expect(calls).not.toContain('genres:arrêt')
   })
 })

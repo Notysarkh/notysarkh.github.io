@@ -15,47 +15,15 @@ import { closeGaps } from './shelfGaps'
  */
 export async function saveItem(before: Cd, after: Cd): Promise<{ sortSpread: number; moved: number }> {
   const id = before.id
-  // L'emplacement, le statut « rangé » et le thème appliqué sont gérés par le rangement, le prêt et les dates
-  // « vu / lu » par leurs boutons, les étiquettes par leur pavé, la durée par « Compléter mes fiches » : on ne les réécrit pas depuis le formulaire
-  // (ils ont pu changer pendant que la fiche était ouverte).
-  const {
-    location: _location,
-    shelvedAt: _shelvedAt,
-    themeId: _themeId,
-    shelfOrder: _shelfOrder,
-    loan: _loan,
-    owner: _owner,
-    tags: _tags,
-    enjoyedAt: _enjoyedAt,
-    enjoyedPast: _enjoyedPast,
-    pileStatus: _pileStatus,
-    durationMin: _durationMin,
-    durationCheckedAt: _durationCheckedAt,
-    infoSearched: _infoSearched,
-    ...fields
-  } = after
-  await updateCd(id, fields)
-  if (searchTermsChanged(before, after)) await db.cds.update(id, { infoSearched: undefined })
+  // Seuls les champs changés dans le formulaire sont écrits : le reste (place, prêt, étiquettes, image ou genres trouvés
+  // par une recherche…) a pu changer pendant que la fiche était ouverte.
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])] as (keyof Cd)[]
+  const changed = keys.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]))
+  await updateCd(id, Object.fromEntries(changed.map((k) => [k, after[k]])))
   // Champs vidés ou cases décochées (« Sans code-barres », « Sans boîte »…) : on les efface vraiment
   // (une valeur vide n'est pas transmise par updateCd).
-  const MANAGED = [
-    'location',
-    'shelvedAt',
-    'themeId',
-    'shelfOrder',
-    'loan',
-    'owner',
-    'tags',
-    'enjoyedAt',
-    'enjoyedPast',
-    'pileStatus',
-    'durationMin',
-    'durationCheckedAt',
-    'infoSearched',
-  ]
-  const cleared = Object.keys(before).filter(
-    (k) => !MANAGED.includes(k) && before[k as keyof Cd] !== undefined && fields[k as keyof typeof fields] === undefined,
-  )
+  const cleared = changed.filter((k) => after[k] === undefined)
+  if (searchTermsChanged(before, after)) cleared.push('infoSearched')
   // Passé « sans boîte » : il quitte sa place dans les meubles (rangé à part désormais).
   const place = (await db.cds.get(id))?.location
   const leaves = after.noBox && !before.noBox && !!place

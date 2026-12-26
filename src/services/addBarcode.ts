@@ -3,7 +3,7 @@ import { db } from '../db/database'
 import { mediaOf } from '../lib/media'
 import { normalizeText } from '../lib/text'
 import { searchBoardsByCode } from './boardSearch'
-import { findByBarcode } from './collection'
+import { findByBarcode, putBack } from './collection'
 import { searchByCode } from './completeItem'
 import type { Loader } from './covers'
 import { fillInfo, sameCodeMatches } from './missingSearch'
@@ -56,18 +56,6 @@ export async function checkCode(cd: Cd, code: string): Promise<CodeCheck> {
   } catch {
     return { owned, verdict: 'failed', candidates: [] }
   }
-}
-
-const isEqual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-
-/**
- * Remet les champs écrits ici comme ils étaient ; un champ modifié entre-temps est gardé.
- */
-async function putBack(id: string, before: Cd, written: Partial<Cd>): Promise<void> {
-  const now = await db.cds.get(id)
-  if (!now) return
-  const keys = (Object.keys(written) as (keyof Cd)[]).filter((k) => isEqual(now[k], written[k]))
-  await db.cds.update(id, { ...Object.fromEntries(keys.map((k) => [k, before[k]])), updatedAt: Date.now() })
 }
 
 export interface CodeSaved {

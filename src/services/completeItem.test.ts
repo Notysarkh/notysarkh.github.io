@@ -145,4 +145,19 @@ describe('applyCompletion', () => {
     expect(back).toMatchObject({ genres: [], coverUrls: [], status: 'manuel', source: 'manuel', rating: 90 })
     expect(back.rawgId).toBeUndefined()
   })
+
+  it('« Annuler » retire aussi les avis cherchés ensuite, et garde un titre retouché entre-temps', async () => {
+    await db.cds.clear()
+    await db.cds.add(cd())
+    m.scores.mockImplementation(async (id: string) => void (await db.cds.update(id, { scores: { metacritic: 12 }, scoresAt: 5 })))
+    m.duration.mockResolvedValue(undefined)
+    const c = compareWith(cd(), draft({ title: 'Autre jeu' }))
+    const { undo, more } = await applyCompletion(cd(), draft(), c.rows, c.extra)
+    await more
+    await db.cds.update('test-complete', { title: 'Mon titre' })
+    await undo()
+    const back = (await db.cds.get('test-complete'))!
+    expect(back.scores).toEqual(cd().scores)
+    expect(back.title).toBe('Mon titre')
+  })
 })
