@@ -1,4 +1,4 @@
-import { LockedSheet, excelDate, gridToTable, isDateFormat, type SheetTable } from './sheet'
+import { LockedSheet, excelDate, gridToTable, isDateFormat, numberText, type SheetTable } from './sheet'
 
 // Lecture d'un ancien classeur Excel (.xls, Excel 95 à 2003), sans bibliothèque : la première feuille, en texte.
 // Le fichier est un petit « disque » (format CFB) qui contient un flux « Workbook » : une suite d'enregistrements
@@ -231,7 +231,7 @@ export function readXls(buffer: ArrayBuffer): SheetTable {
   const put = (row: number, col: number, value: string) => {
     if (value) (grid[row] ??= [])[col] = value
   }
-  const number = (n: number, xf: number) => (isDate[xf] ? excelDate(n + (date1904 ? 1462 : 0)) : String(n))
+  const number = (n: number, xf: number) => (isDate[xf] ? excelDate(n + (date1904 ? 1462 : 0)) : numberText(n))
   /** Un graphique posé sur la feuille a ses propres BOF/EOF : on saute son contenu. */
   let depth = 0
   /** Formule dont le résultat est un texte : il suit, dans un enregistrement STRING. */

@@ -1,7 +1,30 @@
+import 'fake-indexeddb/auto'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { zip } from '../lib/__fixtures__/zip'
+import { db } from '../db/database'
+import type { CdDraft } from '../db/types'
+import { addCd } from './collection'
+import { importCsvText } from './csvExport'
 import { readListFile, readListText, readZipFile } from './listFile'
+
+const TEST_ITEM: CdDraft = {
+  media: 'video',
+  title: 'TEST Ancien',
+  artist: 'Réalisateur TEST',
+  artistSort: 'Réalisateur TEST',
+  genres: [],
+  styles: [],
+  format: 'autre',
+  discCount: 1,
+  thicknessMm: 14,
+  coverUrls: [],
+  isCompilation: false,
+  status: 'manuel',
+  confidence: 100,
+  confidenceReasons: [],
+  source: 'manuel',
+}
 
 const bytes = (text: string) => new TextEncoder().encode(text).buffer as ArrayBuffer
 
@@ -40,5 +63,28 @@ describe('lire une liste', () => {
     expect(seen.table.rows[0]).toContain('TEST Film')
     expect(seen.table.rows[0]).toContain('4')
     expect(await readZipFile(list.zip, 'absent.csv')).toBeUndefined()
+  })
+})
+
+describe('classeur', () => {
+  const book = (...rows: string[][]) =>
+    zip({
+      'xl/workbook.xml': '<workbook><sheets><sheet name="TEST"/></sheets></workbook>',
+      'xl/worksheets/sheet1.xml': `<worksheet><sheetData>${rows
+        .map((r) => `<row>${r.map((c) => `<c t="inlineStr"><is><t>${c}</t></is></c>`).join('')}</row>`)
+        .join('')}</sheetData></worksheet>`,
+    })
+  it('export de Mediamwa enregistré en .xlsx : il met à jour la fiche, date comprise', async () => {
+    const id = await addCd({ ...TEST_ITEM, purchase: { date: new Date(2026, 0, 2, 9).getTime() } })
+    const list = await readListFile(book(['id', 'Univers', 'Titre', "Date d'achat"], [id, 'Films', 'TEST Nouveau', '2026-12-05']))
+    if (list.kind !== 'mediamwa') throw new Error(list.kind)
+    expect(await importCsvText(list.text)).toMatchObject({ added: 0, updated: 1 })
+    const after = (await db.cds.get(id))!
+    expect(after.title).toBe('TEST Nouveau')
+    expect(new Date(after.purchase!.date!).toLocaleDateString('fr-FR')).toBe('05/12/2026')
+  })
+  it('un titre écrit au-dessus du tableau n’est pas pris pour le nom des colonnes', async () => {
+    const list = await readListFile(book(['Ma collection TEST'], ['Titre', 'Console'], ['TEST Zelda', 'Switch']))
+    expect(list).toMatchObject({ kind: 'tableau', table: { headers: ['Titre', 'Console'], rows: [['TEST Zelda', 'Switch']] } })
   })
 })

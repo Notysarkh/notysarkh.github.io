@@ -56,6 +56,15 @@ export function excelDate(n: number): string {
 }
 
 /**
+ * Nombre d'une cellule → texte. Sans écriture scientifique (« 3.76E12 »), et jamais exactement 3 décimales : « 13.189 »
+ * serait relu comme treize mille (voir moneyCell).
+ */
+export function numberText(n: number): string {
+  const text = String(n)
+  return /\.\d{3}$/.test(text) ? `${text}0` : text
+}
+
+/**
  * Grille lue (lignes et colonnes à partir de 0) → tableau. Les lignes vides du haut sont sautées : la première ligne
  * remplie donne le nom des colonnes. `images` : photo par numéro de ligne ; `imageColumns` : photos par colonne.
  */

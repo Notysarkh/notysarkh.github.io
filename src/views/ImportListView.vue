@@ -11,6 +11,7 @@ import { googleSheetCsvUrl } from '../services/googleSheet'
 import { computed, ref, shallowRef } from 'vue'
 import { useAllItems } from '../services/allItems'
 import { CONDITION_SHORT, REGION_SHORT } from '../lib/gameInfo'
+import type { CdDraft } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { useUniverseOrder } from '../services/universeOrder'
 import { platformLabel } from '../lib/platforms'
@@ -31,14 +32,14 @@ import {
   looksLikeMusicList,
   mergeFound,
   rowsToDrafts,
-  sameKey,
+  ownedIn,
   type ListField,
   type Mapping,
 } from '../services/listImport'
 import { money } from '../services/prices'
 import { currentMedia } from '../services/settings'
 import { plural, t } from '../i18n'
-import { beginCountedWork } from '../services/longWork'
+import { beginImport, importRun } from '../services/importRun'
 
 /** Les univers, du plus rempli au moins rempli. */
 const universeOrder = useUniverseOrder()
@@ -71,7 +72,9 @@ const fromAccount = ref(false)
 const sendAccount = ref<DiscogsAccount | null>(null)
 
 /** PDF choisi, gardé pour le faire lire par Claude : scan, ou tableau mal lu. */
-const pdf = shallowRef<{ buffer: ArrayBuffer; pages: number; scan: boolean } | null>(null)
+const pdf = shallowRef<{ buffer: ArrayBuffer; pages: number; scan: boolean; id: number } | null>(null)
+/** Un autre PDF : la lecture en cours de l'ancien est abandonnée. */
+let pdfCount = 0
 
 function useTable(tbl: NonNullable<typeof table.value>) {
   table.value = tbl
@@ -114,11 +117,21 @@ async function onFile(e: Event) {
   input.value = ''
   if (!file) return
   readingFile.value = true
-  const buffer = await file.arrayBuffer()
-  const list = await readListFile(buffer, media.value).finally(() => (readingFile.value = false))
+  let buffer: ArrayBuffer
+  let list: ListFile
+  try {
+    buffer = await file.arrayBuffer()
+    list = await readListFile(buffer, media.value)
+  } catch {
+    // Fichier resté dans le nuage, déplacé ou supprimé entre-temps.
+    show({ kind: 'erreur', message: t('Ce fichier ne s’ouvre pas : enregistre-le sur l’appareil, puis réessaie.') })
+    return
+  } finally {
+    readingFile.value = false
+  }
   show(list)
-  if (list.kind === 'scan') pdf.value = { buffer, pages: list.pages, scan: true }
-  if (list.kind === 'tableau' && list.table.pdfPages) pdf.value = { buffer, pages: list.table.pdfPages, scan: false }
+  if (list.kind === 'scan') pdf.value = { buffer, pages: list.pages, scan: true, id: ++pdfCount }
+  if (list.kind === 'tableau' && list.table.pdfPages) pdf.value = { buffer, pages: list.table.pdfPages, scan: false, id: ++pdfCount }
   if (list.kind === 'archive' && list.files.length === 1) await pickZipFile(list.files[0].name)
 }
 const reading = ref(false)
@@ -166,8 +179,8 @@ const parsed = computed(() =>
 )
 /** Lignes qui ont une photo (pochette de secours). */
 const withPhoto = computed(() => parsed.value.filter((r) => r.photo).length)
-const ownedKeys = computed(() => new Set(all.value.filter((c) => mediaOf(c) === media.value).map(sameKey)))
-const isOwned = (d: Parameters<typeof sameKey>[0]) => ownedKeys.value.has(sameKey(d))
+const owned = computed(() => ownedIn(all.value.filter((c) => mediaOf(c) === media.value)))
+const isOwned = (d: CdDraft) => owned.value(d)
 /** Où va chaque étagère de l'appli d'origine : collection, envies ou nulle part. Par défaut, les envies
  *  (« to-read », « Pense-bête », watchlist) vont dans les envies, le reste dans la collection. */
 type Route = 'collection' | 'envies' | 'ignorer'
@@ -217,6 +230,8 @@ const describe = (d: (typeof parsed.value)[number]['draft']) =>
     .join(' · ')
 
 // --- Import ---
+/** Import lancé lors d'une visite précédente de cet écran, et pas fini. */
+const leftRunning = importRun.value
 const running = ref(false)
 const stop = ref(false)
 const done = ref(0)
@@ -227,23 +242,25 @@ async function run() {
   running.value = true
   stop.value = false
   done.value = 0
+  // L'univers du départ : il ne doit pas changer en cours de route.
+  const kind = media.value
   const rows = [...toImport.value]
   const wishRows = [...toWish.value]
   runTotal.value = rows.length + wishRows.length
   const r = { added: 0, completed: 0, toCheck: 0, wishes: 0 }
-  const end = beginCountedWork({ done, total: runTotal, stop }, (p) => t('Import : {done} / {total}', p))
+  const end = beginImport({ done, total: runTotal, stop })
   try {
     // Envies d'abord : rapides (une recherche pour l'image, sans fiche à compléter).
     for (const row of wishRows) {
       if (stop.value) break
       let draft = row.draft
       if (enrich.value && navigator.onLine) {
-        const found = await lookupListRow(row, media.value).catch(() => undefined)
+        const found = await lookupListRow(row, kind).catch(() => undefined)
         if (found) draft = mergeFound(draft, found)
       }
       // Deux lignes du fichier pour la même œuvre : une seule envie.
-      if (!matchWish({ ...draft, media: media.value }, activeWishes())) {
-        await addWish(wishFromDraft(draft, media.value))
+      if (!matchWish({ ...draft, media: kind }, activeWishes())) {
+        await addWish(wishFromDraft(draft, kind))
         r.wishes++
       }
       done.value++
@@ -252,7 +269,7 @@ async function run() {
       if (stop.value) break
       let draft = row.draft
       if (enrich.value && navigator.onLine) {
-        const found = await lookupListRow(row, media.value).catch(() => undefined)
+        const found = await lookupListRow(row, kind).catch(() => undefined)
         if (found) {
           draft = mergeFound(draft, found, row.listFormat)
           r.completed++
@@ -312,8 +329,18 @@ function again() {
   <main class="page stack">
     <h1><Icon name="file-up" /> {{ t('Importer une liste') }}</h1>
 
+    <!-- Un import lancé avant de quitter l'écran tourne encore : on le montre, au lieu d'en laisser lancer un deuxième. -->
+    <section v-if="importRun && importRun === leftRunning" class="card stack">
+      <h2>{{ t('Import en cours') }}</h2>
+      <RunProgress
+        :label="t('{done} / {all} lignes', { done: importRun.done.value, all: importRun.total.value })"
+        :done="importRun.done.value"
+        :total="importRun.total.value"
+        @stop="importRun.stop.value = true"
+      />
+    </section>
     <!-- Export Mediamwa réimporté -->
-    <section v-if="ownReport" class="card stack">
+    <section v-else-if="ownReport" class="card stack">
       <p class="notice notice-ok" role="status">
         {{
           t('Import terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s).', {
@@ -380,6 +407,7 @@ function again() {
             role="radio"
             :aria-checked="media === m.id"
             :class="{ active: media === m.id }"
+            :disabled="running"
             @click="setMedia(m.id)"
           >
             <Icon :name="m.icon" /> {{ m.label }}
@@ -391,7 +419,7 @@ function again() {
             type="file"
             accept=".xlsx,.xls,.ods,.csv,.tsv,.txt,.zip,.pdf,application/pdf,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet"
             class="sr-only"
-            :disabled="readingFile"
+            :disabled="readingFile || running"
             @change="onFile"
           />
         </label>
@@ -404,7 +432,7 @@ function again() {
         </label>
         <p class="small muted">{{ t('Ou colle ici les cellules, ou le lien d’une feuille Google :') }}</p>
         <textarea v-model="pasted" class="paste" rows="4" :placeholder="pasteExample" :aria-label="t('Cellules collées')"></textarea>
-        <button class="btn" :disabled="!pasted.trim() || reading" @click="readPaste">
+        <button class="btn" :disabled="!pasted.trim() || reading || running" @click="readPaste">
           {{ reading ? t('Lecture…') : isSheetLink ? t('Lire la feuille Google') : t('Lire le texte collé') }}
         </button>
         <p v-if="error" class="notice notice-danger small">{{ error }}</p>
@@ -412,11 +440,11 @@ function again() {
 
       <section v-if="pdf?.scan && !table" class="card stack">
         <p class="notice notice-warn small">{{ t('Ce PDF ne contient que des images (scan ou photo).') }}</p>
-        <PdfClaude :buffer="pdf.buffer" :pages="pdf.pages" :media="media" scan @read="useClaudeTable" />
+        <PdfClaude :key="pdf.id" :buffer="pdf.buffer" :pages="pdf.pages" :media="media" scan @read="useClaudeTable" />
       </section>
 
       <!-- Replié, sous l'import de liste (revue du 17/12/2026). -->
-      <DiscogsSync @receive="receiveDiscogs" @send="sendDiscogs" />
+      <DiscogsSync v-if="!running" @receive="receiveDiscogs" @send="sendDiscogs" />
 
       <!-- 2. Les colonnes -->
       <section v-if="table" class="card stack">
@@ -453,7 +481,7 @@ function again() {
         </p>
         <PdfClaude
           v-if="pdf && !pdf.scan"
-          :key="pdf.pages"
+          :key="pdf.id"
           :buffer="pdf.buffer"
           :pages="pdf.pages"
           :media="media"

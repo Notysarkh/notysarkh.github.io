@@ -81,13 +81,14 @@ const results = ref<Candidate[] | null>(null)
 const searchError = ref('')
 /** Photo de plusieurs objets : la liste reste affichée, on en ajoute autant qu'on veut. */
 const several = ref(false)
-// Changer d'univers, de titre ou d'auteur : les résultats affichés ne correspondent plus.
-watch([media, title, who, platform], () => {
+function forgetResults() {
   results.value = null
   several.value = false
   searchError.value = ''
   scannedCode = undefined
-})
+}
+// Changer d'univers, de titre ou d'auteur : les résultats affichés ne correspondent plus.
+watch([media, title, who, platform], forgetResults)
 
 async function search() {
   if (!title.value.trim()) {
@@ -147,6 +148,8 @@ async function onCode(raw: string) {
   }
   busy.value = true
   message.value = t('Recherche…')
+  // Les résultats du code précédent ne doivent pas être ajoutés avec ce code-ci.
+  forgetResults()
   try {
     const found = await identifyAnyUniverse(code)
     signal(found.candidates.length ? 'ok' : 'warn')

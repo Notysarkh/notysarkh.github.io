@@ -1,4 +1,4 @@
-import { IMAGE_TYPES, LockedSheet, decodeXml, gridToTable, type SheetImage, type SheetTable } from './sheet'
+import { IMAGE_TYPES, LockedSheet, decodeXml, gridToTable, numberText, type SheetImage, type SheetTable } from './sheet'
 import type { ZipArchive } from './zip'
 
 // Lecture d'un classeur OpenDocument (.ods : LibreOffice, OpenOffice, export Google Sheets) : la première feuille,
@@ -20,7 +20,7 @@ function cellValue(attrs: string, text: string): string {
     case 'currency':
     case 'percentage': {
       const v = attr(attrs, 'office:value')
-      return v === undefined ? text : String(Number(v))
+      return v === undefined ? text : numberText(Number(v))
     }
     case 'date':
       return attr(attrs, 'office:date-value')?.slice(0, 10) ?? text

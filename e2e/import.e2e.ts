@@ -23,6 +23,30 @@ test('liste collée : les objets déjà là sont laissés, les autres ajoutés',
   await expect(titles(page)).toHaveText(['TEST Alien', 'TEST Brazil', 'TEST Heat'])
 })
 
+test('import en cours : l’écran quitté puis rouvert le montre, au lieu d’en laisser lancer un deuxième', async ({ page }) => {
+  // La base ne répond qu'à la demande : l'import reste sur sa première ligne.
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => (answer = resolve))
+  await page.route('https://catalogue.bnf.fr/**', async (route) => {
+    await held
+    await route.abort()
+  })
+  await page.goto('/#/importer')
+  await page.getByRole('radio', { name: 'Livres & BD' }).click()
+  await page.getByLabel('Cellules collées').fill('Titre\tAuteur\nTEST Un\tAuteur TEST\nTEST Deux\tAuteur TEST')
+  await page.getByRole('button', { name: 'Lire le texte collé' }).click()
+  await page.getByRole('button', { name: 'Ajouter 2 fiches' }).click()
+  await expect(page.getByRole('radio', { name: 'Films' })).toBeDisabled()
+  await page.getByRole('link', { name: 'Accueil' }).click()
+  await page.goto('/#/importer')
+  await expect(page.getByRole('heading', { name: 'Import en cours' })).toBeVisible()
+  await expect(page.getByLabel('Cellules collées')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Arrêter' }).click()
+  answer()
+  await expect(page.getByLabel('Cellules collées')).toBeVisible()
+  await page.goto('/#/collection')
+})
+
 test('fichier Goodreads : « à lire » va dans les envies', async ({ page }) => {
   await page.goto('/#/importer')
   await page.locator('input[type=file]').setInputFiles({

@@ -1,4 +1,4 @@
-import { IMAGE_TYPES, decodeXml, excelDate, gridToTable, isDateFormat, type SheetImage, type SheetTable } from './sheet'
+import { IMAGE_TYPES, decodeXml, excelDate, gridToTable, isDateFormat, numberText, type SheetImage, type SheetTable } from './sheet'
 import { openZip, type ZipArchive } from './zip'
 
 // Lecture d'un classeur Excel (.xlsx) : la première feuille, ses cellules en texte, et ses photos.
@@ -84,7 +84,12 @@ export async function readXlsx(buffer: ArrayBuffer): Promise<SheetTable> {
   const sheet = await zip.text(sheetPath)
   if (!sheet) throw new Error('Feuille introuvable')
 
-  const shared = [...((await zip.text('xl/sharedStrings.xml')) ?? '').matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => texts(m[1]))
+  const shared = [...((await zip.text('xl/sharedStrings.xml')) ?? '').matchAll(/<si\s*\/>|<si>([\s\S]*?)<\/si>/g)].map((m) =>
+    // (un texte vide, « <si/> », compte aussi : les cellules citent les textes par leur numéro)
+    texts(m[1] ?? ''),
+  )
+  // Classeur créé sur un ancien Mac : les dates partent de 1904.
+  const dayOffset = /^(1|true)$/.test(attr(workbook.match(/<workbookPr\b[^>]*>/)?.[0] ?? '', 'date1904') ?? '') ? 1462 : 0
   const isDate = dateStyles(await zip.text('xl/styles.xml'))
   const cellImages = await inCellImages(zip, wbRels)
 
@@ -111,7 +116,7 @@ export async function readXlsx(buffer: ArrayBuffer): Promise<SheetTable> {
       else if (type === 'e') value = ''
       else if (v !== undefined) {
         const n = Number(v)
-        value = Number.isFinite(n) && isDate[Number(attr(open, 's') ?? 0)] ? excelDate(n) : v
+        value = !Number.isFinite(n) ? v : isDate[Number(attr(open, 's') ?? 0)] ? excelDate(n + dayOffset) : numberText(n)
       }
       cells[col] = value
       // Image dans la cellule : vm = numéro (à partir de 1) de la valeur enrichie.

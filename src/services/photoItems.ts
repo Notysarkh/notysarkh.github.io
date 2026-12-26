@@ -18,8 +18,8 @@ import { searchBoardGames } from './boardSearch'
 // (jeux : RAWG + BnF ; livres : BnF + Open Library ; musique : MusicBrainz + Discogs ; films : TMDB + BnF),
 // le résultat le plus proche est retenu (tu peux en choisir un autre), puis ajouté à la collection.
 
-/** Titre comparable : sans accents, ponctuation, article initial ni mention d'édition. */
-export function key(title: string): string {
+/** Titre sans accents, ponctuation, article initial ni mention d'édition : vide s'il n'est fait que de cela (« Best Of »). */
+export function bareKey(title: string): string {
   return normalizeText(title)
     .replace(
       /\b(platinum|essentials|player s choice|greatest hits|nintendo selects|classics|best of|edition|collector|remastered|remaster|deluxe|steelbook|limited)\b/g,
@@ -29,6 +29,9 @@ export function key(title: string): string {
     .replace(/\s+/g, ' ')
     .trim()
 }
+
+/** Titre comparable ; « Greatest Hits » ou « Best Of » restent entiers, sinon ils se vaudraient tous. */
+export const key = (title: string): string => bareKey(title) || normalizeText(title)
 
 const sameCreator = (a?: string, b?: string) => !a || !b || similarity(normalizeText(a), normalizeText(b)) >= 0.6
 

@@ -88,6 +88,8 @@ interface Column {
   header: string
   /** Nom anglais propre au tableur, quand celui de l'écran ne convient pas (ex. « Univers » → « Media »). */
   en?: string
+  /** Date écrite « 05/12/2026 » (un classeur la rend « 2026-12-05 »). */
+  date?: boolean
   /** Montant : la monnaie de la collection est ajoutée au nom de la colonne. */
   money?: boolean
   get: (cd: Cd) => string | number | undefined
@@ -257,6 +259,7 @@ const COLUMNS: Column[] = [
   },
   {
     header: "Date d'achat",
+    date: true,
     get: (c) => (c.purchase?.date ? new Date(c.purchase.date).toLocaleDateString('fr-FR') : ''),
     set: (d, v) => {
       const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
@@ -377,6 +380,7 @@ const COLUMNS: Column[] = [
   },
   {
     header: 'Prêté le',
+    date: true,
     get: (c) => (c.loan ? new Date(c.loan.at).toLocaleDateString('fr-FR') : ''),
     set: (d, v) => {
       const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
@@ -442,6 +446,8 @@ export async function buildCsv(): Promise<File> {
 /** Le texte d'une cellule, sans la forme ="…" qui garde les zéros des codes-barres dans Excel. */
 const cellText = (raw: string) => raw.replace(/^="(.*)"$/, '$1').trim()
 
+const frenchDate = (v: string) => v.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1')
+
 /** Champs qu'un « non » (ou le retour à la valeur de départ : musique, CD) efface vraiment. */
 const CLEARABLE = new Set(['media', 'musicFormat', 'noBarcode', 'personalCompilation', 'boxSet', 'noBox', 'forTrade', 'isExpansion'])
 
@@ -487,7 +493,7 @@ export async function importCsvText(text: string): Promise<CsvReport> {
     const media = (mediaIndex >= 0 && mediaFromText(row[mediaIndex] ?? '')) || (existing ? mediaOf(existing) : 'cd')
     const changes: Partial<CdDraft> = {}
     row.forEach((raw, i) => {
-      const value = cellText(raw)
+      const value = columns[i]?.date ? frenchDate(cellText(raw)) : cellText(raw)
       // Cellule laissée telle que l'appli l'a écrite : rien à relire (une date perdrait son heure, etc.).
       if (value === '' || (existing && value === cellText(String(columns[i]?.get(existing) ?? '')))) return
       columns[i]?.set?.(changes, value, media)

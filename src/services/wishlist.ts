@@ -98,7 +98,9 @@ async function save(list: Wish[]): Promise<void> {
 export async function addWish(w: Omit<Wish, 'id' | 'addedAt' | 'updatedAt'>, now = Date.now()): Promise<Wish> {
   const existing = matchWish({ ...w, artist: w.creator ?? '' })
   if (existing) {
-    const updated = { ...existing, ...w, updatedAt: now }
+    // Un champ laissé vide n'efface pas ce qui était noté (prix max, note, auteur, console).
+    const filled = Object.fromEntries(Object.entries(w).filter(([, v]) => v !== undefined))
+    const updated = { ...existing, ...filled, updatedAt: now }
     await save(settings.wishlist.map((x) => (x.id === existing.id ? updated : x)))
     return updated
   }

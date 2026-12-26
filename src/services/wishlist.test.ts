@@ -106,3 +106,9 @@ describe('liste d’envies', () => {
     expect(ownedForWish({ ...w, id: 'w', addedAt: 0, updatedAt: 0 }, all).map((c) => c.id)).toEqual(['c'])
   })
 })
+
+it('ajouter de nouveau la même envie, sans prix ni note : ceux d’avant restent', async () => {
+  await addWish({ media: 'cd', title: 'TEST Doublon', creator: 'Artiste TEST', maxPrice: 12, note: 'édition noire' })
+  const again = await addWish({ media: 'cd', title: 'TEST Doublon', creator: undefined, maxPrice: undefined, note: undefined })
+  expect(again).toMatchObject({ creator: 'Artiste TEST', maxPrice: 12, note: 'édition noire' })
+})

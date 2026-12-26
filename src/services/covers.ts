@@ -7,7 +7,7 @@ import { getRelease, hasDiscogsToken, usableCover } from './discogs'
 import { identifyFilm } from './films'
 import { identifyGame } from './games'
 import { identifyBarcode } from './identify'
-import { key, searchItems } from './photoItems'
+import { bareKey, key, searchItems } from './photoItems'
 
 // Compléter les pochettes manquantes, dans les 4 univers.
 // Une mauvaise pochette est pire que pas de pochette (on peut toujours prendre une photo) : on ne retient une image
@@ -78,7 +78,7 @@ export function coverMatches(cands: Candidate[], cd: Pick<Cd, 'title' | 'artist'
 
 /** Les résultats qui sont sûrement le même objet, avec ou sans pochette. */
 export function sureMatches(cands: Candidate[], cd: Pick<Cd, 'title' | 'artist' | 'media'>): Candidate[] {
-  const k = key(cd.title)
+  const k = bareKey(cd.title)
   const media = mediaOf(cd)
   const creator = media === 'cd' || media === 'livre' ? knownCreator(cd.artist) : undefined
   // Titre fait seulement de mentions d'édition (« Greatest Hits », « Best Of ») : titre complet identique ET même

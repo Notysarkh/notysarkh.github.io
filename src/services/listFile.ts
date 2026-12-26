@@ -6,9 +6,10 @@ import { isZip, readXlsx } from '../lib/xlsx'
 import { openZip, type ZipArchive } from '../lib/zip'
 import type { MediaKind } from '../lib/media'
 import { isOwnExport } from './csvExport'
+import { toCsv } from '../lib/csv'
 import { readDiscogsExport, type DiscogsItem } from './discogsImport'
 import { fetchGoogleSheet, googleSheetCsvUrl } from './googleSheet'
-import { decodeText, knownExport, letterboxdTable, readTable, zipCsvFiles } from './listImport'
+import { decodeText, isColumnName, knownExport, letterboxdTable, readTable, zipCsvFiles } from './listImport'
 import { isPdf } from '../lib/pdf'
 import { readPdfFile } from './pdfList'
 
@@ -36,10 +37,26 @@ export type ListFile =
   | { kind: 'erreur'; message: string }
 
 const failed = (message: string): ListFile => ({ kind: 'erreur', message })
-const tableOrError = (table: ListTable): ListFile =>
-  table.headers.length && table.rows.length
+function tableOrError(read: ListTable): ListFile {
+  const table = withoutTitleRows(read)
+  return table.headers.length && table.rows.length
     ? { kind: 'tableau', table }
     : failed(t('Aucune ligne trouvée : la 1re ligne doit contenir le nom des colonnes.'))
+}
+
+/** « Ma collection 2026 » écrit au-dessus du tableau : le nom des colonnes est quelques lignes plus bas. */
+function withoutTitleRows(table: ListTable): ListTable {
+  const known = (row: string[]) => row.filter((c) => c && isColumnName(c)).length
+  if (table.headers.filter((h) => h.trim()).length > 1 || known(table.headers)) return table
+  const at = table.rows.slice(0, 10).findIndex((r) => known(r) >= 2)
+  if (at < 0) return table
+  return {
+    ...table,
+    headers: table.rows[at].map((h) => h.trim()),
+    rows: table.rows.slice(at + 1),
+    images: table.images?.slice(at + 1),
+  }
+}
 
 /** Texte collé, ou contenu d'un CSV. */
 export function readListText(text: string): ListFile {
@@ -84,7 +101,10 @@ export async function readListFile(buffer: ArrayBuffer, media: MediaKind = 'jeu'
 const unreadable = () => failed(t('Ce tableur ne se lit pas : enregistre-le en .xlsx ou en .csv, puis réessaie.'))
 async function workbook(read: () => ListTable | Promise<ListTable>): Promise<ListFile> {
   try {
-    return tableOrError(await read())
+    const table = await read()
+    // L'export de Mediamwa ouvert dans un tableur puis enregistré en classeur : il met à jour les fiches, comme en CSV.
+    const text = toCsv([table.headers, ...table.rows])
+    return isOwnExport(text) ? { kind: 'mediamwa', text } : tableOrError(table)
   } catch (e) {
     return e instanceof LockedSheet ? failed(t('Ce tableur est protégé par un mot de passe : enlève-le, puis réessaie.')) : unreadable()
   }
