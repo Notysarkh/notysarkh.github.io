@@ -96,6 +96,8 @@ jobs:
         run: |
           APP=Products/Applications/App.app
           plutil -p $APP/Info.plist | grep -E "Version|MinimumOS|DTXcode|DTSDK|Identifier|DeviceFamily"
+          # L'icône (AppIcon.icon) est bien dans l'appli : l'outil d'Apple ne dit rien quand il ne la trouve pas.
+          plutil -p $APP/Info.plist | grep -q '"CFBundleIconName" => "AppIcon"'
           lipo -archs $APP/App
           du -sh $APP
           ls $APP $APP/fr.lproj

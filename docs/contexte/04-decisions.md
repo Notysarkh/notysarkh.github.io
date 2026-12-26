@@ -81,4 +81,8 @@
 - **Couleurs d'univers** : `--uni-*` pour un texte ou un dessin (lisible), `--tint-*` pour un aplat (les couleurs de l'icône).
 - **Police** : Instrument Sans (OFL), livrée avec l'appli. **Icônes** : Phosphor (MIT) ; la liste est dans `scripts/build-icons.mjs`, puis `npm run icons:ui`.
 - **Icône de l'appli** : un seul dessin, dans `scripts/build-app-icons.mjs` ; `npm run icons` refait le site, Android, iPhone et les fiches des magasins.
+  - Rond d'Android : dessin à part, les 5 tranches dans le cercle. Icône à thème : `ic_launcher_monochrome.xml`.
+  - iPhone : `ios/App/App/AppIcon.icon` (format Icon Composer), d'où le téléphone tire clair, sombre, transparent et teinté.
+  - Logo dans l'appli et à l'ouverture : `logo.svg`, sans fond (demande du 26/12/2026).
+- **Accueil** : la tuile de l'univers en cours a un contour ; les pochettes sont tirées au sort à chaque retour (`lib/pickCovers.ts`).
 - **Collection** : l'univers est le titre de l'écran (un appui ramène à l'accueil), avec le « ? » sur la même ligne ; il n'y a plus de bandeau au-dessus.

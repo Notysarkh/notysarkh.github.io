@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Logo de Mediamwa (identité du 26/12/2026) : l'icône de l'appli, des tranches plein cadre, une par univers.
-// Même dessin que public/icon.svg (scripts/build-app-icons.mjs).
+// Logo de Mediamwa (identité du 26/12/2026) : les tranches de l'icône, une par univers, sans fond : il se pose sur le clair
+// comme sur le sombre. Fabriqué par scripts/build-app-icons.mjs.
 </script>
 
 <template>
-  <img class="app-logo" src="/icon.svg" alt="" />
+  <img class="app-logo" src="/logo.svg" alt="" />
 </template>

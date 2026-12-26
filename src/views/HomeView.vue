@@ -1,5 +1,10 @@
+<script lang="ts">
+/** Pochettes montrées à la dernière visite de l'accueil (gardé d'une visite à l'autre). */
+let lastCovers: ReadonlySet<string> = new Set()
+</script>
+
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { useAllItems } from '../services/allItems'
@@ -7,12 +12,13 @@ import { useUniverseOrder } from '../services/universeOrder'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaInfo, type MediaKind } from '../lib/media'
+import { pickRandom } from '../lib/pickCovers'
 import { platformLabel } from '../lib/platforms'
 import { searchAll } from '../services/globalSearch'
 import { clearHomeSearch, homeQuery } from '../services/homeSearch'
 import { shortLocation } from '../services/layout'
 import CoverImage from '../components/CoverImage.vue'
-import { saveSetting, settings } from '../services/settings'
+import { currentMedia, saveSetting, settings } from '../services/settings'
 import { activeWishes } from '../services/wishlist'
 import { householdStatus, syncAge } from '../services/household'
 import Icon from '../components/Icon.vue'
@@ -65,19 +71,23 @@ const wishCount = computed(() => activeWishes(settings.wishlist).length)
 /** Univers aux boîtes carrées ; les autres sont plus hautes que larges. (Les tuiles se dessinent dans n'importe quel ordre.) */
 const SQUARE: MediaKind[] = ['cd', 'societe']
 
-/** Nombre d'objets et dernières pochettes par univers (la progression du rangement n'est plus affichée sur l'accueil). */
+// Pochettes des tuiles : tirées au sort, et renouvelées à chaque retour sur l'accueil (demande du 26/12/2026).
+// L'écran est recréé à chaque retour : une graine par visite, et on évite les pochettes de la visite d'avant.
+const seed = Math.floor(Math.random() * 2 ** 31)
+const seenBefore = lastCovers
+onBeforeUnmount(() => {
+  lastCovers = new Set([...stats.value.values()].flatMap((s) => s.covers.map((cd) => cd.id)))
+})
+/** Nombre d'objets et pochettes à montrer, par univers. */
 const stats = computed(() => {
-  const s = new Map<MediaKind, { total: number; latest: Cd[] }>()
-  for (const m of MEDIA) s.set(m.id, { total: 0, latest: [] })
+  const s = new Map<MediaKind, { total: number; pictured: Cd[]; covers: Cd[] }>()
+  for (const m of MEDIA) s.set(m.id, { total: 0, pictured: [], covers: [] })
   for (const item of all.value) {
     const u = s.get(mediaOf(item))!
     u.total++
-    if (!item.coverPhoto && !item.coverUrls.length) continue
-    // Une seule lecture de la liste, sans la trier : on garde les deux plus récents.
-    const [a, b] = u.latest
-    if (!a || item.createdAt > a.createdAt) u.latest = a ? [item, a] : [item]
-    else if (!b || item.createdAt > b.createdAt) u.latest = [a, item]
+    if (item.coverPhoto || item.coverUrls.length) u.pictured.push(item)
   }
+  for (const u of s.values()) u.covers = pickRandom(u.pictured, 2, seed, seenBefore)
   return s
 })
 
@@ -220,24 +230,25 @@ async function open(media: MediaKind) {
           v-for="m in universes"
           :key="m.id"
           class="tile"
-          :class="{ soon: m.comingInStep }"
+          :class="{ current: currentMedia() === m.id, soon: m.comingInStep }"
+          :aria-current="currentMedia() === m.id ? 'true' : undefined"
           :style="{ '--uni': `var(--uni-${m.id})`, '--vivid': `var(--tint-${m.id})` }"
           :aria-label="tileName(m)"
           @click="open(m.id)"
         >
           <span class="tile-label">{{ m.label }}</span>
           <span v-if="stats.get(m.id)!.total" class="tile-count">{{ stats.get(m.id)!.total }}</span>
-          <!-- Les dernières pochettes de l'univers ; sans pochette, son icône en grand. -->
+          <!-- Des pochettes de l'univers, au hasard ; sans pochette, son icône en grand. -->
           <span class="tile-art" :class="{ tall: !SQUARE.includes(m.id) }" aria-hidden="true">
             <CoverImage
-              v-for="cd in stats.get(m.id)!.latest"
+              v-for="cd in stats.get(m.id)!.covers"
               :key="cd.id"
               :urls="cd.coverUrls"
               :photo="cd.coverPhoto"
               :label="cd.title"
               class="art"
             />
-            <Icon v-if="!stats.get(m.id)!.latest.length" :name="m.icon" filled class="art-icon" />
+            <Icon v-if="!stats.get(m.id)!.covers.length" :name="m.icon" filled class="art-icon" />
           </span>
           <span v-if="!stats.get(m.id)!.total && m.comingInStep" class="tile-soon">{{
             t('Bientôt (étape {step})', { step: m.comingInStep })
@@ -279,7 +290,6 @@ async function open(media: MediaKind) {
   width: 40px;
   height: 40px;
   flex: none;
-  border-radius: 11px;
 }
 /* Univers : 2 grandes tuiles (les deux plus remplis) puis 3 petites sur une ligne, sans case vide. */
 .tiles {
@@ -314,6 +324,20 @@ async function open(media: MediaKind) {
 }
 .tile:nth-child(n + 3) .tile-label {
   font-size: 0.97rem;
+}
+/* L'univers en cours : celui que montrent Collection, Scanner et Rangement. */
+.tile.current {
+  background: color-mix(in oklab, var(--vivid) calc(var(--tint) * 1.7), var(--bg));
+}
+/* Le contour passe par-dessus les pochettes, pour faire tout le tour. */
+.tile.current::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 3px solid var(--uni);
+  border-radius: inherit;
+  pointer-events: none;
 }
 .tile:active {
   transform: scale(0.98);
