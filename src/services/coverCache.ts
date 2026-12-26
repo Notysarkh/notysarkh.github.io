@@ -27,7 +27,8 @@ interface Failure {
   bad?: boolean
 }
 
-const coverDb = new Dexie('mediamwa-pochettes') as Dexie & {
+// Exportée pour les essais iPhone (ios/essais/captures.ts), que le contrôle des types de src ne voit pas.
+export const coverDb = new Dexie('mediamwa-pochettes') as Dexie & {
   thumbs: EntityTable<Thumb, 'url'>
   failures: EntityTable<Failure, 'url'>
 }
