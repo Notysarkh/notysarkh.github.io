@@ -152,8 +152,8 @@ const MUSIC_IDS = [
   'releaseTypes',
 ] as const
 
-/** Compare la fiche au résultat choisi. `sameEdition` : trouvé par le code-barres ; `scanned` : code lu à l'instant sur la boîte. */
-export function compareWith(cd: Cd, found: CdDraft, sameEdition = false, scanned?: string): Completion {
+/** Compare la fiche au résultat choisi. `sameEdition` : trouvé par le code-barres. */
+export function compareWith(cd: Cd, found: CdDraft, sameEdition = false): Completion {
   const rows: CompletionRow[] = []
   const add = (key: RowKey, before: string | undefined, after: string | undefined, changes: Partial<Cd>, checked = !before) => {
     if (!after || (before && same(before, after))) return
@@ -201,9 +201,7 @@ export function compareWith(cd: Cd, found: CdDraft, sameEdition = false, scanned
     add('age', cd.minAge?.toString(), found.minAge?.toString(), { minAge: found.minAge })
   }
   // Code-barres d'un résultat trouvé par le titre : c'est peut-être une autre édition, donc décoché.
-  // Lu sur la boîte : c'est le bon, même si la fiche (liste importée) était notée « sans code-barres ».
-  if (scanned && !cd.barcode) add('barcode', undefined, scanned, { barcode: scanned, noBarcode: false })
-  else if (!cd.barcode && !cd.noBarcode) add('barcode', undefined, found.barcode, { barcode: found.barcode }, sameEdition)
+  if (!cd.barcode && !cd.noBarcode) add('barcode', undefined, found.barcode, { barcode: found.barcode }, sameEdition)
 
   const fill = (keys: readonly (keyof CdDraft)[]) => {
     for (const k of keys) if (cd[k] == null && found[k] != null) Object.assign(extra, { [k]: found[k] })

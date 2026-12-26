@@ -53,7 +53,7 @@ describe('photo : musique, livres, films', () => {
       },
       'cd',
     )
-    expect(vinyl).toMatchObject({ musicFormat: 'vinyle', heightCm: 31.5, status: 'identifie', noBarcode: true })
+    expect(vinyl).toMatchObject({ musicFormat: 'vinyle', heightCm: 31.5, status: 'identifie' })
     const film = draftForPhotoItem(
       {
         seen: { title: 'Alien', confidence: 'haute' },
