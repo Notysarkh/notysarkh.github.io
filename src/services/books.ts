@@ -1,5 +1,5 @@
 import type { BookKind, Candidate, CdDraft } from '../db/types'
-import { bnfEanVariants, canonicalBarcode } from '../lib/barcode'
+import { bnfEanVariants, canonicalBarcode, isbn10 } from '../lib/barcode'
 import { normalizeText } from '../lib/text'
 import { Throttle, throttledJson, throttledText, type Priority } from '../lib/throttle'
 import { frenchFirst } from '../lib/region'
@@ -19,17 +19,6 @@ import { fuzzyTerms } from '../lib/fuzzy'
 const BNF_SRU = 'https://catalogue.bnf.fr/api/SRU'
 const bnfThrottle = new Throttle(300, { maxInFlight: 3 })
 const olThrottle = new Throttle(1000)
-
-/** ISBN à 10 chiffres d'un ISBN 978… (les notices anciennes de la BnF ne connaissent que celui-là). */
-export function isbn10(isbn13: string): string | undefined {
-  const c = canonicalBarcode(isbn13)
-  if (!/^978\d{10}$/.test(c)) return undefined
-  const core = c.slice(3, 12)
-  let sum = 0
-  for (let i = 0; i < 9; i++) sum += Number(core[i]) * (10 - i)
-  const check = (11 - (sum % 11)) % 11
-  return core + (check === 10 ? 'X' : String(check))
-}
 
 /** Un ISBN imprimé en code-barres : EAN-13 commençant par 978 ou 979 (sauf 9790 = partitions). */
 export function isIsbn(code: string): boolean {
@@ -623,7 +612,7 @@ function bookDraftFromOlDoc(d: OlDoc): CdDraft {
   }
 }
 
-async function searchOpenLibrary(title: string, author: string): Promise<Candidate[]> {
+export async function searchOpenLibrary(title: string, author: string): Promise<Candidate[]> {
   const params = new URLSearchParams({
     limit: '15',
     fields: 'key,title,subtitle,author_name,first_publish_year,publisher,number_of_pages_median,cover_i,subject,isbn',

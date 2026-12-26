@@ -6,7 +6,7 @@ import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { parseBoardInfo, type BoardInfo } from '../lib/boardGames'
 import { addVisionCost } from '../lib/visionCost'
 import { saveSetting, settings } from './settings'
-import { demoReady, ensureKeyConsent, readWithDemo } from './demo'
+import { demoReady, ensureKeyConsent, readPageWithDemo, readWithDemo } from './demo'
 import { recoverIfUpdated } from './updates'
 import { recordPhotoRead } from './perf'
 import { rawLabels, t } from '../i18n'
@@ -124,6 +124,116 @@ ${COMMON}`,
   },
 }
 
+// --- Page d'une liste (PDF scanné) : Claude recopie les lignes, l'écran d'import les reprend comme un tableur. ---
+
+/** Colonnes demandées à Claude pour une page de liste, dans l'ordre. */
+export const PAGE_FIELDS = ['title', 'creator', 'support', 'year', 'barcode', 'condition', 'paid', 'value', 'date', 'notes'] as const
+export type PageRow = Record<(typeof PAGE_FIELDS)[number], string>
+
+const PAGE_WORDS: Record<MediaKind, { creator: string; support: string }> = {
+  jeu: { creator: 'l’éditeur', support: 'la console' },
+  societe: { creator: 'l’éditeur', support: 'chaîne vide' },
+  livre: { creator: 'l’auteur', support: 'chaîne vide' },
+  cd: { creator: 'l’artiste ou le groupe', support: 'le format (CD, vinyle, 2xLP…)' },
+  video: { creator: 'le réalisateur', support: 'le support (DVD, Blu-ray…)' },
+}
+
+function pagePrompt(media: MediaKind): { system: string; question: string } {
+  const what = PROMPTS[media].what
+  const { creator, support } = PAGE_WORDS[media]
+  return {
+    question: `Recopie la liste de ${what} de cette page.`,
+    system: `Tu recopies une liste de ${what} tenue par un collectionneur, à partir de l'image d'une page (tableau, liste à puces, inventaire scanné ou photographié).
+Une ligne par objet, dans l'ordre de la page (colonne de gauche, puis colonne de droite). Pour chaque ligne, donne :
+- title : le titre ;
+- creator : ${creator} ;
+- support : ${support} ;
+- year : l'année de sortie ou d'édition ;
+- barcode : le code-barres, l'EAN ou l'ISBN ;
+- condition : l'état ;
+- paid : le prix payé ou d'achat ;
+- value : tout autre prix (valeur, cote, prix sans précision) ;
+- date : la date d'achat, telle qu'elle est écrite ;
+- notes : les autres remarques de la ligne.
+Recopie ce qui est écrit, sans corriger ni compléter : une chaîne vide pour ce qui manque ou ne se lit pas. Un titre sur deux lignes est un seul objet.
+Un intertitre (console, artiste, genre…) vaut pour les lignes en dessous : mets-le dans le champ qui lui correspond.
+Ignore le titre de la page, les noms de colonnes, les totaux et les numéros de page. Sans liste sur la page, renvoie une liste vide.`,
+  }
+}
+
+/** Forme de la réponse imposée à Claude pour une page de liste. */
+const PAGE_SCHEMA = {
+  type: 'object',
+  properties: {
+    rows: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: Object.fromEntries(PAGE_FIELDS.map((f) => [f, { type: 'string' }])),
+        required: [...PAGE_FIELDS],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['rows'],
+  additionalProperties: false,
+}
+
+/** Ne garde que des lignes bien formées, avec un titre. */
+export function toPageRows(rows: unknown): PageRow[] {
+  if (!Array.isArray(rows)) return []
+  return rows
+    .filter((r): r is PageRow => !!r && typeof r === 'object' && PAGE_FIELDS.every((f) => typeof (r as PageRow)[f] === 'string'))
+    .filter((r) => r.title.trim())
+}
+
+/** Une page serrée : une centaine de lignes, environ 100 jetons chacune. */
+const PAGE_MAX_TOKENS = 16_000
+const PAGE_TOO_LONG = 'Page trop longue pour être lue en une fois.'
+
+/** Lit une page de liste (image) avec la clé, ou avec une lecture offerte. */
+export async function readListPage(dataUrl: string, media: MediaKind): Promise<PageRow[]> {
+  if (!hasAnthropicKey()) {
+    if (!demoReady()) throw new Error(t('Clé Anthropic à saisir pour lire avec Claude.'))
+    return toPageRows(await readPageWithDemo(dataUrl, media, t(PAGE_TOO_LONG)))
+  }
+  if (!(await ensureKeyConsent())) throw new Error(t('Lecture annulée.'))
+  const { default: Anthropic } = await import('@anthropic-ai/sdk').catch(() => {
+    recoverIfUpdated()
+    throw new Error(t(PHOTO_NEEDS_INTERNET))
+  })
+  // Une page pleine fait une longue réponse : deux minutes au lieu d'une.
+  const client = new Anthropic({ apiKey: settings.anthropicKey.trim(), dangerouslyAllowBrowser: true, timeout: 2 * READ_TIMEOUT_MS })
+  const { system, question } = pagePrompt(media)
+  const response = await client.messages
+    .create({
+      model: VISION_MODEL,
+      max_tokens: PAGE_MAX_TOKENS,
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: PAGE_SCHEMA } },
+      system,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: dataUrl.split(',', 2)[1] } },
+            { type: 'text', text: question },
+          ],
+        },
+      ],
+    })
+    .catch((e: unknown) => {
+      throw new Error(t(visionErrorMessage(e)))
+    })
+  if (response.usage) saveSetting('visionSpend', addVisionCost(settings.visionSpend, response.usage)).catch(() => {})
+  if (response.stop_reason === 'refusal') throw new Error(t('Claude a refusé de lire cette photo.'))
+  if (response.stop_reason === 'max_tokens') throw new Error(t(PAGE_TOO_LONG))
+  try {
+    return toPageRows((JSON.parse(response.content.map((b) => (b.type === 'text' ? b.text : '')).join('')) as { rows?: unknown }).rows)
+  } catch {
+    throw new Error(t("La réponse n'a pas pu être lue : réessaie."))
+  }
+}
+
 /** Indice ajouté à la question pour les jeux vidéo : la console choisie à l'écran. */
 function hintText(media: MediaKind, hint?: Platform): string {
   return media === 'jeu' && hint
@@ -138,12 +248,18 @@ function hintText(media: MediaKind, hint?: Platform): string {
 export function promptsForRelay(): {
   prompts: Record<MediaKind, { system: string; question: string }>
   platforms: Record<string, string>
+  pages: { prompts: Record<MediaKind, { system: string; question: string }>; schema: typeof PAGE_SCHEMA; maxTokens: number }
 } {
   const prompts = Object.fromEntries(Object.entries(PROMPTS).map(([m, p]) => [m, { system: p.system, question: p.question }])) as Record<
     MediaKind,
     { system: string; question: string }
   >
-  return { prompts, platforms: Object.fromEntries(KNOWN.map((p) => [p.id, p.label])) }
+  const pages = Object.fromEntries((Object.keys(PROMPTS) as MediaKind[]).map((m) => [m, pagePrompt(m)])) as typeof prompts
+  return {
+    prompts,
+    platforms: Object.fromEntries(KNOWN.map((p) => [p.id, p.label])),
+    pages: { prompts: pages, schema: PAGE_SCHEMA, maxTokens: PAGE_MAX_TOKENS },
+  }
 }
 
 /** Une ligne brute renvoyée par Claude (sortie structurée), directement ou via le relais. */

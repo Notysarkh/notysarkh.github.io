@@ -1,5 +1,6 @@
 import { newId } from '../db/database'
 import type { Cd, CdDraft, Platform } from '../db/types'
+import { sameBarcode } from '../lib/barcode'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { sameSeries } from '../lib/releases'
 import { normalizeText, remembering, similarity } from '../lib/text'
@@ -21,7 +22,7 @@ export interface Wish {
   creator?: string
   /** Jeux : la console voulue (absente = n'importe laquelle). */
   platform?: Platform
-  /** Une édition précise (rarement connue). */
+  /** L'édition scannée ou choisie pour acheter : sert aux liens des boutiques. L'envie vaut toujours pour toutes les éditions. */
   barcode?: string
   /** Musique : l'album MusicBrainz (toutes ses éditions). */
   mbReleaseGroupId?: string
@@ -74,7 +75,8 @@ export function matchWish(target: WishTarget, list: Wish[] = activeWishes()): Wi
   const t = workKey(target.title)
   return list.find((w) => {
     if (w.removedAt || w.media !== media) return false
-    if (w.barcode && target.barcode) return w.barcode === target.barcode
+    // Même code : c'est elle. Un autre code n'exclut rien (une autre édition de la même œuvre convient aussi).
+    if (sameBarcode(w.barcode, target.barcode)) return true
     if (w.mbReleaseGroupId && target.mbReleaseGroupId) return w.mbReleaseGroupId === target.mbReleaseGroupId
     if (w.series && w.volume && target.series && numbersOf(target).includes(w.volume) && sameSeries(w.series, target.series)) return true
     if (!t || workKey(w.title) !== t) return false
@@ -137,6 +139,7 @@ export function wishFromDraft(
     title: draft.title,
     ...(media !== 'jeu' && !unknownCreator(draft.artist) ? { creator: draft.artist } : {}),
     ...(media === 'jeu' && draft.platform ? { platform: draft.platform } : {}),
+    ...(draft.barcode ? { barcode: draft.barcode } : {}),
     ...(draft.mbReleaseGroupId ? { mbReleaseGroupId: draft.mbReleaseGroupId } : {}),
     ...(draft.coverUrls[0] ? { coverUrl: draft.coverUrls[0] } : {}),
     ...(extra.maxPrice != null ? { maxPrice: extra.maxPrice } : {}),

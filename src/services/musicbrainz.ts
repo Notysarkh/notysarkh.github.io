@@ -116,6 +116,23 @@ export function lookupReleaseGroup(id: string, priority: Priority = 'normal'): P
   return get<MbReleaseGroup>(`release-group/${id}`, { inc: 'genres+tags+artist-credits+ratings' }, priority)
 }
 
+/** Les éditions d'un album (100 au plus) : support, label, pays, code-barres. */
+export async function releasesOfGroup(id: string, priority: Priority = 'high'): Promise<MbRelease[]> {
+  const data = await get<{ releases?: MbRelease[] }>('release', { 'release-group': id, inc: 'labels+media', limit: '100' }, priority)
+  return data.releases ?? []
+}
+
+/** La page Discogs d'un album (toutes ses éditions en vente), si MusicBrainz la connaît. */
+export async function discogsPageOfGroup(id: string, priority: Priority = 'high'): Promise<string | undefined> {
+  const data = await get<{ relations?: { type: string; url?: { resource: string } }[] }>(
+    `release-group/${id}`,
+    { inc: 'url-rels' },
+    priority,
+  )
+  const url = data.relations?.find((r) => r.type === 'discogs')?.url?.resource
+  return url && /^https:\/\/www\.discogs\.com\/master\/\d+$/.test(url) ? url : undefined
+}
+
 export interface MbArtist {
   id: string
   name: string

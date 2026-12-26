@@ -1,9 +1,10 @@
 import { t } from '../i18n'
 import type { MediaKind } from '../lib/media'
-import { PdfLockedError, readPdfText } from '../lib/pdf'
+import { openPdfPages, PdfLockedError, readPdfText } from '../lib/pdf'
 import { readPdfList, type ListLine, type TextBox } from '../lib/pdfTable'
 import { isColumnName, platformCell } from './listImport'
 import { recoverIfUpdated } from './updates'
+import { readListPage, type PageRow } from './vision'
 import type { ListFile, ListTable } from './listFile'
 
 // Import d'une liste en PDF : le texte est lu sur l'appareil (rien n'est envoyé), puis rangé en tableau.
@@ -44,12 +45,12 @@ function listTable(items: ListLine[], media: MediaKind): { headers: string[]; ro
   return { headers: kept.map((c) => c.name), rows: items.map((_, r) => kept.map((c) => c.values[r])) }
 }
 
-/** Le texte des pages → le tableau de l'écran d'import ; `imagePages` : pages sans texte, donc pas lues. */
+/** Le texte des pages → le tableau de l'écran d'import ; `unreadPages` : pages sans texte, donc pas lues. */
 export function pdfTable(pages: TextBox[][], media: MediaKind): ListTable {
   const list = readPdfList(pages, isColumnName)
   const table = list.kind === 'tableau' ? { headers: list.headers, rows: list.rows } : listTable(list.items, media)
-  const imagePages = pages.filter((p) => !p.length).length
-  return { ...table, ...(imagePages ? { imagePages } : {}) }
+  const unreadPages = pages.filter((p) => !p.length).length
+  return { ...table, pdfPages: pages.length, ...(unreadPages ? { unreadPages } : {}) }
 }
 
 export async function readPdfFile(buffer: ArrayBuffer, media: MediaKind): Promise<ListFile> {
@@ -65,8 +66,54 @@ export async function readPdfFile(buffer: ArrayBuffer, media: MediaKind): Promis
       navigator.onLine ? t('Ce PDF ne se lit pas ici.') : t('Le premier PDF demande internet : vérifie ta connexion, puis réessaie.'),
     )
   }
-  if (!pages.some((p) => p.length))
-    return failed(t('Ce PDF ne contient que des images (scan ou photo) : son texte ne peut pas encore être lu.'))
+  if (!pages.some((p) => p.length)) return { kind: 'scan', pages: pages.length }
   const table = pdfTable(pages, media)
   return table.rows.length ? { kind: 'tableau', table } : failed(t('Aucune ligne trouvée dans ce PDF.'))
+}
+
+/** Lignes lues par Claude → le tableau de l'écran d'import, sans les colonnes vides. */
+export function pageTable(rows: PageRow[], media: MediaKind): ListTable {
+  const names: Record<keyof PageRow, string> = {
+    title: t('Titre'),
+    creator: media === 'cd' ? t('Artiste') : media === 'livre' ? t('Auteur') : media === 'video' ? t('Réalisateur') : t('Éditeur'),
+    support: media === 'jeu' ? t('Console') : t('Support'),
+    year: t('Année'),
+    barcode: t('Code-barres'),
+    condition: t('État'),
+    paid: t('Prix payé'),
+    value: t('Valeur'),
+    date: t("Date d'achat"),
+    notes: t('Notes'),
+  }
+  const kept = (Object.keys(names) as (keyof PageRow)[]).filter((f) => f === 'title' || rows.some((r) => r[f].trim()))
+  return { headers: kept.map((f) => names[f]), rows: rows.map((r) => kept.map((f) => r[f].trim())) }
+}
+
+/**
+ * Lit les `count` premières pages avec Claude, une par une. Une page qui échoue arrête la lecture ; ce qui est déjà lu
+ * est gardé, et les pages manquantes sont signalées. L'erreur n'est lancée que si rien n'a été lu.
+ */
+export async function readPdfWithClaude(
+  buffer: ArrayBuffer,
+  media: MediaKind,
+  pages: { count: number; total: number },
+  run: { onPage: (done: number) => void; stopped: () => boolean },
+): Promise<ListTable> {
+  const { picture, close } = await openPdfPages(buffer)
+  const rows: PageRow[] = []
+  let done = 0
+  let why: string | undefined
+  try {
+    while (done < pages.count && !run.stopped()) {
+      rows.push(...(await readListPage(await picture(done + 1), media)))
+      run.onPage(++done)
+    }
+  } catch (e) {
+    if (!rows.length) throw e
+    why = e instanceof Error ? e.message : String(e)
+  } finally {
+    close()
+  }
+  const unreadPages = pages.total - done
+  return { ...pageTable(rows, media), ...(unreadPages ? { unreadPages, ...(why ? { unreadWhy: why } : {}) } : {}) }
 }

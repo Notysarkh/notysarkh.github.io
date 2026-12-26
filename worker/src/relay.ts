@@ -2,6 +2,7 @@ import type { Caps, QuotaKey, Reservation } from './quota'
 import type { DemoError, Env, Media, RawSeen } from './types'
 
 // Le relais du mode démo : il lit une photo avec Claude Haiku, avec la clé de Mediamwa, pour un appareil sans clé.
+// (« page » : une page de liste scannée, dont il recopie les lignes.)
 // Il ne sait faire que ça : la demande à Claude est construite ici, avec les consignes figées de l'appli
 // (prompts.json). L'appli n'envoie que la photo, l'univers et la console choisie. Aucune photo n'est gardée.
 
@@ -13,6 +14,8 @@ const MEDIA: Media[] = ['jeu', 'livre', 'cd', 'video', 'societe']
 export interface Prompts {
   prompts: Record<Media, { system: string; question: string }>
   platforms: Record<string, string>
+  /** Page de liste (PDF scanné) : consignes, forme et taille de la réponse. */
+  pages: { prompts: Record<Media, { system: string; question: string }>; schema: Record<string, unknown>; maxTokens: number }
 }
 
 export interface ReadRequest {
@@ -20,6 +23,8 @@ export interface ReadRequest {
   token: string
   media: Media
   hint?: string
+  /** Page de liste, et non photo d'objets. */
+  page?: boolean
   mediaType: 'image/jpeg' | 'image/png'
   image: string
 }
@@ -37,10 +42,11 @@ export function parseReadRequest(body: unknown, p: Prompts): ReadRequest | undef
   const image = str(b.image)
   if (!/^[\w-]{8,64}$/.test(device) || !token || token.length > 4096) return undefined
   if (!MEDIA.includes(media)) return undefined
+  if (b.page !== undefined && b.page !== true) return undefined
   if (hint && !(media === 'jeu' && Object.hasOwn(p.platforms, hint))) return undefined
   if (mediaType !== 'image/jpeg' && mediaType !== 'image/png') return undefined
   if (!image || image.length > MAX_IMAGE || !/^[A-Za-z0-9+/]+=*$/.test(image)) return undefined
-  return { device, token, media, ...(hint ? { hint } : {}), mediaType, image }
+  return { device, token, media, ...(hint ? { hint } : {}), ...(b.page ? { page: true } : {}), mediaType, image }
 }
 
 /** Forme de la réponse imposée à Claude (identique à celle de l'appli). */
@@ -69,12 +75,15 @@ export const OUTPUT_SCHEMA = {
 
 /** La demande envoyée à Claude : modèle, consignes et taille de réponse imposés par le relais. */
 export function claudeParams(r: ReadRequest, p: Prompts) {
-  const prompt = p.prompts[r.media]
+  const prompt = r.page ? p.pages.prompts[r.media] : p.prompts[r.media]
   const hint = r.hint ? ` Les jeux photographiés sont probablement sur ${p.platforms[r.hint]} (sauf indice contraire).` : ''
   return {
     model: MODEL,
-    max_tokens: 8000,
-    output_config: { effort: 'low' as const, format: { type: 'json_schema' as const, schema: OUTPUT_SCHEMA } },
+    max_tokens: r.page ? p.pages.maxTokens : 8000,
+    output_config: {
+      effort: 'low' as const,
+      format: { type: 'json_schema' as const, schema: r.page ? p.pages.schema : (OUTPUT_SCHEMA as Record<string, unknown>) },
+    },
     system: prompt.system,
     messages: [
       {
@@ -103,6 +112,20 @@ export function parseItems(text: string): RawSeen[] | undefined {
         )
       })
       .map(({ title, creator, format, volume, confidence }) => ({ title, creator, format, volume, confidence }))
+  } catch {
+    return undefined
+  }
+}
+
+/** Lignes d'une page de liste : seulement des champs attendus, en texte. */
+export function parseRows(text: string, p: Prompts): Record<string, string>[] | undefined {
+  const fields = (p.pages.schema as { properties: { rows: { items: { required: string[] } } } }).properties.rows.items.required
+  try {
+    const parsed = JSON.parse(text) as { rows?: unknown }
+    if (!Array.isArray(parsed.rows)) return undefined
+    return parsed.rows
+      .filter((r): r is Record<string, string> => !!r && fields.every((f) => typeof (r as Record<string, unknown>)[f] === 'string'))
+      .map((r) => Object.fromEntries(fields.map((f) => [f, r[f]])))
   } catch {
     return undefined
   }
@@ -180,10 +203,10 @@ export async function handleRead(request: Request, env: Env, p: Prompts, deps: D
   }
   if (res.stop === 'refusal') return fail('refusal', 422, cors, seat.remaining)
   if (res.stop === 'max_tokens') return fail('too_many', 422, cors, seat.remaining)
-  const items = parseItems(res.text)
-  if (!items) return fail('upstream', 502, cors, seat.remaining)
+  const read = r.page ? { rows: parseRows(res.text, p) } : { items: parseItems(res.text) }
+  if (!Object.values(read)[0]) return fail('upstream', 502, cors, seat.remaining)
   // timing : durées en millisecondes (réception de la photo, vérifications, lecture par Claude), affichées dans le Diagnostic de l'appli.
-  return Response.json({ items, remaining: seat.remaining, timing }, { headers: cors })
+  return Response.json({ ...read, remaining: seat.remaining, timing }, { headers: cors })
 }
 
 /** Adresse IP hachée avec un sel secret et la date : impossible de retrouver l'adresse, ni de relier deux jours. */

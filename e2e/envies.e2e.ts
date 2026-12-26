@@ -103,3 +103,30 @@ test('compléter en ligne un livre sans code-barres : celui du livre le retrouve
   await page.getByRole('button', { name: 'Compléter la fiche' }).click()
   await expect(page.getByText('9782070360024')).toBeVisible()
 })
+
+test('acheter une envie : choisir une édition ouvre les boutiques sur son code-barres, et le choix reste', async ({ page }) => {
+  await page.route('https://catalogue.bnf.fr/api/SRU**', (route) =>
+    route.fulfill({
+      headers: cors,
+      contentType: 'text/xml',
+      body: book('TEST Alpha').replace(
+        field('200', 'a', 'TEST Alpha'),
+        field('010', 'a', '978-2-07-036002-4') + field('200', 'a', 'TEST Alpha'),
+      ),
+    }),
+  )
+  const wish = { id: 'w1', media: 'livre', title: 'TEST Alpha', addedAt: 1, updatedAt: 1 }
+  await setSetting(page, 'country', 'FR')
+  await setSetting(page, 'wishlist', [wish])
+  await openWishes(page)
+  await page.getByRole('button', { name: 'Acheter TEST Alpha' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Acheter' })
+  await expect(sheet.getByRole('link', { name: /Fnac/ })).toHaveAttribute('href', /Search=TEST%20Alpha$/)
+  await sheet.getByRole('button', { name: /Toutes les éditions/ }).click()
+  await sheet.getByRole('radio', { name: /TEST Alpha/ }).click()
+  await expect(sheet.getByRole('link', { name: /Fnac/ })).toHaveAttribute('href', /Search=9782070360024$/)
+  await expect(sheet.getByRole('link', { name: /Place des Libraires/ })).toHaveAttribute('href', /9782070360024/)
+  await sheet.getByRole('button', { name: 'Fermer' }).click()
+  await page.getByRole('button', { name: 'Acheter TEST Alpha' }).click()
+  await expect(sheet.getByRole('link', { name: /Fnac/ })).toHaveAttribute('href', /Search=9782070360024$/)
+})
