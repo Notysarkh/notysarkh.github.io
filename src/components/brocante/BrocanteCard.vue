@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import type { GameCondition } from '../../db/types'
 import { t } from '../../i18n'
 import { CONDITION_RANK, CONDITION_SHORT } from '../../lib/gameInfo'
-import { MEDIA, itemLabel, mediaInfo, type MediaKind } from '../../lib/media'
+import { itemLabel, mediaInfo, type MediaKind } from '../../lib/media'
+import { useUniverseOrder } from '../../services/universeOrder'
 import { platformLabel } from '../../lib/platforms'
 import { currencySymbol } from '../../lib/region'
 import { seasonsText } from '../../lib/seasons'
@@ -15,6 +16,9 @@ import { currentMedia, settings } from '../../services/settings'
 import { addWish, wishFromDraft } from '../../services/wishlist'
 import CoverImage from '../CoverImage.vue'
 import Icon from '../Icon.vue'
+
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
 
 // Brocante : un objet vérifié. « Je l'ai déjà ? », manques et envies, prix, puis « Je l'achète ».
 
@@ -232,7 +236,14 @@ async function wishIt() {
         </label>
       </div>
       <div v-if="!item.media" class="row chips" role="radiogroup" :aria-label="t('Univers')">
-        <button v-for="m in MEDIA" :key="m.id" type="button" class="chip" :class="{ active: buyMedia === m.id }" @click="buyMedia = m.id">
+        <button
+          v-for="m in universeOrder"
+          :key="m.id"
+          type="button"
+          class="chip"
+          :class="{ active: buyMedia === m.id }"
+          @click="buyMedia = m.id"
+        >
           <Icon :name="m.icon" /> {{ m.label }}
         </button>
       </div>

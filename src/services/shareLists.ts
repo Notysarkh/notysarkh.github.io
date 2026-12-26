@@ -1,6 +1,6 @@
 import type { Cd } from '../db/types'
 import { gameCopyText } from '../lib/gameInfo'
-import { MEDIA, itemLabel, mediaOf, type MediaKind } from '../lib/media'
+import { universesByCount, type MediaInfo, itemLabel, mediaOf, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { fmtDate, t } from '../i18n'
 import { money } from './prices'
@@ -32,22 +32,26 @@ export function tradeLine(cd: Cd): string {
   return itemLabel(cd)
 }
 
-/** Lignes regroupées par univers (dans l'ordre des univers), triées par titre. */
-function grouped<T>(items: T[], mediaOfItem: (x: T) => MediaKind, line: (x: T) => string): ShareGroup[] {
-  return MEDIA.map((m) => ({
-    media: m.id,
-    label: m.label,
-    lines: items
-      .filter((x) => mediaOfItem(x) === m.id)
-      .map(line)
-      .sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' })),
-  })).filter((g) => g.lines.length)
+/** Lignes regroupées par univers (le plus rempli de la collection d'abord), triées par titre. */
+function grouped<T>(universes: MediaInfo[], items: T[], mediaOfItem: (x: T) => MediaKind, line: (x: T) => string): ShareGroup[] {
+  return universes
+    .map((m) => ({
+      media: m.id,
+      label: m.label,
+      lines: items
+        .filter((x) => mediaOfItem(x) === m.id)
+        .map(line)
+        .sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' })),
+    }))
+    .filter((g) => g.lines.length)
 }
 
 export function shareLists(all: Cd[], wishlist: Wish[]): { wanted: ShareGroup[]; trade: ShareGroup[] } {
+  const universes = universesByCount(all)
   return {
-    wanted: grouped(activeWishes(wishlist), (w) => w.media, wishLine),
+    wanted: grouped(universes, activeWishes(wishlist), (w) => w.media, wishLine),
     trade: grouped(
+      universes,
       all.filter((c) => c.forTrade),
       (c) => mediaOf(c),
       tradeLine,

@@ -4,7 +4,8 @@ import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
-import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
+import { mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import { updateCd } from '../services/collection'
 import { findCover, firstLoading, wantsCover } from '../services/covers'
 import { hasRawgKey } from '../services/rawg'
@@ -15,6 +16,9 @@ import BackLink from '../components/BackLink.vue'
 import { beginLongWork } from '../services/longWork'
 import { isNativeApp } from '../services/native'
 import { isIosApp } from '../lib/device'
+
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
 
 // « Pochettes manquantes » : les fiches des 4 univers sans pochette (aucune adresse, ou aucune qui donne une image),
 // complétées automatiquement. Une fiche restée sans résultat est notée et n'est plus recherchée d'office.
@@ -39,7 +43,7 @@ const fresh = computed(() => missing.value.filter((c) => !c.coverSearchedAt))
 const tried = computed(() => missing.value.filter((c) => c.coverSearchedAt))
 const todo = computed(() => (retry.value ? missing.value : fresh.value))
 const perMedia = computed(() =>
-  MEDIA.map((m) => ({ m, n: missing.value.filter((c) => mediaOf(c) === m.id).length })).filter((x) => x.n || has(x.m.id)),
+  universeOrder.value.map((m) => ({ m, n: missing.value.filter((c) => mediaOf(c) === m.id).length })).filter((x) => x.n || has(x.m.id)),
 )
 const all = kept('all', ref<Cd[]>([]))
 const has = (id: MediaKind) => all.value.some((c) => mediaOf(c) === id)

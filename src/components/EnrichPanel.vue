@@ -5,6 +5,7 @@ import { enrichJob, startEnrich, stopEnrich } from '../services/enrichJob'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { useAllItems } from '../services/allItems'
 import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import {
   artistsToCheckSortName,
   cdsWithoutDiscogs,
@@ -20,6 +21,9 @@ import { hasTmdbKey } from '../services/tmdb'
 import { needsScores, scoresAvailable } from '../services/scores'
 import { needsDuration } from '../services/durations'
 import { fmtTime, plural, t } from '../i18n'
+
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
 
 // « Compléter mes fiches » : un seul bouton pour tout ce que l'appli peut aller chercher en ligne, à la suite :
 // 0. images, genres, années, auteurs… qui manquent, dans tous les univers (services/missingSearch.ts) ;
@@ -59,11 +63,14 @@ const SCORE_UNIVERSES: { id: MediaKind; label: string; need: string }[] = [
   { id: 'cd', label: 'Musique', need: '' },
 ]
 const scoresToDo = computed(() =>
-  SCORE_UNIVERSES.map((u) => ({
-    ...u,
-    available: scoresAvailable(u.id),
-    count: all.value.filter((c) => mediaOf(c) === u.id && needsScores(c, everything.value)).length,
-  })).filter((u) => u.count),
+  universeOrder.value
+    .flatMap((m) => SCORE_UNIVERSES.filter((u) => u.id === m.id))
+    .map((u) => ({
+      ...u,
+      available: scoresAvailable(u.id),
+      count: all.value.filter((c) => mediaOf(c) === u.id && needsScores(c, everything.value)).length,
+    }))
+    .filter((u) => u.count),
 )
 const scoresCount = computed(() => scoresToDo.value.filter((u) => u.available).reduce((n, u) => n + u.count, 0))
 const durations = computed(() => all.value.filter((c) => needsDuration(c, everything.value)).length)

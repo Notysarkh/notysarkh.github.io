@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
 import Icon from '../components/Icon.vue'
 import UniverseChips from '../components/UniverseChips.vue'
-import { currentMedia } from '../services/settings'
-import { useAllItems } from '../services/allItems'
+import { allItemsNow, useAllItems } from '../services/allItems'
 import type { Cd } from '../db/types'
-import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import { hasPile } from '../services/pile'
 import { locationLabel } from '../services/layout'
 import {
@@ -24,17 +24,27 @@ import {
 import { plural, shown as shownName, t } from '../i18n'
 import { kept } from '../services/screenState'
 
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
+
 // « Que lire, voir, écouter ou jouer ce soir ? » : 3 suggestions, et « Autre chose » pour en tirer 3 autres.
 
 const all = useAllItems()
 const loaded = kept('loaded', ref(false))
 /** La base a été lue au moins une fois (collection vide comprise : on affiche alors l'état vide). */
 const ready = ref(false)
-// L'univers en cours est présélectionné (sinon « Ce soir » propose des jeux vidéo depuis la Musique).
-const filters = kept('filters', ref<TonightFilters>({ media: currentMedia(), genre: '', time: 'any', mood: 'any', minRating: 0 })).value
+onMounted(async () => {
+  await allItemsNow().catch(() => {})
+  ready.value = true
+})
+// L'univers le plus rempli est présélectionné (demande du 26/12/2026 ; avant : l'univers en cours).
+const filters = kept(
+  'filters',
+  ref<TonightFilters>({ media: universeOrder.value[0].id, genre: '', time: 'any', mood: 'any', minRating: 0 }),
+).value
 
 /** Univers présents dans la collection (les autres ne sont pas proposés). */
-const universes = computed(() => MEDIA.filter((m) => all.value.some((c) => mediaOf(c) === m.id)))
+const universes = computed(() => universeOrder.value.filter((m) => all.value.some((c) => mediaOf(c) === m.id)))
 // Univers en cours vide : on repasse sur « Tout ».
 watch(universes, (list) => {
   if (list.length && filters.media !== 'any' && !list.some((m) => m.id === filters.media)) filters.media = 'any'
@@ -65,14 +75,17 @@ function restart() {
   another()
 }
 
-// Premier tirage dès que la collection est lue ; nouveau tirage à chaque changement de filtre.
-watch(all, (v) => {
-  ready.value = true
-  if (!loaded.value && v.length) {
+// Premier tirage dès que la collection est lue (souvent déjà le cas à l'ouverture) ; nouveau tirage à chaque changement de filtre.
+watch(
+  all,
+  (v) => {
+    if (loaded.value || !v.length) return
     loaded.value = true
+    filters.media = universeOrder.value[0].id
     another()
-  }
-})
+  },
+  { immediate: true },
+)
 watch(
   () => filters.media,
   () => {

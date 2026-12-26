@@ -4,11 +4,15 @@ import Icon from '../components/Icon.vue'
 import EnrichPanel from '../components/EnrichPanel.vue'
 import UniverseChips from '../components/UniverseChips.vue'
 import { useAllItems } from '../services/allItems'
-import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
+import { mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import type { IconName } from '../lib/icons'
 import { MISSING_KEYS, summarizeMissing, type MissingKey } from '../services/missingInfo'
 import { plural, t } from '../i18n'
 import { kept } from '../services/screenState'
+
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
 
 // « Infos manquantes » (option A du 19/12/2026) : le score des fiches complètes, le bouton « Tout compléter »
 // (recherche en ligne), puis une ligne par info avec le nombre de fiches où elle manque. Une ligne ouverte
@@ -21,7 +25,7 @@ const counts = computed(() => {
   for (const c of all.value) out[mediaOf(c)] = (out[mediaOf(c)] ?? 0) + 1
   return out
 })
-const universes = computed(() => MEDIA.filter((m) => counts.value[m.id]))
+const universes = computed(() => universeOrder.value.filter((m) => counts.value[m.id]))
 const items = computed(() => (filter.value === 'any' ? all.value : all.value.filter((c) => mediaOf(c) === filter.value)))
 const summary = computed(() => summarizeMissing(items.value))
 const pct = computed(() => (summary.value.total ? Math.round((summary.value.complete / summary.value.total) * 100) : 0))

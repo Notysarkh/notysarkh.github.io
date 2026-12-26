@@ -136,9 +136,9 @@ describe('recherche dans tous les univers', () => {
     item({ media: 'livre', title: 'Zelda : l’encyclopédie' }),
     item({ media: 'jeu', title: 'Mario Kart' }),
   ]
-  it('regroupe par univers, dans l’ordre des univers, avec fautes de frappe', () => {
+  it('regroupe par univers, le plus rempli de la collection d’abord, avec fautes de frappe', () => {
     const groups = searchAll(all, 'zelfa')
-    expect(groups.map((g) => g.media)).toEqual(['cd', 'livre', 'jeu'])
+    expect(groups.map((g) => g.media)).toEqual(['jeu', 'cd', 'livre'])
     expect(groups.find((g) => g.media === 'jeu')!.total).toBe(1)
   })
   it('limite chaque groupe sans perdre le total', () => {

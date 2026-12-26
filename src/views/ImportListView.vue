@@ -9,7 +9,8 @@ import { readListFile, readListText, readZipFile, type ListFile, type ListTable 
 import { computed, ref } from 'vue'
 import { useAllItems } from '../services/allItems'
 import { CONDITION_SHORT, REGION_SHORT } from '../lib/gameInfo'
-import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
+import { mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import { platformLabel } from '../lib/platforms'
 import { addCd } from '../services/collection'
 import { importCsvText, type CsvReport } from '../services/csvExport'
@@ -36,6 +37,9 @@ import { money } from '../services/prices'
 import { currentMedia } from '../services/settings'
 import { plural, t } from '../i18n'
 import { beginCountedWork } from '../services/longWork'
+
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
 
 // Importer une liste tenue dans Excel (ou un autre tableur), ou exportée de PriceCharting / d'une autre appli.
 // 1. le fichier (CSV) ou les cellules copiées-collées ; 2. quelle colonne est quoi (deviné, modifiable) ;
@@ -337,7 +341,7 @@ function again() {
         <h2>{{ t('1. La liste') }}</h2>
         <div class="chips one-line" role="radiogroup" :aria-label="t('Univers')">
           <button
-            v-for="m in MEDIA"
+            v-for="m in universeOrder"
             :key="m.id"
             type="button"
             class="chip"

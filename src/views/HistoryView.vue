@@ -3,23 +3,28 @@ import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
 import { useAllItems } from '../services/allItems'
-import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import { enjoyCount, historyByYear, inYearLabel } from '../services/history'
 import { isOne, plural, shown, t } from '../i18n'
 import { kept } from '../services/screenState'
+
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
 
 // « Mon historique » : tout ce que j'ai lu, vu, écouté ou joué, année par année (souvenirs).
 
 const all = useAllItems()
 const media = kept('media', ref<MediaKind | 'any'>('any'))
 /** Univers où il y a au moins une fois (les autres ne sont pas proposés). */
-const universes = computed(() => MEDIA.filter((m) => all.value.some((c) => mediaOf(c) === m.id && enjoyCount(c) > 0)))
+const universes = computed(() => universeOrder.value.filter((m) => all.value.some((c) => mediaOf(c) === m.id && enjoyCount(c) > 0)))
 const years = computed(() => historyByYear(all.value, media.value))
 const total = computed(() => years.value.reduce((n, y) => n + y.entries.length, 0))
 
 /** « 12 livres, 3 films ». */
 function yearSummary(byMedia: Map<MediaKind, number>): string {
-  return MEDIA.filter((m) => byMedia.has(m.id))
+  return universeOrder.value
+    .filter((m) => byMedia.has(m.id))
     .map((m) => {
       const n = byMedia.get(m.id)!
       return `${n} ${isOne(n) ? m.one : m.many}`
