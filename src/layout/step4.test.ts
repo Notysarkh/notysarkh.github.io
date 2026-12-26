@@ -4,7 +4,7 @@ import { defaultRules, type ClassificationRules, type ThemeDef } from '../classi
 import type { Cd } from '../db/types'
 import { parseCsv, toCsv } from '../lib/csv'
 import type { Furniture } from './furniture'
-import { suggestInsertion } from './insertion'
+import { insertionFinder } from './insertion'
 import { buildLabels, sortLetter } from './labels'
 import { packLayout } from './packer'
 
@@ -65,7 +65,7 @@ describe('insertion d’un nouveau CD', () => {
     const all = [...placed, neu]
     const plan = buildPlan(all, rules())
     const order = plan.themes.flatMap((t) => t.cds)
-    const ins = suggestInsertion(neu, order, placed, [shelf(3, 4)], (c) => plan.placement.get(c.id)?.themeId)!
+    const ins = insertionFinder(order, placed, [shelf(3, 4)], (c) => plan.placement.get(c.id)?.themeId)(neu)!
     expect(ins.slot.level).toBe(1)
     expect(ins.position).toBe(2)
     expect(ins.after?.artist).toBe('Abba')
@@ -77,19 +77,18 @@ describe('insertion d’un nouveau CD', () => {
     const placed = applied([cd('Abba'), cd('Blur'), cd('Cure'), cd('Doors')], [shelf(2, 3)], 0)
     const neu = cd('Beck')
     const plan = buildPlan([...placed, neu], rules())
-    const ins = suggestInsertion(
-      neu,
+    const ins = insertionFinder(
       plan.themes.flatMap((t) => t.cds),
       placed,
       [shelf(2, 3)],
       (c) => plan.placement.get(c.id)?.themeId,
-    )!
+    )(neu)!
     expect(ins.fits).toBe(false)
   })
 
   it('renvoie null tant que rien n’est rangé', () => {
     const a = cd('Abba')
-    expect(suggestInsertion(a, [a], [], [shelf(1, 10)], () => 'rock')).toBeNull()
+    expect(insertionFinder([a], [], [shelf(1, 10)], () => 'rock')(a)).toBeNull()
   })
 })
 

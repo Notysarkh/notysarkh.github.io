@@ -57,17 +57,28 @@ interface RawResult {
   overview?: string
 }
 
-let genreNames: Map<number, string> | null = null
+/** Noms des genres, par langue : changer de pays dans les Réglages change la langue de TMDB. */
+const genreNames = new Map<string, Promise<Map<number, string>>>()
 
-/** Noms des genres TMDB en français (« Comédie », « Science-Fiction »…), lus une fois. */
-async function genres(priority: Priority): Promise<Map<number, string>> {
-  if (genreNames) return genreNames
+/** Noms des genres TMDB dans la langue de la collection (« Comédie », « Science-Fiction »…), lus une fois. */
+function genres(priority: Priority): Promise<Map<number, string>> {
+  const lang = tmdbLanguage(settings.country)
+  let names = genreNames.get(lang)
+  if (!names) {
+    names = readGenres(priority)
+    // Une panne n'est pas gardée : le prochain essai repart.
+    names.catch(() => genreNames.delete(lang))
+    genreNames.set(lang, names)
+  }
+  return names
+}
+
+async function readGenres(priority: Priority): Promise<Map<number, string>> {
   const [movie, tv] = await Promise.all([
     get<{ genres: { id: number; name: string }[] }>('genre/movie/list', {}, priority),
     get<{ genres: { id: number; name: string }[] }>('genre/tv/list', {}, priority),
   ])
-  genreNames = new Map([...movie.genres, ...tv.genres].map((g) => [g.id, g.name]))
-  return genreNames
+  return new Map([...movie.genres, ...tv.genres].map((g) => [g.id, g.name]))
 }
 
 function toResult(r: RawResult, kind: 'movie' | 'tv', names: Map<number, string>): TmdbResult {
@@ -234,7 +245,7 @@ export async function tmdbShow(id: number, priority: Priority = 'high'): Promise
 /** Vérifie la clé (bouton « Tester » des Réglages). */
 export async function testTmdbKey(): Promise<boolean> {
   try {
-    genreNames = null
+    genreNames.clear()
     await genres('high')
     return true
   } catch {

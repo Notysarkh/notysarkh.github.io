@@ -3,7 +3,7 @@ import { db, itemsOf } from '../db/database'
 import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import type { Cd } from '../db/types'
 import { buildSlots, furnitureFor } from '../layout/furniture'
-import { suggestInsertion, type Insertion } from '../layout/insertion'
+import { insertionFinder, type Insertion } from '../layout/insertion'
 import { shelvedToKeep } from '../layout/keepShelved'
 import { packLayout, type Layout } from '../layout/packer'
 import { applyPlan } from './classification'
@@ -138,12 +138,19 @@ export function shortLocation(cd: Cd): string | null {
   return parts.join(' · ')
 }
 
-/** Où glisser un CD pas encore rangé (null si aucun rangement n'a encore été appliqué). */
-export function insertionFor(cd: Cd, plan: Plan, cds: Cd[]): Insertion | null {
+/**
+ * Où glisser les CD pas encore rangés : une fonction qui donne la place de chacun (null si aucun rangement n'a encore
+ * été appliqué). À préparer une seule fois pour toute une liste.
+ */
+export function insertionsFor(plan: Plan, cds: Cd[], media: MediaKind): (cd: Cd) => Insertion | null {
+  const find = insertionFinder(
+    plan.themes.flatMap((t) => t.cds),
+    cds,
+    furnitureFor(settings.furniture, media),
+    (c) => plan.placement.get(c.id)?.themeId,
+  )
   // Sans boîte : rangé à part, pas de place dans les meubles.
-  if (cd.noBox) return null
-  const order = plan.themes.flatMap((t) => t.cds)
-  return suggestInsertion(cd, order, cds, furnitureFor(settings.furniture, mediaOf(cd)), (c) => plan.placement.get(c.id)?.themeId)
+  return (cd) => (cd.noBox ? null : find(cd))
 }
 
 /**
@@ -205,13 +212,16 @@ export interface ShelfEntry {
 export function inShelfOrder(cds: Cd[], all: Cd[], plan: Plan | null): ShelfEntry[] {
   const slots = buildSlots(settings.furniture)
   const index = new Map(slots.map((s, i) => [s.id, i]))
+  // (tous les CD de la liste sont du même univers)
+  const media = cds.length ? mediaOf(cds[0]) : undefined
+  const findPlace = plan && media && layoutAppliedAtFor(media) ? insertionsFor(plan, all, media) : undefined
   return cds
     .map((cd) => {
       if (cd.location && index.has(cd.location.slotId)) {
         const i = index.get(cd.location.slotId)!
         return { entry: { cd, slotLabel: slots[i].label, position: cd.location.position, located: true }, key: [i, cd.location.position] }
       }
-      const ins = plan && layoutAppliedAtFor(mediaOf(cd)) ? insertionFor(cd, plan, all) : null
+      const ins = findPlace?.(cd)
       if (ins) {
         const i = index.get(ins.slot.id) ?? Infinity
         return { entry: { cd, slotLabel: ins.slot.label, position: ins.position, located: false }, key: [i, ins.position - 0.5] }

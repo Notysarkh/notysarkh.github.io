@@ -281,7 +281,11 @@ export function draw(
   const usedMedia = new Set<MediaKind>()
   while (picks.length < n && pool.length) {
     const groups = new Map<MediaKind, Cd[]>()
-    for (const c of pool) groups.set(mediaOf(c), [...(groups.get(mediaOf(c)) ?? []), c])
+    for (const c of pool) {
+      const group = groups.get(mediaOf(c))
+      if (group) group.push(c)
+      else groups.set(mediaOf(c), [c])
+    }
     const fresh = [...groups.keys()].filter((m) => !usedMedia.has(m))
     const choices = fresh.length ? fresh : [...groups.keys()]
     const media = choices[Math.floor(random() * choices.length)]

@@ -14,7 +14,7 @@ import { fuzzyTerms } from '../lib/fuzzy'
 //    Il donne l'auteur déjà au format « Nom, Prénom », la série et le tome, le nombre de pages,
 //    la hauteur en cm, l'éditeur, la collection, le genre « Bandes dessinées », la langue d'origine…
 // 2. Open Library, quand la BnF ne connaît pas l'ISBN (livres publiés à l'étranger), et pour les couvertures.
-// Google Books n'est pas utilisé : sans clé personnelle, son quota gratuit est épuisé (vérifié le 14/11/2026).
+// 3. Google Books (googleBooks.ts), avec la clé de l'utilisateur ; sans clé, son quota gratuit est souvent épuisé.
 
 const BNF_SRU = 'https://catalogue.bnf.fr/api/SRU'
 const bnfThrottle = new Throttle(300, { maxInFlight: 3 })
@@ -612,15 +612,22 @@ function bookDraftFromOlDoc(d: OlDoc): CdDraft {
   }
 }
 
-export async function searchOpenLibrary(title: string, author: string): Promise<Candidate[]> {
+/** Résultats d'une recherche Open Library, pour les champs donnés (`title` et `author`, ou une requête `q`). */
+async function openLibrarySearch(fields: Record<string, string>): Promise<Candidate[]> {
   const params = new URLSearchParams({
     limit: '15',
     fields: 'key,title,subtitle,author_name,first_publish_year,publisher,number_of_pages_median,cover_i,subject,isbn',
-    ...(title.trim() ? { title: title.trim() } : {}),
-    ...(author.trim() ? { author: author.trim() } : {}),
+    ...fields,
   })
   const data = await throttledJson<{ docs?: OlDoc[] }>(olThrottle, `https://openlibrary.org/search.json?${params}`, {}, 'high')
   return (data.docs ?? []).map((d) => ({ key: `ol:${d.key}`, draft: bookDraftFromOlDoc(d), enriched: true }))
+}
+
+export function searchOpenLibrary(title: string, author: string): Promise<Candidate[]> {
+  return openLibrarySearch({
+    ...(title.trim() ? { title: title.trim() } : {}),
+    ...(author.trim() ? { author: author.trim() } : {}),
+  })
 }
 
 /** Open Library « avec fautes » : chaque mot de 4 lettres ou plus accepte jusqu'à 2 lettres de différence. */
@@ -634,14 +641,7 @@ export function fuzzyOpenLibraryQuery(title: string, author: string): string {
 
 async function fuzzyOpenLibrary(title: string, author: string): Promise<Candidate[]> {
   const q = fuzzyOpenLibraryQuery(title, author)
-  if (!q) return []
-  const params = new URLSearchParams({
-    limit: '15',
-    fields: 'key,title,subtitle,author_name,first_publish_year,publisher,number_of_pages_median,cover_i,subject,isbn',
-    q,
-  })
-  const data = await throttledJson<{ docs?: OlDoc[] }>(olThrottle, `https://openlibrary.org/search.json?${params}`, {}, 'high')
-  return (data.docs ?? []).map((d) => ({ key: `ol:${d.key}`, draft: bookDraftFromOlDoc(d), enriched: true }))
+  return q ? openLibrarySearch({ q }) : []
 }
 
 async function searchBnfBooks(title: string, author: string): Promise<Candidate[]> {

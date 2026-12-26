@@ -13,7 +13,7 @@ import { furnitureFor, furnitureWarnings, MODELS, newFurniture, type FurnitureMo
 import { newId } from '../db/database'
 import { itemLabel } from '../lib/media'
 import { useMedia } from '../composables/useMedia'
-import { applyLayout, computeLayout, countMoves, insertionFor, placeCd } from '../services/layout'
+import { applyLayout, computeLayout, countMoves, insertionsFor, placeCd } from '../services/layout'
 import { layoutAppliedAtFor, layoutOptionsFor, layoutOptionsKey, rulesFor, saveSetting, settings } from '../services/settings'
 import { kept } from '../services/screenState'
 
@@ -97,7 +97,9 @@ const themeColor = (cd: Cd) => {
 const unplaced = computed(() => cds.value.filter((cd) => !cd.location && !cd.noBox))
 const toInsert = computed(() => {
   if (!appliedAtMs.value) return []
-  return unplaced.value.slice(0, 30).map((cd) => ({ cd, ins: insertionFor(cd, plan.value, cds.value) }))
+  const list = unplaced.value.slice(0, 30)
+  const findPlace = list.length ? insertionsFor(plan.value, cds.value, media.value) : undefined
+  return list.map((cd) => ({ cd, ins: findPlace?.(cd) ?? null }))
 })
 const unplacedCount = computed(() => unplaced.value.length)
 const neighbour = (cd: Cd | undefined) => (cd ? itemLabel(cd) : '')
