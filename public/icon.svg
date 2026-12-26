@@ -1,13 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Icône de l'appli (identité 2026) : une étagère de 5 tranches, une par univers, aux couleurs des cases de l'accueil
-       (version sombre : Musique, Livres & BD, Films, Jeux vidéo, Jeux de société), posées sur le fond bleu nuit. -->
-  <rect width="512" height="512" rx="96" fill="#1d2740"/>
-  <g transform="translate(256 290) scale(0.86) translate(-256 -290)">
-    <rect x="96" y="166" width="52" height="210" rx="12" fill="#e0a948"/>
-    <rect x="162" y="206" width="52" height="170" rx="12" fill="#7cc29b"/>
-    <rect x="228" y="136" width="52" height="240" rx="12" fill="#e58587"/>
-    <rect x="294" y="186" width="52" height="190" rx="12" fill="#84aee8"/>
-    <rect x="362" y="176" width="52" height="200" rx="12" fill="#e8946a" transform="rotate(12 388 376)"/>
-    <rect x="80" y="388" width="352" height="22" rx="11" fill="#e9e4d6"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!-- Icône de l'appli : fabriquée par scripts/build-app-icons.mjs, ne pas la modifier à la main. --><defs><clipPath id="c"><rect width="512" height="512" rx="116"/></clipPath></defs><g clip-path="url(#c)"><g transform="translate(256 256) scale(1) translate(-256 -256)"><rect x="-60" y="-60" width="632" height="632" fill="#161412"/><rect x="-60" y="96" width="156" height="464" fill="#ff7a1a"/><rect x="82" y="96" width="14" height="464" fill="#d95c00"/><circle cx="41" cy="170" r="22" fill="#fff3e6"/><rect x="96" y="40" width="88" height="520" fill="#0f8a5f"/><rect x="170" y="40" width="14" height="520" fill="#0a6a48"/><path d="M96 104h74v16H96zM96 134h74v16H96z" fill="#eafff6"/><rect x="184" y="-60" width="98" height="620" fill="#d4213d"/><rect x="268" y="-60" width="14" height="620" fill="#a81229"/><rect x="202" y="70" width="48" height="120" fill="#ffe9ec"/><rect x="282" y="128" width="86" height="432" fill="#2a5bd7"/><rect x="354" y="128" width="14" height="432" fill="#1c43a8"/><path d="M300 210h36M318 192v36" stroke="#eaf0ff" stroke-width="16"/><g transform="translate(368 560) rotate(9)"><rect y="-470" width="92" height="520" fill="#ffc21a"/><rect x="78" y="-470" width="14" height="520" fill="#dd9d00"/><circle cx="24" cy="-420" r="10" fill="#161412"/><circle cx="54" cy="-390" r="10" fill="#161412"/></g></g></g></svg>

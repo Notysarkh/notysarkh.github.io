@@ -59,11 +59,19 @@ const all = useAllItems()
 /** Nombre d'envies en cours (bouton « Mes envies »). */
 const wishCount = computed(() => activeWishes(settings.wishlist).length)
 
-/** Nombre d'objets par univers (la progression du rangement n'est plus affichée sur l'accueil). */
+/** Nombre d'objets et dernières pochettes par univers (la progression du rangement n'est plus affichée sur l'accueil). */
 const stats = computed(() => {
-  const s = new Map<MediaKind, { total: number }>()
-  for (const m of MEDIA) s.set(m.id, { total: 0 })
-  for (const item of all.value) s.get(mediaOf(item))!.total++
+  const s = new Map<MediaKind, { total: number; latest: Cd[] }>()
+  for (const m of MEDIA) s.set(m.id, { total: 0, latest: [] })
+  for (const item of all.value) {
+    const u = s.get(mediaOf(item))!
+    u.total++
+    if (!item.coverPhoto && !item.coverUrls.length) continue
+    // Une seule lecture de la liste, sans la trier : on garde les deux plus récents.
+    const [a, b] = u.latest
+    if (!a || item.createdAt > a.createdAt) u.latest = a ? [item, a] : [item]
+    else if (!b || item.createdAt > b.createdAt) u.latest = [a, item]
+  }
   return s
 })
 
@@ -98,7 +106,7 @@ const shortcuts = computed<Shortcut[]>(() => [
   { to: '/partager', icon: 'share', label: t('Partager') },
   { to: '/prets', icon: 'lend', label: t('Prêtés'), count: lentCount.value },
   { to: '/statistiques', icon: 'chart', label: t('Statistiques') },
-  { to: '/completer-fiches', icon: 'wrench', label: t('Infos manquantes') },
+  { to: '/completer-fiches', icon: 'missing', label: t('Infos manquantes') },
 ])
 
 // --- « Chercher dans tout » (2.0, lot C, option A) : tous les univers d'un coup, résultats à la place des tuiles. ---
@@ -144,6 +152,7 @@ async function open(media: MediaKind) {
     </header>
 
     <div class="home-search-row">
+      <Icon name="search" class="search-icon" />
       <input
         ref="searchBox"
         v-model="homeQuery"
@@ -205,32 +214,41 @@ async function open(media: MediaKind) {
           v-for="m in MEDIA"
           :key="m.id"
           class="tile"
-          :class="{ current: settings.lastMedia === m.id, soon: m.comingInStep }"
+          :class="{ soon: m.comingInStep }"
+          :style="{ '--uni': `var(--uni-${m.id})`, '--vivid': `var(--tint-${m.id})` }"
           :aria-label="tileName(m)"
           @click="open(m.id)"
         >
-          <!-- 20/12/2026 : le nombre seul, à côté de l'icône, pour que le nom tienne en 2 lignes dans toutes les langues. -->
-          <span class="tile-top">
-            <span class="tile-icon" :style="{ '--uni': `var(--uni-${m.id})` }"><Icon :name="m.icon" /></span>
-            <span v-if="stats.get(m.id)!.total" class="tile-count">{{ stats.get(m.id)!.total }}</span>
-          </span>
           <span class="tile-label">{{ m.label }}</span>
+          <span v-if="stats.get(m.id)!.total" class="tile-count">{{ stats.get(m.id)!.total }}</span>
+          <!-- Les dernières pochettes de l'univers ; sans pochette, son icône en grand. -->
+          <span class="tile-art" :class="`art-${m.id}`" aria-hidden="true">
+            <CoverImage
+              v-for="cd in stats.get(m.id)!.latest"
+              :key="cd.id"
+              :urls="cd.coverUrls"
+              :photo="cd.coverPhoto"
+              :label="cd.title"
+              class="art"
+            />
+            <Icon v-if="!stats.get(m.id)!.latest.length" :name="m.icon" filled class="art-icon" />
+          </span>
           <span v-if="!stats.get(m.id)!.total && m.comingInStep" class="tile-soon">{{
             t('Bientôt (étape {step})', { step: m.comingInStep })
           }}</span>
         </button>
       </div>
 
-      <h2 class="group-title">{{ t('Raccourcis') }}</h2>
-      <!-- 8 raccourcis en 4 lignes de 2 (demande du 13/12/2026, Prêtés et « Compléter mes fiches » ajoutés le 19/12, Historique et Envies échangés le 20/12), sans sous-texte. -->
+      <!-- 8 raccourcis en 2 lignes de 4 (identité Vitrine, 26/12/2026 ; avant : 4 lignes de 2, demande du 13/12/2026, Prêtés et « Compléter mes fiches » ajoutés le 19/12, Historique et Envies échangés le 20/12), sans sous-texte. -->
       <nav class="shortcuts" :aria-label="t('Raccourcis')">
         <RouterLink v-for="r in shortcuts" :key="r.to" :to="r.to" class="entry">
-          <Icon :name="r.icon" class="entry-icon" />
+          <span class="entry-icon"
+            ><Icon :name="r.icon" /><span v-if="r.count" class="count">{{ r.count }}</span></span
+          >
           <span class="text">
-            <strong>{{ r.label }}</strong>
+            <span>{{ r.label }}</span>
             <small v-if="r.to === '/partager' && shareNote" class="note" :class="{ due: home.pending }">{{ shareNote }}</small>
           </span>
-          <span v-if="r.count" class="count">{{ r.count }}</span>
         </RouterLink>
       </nav>
       <InstallHint v-if="!apple" :item-count="itemCount" />
@@ -252,9 +270,10 @@ async function open(media: MediaKind) {
   font-size: 1.8rem;
 }
 .logo {
-  width: 1.45em;
-  height: 1.05em;
+  width: 40px;
+  height: 40px;
   flex: none;
+  border-radius: 11px;
 }
 /* Univers : 2 grandes tuiles (Musique, Livres) puis 3 petites sur une ligne, sans case vide. */
 .tiles {
@@ -263,17 +282,17 @@ async function open(media: MediaKind) {
   gap: 10px;
 }
 .tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  min-height: 132px;
-  padding: 16px;
+  height: 148px;
+  padding: 14px;
+  overflow: hidden;
   text-align: left;
-  background: var(--surface);
+  background: color-mix(in oklab, var(--vivid) var(--tint), var(--bg));
   border: 0;
-  border-radius: 22px;
-  box-shadow: var(--shadow);
+  border-radius: 20px;
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -283,55 +302,25 @@ async function open(media: MediaKind) {
 }
 .tile:nth-child(n + 3) {
   grid-column: span 2;
-  min-height: 116px;
+  height: 136px;
   padding: 12px;
-  border-radius: 18px;
-}
-.tile:nth-child(n + 3) .tile-icon {
-  width: 38px;
-  height: 38px;
-  font-size: 1.1rem;
+  border-radius: 17px;
 }
 .tile:nth-child(n + 3) .tile-label {
-  font-size: 0.92rem;
-  line-height: 1.15;
+  font-size: 0.97rem;
 }
 .tile:active {
   transform: scale(0.98);
 }
-/* Univers en cours : contour doré, la tuile garde sa couleur. */
-.tile.current {
-  box-shadow:
-    inset 0 0 0 3px var(--accent),
-    var(--shadow);
-}
-.tile-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 6px;
-  border-radius: 14px;
-  /* Chaque univers a sa couleur (identité 2026) : pastille teintée, icône de la couleur. */
-  background: color-mix(in srgb, var(--uni) 16%, transparent);
-  color: var(--uni);
-  font-size: 1.3rem;
-}
-.tile-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
-  margin-bottom: 6px;
-}
-.tile-top .tile-icon {
-  margin-bottom: 0;
+.tile:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 .tile-label {
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 1.12rem;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
   /* 2 lignes au plus, quelle que soit la langue. */
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -340,16 +329,77 @@ async function open(media: MediaKind) {
   overflow: hidden;
 }
 .tile-count {
-  font-weight: 700;
-  font-size: 1.05rem;
-  color: var(--muted);
+  font-size: 0.9rem;
+  opacity: 0.75;
 }
 .tile-soon {
   font-size: 0.82rem;
   color: var(--muted);
 }
-.tile.soon .tile-icon {
-  opacity: 0.6;
+/* Pochettes posées de travers dans le coin, coupées par le bord de la tuile. Leur forme suit l'univers. */
+.tile-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.art.cover {
+  --w: 84px;
+  position: absolute;
+  right: -8px;
+  bottom: -14px;
+  width: var(--w) !important;
+  height: calc(var(--w) * var(--shape, 1)) !important;
+  border-radius: 7px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  transform: rotate(7deg);
+}
+.art.cover + .art.cover {
+  right: 58px;
+  bottom: -26px;
+  transform: rotate(-8deg);
+  z-index: 1;
+}
+.art-livre,
+.art-video {
+  --shape: 1.42;
+}
+.art-jeu {
+  --shape: 1.4;
+}
+.art-livre .art.cover {
+  --w: 70px;
+  bottom: -26px;
+}
+.art-livre .art.cover + .art.cover {
+  bottom: -38px;
+}
+/* Petites tuiles : une seule pochette. */
+.tile:nth-child(n + 3) .art.cover {
+  --w: 60px;
+  right: 10px;
+  bottom: -24px;
+}
+.tile:nth-child(n + 3) .art-societe .art.cover {
+  --w: 70px;
+  right: 6px;
+  bottom: -16px;
+}
+.tile:nth-child(n + 3) .art.cover + .art.cover {
+  display: none;
+}
+.art-icon {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 58px;
+  height: 58px;
+  color: var(--uni);
+  opacity: 0.85;
+}
+.tile:nth-child(n + 3) .art-icon {
+  width: 46px;
+  height: 46px;
 }
 /* « Chercher dans tout » : toujours sous le titre. */
 .home-search-row {
@@ -357,7 +407,16 @@ async function open(media: MediaKind) {
 }
 .home-search {
   width: 100%;
+  padding-left: 44px;
   padding-right: 44px;
+}
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
 }
 /* Croix native du champ masquée : la nôtre est plus grande et marche partout (Android, iPhone). */
 .home-search::-webkit-search-cancel-button {
@@ -439,8 +498,8 @@ async function open(media: MediaKind) {
   width: 44px;
   height: 44px;
   border-radius: 999px;
-  color: var(--muted);
-  font-size: 1.35rem;
+  color: var(--text);
+  font-size: 1.45rem;
 }
 .gear:hover,
 .gear:focus-visible {
@@ -456,47 +515,68 @@ async function open(media: MediaKind) {
 }
 .shortcuts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 4px;
+  margin-top: 6px;
 }
 .entry {
-  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  min-height: 64px;
-  padding: 10px 14px;
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  gap: 6px;
   color: var(--text);
+  text-align: center;
   text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+@media (max-width: 340px) {
+  .entry {
+    font-size: 0.7rem;
+  }
 }
 .entry:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 .entry-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 50px;
+  border-radius: 15px;
+  background: var(--surface);
   font-size: 1.3rem;
-  flex-shrink: 0;
-  color: var(--accent-text);
+}
+@media (hover: hover) {
+  .entry:hover .entry-icon {
+    background: var(--surface-2);
+  }
 }
 .text {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 .text small {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
 }
 .count {
-  margin-left: auto;
-  background: var(--danger, #c62828);
-  color: #fff;
-  border-radius: 999px;
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 21px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--primary);
+  color: var(--primary-text);
   font-size: 0.75rem;
   font-weight: 700;
-  padding: 1px 8px;
+  line-height: 21px;
 }
 .text small.note {
   font-weight: 600;
@@ -518,24 +598,42 @@ async function open(media: MediaKind) {
   }
   .tile:nth-child(n) {
     grid-column: auto;
-    min-height: 150px;
+    height: 190px;
     padding: 18px;
     border-radius: 22px;
   }
-  .tile:nth-child(n) .tile-icon {
-    width: 48px;
-    height: 48px;
-    font-size: 1.4rem;
-  }
   .tile:nth-child(n) .tile-label {
-    font-size: 1.05rem;
+    font-size: 1.15rem;
+  }
+  .tile:nth-child(n) .art.cover,
+  .tile:nth-child(n) .art-societe .art.cover {
+    --w: 96px;
+    right: 6px;
+    bottom: -14px;
+  }
+  .tile:nth-child(n) .art-livre .art.cover,
+  .tile:nth-child(n) .art-video .art.cover,
+  .tile:nth-child(n) .art-jeu .art.cover {
+    --w: 82px;
+    bottom: -22px;
+  }
+  .tile:nth-child(n) .tile-art .art.cover + .art.cover {
+    display: flex;
+    right: 78px;
+    bottom: -34px;
   }
   .shortcuts {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    margin-top: 14px;
   }
   .entry {
-    min-height: 76px;
+    font-size: 0.9rem;
+  }
+  .entry-icon {
+    width: 72px;
+    height: 62px;
+    border-radius: 18px;
+    font-size: 1.6rem;
   }
 }
 </style>

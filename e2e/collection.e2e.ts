@@ -14,7 +14,7 @@ test('scanner : un ISBN tapé est identifié, puis ajouté seulement après vali
     route.fulfill({ body: BNF, contentType: 'text/xml', headers: { 'access-control-allow-origin': '*' } }),
   )
   await page.getByRole('button', { name: /^Livres & BD/ }).click()
-  await expect(page.getByRole('heading', { name: 'Mes livres' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Livres & BD' })).toBeVisible()
   await page.goto('/#/scan')
   await page.getByPlaceholder('Code-barres').fill('9782070360024')
   await page.getByRole('button', { name: 'Chercher ce code' }).click()

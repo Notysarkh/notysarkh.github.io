@@ -13,7 +13,8 @@ import { fmtMonth, plural, t } from '../i18n'
 // Sur la fiche : « Une fois passée » (année, et mois si on s'en souvient) et la liste de toutes les fois, chacune
 // effaçable. En version courte (« Ce soir ? ») : le bouton, la dernière fois et l'annulation du jour.
 
-const props = defineProps<{ cd: Cd; compact?: boolean }>()
+// Sur la fiche, le bouton du soir est avec les autres gestes (part="mark"), le reste plus bas (part="log").
+const props = defineProps<{ cd: Cd; compact?: boolean; part?: 'mark' | 'log' }>()
 
 const media = computed(() => mediaOf(props.cd))
 const label = computed(
@@ -96,10 +97,13 @@ async function remove(e: Enjoyment) {
 </script>
 
 <template>
-  <div class="enjoy">
+  <button v-if="part === 'mark'" type="button" class="btn btn-primary main-mark" :disabled="today" @click="mark">
+    <Icon name="check" /> {{ label }}
+  </button>
+  <div v-else class="enjoy">
     <div class="enjoy-actions">
-      <button v-if="!today" class="btn btn-small" @click="mark"><Icon name="check" /> {{ label }}</button>
-      <span v-else class="badge badge-ok"><Icon name="check" /> {{ label }}</span>
+      <button v-if="!today && !part" class="btn btn-small" @click="mark"><Icon name="check" /> {{ label }}</button>
+      <span v-else-if="!part" class="badge badge-ok"><Icon name="check" /> {{ label }}</span>
       <button v-if="!compact" class="btn btn-small" :aria-expanded="adding" @click="adding = !adding">
         <Icon name="plus" /> {{ t('Une fois passée') }}
       </button>
@@ -137,6 +141,17 @@ async function remove(e: Enjoyment) {
 </template>
 
 <style scoped>
+.main-mark {
+  min-height: 48px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+@media (max-width: 340px) {
+  .main-mark {
+    gap: 5px;
+    font-size: 0.875rem;
+  }
+}
 .enjoy {
   display: flex;
   flex-direction: column;

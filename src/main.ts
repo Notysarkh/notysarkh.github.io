@@ -1,5 +1,5 @@
 import { createApp } from 'vue'
-import './assets/fonts/manrope.css'
+import './assets/fonts/instrument-sans.css'
 import App from './App.vue'
 import { router } from './router'
 import { followOtherWindows, loadSettings, settings } from './services/settings'

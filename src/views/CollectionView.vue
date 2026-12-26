@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { boardInfoText } from '../lib/boardGames'
 import Icon from '../components/Icon.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CoverImage from '../components/CoverImage.vue'
 import BulkActions from '../components/BulkActions.vue'
@@ -34,6 +34,7 @@ import type { PileStatus, PlayStatus } from '../db/types'
 import { inPile, pileLabel, pileOf, pileStatusesFor } from '../services/pile'
 import { shown, plural, t } from '../i18n'
 import { kept } from '../services/screenState'
+import { clearHomeSearch } from '../services/homeSearch'
 
 // Liste de la collection, avec recherche, filtre, tri et thème.
 // (« À vérifier » est désormais un mode du Scanner.)
@@ -249,6 +250,18 @@ function onItemClick(e: MouseEvent, id: string) {
   if (longPressed) longPressed = false
   else toggleItem(id)
 }
+
+/** Ouvre l'aide de l'univers (la fenêtre est dans App.vue). */
+const openHelp = inject<() => void>('openHelp')
+/** L'autre affichage que celui en cours : liste ou pochettes. */
+const otherView = computed(() =>
+  settings.collectionView === 'liste'
+    ? { id: 'pochettes' as const, icon: 'grid' as const, label: t('Pochettes') }
+    : { id: 'liste' as const, icon: 'list' as const, label: t('Liste') },
+)
+function switchView() {
+  void saveSetting('collectionView', otherView.value.id)
+}
 </script>
 
 <template>
@@ -263,36 +276,27 @@ function onItemClick(e: MouseEvent, id: string) {
     </div>
     <!-- Titre, avec les statistiques et la bascule liste / pochettes sur la même ligne. -->
     <div v-else class="title-row">
-      <h1 class="grow">{{ t('Mes {many}', { many: media.many }) }}</h1>
+      <!-- Le titre est l'univers : un appui ramène à l'accueil pour en changer. -->
+      <h1 class="grow">
+        <RouterLink to="/" class="universe-title" @click="clearHomeSearch"
+          >{{ media.label }}<Icon name="chevron-down" /><span class="sr-only">{{ t('changer d’univers') }}</span></RouterLink
+        >
+      </h1>
       <RouterLink
         v-if="cds.length"
         :to="{ path: '/statistiques', query: { univers: media.id } }"
-        class="btn btn-small stats-link"
+        class="btn tool"
         :aria-label="t('Stats')"
-        ><Icon name="chart" /><span class="stats-text"> {{ t('Stats') }}</span></RouterLink
-      >
-      <div v-if="cds.length" class="segmented" role="radiogroup" :aria-label="t('Affichage')">
-        <button
-          type="button"
-          role="radio"
-          :aria-checked="settings.collectionView === 'liste'"
-          :aria-label="t('Liste')"
-          :class="{ on: settings.collectionView === 'liste' }"
-          @click="saveSetting('collectionView', 'liste')"
-        >
-          <Icon name="list" />
-        </button>
-        <button
-          type="button"
-          role="radio"
-          :aria-checked="settings.collectionView === 'pochettes'"
-          :aria-label="t('Pochettes')"
-          :class="{ on: settings.collectionView === 'pochettes' }"
-          @click="saveSetting('collectionView', 'pochettes')"
-        >
-          <Icon name="grid" />
-        </button>
-      </div>
+        :title="t('Stats')"
+        ><Icon name="chart"
+      /></RouterLink>
+      <!-- Un seul bouton : il montre l'autre affichage. -->
+      <button v-if="cds.length" type="button" class="btn tool" :aria-label="otherView.label" :title="otherView.label" @click="switchView">
+        <Icon :name="otherView.icon" />
+      </button>
+      <button type="button" class="btn tool ghost" :aria-label="t('Comment marche Mediamwa')" @click="openHelp?.()">
+        <Icon name="help" />
+      </button>
     </div>
     <BackupReminder />
     <p v-if="bulkNote" class="notice notice-warn" role="status">{{ bulkNote }}</p>
@@ -304,6 +308,7 @@ function onItemClick(e: MouseEvent, id: string) {
 
     <!-- Recherche et bouton « Filtres » sur une ligne ; filtre, tri et thème repliés (revue du 17/12/2026). -->
     <div v-if="!media.comingInStep" class="search-row">
+      <Icon name="search" class="search-icon" />
       <input
         v-model="search"
         class="grow"
@@ -619,8 +624,18 @@ function onItemClick(e: MouseEvent, id: string) {
   gap: 8px;
   align-items: center;
 }
+.search-row {
+  position: relative;
+}
+.search-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
 .search-row input {
   min-width: 0;
+  padding-left: 44px;
 }
 .search-row .btn {
   min-height: 46px;
@@ -702,24 +717,55 @@ function onItemClick(e: MouseEvent, id: string) {
   margin: 0;
   min-width: 0;
 }
-/* Téléphone étroit : « Stats » réduit à son icône, pour que le titre tienne sur une ligne. */
-@media (max-width: 400px) {
-  .stats-text {
-    display: none;
+.universe-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  text-decoration: none;
+}
+.universe-title .ico {
+  width: 0.6em;
+  height: 0.6em;
+  color: var(--muted);
+}
+@media (max-width: 340px) {
+  .title-row {
+    gap: 4px;
+  }
+  .title-row h1 {
+    font-size: 1.3rem;
   }
 }
-.title-row .segmented button {
-  min-height: 32px;
-  padding: 0 10px;
+.tool {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: var(--surface);
+  font-size: 1.15rem;
 }
-/* Grandes pochettes : 2 par ligne sur téléphone, plus sur grand écran. */
+.tool.ghost {
+  width: 34px;
+  margin-right: -6px;
+  background: none;
+  color: var(--muted);
+}
+/* Pochettes : 3 par ligne sur téléphone, plus sur grand écran. */
 .cover-grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 16px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 16px 10px;
+}
+/* Tablette : pochettes plus grandes. */
+@media (min-width: 700px) {
+  .cover-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 20px 14px;
+  }
 }
 /* PC : pochettes un peu plus grandes, et la liste sur plusieurs colonnes pour remplir la largeur. */
 @media (min-width: 1200px) {
@@ -754,7 +800,11 @@ function onItemClick(e: MouseEvent, id: string) {
 }
 .cover-card .artist {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+}
+.cover-card .title {
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .cover-card .where {
   color: var(--muted);

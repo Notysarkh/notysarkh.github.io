@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, provide, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter, type RouteLocationNormalized } from 'vue-router'
 import { db } from './db/database'
 import type { Cd } from './db/types'
@@ -77,6 +77,8 @@ const toReview = computed(() => reviewList.value.filter((c) => mediaOf(c) === cu
 const inQueue = useLiveQuery(() => db.scans.count(), 0)
 /** Tuto de l'univers (bouton « ? » en haut à droite). */
 const help = ref<InstanceType<typeof HelpDialog>>()
+// La Collection porte elle-même l'univers et le « ? » sur la ligne de son titre (identité Vitrine, 26/12/2026).
+provide('openHelp', () => help.value?.open())
 /** Aide propre à l'écran de la Brocante affiché (Brocante, Envies, À compléter). */
 const hubHelp = ref<InstanceType<typeof HubHelpDialog>>()
 const hubScreen = computed(() => String(route.name) as 'brocante' | 'envies' | 'manques')
@@ -122,12 +124,18 @@ onBeforeUnmount(() => {
   <RouterLink v-if="gapsLine" to="/a-completer" class="enrich-line"><Icon name="globe" /> {{ gapsLine }}</RouterLink>
 
   <!-- Bandeau : l'univers à gauche (retour à l'accueil pour en changer), le tuto à droite. -->
-  <header v-if="!onHome && !NO_BAR.includes(String(route.name))" class="universe-bar">
+  <header
+    v-if="!onHome && route.name !== 'collection' && !NO_BAR.includes(String(route.name))"
+    class="universe-bar"
+    :class="{ 'over-cover': route.name === 'cd' }"
+  >
     <!-- L'univers en cours ; on en change depuis l'onglet Accueil (ce lien y mène aussi). -->
     <RouterLink to="/" class="universe" @click="clearHomeSearch">
       <span v-if="allUniverses" class="universe-name"><Icon name="home" /> {{ t('Accueil') }}</span>
       <template v-else>
-        <span class="universe-name" :style="{ color: `var(--uni-${media.id})` }"><Icon :name="media.icon" /> {{ media.label }}</span>
+        <span class="universe-name" :style="{ color: route.name === 'cd' ? undefined : `var(--uni-${media.id})` }"
+          ><Icon :name="media.icon" /> {{ media.label }}</span
+        >
         <span class="sr-only">{{ t('changer d’univers') }}</span>
       </template>
     </RouterLink>
@@ -168,7 +176,7 @@ onBeforeUnmount(() => {
 
   <nav v-if="mainBar" class="tabbar" :aria-label="t('Navigation principale')">
     <RouterLink to="/" class="tab" :class="{ active: onHomeTab }" @click="clearHomeSearch">
-      <span class="icon"><Icon name="home" /></span>
+      <span class="icon"><Icon name="home" :filled="onHomeTab" /></span>
       <span>{{ t('Accueil') }}</span>
     </RouterLink>
     <RouterLink
@@ -178,7 +186,7 @@ onBeforeUnmount(() => {
       :class="{ active: statsFromCollection }"
       @click.capture="toCollection"
     >
-      <span class="icon"><Icon name="collection" /></span>
+      <span class="icon"><Icon name="collection" :filled="route.name === 'collection' || statsFromCollection" /></span>
       <span>{{ t('Collection') }}</span>
       <span v-if="toReview" class="count" :title="t('{n} à vérifier', { n: toReview })">{{ toReview }}</span>
     </RouterLink>
@@ -189,7 +197,7 @@ onBeforeUnmount(() => {
     </RouterLink>
     <!-- Rangement réunit le classement (thèmes) et la répartition dans les meubles. -->
     <RouterLink to="/rangement" class="tab" active-class="active" :class="{ active: route.path.startsWith('/classement') }">
-      <span class="icon"><Icon name="box" /></span>
+      <span class="icon"><Icon name="box" :filled="/^\/(rangement|classement)/.test(route.path)" /></span>
       <span>{{ t('Rangement') }}</span>
     </RouterLink>
     <!-- Brocante en 5e onglet, après Rangement (demande du 13/12/2026). -->
@@ -206,16 +214,16 @@ onBeforeUnmount(() => {
       <span>{{ t('Retour') }}</span>
     </RouterLink>
     <RouterLink to="/brocante" class="tab" active-class="active">
-      <span class="icon"><Icon name="bag" /></span>
+      <span class="icon"><Icon name="bag" :filled="route.name === 'brocante'" /></span>
       <span>{{ t('Brocante') }}</span>
     </RouterLink>
     <RouterLink to="/envies" class="tab" active-class="active">
-      <span class="icon"><Icon name="star" /></span>
+      <span class="icon"><Icon name="star" :filled="route.name === 'envies'" /></span>
       <span>{{ t('Envies') }}</span>
       <span v-if="wishCount" class="count">{{ wishCount }}</span>
     </RouterLink>
     <RouterLink to="/a-completer" class="tab" active-class="active">
-      <span class="icon"><Icon name="puzzle" /></span>
+      <span class="icon"><Icon name="puzzle" :filled="route.name === 'manques'" /></span>
       <span>{{ t('Mes manques') }}</span>
     </RouterLink>
   </nav>
@@ -227,6 +235,11 @@ onBeforeUnmount(() => {
   top: var(--inset-top);
   z-index: 9;
   background: var(--bg);
+}
+/* Fiche : le bandeau se pose sur la couleur de la pochette et défile avec elle. */
+.universe-bar.over-cover {
+  position: relative;
+  background: none;
 }
 /* Deux colonnes : l'univers à gauche, le bouton du tuto à droite (le nom de l'appli au centre ne servait à rien,
    revue UX du 13/12/2026). Sur grand écran, le bandeau s'aligne sur la colonne de la page. */
@@ -272,14 +285,14 @@ onBeforeUnmount(() => {
   background: var(--surface-2);
   color: var(--text);
 }
-/* Univers en cours (icône et nom) : en doré. */
+/* Univers en cours (icône et nom). */
 .universe-name {
   display: inline-flex;
   white-space: nowrap;
   align-items: center;
   gap: 6px;
   font-weight: 700;
-  color: var(--accent-text);
+  color: var(--text);
 }
 .chevron {
   width: 1em;
@@ -318,8 +331,8 @@ onBeforeUnmount(() => {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  background: var(--surface);
-  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
   /* Sur grand écran, les onglets restent groupés sous la colonne de la page au lieu de s'étaler d'un bord à l'autre. */
   padding-left: max(env(safe-area-inset-left), calc((100% - 960px) / 2));
@@ -377,7 +390,7 @@ onBeforeUnmount(() => {
   grid-auto-rows: 54px;
   padding: 0;
   background: none;
-  box-shadow: none;
+  border: 0;
 }
 :root[data-rail='right'] .tabbar {
   left: auto;
@@ -396,7 +409,7 @@ onBeforeUnmount(() => {
   left: calc(50% + 8px);
   right: auto;
 }
-/* L'icône est posée sur une pastille, dorée quand l'onglet est actif. */
+/* Onglet actif : icône pleine. Scanner : toujours sur sa pastille vermillon, c'est le geste principal. */
 .tab .icon {
   display: inline-flex;
   align-items: center;
@@ -404,25 +417,41 @@ onBeforeUnmount(() => {
   width: 56px;
   height: 30px;
   border-radius: 999px;
-  font-size: 1.15rem;
-  transition: background-color 0.2s;
+  font-size: 1.35rem;
 }
 .tab.active {
   color: var(--text);
   font-weight: 700;
 }
-.tab.active .icon {
-  background: var(--accent-soft);
+.tab-scan {
+  color: var(--text);
 }
-:root[data-theme='dark'] .tab.active .icon {
+.tab-scan .icon {
+  height: 40px;
+  width: 50px;
+  margin-top: -10px;
+  border-radius: 14px;
   background: var(--accent);
-  color: var(--on-accent);
+  color: #fff;
+  font-size: 1.7rem;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .tab.active .icon {
-    background: var(--accent);
-    color: var(--on-accent);
+.tab-scan.active .icon {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+/* Barre basse (téléphone en largeur) ou rangée sur le côté (iPhone Duo) : la pastille tient dans la ligne. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tab-scan .icon {
+    height: 34px;
+    width: 42px;
+    margin-top: 0;
+    font-size: 1.4rem;
   }
+}
+:root[data-rail] .tab-scan .icon {
+  height: 32px;
+  width: 42px;
+  margin-top: 0;
+  font-size: 1.4rem;
 }
 .count {
   position: absolute;
@@ -431,9 +460,8 @@ onBeforeUnmount(() => {
   min-width: 20px;
   padding: 0 5px;
   border-radius: 10px;
-  /* Même rouge foncé en clair et en sombre : le chiffre blanc reste lisible. */
-  background: #b3261e;
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-text);
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 20px;

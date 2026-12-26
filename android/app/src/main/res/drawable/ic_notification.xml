@@ -1,18 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Petite icône des notifications : le logo (5 tranches sur une étagère) en une seule couleur, comme Android le demande. -->
+<!-- Petite icône des notifications : les 5 tranches en une seule couleur, comme Android le demande. Fabriqué par scripts/build-app-icons.mjs. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="400"
-    android:viewportHeight="400">
-    <group android:translateX="-56" android:translateY="-73">
-        <path android:fillColor="#FFFFFF" android:pathData="M108,166 H136 A12,12 0 0 1 148,178 V364 A12,12 0 0 1 136,376 H108 A12,12 0 0 1 96,364 V178 A12,12 0 0 1 108,166 Z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M174,206 H202 A12,12 0 0 1 214,218 V364 A12,12 0 0 1 202,376 H174 A12,12 0 0 1 162,364 V218 A12,12 0 0 1 174,206 Z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M240,136 H268 A12,12 0 0 1 280,148 V364 A12,12 0 0 1 268,376 H240 A12,12 0 0 1 228,364 V148 A12,12 0 0 1 240,136 Z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M306,186 H334 A12,12 0 0 1 346,198 V364 A12,12 0 0 1 334,376 H306 A12,12 0 0 1 294,364 V198 A12,12 0 0 1 306,186 Z" />
-        <group android:rotation="12" android:pivotX="388" android:pivotY="376">
-            <path android:fillColor="#FFFFFF" android:pathData="M374,176 H402 A12,12 0 0 1 414,188 V364 A12,12 0 0 1 402,376 H374 A12,12 0 0 1 362,364 V188 A12,12 0 0 1 374,176 Z" />
-        </group>
-        <path android:fillColor="#FFFFFF" android:pathData="M91,388 H421 A11,11 0 0 1 432,399 V399 A11,11 0 0 1 421,410 H91 A11,11 0 0 1 80,399 V399 A11,11 0 0 1 91,388 Z" />
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path android:fillColor="#FFFFFF" android:pathData="M52,150h66V440h-66z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M130,104h66V440h-66z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M208,60h66V440h-66z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M286,170h66V440h-66z" />
+    <group android:rotation="-11" android:pivotX="364" android:pivotY="440">
+        <path android:fillColor="#FFFFFF" android:pathData="M364,120h64V440h-64z" />
     </group>
 </vector>

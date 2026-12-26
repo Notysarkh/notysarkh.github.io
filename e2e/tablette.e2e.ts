@@ -28,22 +28,22 @@ test('accueil : 5 univers sur une ligne sur un iPad, 2 sur un téléphone', asyn
     await page.setViewportSize(size)
     const large = TABLETS.includes(size)
     expect(await perRow(page, '.tiles .tile')).toBe(large ? 5 : 2)
-    expect(await perRow(page, '.shortcuts .entry')).toBe(large ? 4 : 2)
+    expect(await perRow(page, '.shortcuts .entry')).toBe(large ? 8 : 4)
     expect(await sideways(page)).toBe(0)
   }
 })
 
-test('fiche : grande pochette entière sur un iPad, petite sur un téléphone', async ({ page }) => {
+test('fiche : pochette entière, à sa vraie forme, plus grande sur un iPad', async ({ page }) => {
   const cover = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="teal"/></svg>')}`
   await fill(page, [item('tab1', 'Livre TEST', { media: 'livre', coverPhoto: cover })])
   await setSetting(page, 'lastMedia', 'livre')
   await page.goto('/#/cd/tab1')
   const box = async () => (await page.locator('.cover-col .cover').boundingBox())!
   await page.setViewportSize({ width: 440, height: 956 })
-  await expect.poll(async () => Math.round((await box()).width)).toBe(120)
-  expect(Math.round((await box()).height)).toBe(120)
+  await expect.poll(async () => Math.round((await box()).width)).toBe(156)
+  expect(Math.round((await box()).height)).toBe(234)
   await page.setViewportSize({ width: 820, height: 1180 })
-  await expect.poll(async () => Math.round((await box()).width)).toBe(220)
-  expect(Math.round((await box()).height)).toBe(330)
+  await expect.poll(async () => Math.round((await box()).width)).toBe(240)
+  expect(Math.round((await box()).height)).toBe(360)
   expect(await sideways(page)).toBe(0)
 })

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Téléphone en mode sombre : écran de démarrage sur le fond sombre de l'appli. -->
 <resources>
-    <color name="splashBackground">#12151D</color>
+    <color name="splashBackground">#0C0C0F</color>
 </resources>

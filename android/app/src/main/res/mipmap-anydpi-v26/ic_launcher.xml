@@ -1,15 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icône de l'appli (identité 2026, étagère) : bleu nuit derrière, pour aucun liseré clair. -->
+<!-- Icône de l'appli (identité du 26/12/2026, tranches) : le dessin va jusqu'aux bords, le téléphone le découpe. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background>
-        <layer-list>
-            <item><color android:color="#1D2740" /></item>
-            <item android:drawable="@mipmap/ic_maskable"
-                android:top="8.5dp"
-                android:right="8.5dp"
-                android:left="8.5dp"
-                android:bottom="8.5dp" />
-        </layer-list>
-    </background>
+    <background android:drawable="@mipmap/ic_maskable" />
     <foreground android:drawable="@android:color/transparent" />
 </adaptive-icon>

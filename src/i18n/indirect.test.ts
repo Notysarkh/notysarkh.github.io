@@ -19,7 +19,7 @@ import { PLATFORMS } from '../lib/platforms'
 const EN_KEYS = new Set(Object.keys(EN).map(normKey))
 /** Noms propres et sigles identiques dans les deux langues. */
 const SAME = new Set([
-  'Lucide',
+  'Phosphor',
   'id',
   'Label',
   'Pop',

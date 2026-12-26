@@ -5,6 +5,7 @@ import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import CompleteOnline from '../components/CompleteOnline.vue'
 import { canCompleteOnline, type Applied } from '../services/completeItem'
 import CdForm from '../components/CdForm.vue'
+import EnjoyButton from '../components/EnjoyButton.vue'
 import CoverImage from '../components/CoverImage.vue'
 import ItemFacts from '../components/item/ItemFacts.vue'
 import ItemLinks from '../components/item/ItemLinks.vue'
@@ -160,17 +161,30 @@ async function remove() {
   })
   await leaveItemTo(router, '/collection')
 }
+
+/** Largeur de la pochette : grande et carrée pour un disque, plus étroite pour ce qui est tout en hauteur. */
+const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(mediaOf(edited.value)) ? 208 : 156))
 </script>
 
 <template>
-  <main class="page stack">
+  <main class="page stack sheet">
+    <!-- La couleur de la pochette, floutée, derrière l'en-tête. -->
+    <div v-if="edited && (edited.coverPhoto || edited.coverUrls.length)" class="ambience" aria-hidden="true">
+      <CoverImage :urls="edited.coverUrls" :photo="edited.coverPhoto" :size="200"><span></span></CoverImage>
+    </div>
     <p v-if="loaded && !edited" class="notice notice-danger">{{ t('Cet élément n’existe plus dans ta collection.') }}</p>
 
     <template v-if="edited">
       <!-- En-tête : titre à côté de la photo ; le reste (statut de lecture, prix…) passe dessous, sur toute la largeur. -->
       <div class="head">
         <div class="stack cover-col">
-          <CoverImage :urls="edited.coverUrls" :photo="edited.coverPhoto" :label="edited.title" :size="120">
+          <CoverImage
+            :urls="edited.coverUrls"
+            :photo="edited.coverPhoto"
+            :label="edited.title"
+            :size="coverWidth"
+            :class="`shape-${mediaOf(edited)}`"
+          >
             <template #default="{ empty }">
               <!-- Pas d'image : l'appareil photo au milieu du cadre ; sinon, un petit bouton dans le coin. -->
               <button
@@ -200,6 +214,20 @@ async function remove() {
         </div>
         <!-- Où j'en suis (À lire / À voir…) : juste sous la photo, sur toute la largeur pour ne pas serrer le titre. -->
         <PileSwitch v-if="live" :cd="live" class="head-pile" />
+        <!-- Lecture d'abord : le formulaire ne s'ouvre qu'avec « Modifier ». -->
+        <div v-if="!editing" class="row read-actions head-more">
+          <EnjoyButton v-if="live" :cd="live" part="mark" class="grow" />
+          <button class="btn act" :aria-label="t('Modifier')" :title="t('Modifier')" @click="startEdit"><Icon name="pencil" /></button>
+          <button
+            class="btn act"
+            :aria-label="live?.loan ? t('Prêt') : t('Prêter')"
+            :title="live?.loan ? t('Prêt') : t('Prêter')"
+            @click="openLoan"
+          >
+            <Icon name="lend" />
+          </button>
+          <button class="btn act del" :aria-label="t('Supprimer')" :title="t('Supprimer')" @click="remove"><Icon name="trash" /></button>
+        </div>
         <ItemFacts v-if="live" :live="live" :shown-cd="edited" class="head-more" />
       </div>
 
@@ -210,13 +238,6 @@ async function remove() {
       </section>
 
       <ItemPlace v-if="live" :key="live.id" :cd="live" />
-
-      <!-- Lecture d'abord : le formulaire ne s'ouvre qu'avec « Modifier ». -->
-      <div v-if="!editing" class="row read-actions">
-        <button class="btn grow" @click="startEdit"><Icon name="pencil" /> {{ t('Modifier') }}</button>
-        <button class="btn grow" @click="openLoan"><Icon name="lend" /> {{ live?.loan ? t('Prêt') : t('Prêter') }}</button>
-        <button class="btn btn-danger" :aria-label="t('Supprimer')" :title="t('Supprimer')" @click="remove"><Icon name="trash" /></button>
-      </div>
 
       <CompleteOnline v-if="live && completing" :key="live.id" :cd="live" @close="completing = false" @done="onCompleted" />
       <button v-else-if="live && !editing && canCompleteOnline(live)" class="btn" @click="completing = true">
@@ -282,20 +303,70 @@ async function remove() {
 </template>
 
 <style scoped>
+.sheet {
+  position: relative;
+  /* La couleur floutée reste derrière la fiche, mais devant le fond de l'appli. */
+  isolation: isolate;
+}
+.ambience {
+  position: absolute;
+  z-index: -1;
+  top: -60px;
+  left: 50%;
+  width: 100vw;
+  height: 400px;
+  transform: translateX(-50%);
+  overflow: hidden;
+  /* Assez pâle pour que le texte posé dessus reste lisible, même avec une pochette très sombre ou très claire. */
+  opacity: 0.42;
+  mask-image: linear-gradient(transparent, #000 18%, #000 45%, transparent);
+  pointer-events: none;
+}
+.ambience .cover {
+  width: 130% !important;
+  height: 130% !important;
+  margin: -15%;
+  background: none;
+  filter: blur(38px) saturate(1.3);
+}
 .read-actions {
   flex-wrap: nowrap;
+  margin: 6px 0;
+}
+.act {
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  background: var(--surface);
+  font-size: 1.15rem;
+}
+.act.del {
+  color: var(--danger);
 }
 .read-info {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 6px 14px;
+  gap: 0;
   margin: 0;
+  padding: 2px 14px;
 }
 .read-info dt {
   color: var(--muted);
 }
+.read-info dt,
+.read-info dd {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+.read-info dt:first-of-type,
+.read-info dd:first-of-type {
+  border-top: 0;
+}
 .read-info dd {
   margin: 0;
+  padding-left: 14px;
+  font-weight: 600;
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -303,6 +374,11 @@ async function remove() {
   position: sticky;
   bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 8px);
   z-index: 5;
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--bg);
+  box-shadow: var(--shadow-strong);
 }
 .cover-col {
   gap: 6px;
@@ -331,13 +407,12 @@ async function remove() {
   width: 36px;
   height: 36px;
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--raised);
   color: var(--text);
-  box-shadow: var(--shadow);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 .head-pile {
-  grid-column: 1 / -1;
-  justify-self: start;
+  justify-self: center;
   margin: 0;
 }
 .linkish {
@@ -348,17 +423,42 @@ async function remove() {
   text-decoration: underline;
   cursor: pointer;
 }
+/* Téléphone : la pochette au centre, en grand, puis le titre et les gestes. */
 .head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px 16px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.cover-col {
+  justify-self: center;
+  margin-bottom: 8px;
+}
+.cover-col :deep(.cover) {
+  height: auto !important;
+  aspect-ratio: 1;
+  border-radius: 13px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+}
+.cover-col :deep(.cover.shape-livre),
+.cover-col :deep(.cover.shape-video) {
+  aspect-ratio: 1 / 1.42;
+}
+.cover-col :deep(.cover.shape-jeu) {
+  aspect-ratio: 1 / 1.35;
+}
+/* Une image s'affiche entière, à sa vraie forme : les formes ci-dessus ne servent qu'au cadre vide. */
+.cover-col :deep(.cover.cover:has(img)) {
+  aspect-ratio: auto;
+  min-height: 120px;
+  max-height: 380px;
+}
+.cover-col :deep(.cover img) {
+  height: auto;
+  max-height: 380px;
 }
 .head-title {
   min-width: 0;
-}
-.head-more {
-  grid-column: 1 / -1;
+  text-align: center;
 }
 h1 {
   margin: 0;
@@ -366,25 +466,38 @@ h1 {
 .head p {
   margin: 4px 0 8px;
 }
+.head-title .muted {
+  color: color-mix(in srgb, var(--text) 82%, transparent);
+}
+/* Téléphone pliable fermé : les quatre gestes tiennent sur la ligne. */
+@media (max-width: 380px) {
+  .read-actions {
+    gap: 5px;
+  }
+  .act {
+    width: 42px;
+  }
+}
 /* Tablette et PC : la pochette en grand, entière (un livre est plus haut que large), et les infos à côté.
    Un téléphone, même déplié, n'a pas à la fois cette largeur et cette hauteur. */
 @media (min-width: 740px) and (min-height: 700px) {
   .head {
-    grid-template-rows: auto auto 1fr;
-    gap: 8px 24px;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    gap: 8px 28px;
+    align-items: start;
+  }
+  .head-title {
+    text-align: left;
+  }
+  .head-pile {
+    justify-self: start;
   }
   .cover-col {
     grid-row: 1 / -1;
   }
   .cover-col :deep(.cover) {
-    width: 220px !important;
-    height: auto !important;
-    min-height: 160px;
-    max-height: 340px;
-  }
-  .cover-col :deep(.cover img) {
-    height: auto;
-    max-height: 340px;
+    width: 240px !important;
   }
   .head-pile,
   .head-more {

@@ -33,7 +33,7 @@ import { t } from '../i18n'
 .undo-btn {
   font: inherit;
   font-weight: 700;
-  color: #f6c25b;
+  color: #ff9a78;
   background: none;
   border: 0;
   padding: 6px 4px;

@@ -16,7 +16,7 @@
     </style>
 
 
-    <!-- Écran de démarrage : suit le mode clair ou sombre du téléphone (values-night, drawable-night). -->
+    <!-- Écran de démarrage : suit le mode clair ou sombre du téléphone (values-night). -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash_screen</item>
         <item name="windowSplashScreenBackground">@color/splashBackground</item>
@@ -28,11 +28,11 @@
          (SplashThemePlugin). Sans choix (Auto), on revient au style ci-dessus. -->
     <style name="AppTheme.NoActionBarLaunch.Light">
         <item name="windowSplashScreenBackground">@color/splashBackgroundLight</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
 
     <style name="AppTheme.NoActionBarLaunch.Dark">
         <item name="windowSplashScreenBackground">@color/splashBackgroundDark</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo_dark</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
     </style>
 </resources>

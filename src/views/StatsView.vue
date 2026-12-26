@@ -59,7 +59,7 @@ const themeOf = (cd: Cd) => {
 }
 const byUniverse = computed<StatBar[]>(() =>
   universes.value
-    .map((m) => ({ key: m.id, label: m.label, n: counts.value[m.id] ?? 0, color: `var(--uni-${m.id})` }))
+    .map((m) => ({ key: m.id, label: m.label, n: counts.value[m.id] ?? 0, color: `var(--tint-${m.id})` }))
     .sort((a, b) => b.n - a.n),
 )
 

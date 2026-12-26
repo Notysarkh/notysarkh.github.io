@@ -4,37 +4,50 @@
   /* Hauteur de la barre d'état (appli Android native ; 0 sur le site). Capacitor la donne aussi en variable CSS,
      pour les anciennes WebView qui ne connaissent pas encore env(safe-area-inset-top). */
   --inset-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
-  --bg: #f5f2ea;
-  --surface: #ffffff;
-  --surface-2: #ece7db;
-  --text: #1b1f2a;
-  --muted: #5d6475;
-  --border: #d9d2c3;
-  --primary: #1d2740;
+  /* Identité « Vitrine » (26/12/2026) : fond neutre, les pochettes et les univers apportent la couleur. */
+  --bg: #ffffff;
+  --surface: #f4f4f6;
+  --surface-2: #e9e9ed;
+  /* Posé sur une carte ou un champ (choix actif, petit bouton sur une pochette). */
+  --raised: #ffffff;
+  --text: #131317;
+  --muted: #5c5c67;
+  --border: #d9d9df;
+  --line: #e4e4e8;
+  --primary: #131317;
   --primary-text: #ffffff;
-  --accent: #e8b04b;
-  --accent-soft: #f7e6c2;
-  /* Doré pour du texte : plus foncé sur fond clair pour rester lisible. */
-  --accent-text: #8a5c0c;
-  --on-accent: #1d2740;
-  --ok: #2a7349;
-  --ok-bg: #e2f2e7;
-  --warn: #9a5b00;
-  --warn-bg: #fdf0d6;
-  --danger: #b3261e;
-  --danger-bg: #fbe3e1;
-  --info-bg: #e3e9f6;
-  /* Identité 2026 (option A) : une couleur discrète par univers, pour les pastilles d'icône et le bandeau. */
-  --uni-cd: #b07a1e;
-  --uni-livre: #3f7d5c;
-  --uni-video: #a63d40;
-  --uni-jeu: #3b6fb6;
-  --uni-societe: #b85a2c;
-  /* Style « Doux » : grands arrondis, ombres légères à la place des contours. */
-  --radius: 20px;
+  /* Vermillon : le bouton Scanner, le contour des champs. Assez vif pour un dessin, pas pour du texte. */
+  --accent: #ff4a1c;
+  /* Le même, plus foncé, sous un texte blanc. */
+  --accent-strong: #d23a0a;
+  --accent-soft: #ffe5dc;
+  --accent-text: #b9330a;
+  --on-accent: #ffffff;
+  --ok: #176b41;
+  --ok-bg: #dff3e7;
+  --warn: #8a4f00;
+  --warn-bg: #fdeecb;
+  --danger: #b3142c;
+  --danger-bg: #fce1e4;
+  --info-bg: #e3e9fb;
+  /* Une couleur par univers. --uni-* : lisible en texte et en dessin. --tint-* : la même, vive (celle de l'icône de
+     l'appli), pour teinter les tuiles de l'accueil. */
+  --uni-cd: #c2410c;
+  --uni-livre: #0b7a53;
+  --uni-video: #c91f3a;
+  --uni-jeu: #2a5bd7;
+  --uni-societe: #8f6000;
+  --tint-cd: #ff7a1a;
+  --tint-livre: #18a571;
+  --tint-video: #e0304c;
+  --tint-jeu: #3f72f0;
+  --tint-societe: #ffc21a;
+  --tint: 18%;
+  --radius: 18px;
   --radius-sm: 14px;
-  --shadow: 0 1px 2px rgba(29, 39, 64, 0.06), 0 4px 14px rgba(29, 39, 64, 0.07);
-  --shadow-strong: 0 6px 18px rgba(29, 39, 64, 0.18);
+  /* Aplats : pas d'ombre sous les cartes. --shadow ne sert qu'à ce qui flotte. */
+  --shadow: none;
+  --shadow-strong: 0 8px 24px rgba(19, 19, 23, 0.2);
   --nav-height: 68px;
   /* Largeur de la colonne des écrans (le bandeau du haut s'aligne dessus). */
   --page-width: 960px;
@@ -42,9 +55,9 @@
   --rail-left: 0px;
   --rail-right: 0px;
   color-scheme: light;
-  /* Police de l'appli : Manrope, livrée avec l'appli (marche hors ligne). */
+  /* Police de l'appli : Instrument Sans, livrée avec l'appli (marche hors ligne). */
   font-family:
-    'Manrope Variable',
+    'Instrument Sans Variable',
     system-ui,
     -apple-system,
     'Segoe UI',
@@ -59,60 +72,64 @@
 /* Couleurs sombres : réglage « Sombre », ou « Auto » quand le téléphone est en sombre.
    (Le même bloc deux fois : une règle ne peut pas être à la fois dans et hors d'un @media.) */
 :root[data-theme='dark'] {
-  --bg: #12151d;
-  --surface: #1b2030;
-  --surface-2: #252b3d;
-  --text: #eceef3;
-  --muted: #a3a9b8;
-  --border: #333a50;
-  /* Boutons crème (et non plus dorés) : plus calme, l'or reste l'accent. */
-  --primary: #e9e4d6;
-  --primary-text: #12151d;
-  --accent-soft: #3a3020;
-  --accent-text: #e8b04b;
-  --ok: #7fd19c;
-  --ok-bg: #1d3427;
-  --warn: #f3c46b;
-  --warn-bg: #3a2e14;
-  --danger: #ff8a80;
-  --danger-bg: #3d1d1b;
-  --info-bg: #222b42;
-  --uni-cd: #e0a948;
-  --uni-livre: #7cc29b;
-  --uni-video: #e58587;
-  --uni-jeu: #84aee8;
-  --uni-societe: #e8946a;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-strong: 0 6px 18px rgba(0, 0, 0, 0.5);
+  --bg: #0c0c0f;
+  --surface: #1a1a1f;
+  --surface-2: #2a2a31;
+  --raised: #45454f;
+  --text: #f6f6f8;
+  --muted: #a5a5b1;
+  --border: #3b3b44;
+  --line: #2c2c33;
+  --primary: #f6f6f8;
+  --primary-text: #131317;
+  --accent: #ff5a2b;
+  --accent-soft: #42190c;
+  --accent-text: #ff9a78;
+  --ok: #6fd6a0;
+  --ok-bg: #14321f;
+  --warn: #f5c061;
+  --warn-bg: #3a2a0c;
+  --danger: #ff8a94;
+  --danger-bg: #431820;
+  --info-bg: #1f2745;
+  --uni-cd: #ff9550;
+  --uni-livre: #4fd3a0;
+  --uni-video: #ff7f91;
+  --uni-jeu: #8aabff;
+  --uni-societe: #ffcb45;
+  --tint: 30%;
+  --shadow-strong: 0 8px 24px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #12151d;
-    --surface: #1b2030;
-    --surface-2: #252b3d;
-    --text: #eceef3;
-    --muted: #a3a9b8;
-    --border: #333a50;
-    /* Boutons crème (et non plus dorés) : plus calme, l'or reste l'accent. */
-    --primary: #e9e4d6;
-    --primary-text: #12151d;
-    --accent-soft: #3a3020;
-    --accent-text: #e8b04b;
-    --ok: #7fd19c;
-    --ok-bg: #1d3427;
-    --warn: #f3c46b;
-    --warn-bg: #3a2e14;
-    --danger: #ff8a80;
-    --danger-bg: #3d1d1b;
-    --info-bg: #222b42;
-    --uni-cd: #e0a948;
-    --uni-livre: #7cc29b;
-    --uni-video: #e58587;
-    --uni-jeu: #84aee8;
-    --uni-societe: #e8946a;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --shadow-strong: 0 6px 18px rgba(0, 0, 0, 0.5);
+    --bg: #0c0c0f;
+    --surface: #1a1a1f;
+    --surface-2: #2a2a31;
+    --raised: #45454f;
+    --text: #f6f6f8;
+    --muted: #a5a5b1;
+    --border: #3b3b44;
+    --line: #2c2c33;
+    --primary: #f6f6f8;
+    --primary-text: #131317;
+    --accent: #ff5a2b;
+    --accent-soft: #42190c;
+    --accent-text: #ff9a78;
+    --ok: #6fd6a0;
+    --ok-bg: #14321f;
+    --warn: #f5c061;
+    --warn-bg: #3a2a0c;
+    --danger: #ff8a94;
+    --danger-bg: #431820;
+    --info-bg: #1f2745;
+    --uni-cd: #ff9550;
+    --uni-livre: #4fd3a0;
+    --uni-video: #ff7f91;
+    --uni-jeu: #8aabff;
+    --uni-societe: #ffcb45;
+    --tint: 30%;
+    --shadow-strong: 0 8px 24px rgba(0, 0, 0, 0.6);
     color-scheme: dark;
   }
 }
@@ -151,14 +168,16 @@ body::before {
 }
 
 h1 {
-  font-size: 1.6rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
   margin: 0.25rem 0 1rem;
 }
 h2 {
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
   margin: 1.5rem 0 0.75rem;
 }
 
@@ -243,8 +262,8 @@ main a.small {
   padding: 16px;
 }
 
-/* Icônes dessinées (Lucide) : à la taille du texte qui les entoure. */
-.lucide {
+/* Icônes dessinées (Phosphor) : à la taille du texte qui les entoure. */
+.ico {
   width: 1.25em;
   height: 1.25em;
   flex: none;
@@ -261,6 +280,13 @@ main a.small {
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+/* Dans une pile, l'écart vient de la pile : un titre n'ajoute qu'un peu d'air au-dessus. */
+.stack > h1 {
+  margin: 0;
+}
+.stack > h2 {
+  margin: 10px 0 0;
 }
 .row {
   display: flex;
@@ -333,7 +359,7 @@ dd {
   gap: 8px;
   min-height: 46px;
   padding: 0 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: var(--surface-2);
   color: var(--text);
@@ -365,11 +391,10 @@ dd {
   border-color: #8c1d18;
   color: #fff;
 }
-/* Action principale très visible (doré) : Brocante, Scanner… */
+/* Action principale très visible (vermillon) : chercher en ligne, relancer un prêt… */
 .btn-accent {
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: 0 4px 14px rgba(232, 176, 75, 0.35);
+  background: var(--accent-strong);
+  color: #fff;
 }
 .btn-big {
   min-height: 60px;
@@ -380,6 +405,7 @@ dd {
 .btn-small {
   min-height: 34px;
   padding: 0 12px;
+  border-radius: 11px;
   font-size: 0.875rem;
 }
 /* Petit bouton à côté d'un champ de saisie (Prêter, Afficher, Tester, Effacer, ↑ ↓) : même hauteur que le champ. */
@@ -390,7 +416,7 @@ dd {
 .btn:focus-visible,
 .chip:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
@@ -419,8 +445,8 @@ input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--accent);
-  background: var(--surface);
+  border-color: var(--text);
+  background: var(--bg);
 }
 /* Menus déroulants : même aspect partout (Safari sur iPhone les dessine sinon en gris, à sa façon), avec notre flèche. */
 select,
@@ -434,7 +460,7 @@ select:focus {
   padding-right: 30px;
 }
 input[type='range'] {
-  accent-color: var(--accent);
+  accent-color: var(--primary);
   background: none;
   padding: 0;
 }
@@ -518,8 +544,7 @@ input[type='checkbox'] {
   align-items: center;
   padding: 8px 12px 8px 8px;
   background: var(--surface);
-  border-radius: 18px;
-  box-shadow: var(--shadow);
+  border-radius: 16px;
   text-decoration: none;
   color: inherit;
 }
@@ -556,8 +581,8 @@ input[type='checkbox'] {
   border: 1px solid transparent;
   background: var(--surface-2);
   color: var(--text);
-  border-radius: 999px;
-  padding: 6px 14px;
+  border-radius: 12px;
+  padding: 7px 14px;
   font: inherit;
   font-size: 0.9rem;
   white-space: nowrap;
@@ -573,7 +598,7 @@ input[type='checkbox'] {
 .segmented {
   display: inline-flex;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
 }
 .segmented button {
@@ -583,7 +608,7 @@ input[type='checkbox'] {
   min-height: 36px;
   padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 11px;
   background: none;
   color: var(--muted);
   font: inherit;
@@ -592,9 +617,8 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 .segmented button.on {
-  background: var(--surface);
+  background: var(--raised);
   color: var(--text);
-  box-shadow: var(--shadow);
 }
 
 /* Menus déroulants en carte : titre cliquable, contenu en dessous. */
@@ -607,11 +631,41 @@ details.group > summary {
   cursor: pointer;
   list-style-position: inside;
 }
-details.group > summary::marker {
-  color: var(--muted);
+/* Menus dépliants : notre chevron à droite, à la place du petit triangle du navigateur. */
+details.card > summary {
+  position: relative;
+  padding-right: 34px;
+  cursor: pointer;
+  list-style: none;
+}
+details.group > summary {
+  padding-right: 44px;
+}
+details.card > summary::-webkit-details-marker {
+  display: none;
+}
+details.card > summary::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  margin-top: -7px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+details.group > summary::after {
+  right: 20px;
+}
+details.card[open] > summary::after {
+  margin-top: -2px;
+  transform: rotate(225deg);
 }
 details.group[open] > summary {
-  border-bottom: 1px solid var(--surface-2);
+  border-bottom: 1px solid var(--line);
 }
 .group-body {
   padding: 12px 16px 16px;
@@ -625,6 +679,8 @@ details.group[open] > summary {
     --bg: #fff;
     --surface: #fff;
     --surface-2: #f2f2f2;
+    --raised: #fff;
+    --line: #ccc;
     --text: #000;
     --muted: #444;
     --border: #bbb;

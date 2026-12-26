@@ -90,7 +90,7 @@ const f = FIELDS[props.service]
 
 <style scoped>
 .key-prompt {
-  border: 2px solid var(--warn, #e8b04b);
+  border: 2px solid var(--warn);
 }
 .lead,
 .key-prompt p {

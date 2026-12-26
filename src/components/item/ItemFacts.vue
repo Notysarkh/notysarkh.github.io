@@ -31,15 +31,9 @@ function boardDetails(cd: Cd): string {
     .join(' · ')
 }
 
-/** « Acheté 2,00 € · Brocante · le 05/12/2026 ». */
+/** « Brocante · le 05/12/2026 » (le prix est au-dessus). */
 const purchaseText = (p: NonNullable<Cd['purchase']>) =>
-  [
-    p.price != null ? t('Acheté {price}', { price: money(p.price) }) : t('Acheté'),
-    p.place && shown(p.place),
-    p.date && t('le {date}', { date: fmtDate(p.date) }),
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  [p.place && shown(p.place), p.date && t('le {date}', { date: fmtDate(p.date) })].filter(Boolean).join(' · ')
 
 /** Valeur retenue (la mienne, sinon l'estimation Discogs), lue en direct. */
 const estimate = computed(() => estimatedValue(props.live))
@@ -47,7 +41,23 @@ const estimate = computed(() => estimatedValue(props.live))
 
 <template>
   <div class="facts">
-    <p v-if="live.purchase" class="small"><Icon name="cart" /> {{ purchaseText(live.purchase) }}</p>
+    <!-- Ma note et l'achat : deux tuiles côte à côte, lisibles d'un coup d'œil. -->
+    <div v-if="shownCd.rating !== undefined || live.purchase" class="tiles2">
+      <div v-if="shownCd.rating !== undefined" class="fact">
+        <span class="small muted">{{ t('Ma note') }}</span>
+        <span class="big"
+          ><strong>{{ shownCd.rating }}</strong
+          >/100</span
+        >
+      </div>
+      <div v-if="live.purchase" class="fact">
+        <span class="small muted">{{ t('Acheté') }}</span>
+        <span v-if="live.purchase.price != null" class="big"
+          ><strong>{{ money(live.purchase.price) }}</strong></span
+        >
+        <span v-if="purchaseText(live.purchase)" class="small">{{ purchaseText(live.purchase) }}</span>
+      </div>
+    </div>
     <p v-if="mediaOf(live) === 'jeu' && gameCopyText(live)" class="small"><Icon name="game" /> {{ gameCopyText(live) }}</p>
     <p v-if="mediaOf(live) === 'societe' && boardDetails(live)" class="small"><Icon name="dice" /> {{ boardDetails(live) }}</p>
     <p v-if="live.bggId" class="small">
@@ -65,11 +75,8 @@ const estimate = computed(() => estimatedValue(props.live))
     <p v-if="live.forTrade" class="small">
       <span class="badge badge-info">{{ t('à échanger / à vendre') }}</span>
     </p>
-    <p v-if="shownCd.rating !== undefined" class="my-rating">
-      {{ t('Ma note :') }} <strong>{{ shownCd.rating }}</strong>/100
-    </p>
     <ScoreChips :cd="shownCd" links />
-    <EnjoyButton :cd="live" />
+    <EnjoyButton :cd="live" part="log" />
     <p v-if="live.myValue != null || live.market" class="value small">
       <Icon name="euro" />
       <template v-if="estimate">
@@ -106,6 +113,26 @@ const estimate = computed(() => estimatedValue(props.live))
 .loan {
   color: var(--warn);
   font-weight: 700;
+}
+.tiles2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 6px 0 12px;
+}
+.fact {
+  display: flex;
+  flex-direction: column;
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.fact:only-child {
+  grid-column: 1 / -1;
+}
+.big strong {
+  font-size: 1.45rem;
+  letter-spacing: -0.02em;
 }
 .facts p {
   margin: 4px 0 8px;
