@@ -8,7 +8,16 @@ let releasePrices: () => void = () => {}
 const pricesOptions: unknown[] = []
 const infoMedia: unknown[] = []
 
+/** Fiches de la collection, et réseau, vus par le remplissage à l'ouverture. */
+const world = vi.hoisted(() => ({ items: [] as { missing: boolean }[], metered: false }))
+vi.mock('./allItems', () => ({ allItemsNow: async () => world.items }))
+vi.mock('../lib/metered', () => ({ onMeteredNetwork: () => world.metered }))
+
 vi.mock('./classification', () => ({
+  artistsToCheckSortName: async () => [],
+  cdsWithoutDiscogs: async () => [],
+  cdsWithoutReleaseDetails: async () => [],
+  missingArtistIds: async () => [],
   completion: { running: false, done: 0, total: 0, cancelled: false },
   completeCollection: async () => {
     calls.push('genres:début')
@@ -17,15 +26,18 @@ vi.mock('./classification', () => ({
   },
 }))
 vi.mock('./missingSearch', () => ({
+  needsInfo: (c: { missing: boolean }) => c.missing,
   refreshInfo: async (_p: unknown, o: { media?: string }) => {
     infoMedia.push(o.media)
     return { found: 3 }
   },
 }))
-vi.mock('./scores', () => ({ scoresAvailable: () => false, refreshScores: async () => ({ found: 0 }) }))
-vi.mock('./durations', () => ({ refreshDurations: async () => ({ found: 2 }) }))
+vi.mock('./scores', () => ({ scoresAvailable: () => false, needsScores: () => false, refreshScores: async () => ({ found: 0 }) }))
+vi.mock('./durations', () => ({ needsDuration: () => false, refreshDurations: async () => ({ found: 2 }) }))
 vi.mock('./discogs', () => ({ hasDiscogsToken: () => true }))
 vi.mock('./prices', () => ({
+  canPrice: () => false,
+  needsPrice: () => false,
   refreshPrices: async (_p: unknown, options: unknown) => {
     pricesOptions.push(options)
     calls.push('prix:début')
@@ -41,6 +53,8 @@ beforeEach(() => {
   pricesOptions.length = 0
   infoMedia.length = 0
   store.clear()
+  world.items = []
+  world.metered = false
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => store.get(k) ?? null,
     setItem: (k: string, v: string) => store.set(k, v),
@@ -107,5 +121,40 @@ describe('Compléter mes fiches', () => {
     store.set('mediamwa-completer-en-cours', JSON.stringify({ everything: false, startedAt: Date.now() - 8 * 24 * 3600_000 }))
     resumeEnrichIfInterrupted(0)
     expect(store.size).toBe(0)
+  })
+})
+
+describe('Remplissage à l’ouverture', () => {
+  const open = async () => {
+    vi.useFakeTimers()
+    const { startEnrichAtOpening, enrichJob } = await import('./enrichJob')
+    startEnrichAtOpening(10)
+    await vi.advanceTimersByTimeAsync(20)
+    return enrichJob
+  }
+  it('une fiche jamais cherchée : la recherche part seule, sur tous les univers, sans reprise à prévoir', async () => {
+    world.items = [{ missing: false }, { missing: true }]
+    const job = await open()
+    expect(job).toMatchObject({ running: true, auto: true, everything: false, media: undefined })
+    expect(infoMedia).toEqual([undefined])
+    expect(store.size).toBe(0)
+    releasePrices()
+    releaseInfo()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(job.running).toBe(false)
+  })
+  it('tout est rempli ou déjà cherché : rien ne part', async () => {
+    world.items = [{ missing: false }]
+    await open()
+    expect(infoMedia).toEqual([])
+  })
+  it('réseau mobile, ou hors connexion : rien ne part', async () => {
+    world.items = [{ missing: true }]
+    world.metered = true
+    await open()
+    world.metered = false
+    vi.stubGlobal('navigator', { onLine: false })
+    await open()
+    expect(infoMedia).toEqual([])
   })
 })

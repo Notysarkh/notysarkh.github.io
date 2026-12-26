@@ -288,6 +288,11 @@ main a.small {
 .stack > h2 {
   margin: 10px 0 0;
 }
+/* Les paragraphes aussi : sans cela, leurs marges s'ajoutaient à l'écart (trous au milieu des écrans). */
+.stack > p,
+.stack-tight > p {
+  margin-block: 0;
+}
 .row {
   display: flex;
   gap: 8px;
@@ -492,6 +497,7 @@ input[type='checkbox'] {
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
+  background: var(--surface-2);
 }
 .badge-ok {
   background: var(--ok-bg);

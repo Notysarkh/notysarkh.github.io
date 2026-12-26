@@ -65,7 +65,7 @@ EN BROCANTE
 NE RIEN RATER
 • Mes manques : les tomes qui manquent à tes séries.
 • Nouveautés : les prochains tomes et saisons de tes séries, vérifiés tout seuls.
-• Infos manquantes : complète tes fiches en quelques touches.
+• À remplir : complète tes fiches en quelques touches.
 • Prêts : qui a quoi, depuis quand, avec un rappel et un message de relance tout prêt.
 • Ma pile : à lire, en cours, lu ; à voir, vu.
 • « Ce soir ? » : une idée de disque, film ou jeu pour la soirée.

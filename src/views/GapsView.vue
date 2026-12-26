@@ -219,12 +219,22 @@ function releaseWhen(r: Release): string {
   return day ? t('Sorti le {date}', { date: exact }) : t('Sorti en {date}', { date: exact })
 }
 const wishOf = (r: Release) => wishFromRelease(r, { volume: t('tome'), season: t('saison') })
-const isWished = (r: Release) => {
-  const w = wishOf(r)
-  return !!matchWish({ ...w, artist: w.creator ?? '' })
-}
-function wish(r: Release) {
-  void addWish(wishOf(r))
+/** Les nouveautés déjà dans tes envies (étoile pleine). */
+const wishedReleases = computed(() => {
+  const out = new Map<string, Wish>()
+  const list = activeWishes(toRaw(settings.wishlist))
+  for (const r of releases.value) {
+    const w = wishOf(r)
+    const hit = matchWish({ ...w, artist: w.creator ?? '' }, list)
+    if (hit) out.set(r.id, hit)
+  }
+  return out
+})
+/** Étoile d'une nouveauté : ajoute aux envies ; un 2e appui la retire (26/12/2026). */
+async function toggleRelease(r: Release) {
+  const hit = wishedReleases.value.get(r.id)
+  if (hit) await dropWish(hit)
+  else await addWish(wishOf(r))
 }
 function dismiss(r: Release) {
   void dismissRelease(r)
@@ -327,8 +337,16 @@ function setTotal(s: SeriesGaps, v: string) {
           <span v-else class="source">BnF</span>
         </span>
         <span class="row actions">
-          <button v-if="!isWished(r)" type="button" class="btn btn-small" @click="wish(r)"><Icon name="star" /> {{ t('Envies') }}</button>
-          <span v-else class="small muted"><Icon name="check" /> {{ t('Dans tes envies') }}</span>
+          <button
+            type="button"
+            class="drop star big"
+            :class="{ on: wishedReleases.has(r.id) }"
+            :aria-pressed="wishedReleases.has(r.id)"
+            :aria-label="t('Mes envies : {title}', { title: wishOf(r).title })"
+            @click="toggleRelease(r)"
+          >
+            <Icon name="star" :filled="wishedReleases.has(r.id)" />
+          </button>
           <span class="grow"></span>
           <button type="button" class="btn btn-small" @click="unfollow(r.series, r.seriesName)">{{ t('Ne plus suivre') }}</button>
           <button type="button" class="drop" :aria-label="t('Écarter {title}', { title: releaseHead(r) })" @click="dismiss(r)">
@@ -369,7 +387,7 @@ function setTotal(s: SeriesGaps, v: string) {
             :aria-label="t('Mes envies : {title}', { title: s.name })"
             @click="togglePicking(s)"
           >
-            <Icon name="star" />
+            <Icon name="star" :filled="wishedNumbers.has(s.key)" />
           </button>
         </span>
         <span v-if="picking.has(s.key)" class="titles">
@@ -383,7 +401,7 @@ function setTotal(s: SeriesGaps, v: string) {
             :aria-label="t('Mes envies : {title}', { title: numberWish(s, n).title })"
             @click="toggleNumber(s, n)"
           >
-            <Icon name="star" /> {{ n }}
+            <Icon name="star" :filled="isNumberWished(s, n)" /> {{ n }}
           </button>
         </span>
         <label class="row small muted total">
@@ -425,7 +443,7 @@ function setTotal(s: SeriesGaps, v: string) {
               :aria-label="t('Mes envies : {title}', { title: e.title })"
               @click="toggleWish(l, e)"
             >
-              <Icon name="star" /></button
+              <Icon name="star" :filled="wished.has(entryId(l, e))" /></button
             ><span
               >{{ shortTitle(l, e) }}<template v-if="entryHint(l, e)"> · {{ entryHint(l, e) }}</template></span
             ><button type="button" class="drop" :aria-label="t('Écarter {title}', { title: e.title })" @click="ignore(l, e)">
@@ -574,11 +592,18 @@ function setTotal(s: SeriesGaps, v: string) {
   justify-content: center;
   flex-shrink: 0;
 }
-.star.on {
-  color: var(--warn);
-}
+/* Dans tes envies : étoile pleine, à la couleur d'accent (choix du 26/12/2026). */
 .star.on :deep(svg) {
-  fill: currentColor;
+  color: var(--accent);
+}
+/* Étoile d'une nouveauté : assez grande pour le pouce, alignée sur le texte de la carte. */
+.star.big {
+  min-width: 40px;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  margin-left: -8px;
+  font-size: 1.3rem;
 }
 .title-row {
   display: flex;

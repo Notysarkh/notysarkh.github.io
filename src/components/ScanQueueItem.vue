@@ -233,7 +233,6 @@ const otherEdition = computed(
             >
             <template v-else> · {{ FORMAT_LABELS[draft.format] }}</template>
           </template>
-          <template v-else>{{ item.barcode }}</template>
         </div>
       </component>
       <span class="badge" :class="stateInfo.cls">{{ stateInfo.text }}</span>
@@ -359,7 +358,7 @@ const otherEdition = computed(
           class="btn btn-small"
           :to="{ name: 'ajouter', query: { code: item.barcode, scan: item.id } }"
         >
-          {{ t('Chercher par titre') }}
+          {{ item.state === 'introuvable' ? t('Saisir à la main') : t('Chercher par titre') }}
         </RouterLink>
         <button class="btn btn-small btn-danger" @click="removeScan(item.id)">{{ t('Retirer de la file') }}</button>
       </div>

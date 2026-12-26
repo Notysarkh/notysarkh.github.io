@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, fill, item, test, titles } from './app.ts'
+import { expect, fill, item, setSetting, test, titles } from './app.ts'
 
 // Les gestes qu'il ne faut jamais casser : scanner, modifier, supprimer, restaurer.
 
@@ -130,4 +130,25 @@ test('plusieurs objets : étiqueter, supprimer, annuler', async ({ page }) => {
   await expect(titles(page)).toHaveCount(3)
   await page.goto('/#/cd/a')
   await expect(page.getByText('TEST étiquette').first()).toBeVisible()
+})
+
+test('musique : artiste en gras, puis album, support et année ; films : le titre reste en premier', async ({ page }) => {
+  await fill(page, [
+    item('t-a', 'TEST Bal', { artist: 'Zoé TEST', artistSort: 'TEST, Zoé', year: 1987 }),
+    item('t-v', 'TEST Vinyle', { artist: 'Abel TEST', artistSort: 'TEST, Abel', musicFormat: 'vinyle' }),
+    item('t-i', 'TEST Sans artiste', { artist: 'Inconnu', artistSort: 'Inconnu' }),
+    item('t-f', 'TEST Film', { media: 'video', videoFormat: 'dvd', artist: 'Réal TEST', year: 2001 }),
+  ])
+  await setSetting(page, 'lastMedia', 'cd')
+  const rows = page.locator('.cd-row .grow')
+  await page.goto('/#/collection')
+  const bal = rows.filter({ hasText: 'TEST Bal' })
+  await expect(bal.locator('.title')).toHaveText('Zoé TEST')
+  await expect(bal.locator('.artist')).toHaveText('TEST Bal · CD · 1987')
+  await expect(rows.filter({ hasText: 'TEST Vinyle' }).locator('.artist')).toHaveText('TEST Vinyle · Vinyle 33 tours')
+  await expect(rows.filter({ hasText: 'TEST Sans artiste' }).locator('.title')).toHaveText('TEST Sans artiste')
+  await setSetting(page, 'lastMedia', 'video')
+  await page.goto('/#/collection')
+  await expect(rows.locator('.title')).toHaveText('TEST Film')
+  await expect(rows.locator('.artist')).toHaveText('DVD · Réal TEST · 2001')
 })

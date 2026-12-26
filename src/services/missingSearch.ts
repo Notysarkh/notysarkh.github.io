@@ -11,7 +11,7 @@ import { hasRawgKey } from './rawg'
 import { hasTmdbKey } from './tmdb'
 import { searchWikidataGames } from './wikidata'
 
-// « Infos manquantes » > « Tout compléter » (22/12/2026) : pour chaque fiche à qui il manque une image, un genre, une
+// « À remplir » > « Tout compléter » (22/12/2026) : pour chaque fiche à qui il manque une image, un genre, une
 // année, un auteur ou éditeur (livres : les pages ; jeux de société : les joueurs), une recherche en ligne dans la base
 // de son univers. Personne ne choisit le résultat ici, donc :
 // - on ne remplit que les cases VIDES, jamais une info déjà écrite ;

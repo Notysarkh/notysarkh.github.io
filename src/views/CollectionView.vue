@@ -169,6 +169,33 @@ const visible = computed(() => filtered.value.slice(0, drawn.value))
 const coverRatio = computed(() =>
   media.value.id === 'cd' || media.value.id === 'societe' ? '1' : media.value.id === 'jeu' ? '5 / 6' : '2 / 3',
 )
+/** « Capitaine Comète T4 » : le titre donne déjà la série et le tome. */
+function titleSaysSeries(cd: Cd): boolean {
+  const title = normalizeText(cd.title)
+  const series = normalizeText(seriesLabel(cd.series ?? ''))
+  if (!series || !title.startsWith(series)) return false
+  return cd.volume === undefined || new RegExp(`(^|\\D)0*${cd.volume}(\\D|$)`).test(title.slice(series.length))
+}
+/** Musique et livres, triés par artiste ou auteur : son nom passe en premier, en gras (choix du 26/12/2026). */
+const creatorFirst = (cd: Cd) => (mediaOf(cd) === 'cd' || mediaOf(cd) === 'livre') && !!cd.artist.trim() && cd.artist !== 'Inconnu'
+/** Deuxième ligne de la liste, après le titre s'il y est : support, série, auteur (s'il n'est pas déjà en gras), année, genres. */
+function details(cd: Cd): string[] {
+  const out: string[] = []
+  if (cd.media === 'jeu') out.push(platformLabel(cd.platform) + (gameCopyText(cd) ? ` (${gameCopyText(cd)})` : ''))
+  if (cd.media === 'societe') out.push(boardInfoText(cd))
+  if (cd.isExpansion) out.push(t('Extension'))
+  if (cd.videoFormat) out.push(VIDEO_FORMAT_LABELS[cd.videoFormat])
+  if (mediaOf(cd) === 'cd') out.push(MUSIC_FORMAT_LABELS[cd.musicFormat ?? 'cd'])
+  if (cd.boxSet && cd.seasons?.length) out.push(t('Coffret {seasons}', { seasons: seasonsLabel(cd.seasons) }))
+  else if (cd.boxSet)
+    out.push(cd.contents?.length ? plural(cd.contents.length, 'Coffret de {n} film', 'Coffret de {n} films') : t('Coffret'))
+  // « Capitaine Comète T4 » dit déjà la série et le tome : la place reste pour la suite.
+  if (cd.series && !cd.videoFormat && !titleSaysSeries(cd)) out.push(seriesLabel(cd.series) + (cd.volume ? ` ${cd.volume}` : ''))
+  if (!creatorFirst(cd)) out.push(shown(cd.artist))
+  if (cd.year) out.push(String(cd.year))
+  if (cd.genres.length) out.push(cd.genres.join(', '))
+  return out.filter(Boolean)
+}
 /** Valeur de chaque objet (la mienne, sinon l'estimation Discogs). */
 const valueOf = (cd: Cd) => estimatedValue(cd)
 
@@ -439,26 +466,12 @@ function switchView() {
           <span v-if="selecting" class="pick" :class="{ on: selected.has(cd.id) }"><Icon v-if="selected.has(cd.id)" name="tick" /></span>
           <CoverImage :urls="cd.coverUrls" :photo="cd.coverPhoto" :label="cd.title" :later="i >= 12" />
           <div class="grow">
-            <div class="title">{{ cd.title }}</div>
+            <div v-if="creatorFirst(cd)" class="title">{{ shown(cd.artist) }}</div>
+            <div v-else class="title work">{{ cd.title }}</div>
             <div class="artist">
-              <template v-if="cd.media === 'jeu'"
-                >{{ platformLabel(cd.platform) }}<template v-if="gameCopyText(cd)"> ({{ gameCopyText(cd) }})</template> ·
-              </template>
-              <template v-if="cd.media === 'societe' && boardInfoText(cd)">{{ boardInfoText(cd) }} · </template>
-              <template v-if="cd.isExpansion">{{ t('Extension') }} · </template>
-              <template v-if="cd.videoFormat">{{ VIDEO_FORMAT_LABELS[cd.videoFormat] }} · </template>
-              <template v-if="cd.musicFormat">{{ MUSIC_FORMAT_LABELS[cd.musicFormat] }} · </template>
-              <template v-if="cd.boxSet && cd.seasons?.length"
-                >{{ t('Coffret {seasons}', { seasons: seasonsLabel(cd.seasons) }) }} ·
-              </template>
-              <template v-else-if="cd.boxSet"
-                >{{ cd.contents?.length ? plural(cd.contents.length, 'Coffret de {n} film', 'Coffret de {n} films') : t('Coffret') }} ·
-              </template>
-              <template v-if="cd.series && !cd.videoFormat"
-                >{{ seriesLabel(cd.series) }}<template v-if="cd.volume"> {{ cd.volume }}</template> ·
-              </template>
-              {{ shown(cd.artist) }}<template v-if="cd.year"> · {{ cd.year }}</template>
-              <template v-if="cd.genres.length"> · {{ cd.genres.join(', ') }}</template>
+              <span v-if="creatorFirst(cd)" class="work">{{ cd.title }}</span>{{
+                [...(creatorFirst(cd) ? [''] : []), ...details(cd)].join(' · ')
+              }}
             </div>
             <ScoreChips :cd="cd" />
             <div v-if="cd.themeId" class="small theme">

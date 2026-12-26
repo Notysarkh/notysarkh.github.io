@@ -46,7 +46,7 @@ export async function refreshDurationOf(id: string): Promise<void> {
     const min = await durationOf(cd)
     await db.cds.update(id, { ...(min ? { durationMin: min, updatedAt: Date.now() } : {}), durationCheckedAt: Date.now() })
   } catch {
-    // Source injoignable : « Infos manquantes » pourra le refaire.
+    // Source injoignable : « À remplir » pourra le refaire.
   }
 }
 

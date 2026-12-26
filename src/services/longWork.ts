@@ -4,7 +4,7 @@ import type { JobLine } from './jobLines'
 
 // Les autres travaux en série (pochettes, imports, envoi à Discogs, scans en attente, photo de plusieurs objets) s'inscrivent
 // ici pendant qu'ils tournent : sur le site, l'écran reste allumé ; dans l'appli Android, ils continuent appli réduite ou écran éteint (backgroundWork.ts).
-// « Infos manquantes » et « Mes manques » ont leur propre état (jobLines.ts).
+// « À remplir » et « Mes manques » ont leur propre état (jobLines.ts).
 
 export interface LongWork {
   /** Avancement, relu à chaque changement. */

@@ -142,7 +142,7 @@ Le simulateur n'a pas de caméra : ces points n'ont **jamais** été essayés su
 - [ ] Envoyer sa collection par WhatsApp ou Messages, puis l'ouvrir avec Mediamwa depuis un autre téléphone
 - [ ] Imprimer une étiquette (ou l'enregistrer en PDF)
 - [ ] Appui long sur l'icône : Scanner, Brocante, Chercher
-- [ ] Lancer « Infos manquantes », verrouiller l'iPhone, revenir : la recherche reprend
+- [ ] Lancer « À remplir », verrouiller l'iPhone, revenir : la recherche reprend
 - [ ] Mode sombre, et grande taille de texte
 - [ ] Si quelqu'un a un iPad : scanner debout et couché, réduire l'appli à une fenêtre pendant un scan, imprimer, partager une collection
 - [ ] Si quelqu'un a un iPhone Duo : ouvrir et fermer le téléphone pendant un scan, la caméra doit se rallumer toute seule

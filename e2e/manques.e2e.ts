@@ -70,3 +70,38 @@ test('☆ met dans les envies, ✕ écarte un titre ou une série', async ({ pag
   await page.goto('/#/envies')
   await expect(page.getByText('TEST Jeu 7: Deux')).toBeVisible()
 })
+
+test('nouveautés : l’étoile ajoute aux envies, un 2e appui la retire', async ({ page }) => {
+  await setSetting(page, 'releases', {
+    checked: { '*': Date.now() },
+    found: [
+      {
+        id: 'wd:TEST1',
+        series: 'jeu:TEST1',
+        media: 'jeu',
+        seriesName: 'TEST Licence 01',
+        title: 'TEST Suite',
+        date: '2099',
+        source: 'wikidata',
+      },
+      {
+        id: 'wd:TEST2',
+        series: 'jeu:TEST2',
+        media: 'jeu',
+        seriesName: 'TEST Licence 02',
+        title: 'TEST Autre',
+        date: '2099',
+        source: 'wikidata',
+      },
+    ],
+  })
+  await page.goto('/#/a-completer')
+  const star = page.locator('.release').getByRole('button', { name: 'Mes envies : TEST Suite', exact: true })
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
+  await page.goto('/#/envies')
+  await expect(page.getByText('TEST Suite', { exact: true })).toHaveCount(0)
+})
