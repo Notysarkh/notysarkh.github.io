@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { t } from '../i18n'
-import type { MediaKind } from '../lib/media'
+import { mediaOf, type MediaKind } from '../lib/media'
+import { onMeteredNetwork } from '../lib/metered'
 import { Stopped, withRetry } from '../lib/retry'
 import { keepScreenOn } from '../lib/wakeLock'
 import type { Cd } from '../db/types'
@@ -21,9 +22,10 @@ import {
   type OnlineList,
   type TotalsRow,
 } from '../lib/gapsOnline'
+import { ignoreKey } from '../lib/releases'
 import { normalizeText } from '../lib/text'
 import { Throttle, throttledJson } from '../lib/throttle'
-import { collectSeries } from './gaps'
+import { collectSeries, GAP_MEDIA, seriesKeyOf } from './gaps'
 import * as mb from './musicbrainz'
 import { checkReleases } from './releases'
 import { saveSetting, settings } from './settings'
@@ -53,8 +55,13 @@ const TITLES_CHUNK = 40
 const SERIES_CHUNK = 5
 const gameTitles = (all: Cd[]) => [...new Set(ownedGames(all).map((g) => g.title.trim()))]
 
-async function fetchTotals(all: Cd[], ask: Ask): Promise<Record<string, number>> {
-  const series = bookSeries(all)
+/** Clés des séries (livres, films) de ces fiches. */
+const seriesKeysOf = (items: Cd[]) =>
+  new Set(items.filter((c) => GAP_MEDIA.includes(mediaOf(c)) && c.series?.trim()).map((c) => seriesKeyOf(mediaOf(c), c.series!)))
+/** Série ou artiste que tu ne suis plus. */
+const unfollowed = (key: string) => settings.releasesIgnored.includes(ignoreKey.series(key))
+
+async function fetchTotals(series: ReturnType<typeof bookSeries>, ask: Ask): Promise<Record<string, number>> {
   const out: Record<string, number> = {}
   for (const part of chunks(series, TOTALS_CHUNK)) {
     const found = readTotals(await ask(() => sparql<TotalsRow>(totalsQuery(part.map((s) => s.name)))))
@@ -67,19 +74,22 @@ async function fetchTotals(all: Cd[], ask: Ask): Promise<Record<string, number>>
   return out
 }
 
-/** 2. Les séries de tes jeux vidéo, et tous leurs jeux. */
-async function fetchGameSeries(all: Cd[], ask: Ask, onSeries: (count: number) => void): Promise<OnlineList[]> {
+/** 2. Les séries de tes jeux vidéo, et tous leurs jeux. `added` : seulement les séries de ces jeux, les autres sont gardées. */
+async function fetchGameSeries(all: Cd[], ask: Ask, onSeries: (count: number) => void, added?: Cd[]): Promise<OnlineList[]> {
   const games = ownedGames(all)
   const seriesIds = new Set<string>()
-  for (const part of chunks(gameTitles(all), TITLES_CHUNK)) {
+  for (const part of chunks(gameTitles(added ?? all), TITLES_CHUNK)) {
     for (const r of await ask(() => sparql<GameSeriesRow>(gameSeriesQuery(part)))) seriesIds.add(r.s.value.split('/').pop()!)
   }
+  if (added) for (const id of seriesIds) if (unfollowed(`jeu:${id}`)) seriesIds.delete(id)
   // Le nombre de séries n'est connu qu'ici : la barre de progression s'allonge d'autant.
   onSeries(Math.ceil(seriesIds.size / SERIES_CHUNK))
   const lists: OnlineList[] = []
   for (const part of chunks([...seriesIds], SERIES_CHUNK))
     lists.push(...readMembers(await ask(() => sparql<MembersRow>(seriesMembersQuery(part))), settings.language))
-  return pickSeries(lists, games)
+  if (!added) return pickSeries(lists, games)
+  const fresh = new Set(lists.map((l) => l.key))
+  return pickSeries([...lists, ...settings.gapsOnline.lists.filter((l) => l.media === 'jeu' && !fresh.has(l.key))], games)
 }
 
 /** Musique : après ce nombre d'artistes en échec à la suite, on arrête (service en panne). */
@@ -121,6 +131,10 @@ export const gapsJob = reactive({
   /** Hors connexion : le travail attend le retour du réseau. */
   waiting: false,
   resumed: false,
+  /** Lancée par l'appli après des ajouts : ni notification Android, ni écran gardé allumé, ni bilan. */
+  auto: false,
+  /** La dernière recherche est allée au bout, sans erreur ni arrêt. */
+  complete: false,
   /** Premier message d'erreur (affiché à la fin). */
   error: '',
   result: '',
@@ -149,6 +163,8 @@ function remembered(): Saved | null {
 }
 
 let stop = false
+/** Bouton « Arrêter » (et non le passage au réseau mobile). */
+let stoppedByUser = false
 let wakeWaiters: (() => void)[] = []
 /** Attend le retour du réseau (ou l'appui sur « Arrêter »). */
 function waitOnline(): Promise<boolean> {
@@ -175,6 +191,8 @@ export interface RefreshOptions {
   delays?: number[]
   /** Reprise d'une recherche interrompue (commencée à cette date). */
   resume?: Saved
+  /** Recherche lancée par l'appli après des ajouts : seulement ce que ces fiches concernent. */
+  added?: Cd[]
 }
 
 /** Lance la recherche (une seule à la fois : un 2e appui renvoie celle en cours). Renvoie le premier message d'erreur. */
@@ -182,8 +200,11 @@ export function refreshOnlineGaps(all: Cd[], options: RefreshOptions = {}): Prom
   if (running) return running
   const scope = options.scope ?? 'any'
   const now = options.now ?? Date.now()
+  const auto = !!options.added
   stop = false
-  remember({ scope, startedAt: options.resume?.startedAt ?? now })
+  stoppedByUser = false
+  // Après des ajouts : ils restent notés tant que ce n'est pas fini (services/additions.ts), pas besoin d'autre reprise.
+  if (!auto) remember({ scope, startedAt: options.resume?.startedAt ?? now })
   Object.assign(gapsJob, {
     running: true,
     scope,
@@ -192,20 +213,28 @@ export function refreshOnlineGaps(all: Cd[], options: RefreshOptions = {}): Prom
     releases: false,
     waiting: false,
     resumed: !!options.resume,
+    auto,
+    complete: false,
     error: '',
     result: '',
   })
-  const release = keepScreenOn()
-  running = doRefresh(all, scope, now, options.delays)
+  const release = auto ? () => {} : keepScreenOn()
+  running = doRefresh(all, scope, now, options)
     .then((error) => {
-      gapsJob.error = error ?? ''
-      gapsJob.result = stop ? t('Arrêté. Le reste sera fait la prochaine fois.') : error ? '' : t('Recherche en ligne terminée.')
+      gapsJob.complete = !error && !stop
+      // Personne ne l'a demandée : ni bilan ni erreur à l'écran.
+      gapsJob.error = auto ? '' : (error ?? '')
+      gapsJob.result = stoppedByUser
+        ? t('Arrêté. Le reste sera fait la prochaine fois.')
+        : error || auto
+          ? ''
+          : t('Recherche en ligne terminée.')
       return error
     })
     .finally(() => {
       release()
       // Arrêté ou fini : pas de reprise automatique. (Appli fermée en route : on n'arrive pas ici, la reprise reste prévue.)
-      remember(null)
+      if (!auto) remember(null)
       running = null
       Object.assign(gapsJob, { running: false, wikidata: null, music: null, releases: false, waiting: false })
     })
@@ -214,6 +243,7 @@ export function refreshOnlineGaps(all: Cd[], options: RefreshOptions = {}): Prom
 
 export function stopOnlineGaps(): void {
   stop = true
+  stoppedByUser = true
   for (const w of [...wakeWaiters]) w()
 }
 
@@ -232,22 +262,30 @@ export function resumeOnlineGapsIfInterrupted(load: () => Promise<Cd[]>, delayMs
 
 const inScope = (scope: GapsScope, m: MediaKind) => scope === 'any' || scope === m
 
-async function doRefresh(all: Cd[], scope: GapsScope, now: number, delays?: number[]): Promise<string | undefined> {
+async function doRefresh(all: Cd[], scope: GapsScope, now: number, { delays, added }: RefreshOptions): Promise<string | undefined> {
   let error: string | undefined
   const fail = (e: unknown) => {
     if (e instanceof Stopped) return
     error ??= e instanceof Error ? e.message : String(e)
   }
-  const retry = { delays, shouldStop: () => stop, waitOnline }
+  // Lancée par l'appli : elle s'arrête si le téléphone passe sur le réseau mobile.
+  const shouldStop = () => {
+    if (added && onMeteredNetwork()) stop = true
+    return stop
+  }
+  const retry = { delays, shouldStop, waitOnline }
+  // « En ligne : hier » parle d'une recherche sur toute la collection.
   const save = (patch: Partial<GapsOnline>) =>
-    saveSetting('gapsOnline', JSON.parse(JSON.stringify({ ...settings.gapsOnline, ...patch, at: now })))
+    saveSetting('gapsOnline', JSON.parse(JSON.stringify({ ...settings.gapsOnline, ...patch, ...(added ? {} : { at: now }) })))
+  const seriesKeys = seriesKeysOf(added ?? [])
+  const books = bookSeries(all).filter((s) => !added || (seriesKeys.has(s.key) && !unfollowed(s.key)))
 
   const doBooks = inScope(scope, 'livre')
   const doGames = inScope(scope, 'jeu')
   const wikidata = (async () => {
     if (!doBooks && !doGames) return
     const total =
-      (doBooks ? Math.ceil(bookSeries(all).length / TOTALS_CHUNK) : 0) + (doGames ? Math.ceil(gameTitles(all).length / TITLES_CHUNK) : 0)
+      (doBooks ? Math.ceil(books.length / TOTALS_CHUNK) : 0) + (doGames ? Math.ceil(gameTitles(added ?? all).length / TITLES_CHUNK) : 0)
     // Rien à demander (ni série de BD, ni jeu) : pas de barre.
     if (!total) return
     gapsJob.wikidata = { done: 0, total }
@@ -259,11 +297,11 @@ async function doRefresh(all: Cd[], scope: GapsScope, now: number, delays?: numb
       return r
     }
     if (doBooks) {
-      const totals = await fetchTotals(all, ask).catch((e) => (fail(e), settings.gapsOnline.totals))
-      await save({ totals })
+      const totals = await fetchTotals(books, ask).catch((e) => (fail(e), settings.gapsOnline.totals))
+      await save({ totals: added ? { ...settings.gapsOnline.totals, ...totals } : totals })
     }
     if (doGames && !stop) {
-      const games = await fetchGameSeries(all, ask, (n) => (lane.total += n)).catch((e) => (fail(e), undefined))
+      const games = await fetchGameSeries(all, ask, (n) => (lane.total += n), added).catch((e) => (fail(e), undefined))
       if (games) await save({ lists: [...games, ...settings.gapsOnline.lists.filter((l) => l.media === 'cd')] })
     }
     lane.done = lane.total
@@ -271,7 +309,9 @@ async function doRefresh(all: Cd[], scope: GapsScope, now: number, delays?: numb
 
   const music = (async () => {
     if (!inScope(scope, 'cd')) return
-    const artists = artistsToCheck(all)
+    const names = added && new Set(added.filter((c) => mediaOf(c) === 'cd').map((c) => normalizeText(c.artist ?? '')))
+    const left = new Set(settings.gapsOnline.lists.filter((l) => l.media === 'cd' && unfollowed(l.key)).map((l) => normalizeText(l.name)))
+    const artists = artistsToCheck(all).filter((a) => !names || (names.has(normalizeText(a.name)) && !left.has(normalizeText(a.name))))
     const checked = { ...(settings.gapsOnline.checked ?? {}) }
     const due = artists.filter((a) => !(now - (checked[normalizeText(a.name)] ?? 0) < ARTIST_RECHECK_MS))
     if (!due.length) return
@@ -279,7 +319,7 @@ async function doRefresh(all: Cd[], scope: GapsScope, now: number, delays?: numb
     const lane = gapsJob.music
     let failures = 0
     for (const [i, a] of due.entries()) {
-      if (stop) break
+      if (shouldStop()) break
       lane.done = i
       let found: OnlineList | undefined
       try {
@@ -304,9 +344,9 @@ async function doRefresh(all: Cd[], scope: GapsScope, now: number, delays?: numb
 
   // Nouveautés de tes séries (tomes, saisons, jeux, films) : revérifiées aussi, sauf pour la seule musique.
   const releases = (async () => {
-    if (scope === 'cd') return
+    if (scope === 'cd' || (added && !seriesKeys.size)) return
     gapsJob.releases = true
-    await checkReleases(all, now, true).catch(() => {})
+    await checkReleases(all, now, true, added && seriesKeys).catch(() => {})
     gapsJob.releases = false
   })()
 

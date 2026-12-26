@@ -122,22 +122,23 @@ async function fetchFilms(list: ReturnType<typeof followedSeries>, now: number):
 
 /**
  * Vérifie les nouveautés et garde le résultat. `force` : sans attendre le délai d'un jour (écran Mes manques).
+ * `only` : seulement ces séries (livres, séries TV), après des ajouts ; la vérification du jour reste à faire.
  * Une série en échec garde son ancien résultat et sera redemandée la prochaine fois. Renvoie sans rien faire hors ligne.
  */
-export function checkReleases(all: Cd[], now = Date.now(), force = false): Promise<void> {
+export function checkReleases(all: Cd[], now = Date.now(), force = false, only?: Set<string>): Promise<void> {
   if (running) return running
   if (typeof navigator !== 'undefined' && !navigator.onLine) return Promise.resolve()
   const state = settings.releases
   if (!force && now - (state.checked['*'] ?? 0) < RUN_EVERY_MS) return Promise.resolve()
   releasesRunning.value = true
-  running = doCheck(all, now).finally(() => {
+  running = doCheck(all, now, only).finally(() => {
     running = null
     releasesRunning.value = false
   })
   return running
 }
 
-async function doCheck(all: Cd[], now: number): Promise<void> {
+async function doCheck(all: Cd[], now: number, only?: Set<string>): Promise<void> {
   const skip = new Set(settings.releasesIgnored)
   const followed = followedSeries(collectSeries(all, {}, {})).filter((s) => !skip.has(ignoreKey.series(s.key)))
   const keys = new Set(followed.map((s) => s.key))
@@ -155,7 +156,7 @@ async function doCheck(all: Cd[], now: number): Promise<void> {
 
   // 1. Livres (BnF) et séries TV (TVmaze) : une demande par série, quelques-unes par ouverture.
   const oneByOne = dueSeries(
-    followed.filter((s) => s.source !== 'wikidata'),
+    followed.filter((s) => s.source !== 'wikidata' && (!only || only.has(s.key))),
     checked,
     now,
     PER_RUN,
@@ -172,6 +173,8 @@ async function doCheck(all: Cd[], now: number): Promise<void> {
       if (typeof navigator !== 'undefined' && !navigator.onLine) break
     }
   }
+
+  if (only) return
 
   // 2. Sagas de films et jeux (Wikidata) : toutes d'un coup, une fois par semaine.
   if (!(now - (checked['wikidata'] ?? 0) < RECHECK_MS)) {

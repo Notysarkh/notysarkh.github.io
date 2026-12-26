@@ -3,6 +3,7 @@ import { t } from '../i18n'
 import { completion } from './classification'
 import { enrichJob } from './enrichJob'
 import { gapsJob } from './gapsOnline'
+import { LONG_ENOUGH } from './longWork'
 
 // Les deux longues recherches en ligne, résumées en une ligne : « À remplir : 20 / 505 », « Mes manques : 3 / 40 ».
 // Montrées en haut des autres écrans (App.vue) et dans la notification de l'appli Android (backgroundWork.ts).
@@ -31,9 +32,10 @@ export const enrichProgress = computed<JobLine | null>(() => {
   return { ...p, text: p.total ? t('À remplir : {done} / {total}', p) : t('À remplir : en cours…') }
 })
 
-/** « Chercher en ligne » de Mes manques, ou null si rien ne tourne. */
+/** « Chercher en ligne » de Mes manques, ou null si rien ne tourne (ou une courte recherche lancée par l'appli après un ajout). */
 export const gapsProgress = computed<JobLine | null>(() => {
   if (!gapsJob.running) return null
   const p = sum([gapsJob.wikidata, gapsJob.music])
+  if (gapsJob.auto && p.total < LONG_ENOUGH) return null
   return { ...p, text: p.total ? t('Mes manques : {done} / {total}', p) : t('Mes manques : en cours…') }
 })
