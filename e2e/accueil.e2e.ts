@@ -16,3 +16,21 @@ test('accueil : les univers vont du plus rempli au moins rempli, dès l’ouvert
   await page.goto('/#/ce-soir')
   await expect(chips).toHaveText([/./, /Musique/, /Jeux vidéo/, /Livres & BD/, /Films/, /Jeux de société/])
 })
+
+test('l’accueil montre l’univers en cours, et d’autres pochettes à chaque retour', async ({ page }) => {
+  const cover = (i: number) =>
+    `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><text>${i}</text></svg>`)}`
+  await fill(
+    page,
+    Array.from({ length: 12 }, (_, i) => item(`test-pochette-${i}`, `TEST pochette ${i}`, { media: 'video', coverUrls: [cover(i)] })),
+  )
+  const shown = () => page.locator('.tile .art img').evaluateAll((list) => list.map((img) => (img as HTMLImageElement).src))
+  await expect(page.locator('.tile .art img')).toHaveCount(2)
+  const before = await shown()
+  await page.getByRole('button', { name: /^Films/ }).click()
+  await page.getByRole('link', { name: 'Accueil' }).last().click()
+  await expect(page.locator('.tile[aria-current]')).toHaveText(/Films/)
+  await expect(page.locator('.tile .art img')).toHaveCount(2)
+  const after = await shown()
+  expect(after.some((src) => before.includes(src))).toBe(false)
+})

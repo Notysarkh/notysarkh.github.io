@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône à thème (Android 13 et suivants) : les 5 tranches, le téléphone met la couleur. Fabriqué par scripts/build-app-icons.mjs. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="25" android:translateY="25" android:scaleX="0.11328125" android:scaleY="0.11328125">
+        <group android:translateX="32" android:translateY="134" android:rotation="0" android:pivotX="0" android:pivotY="330">
+            <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M9 0H65a9 9 0 0 1 9 9V321a9 9 0 0 1 -9 9H9a9 9 0 0 1 -9 -9V9a9 9 0 0 1 9 -9zM20 62a17 17 0 1 0 34 0a17 17 0 1 0 -34 0z" />
+        </group>
+        <group android:translateX="111" android:translateY="88" android:rotation="0" android:pivotX="0" android:pivotY="376">
+            <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M9 0H65a9 9 0 0 1 9 9V367a9 9 0 0 1 -9 9H9a9 9 0 0 1 -9 -9V9a9 9 0 0 1 9 -9zM0 46h74v14H0zM0 72h74v14H0z" />
+        </group>
+        <group android:translateX="190" android:translateY="48" android:rotation="0" android:pivotX="0" android:pivotY="416">
+            <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M9 0H73a9 9 0 0 1 9 9V407a9 9 0 0 1 -9 9H9a9 9 0 0 1 -9 -9V9a9 9 0 0 1 9 -9zM21 48h40v96H21z" />
+        </group>
+        <group android:translateX="277" android:translateY="118" android:rotation="0" android:pivotX="0" android:pivotY="346">
+            <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M9 0H63a9 9 0 0 1 9 9V337a9 9 0 0 1 -9 9H9a9 9 0 0 1 -9 -9V9a9 9 0 0 1 9 -9zM29 50h14v13h13v14H43v13H29V77H16V63h13z" />
+        </group>
+        <group android:translateX="354" android:translateY="96" android:rotation="8" android:pivotX="0" android:pivotY="368">
+            <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M9 0H63a9 9 0 0 1 9 9V359a9 9 0 0 1 -9 9H9a9 9 0 0 1 -9 -9V9a9 9 0 0 1 9 -9zM16 42a9 9 0 1 0 18 0a9 9 0 1 0 -18 0zM38 68a9 9 0 1 0 18 0a9 9 0 1 0 -18 0z" />
+        </group>
+    </group>
+</vector>
