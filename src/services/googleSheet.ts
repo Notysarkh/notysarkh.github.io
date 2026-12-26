@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, CapacitorHttp } from '@capacitor/core'
 import { t } from '../i18n'
 
 // Feuille Google Sheets lue par son lien de partage, sans compte Google : seule une feuille ouverte à « Tous les
@@ -26,7 +26,6 @@ const refused = () =>
 async function get(url: string): Promise<{ status: number; text: string }> {
   if (Capacitor.isNativePlatform()) {
     // Applis Android et iPhone : la requête part du téléphone, sans les limites des navigateurs.
-    const { CapacitorHttp } = await import('@capacitor/core')
     const r = await CapacitorHttp.get({ url, responseType: 'text', connectTimeout: 15_000, readTimeout: 30_000 })
     return { status: r.status, text: typeof r.data === 'string' ? r.data : '' }
   }

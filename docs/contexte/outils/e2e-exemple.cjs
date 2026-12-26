@@ -2,7 +2,7 @@
 // Lancer depuis la racine du dépôt, serveur de dev démarré, seed-play.html copié dans public/maquettes/ :
 //   node docs/contexte/outils/e2e-exemple.cjs <dossier-des-captures>
 // Claude est simulé (page.route) : aucun appel réel, aucune vraie clé.
-const pw = require('C:/Users/flori/.claude/skills/gstack/node_modules/playwright')
+const pw = require('@playwright/test')
 const B = 'http://localhost:5173', OUT = process.argv[2]
 ;(async () => {
   const b = await pw.chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })

@@ -81,7 +81,10 @@ const results = ref<Candidate[] | null>(null)
 const searchError = ref('')
 /** Photo de plusieurs objets : la liste reste affichée, on en ajoute autant qu'on veut. */
 const several = ref(false)
+/** Augmente quand les résultats sont oubliés : une réponse partie avant ne s'affiche plus. */
+let searchRun = 0
 function forgetResults() {
+  searchRun++
   results.value = null
   several.value = false
   searchError.value = ''
@@ -95,6 +98,7 @@ async function search() {
     message.value = t('Tape d’abord un titre.')
     return
   }
+  const mine = ++searchRun
   busy.value = true
   message.value = ''
   searchError.value = ''
@@ -112,8 +116,10 @@ async function search() {
       platform: platform.value,
       confidence: 'haute' as const,
     }
-    results.value = (await searchItems(seen, media.value)).filter((c) => mediaOf(c.draft) === media.value).slice(0, 12)
+    const found = (await searchItems(seen, media.value)).filter((c) => mediaOf(c.draft) === media.value).slice(0, 12)
+    if (mine === searchRun) results.value = found
   } catch (e) {
+    if (mine !== searchRun) return
     results.value = []
     searchError.value = e instanceof Error ? t(e.message) : t('Recherche impossible.')
   } finally {

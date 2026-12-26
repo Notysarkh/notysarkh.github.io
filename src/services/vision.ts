@@ -180,7 +180,7 @@ const PAGE_SCHEMA = {
 }
 
 /** Ne garde que des lignes bien formées, avec un titre. */
-export function toPageRows(rows: unknown): PageRow[] {
+function toPageRows(rows: unknown): PageRow[] {
   if (!Array.isArray(rows)) return []
   return rows
     .filter((r): r is PageRow => !!r && typeof r === 'object' && PAGE_FIELDS.every((f) => typeof (r as PageRow)[f] === 'string'))
@@ -272,7 +272,7 @@ export interface RawSeen {
 }
 
 /** Lignes brutes → objets lus (titre nettoyé, console, support, infos de boîte, tome). */
-export function toSeenItems(raw: RawSeen[], media: MediaKind, hint?: Platform): SeenItem[] {
+function toSeenItems(raw: RawSeen[], media: MediaKind, hint?: Platform): SeenItem[] {
   return raw
     .filter((g) => g.title.trim())
     .map((g) => {

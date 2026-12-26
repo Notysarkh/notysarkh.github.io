@@ -17,7 +17,7 @@ function outcomeOf(e: unknown): ShareOutcome {
 }
 
 /** Le navigateur a refusé faute de toucher récent : on le redemande avec un bouton. */
-export function needsNewTap(e: unknown): boolean {
+function needsNewTap(e: unknown): boolean {
   return e instanceof DOMException && e.name === 'NotAllowedError'
 }
 

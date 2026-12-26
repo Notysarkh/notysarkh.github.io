@@ -13,7 +13,7 @@ export type MissingKey = 'cover' | 'year' | 'genre' | 'barcode' | 'scores' | 'du
 export const MISSING_KEYS: MissingKey[] = ['cover', 'genre', 'year', 'barcode', 'scores', 'duration', 'value', 'place']
 
 /** Infos qui comptent pour dire qu'une fiche est complète (choix du 19/12/2026, modifiable). */
-export const SCORED_KEYS: MissingKey[] = ['cover', 'genre', 'year', 'barcode', 'scores', 'duration']
+const SCORED_KEYS: MissingKey[] = ['cover', 'genre', 'year', 'barcode', 'scores', 'duration']
 
 const SCORE_MEDIA = ['cd', 'jeu', 'video']
 

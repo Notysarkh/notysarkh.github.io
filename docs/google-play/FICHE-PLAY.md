@@ -1,7 +1,8 @@
 # Fiche Google Play de Mediamwa
 
 Tout ce qu'il faut pour remplir la console Google Play, à copier-coller.
-Les images sont dans ce dossier ; le paquet à envoyer est `android/app-release-bundle.aab` (sur ton PC, pas sur GitHub).
+Les images sont dans ce dossier ; le paquet à envoyer se fabrique et se signe comme expliqué dans [android-publier.md](../android-publier.md).
+L'appli existe déjà dans la console : pour une nouvelle version, la partie 2 (textes, images) suffit en général, et 6c servira pour la production.
 
 ---
 
@@ -80,7 +81,7 @@ NE RIEN RATER
 PARTAGE ET FOYER
 • Envoie ta collection à tes proches pour les cadeaux : ils voient ce que tu as déjà et tes envies, sans installer l'appli.
 • Mon foyer : la même collection sur plusieurs téléphones.
-• Sauvegarde automatique dans un dossier du téléphone (synchronisable avec Google Drive).
+• Sauvegarde automatique dans un fichier que tu choisis, par exemple sur Google Drive.
 
 TES DONNÉES RESTENT CHEZ TOI
 Ta collection est enregistrée uniquement sur ton téléphone. Pas de compte, pas de statistiques d'usage, pas de publicité. Pour reconnaître un objet, l'appli n'envoie que son code-barres ou son titre (et la photo, si tu choisis la lecture par Claude).
@@ -148,7 +149,7 @@ MAKE IT YOURS
 SHARE AND HOUSEHOLD
 • Send your collection to family and friends for gift ideas: they see what you already own and your wishlist, without installing the app.
 • My household: the same collection on several phones.
-• Automatic backup to a folder on your phone (can be synced with Google Drive).
+• Automatic backup to a file you choose, for example on Google Drive.
 
 YOUR DATA STAYS WITH YOU
 Your collection is stored only on your phone. No account, no usage analytics, no ads. To recognise an item, the app only sends its barcode or title (and the photo, if you choose reading by Claude).
@@ -237,9 +238,9 @@ C'est mon interprétation des règles de Google pour Mediamwa. Relis-la : c'est 
 **Collecte et partage**
 
 - Votre application collecte-t-elle ou partage-t-elle des types de données utilisateur requis ? **Oui**
-  (Pour Google, « collecter » veut dire « faire sortir du téléphone », même vers un service public. Le code-barres ou le titre recherché sort du téléphone, et la photo à lire aussi, avec ta clé Anthropic ou avec une lecture offerte (mode démo, via le relais Cloudflare de Mediamwa). La mise à jour des prix et des avis, et « Compléter mes fiches », envoient de même le code ou le titre de chaque objet, un par un : c'est toujours de l'« historique des recherches ».)
+  (Pour Google, « collecter » veut dire « faire sortir du téléphone », même vers un service public. Le code-barres ou le titre recherché sort du téléphone, et la photo à lire aussi, avec ta clé Anthropic ou avec une lecture offerte (mode démo, via le relais Cloudflare de Mediamwa). La mise à jour des prix et des avis, « À remplir », « Mes manques » et les nouveautés des séries envoient de même le code ou le titre de chaque objet, un par un : c'est toujours de l'« historique des recherches ».)
 - Toutes les données collectées sont-elles chiffrées pendant leur transfert ? **Oui** (tout passe en HTTPS)
-- Comment les utilisateurs peuvent-ils demander la suppression de leurs données ? Coche **« Les utilisateurs peuvent demander la suppression de leurs données »** : tout est sur le téléphone. Réglages → « Effacer toute la collection », ou effacer les données du site dans Chrome.
+- Comment les utilisateurs peuvent-ils demander la suppression de leurs données ? Coche **« Les utilisateurs peuvent demander la suppression de leurs données »** : tout est sur le téléphone. Réglages → « Effacer toute la collection », ou désinstaller l'appli.
 - Lien pour demander la suppression des données :
 
 ```
@@ -292,7 +293,7 @@ Avec un compte **personnel**, Google impose un **test fermé** avant la publicat
    - mets une **adresse ou un lien de commentaires**, par exemple ton e-mail de contact.
 3. **Créer une release** :
    - accepte la **Signature d'application Play** : Google garde la clé de distribution, ta clé sert seulement à envoyer ;
-   - envoie `android/app-release-bundle.aab`.
+   - envoie le .aab signé.
 4. Nom de la release : `1 (1.0)`. Notes de version :
 
 ```
@@ -305,11 +306,7 @@ First release of Mediamwa on Google Play.
 ```
 
 5. **Envoyer pour examen** : Google vérifie l'appli, en général en quelques jours.
-6. **Important, juste après l'envoi** :
-   - va dans **Tester et publier → Configuration → Intégrité de l'appli → Signature d'application** ;
-   - copie l'**empreinte du certificat SHA-256** de la « clé de signature d'application » et envoie-la-moi.
-
-   Ce n'est pas un secret : elle est publique. Je l'ajoute au site. Sans elle, l'appli installée depuis Play, y compris chez les testeurs, afficherait une barre d'adresse en haut.
+(Avant la 2.0, il fallait ensuite copier l'empreinte de signature sur le site. L'appli Capacitor n'en a plus besoin.)
 
 ### 6b. Inviter les testeurs
 

@@ -80,15 +80,16 @@
           Pour reconnaître un objet, l'appli envoie seulement son code-barres, ou le titre que tu tapes, à des bases de données
           publiques. Quand tu demandes de mettre à jour les prix ou les avis, ou de compléter tes séries, elle cherche de la même
           façon chaque objet concerné, un par un (son code, son titre, son artiste ou son auteur). Jamais ta liste en un seul
-          envoi, jamais ton nom.
+          envoi, jamais ton nom. Certaines de ces recherches partent aussi toutes seules, avec les mêmes informations : les fiches jamais
+          complétées, les manques des séries que tu viens d'ajouter, et les nouveautés de tes séries.
         </p>
         <ul>
           <li>Musique : MusicBrainz et Cover Art Archive ; Discogs avec ton jeton.</li>
           <li>Livres : BnF, Open Library, Google Books.</li>
-          <li>Films : BnF et Wikidata ; TMDB et OMDb avec tes clés.</li>
+          <li>Films : BnF et Wikidata ; TMDB et OMDb avec tes clés. Nouvelles saisons des séries : TVmaze.</li>
           <li>Jeux : BnF et Wikidata ; RAWG avec ta clé.</li>
           <li>
-            Jeux de société : Wikidata ; GameUPC par le relais de Mediamwa (Cloudflare), qui ne transmet que le code-barres et le titre
+            Jeux de société : Wikidata et Wikipédia ; GameUPC par le relais de Mediamwa (Cloudflare), qui ne transmet que le code-barres et le titre
             cherché, sans les garder. Contre les abus, le relais compte les demandes du jour par adresse IP hachée, effacée ensuite.
           </li>
           <li>Code-barres inconnu (film ou jeu) : Open Products Facts.</li>
@@ -106,7 +107,7 @@
           <li>
             Les images (pochettes, couvertures) viennent de ces services : comme tout site web, ils voient ton adresse IP.
           </li>
-          <li>Sites de vente (eBay, Leboncoin, Vinted, CeX, Mercari, PriceCharting) : ouverts seulement quand tu touches un lien.</li>
+          <li>Sites de vente et d'information (Fnac, Amazon, Place des Libraires, eBay, Leboncoin, Vinted, Discogs, TrouveTonVinyle, Google Maps, CeX, Mercari, PriceCharting) : ouverts seulement quand tu touches un lien.</li>
           <li>Hébergement : le site est servi par GitHub Pages, qui voit ton adresse IP quand il se charge.</li>
         </ul>
 
@@ -196,15 +197,17 @@
         <p>
           To recognise an item, the app only sends its barcode, or the title you type, to public databases. When you ask it to
           update prices or reviews, or to complete your series, it looks up each item concerned the same way, one at a time (its
-          code, title, artist or author). Never your whole list in one go, never your name.
+          code, title, artist or author). Never your whole list in one go, never your name. Some of these searches
+          also start by themselves, with the same information: items never completed, gaps in the series you have just added, and new
+          releases in your series.
         </p>
         <ul>
           <li>Music: MusicBrainz and Cover Art Archive; Discogs with your token.</li>
           <li>Books: BnF, Open Library, Google Books.</li>
-          <li>Movies: BnF and Wikidata; TMDB and OMDb with your keys.</li>
+          <li>Movies: BnF and Wikidata; TMDB and OMDb with your keys. New seasons of TV series: TVmaze.</li>
           <li>Games: BnF and Wikidata; RAWG with your key.</li>
           <li>
-            Board games: Wikidata; GameUPC through Mediamwa's relay (Cloudflare), which only passes on the barcode and the
+            Board games: Wikidata and Wikipedia; GameUPC through Mediamwa's relay (Cloudflare), which only passes on the barcode and the
             title searched, without keeping them. To prevent abuse, the relay counts the day's requests by hashed IP address, erased afterwards.
           </li>
           <li>Unknown barcode (movie or game): Open Products Facts.</li>
@@ -220,7 +223,7 @@
           </li>
           <li>Each key is only sent to its own service.</li>
           <li>Pictures (sleeves, covers) come from these services: like any website, they see your IP address.</li>
-          <li>Sale sites (eBay, Leboncoin, Vinted, CeX, Mercari, PriceCharting): opened only when you tap a link.</li>
+          <li>Shopping and information sites (Fnac, Amazon, Place des Libraires, eBay, Leboncoin, Vinted, Discogs, TrouveTonVinyle, Google Maps, CeX, Mercari, PriceCharting): opened only when you tap a link.</li>
           <li>Hosting: the website is served by GitHub Pages, which sees your IP address when it loads.</li>
         </ul>
 

@@ -25,7 +25,7 @@ import { fmtTime, plural, t } from '../i18n'
 /** Les univers, du plus rempli au moins rempli. */
 const universeOrder = useUniverseOrder()
 
-// « Compléter mes fiches » : un seul bouton pour tout ce que l'appli peut aller chercher en ligne, à la suite :
+// « À remplir » : un seul bouton pour tout ce que l'appli peut aller chercher en ligne, à la suite :
 // 0. images, genres, années, auteurs… qui manquent, dans tous les univers (services/missingSearch.ts) ;
 // 1. genres et noms de tri de la musique (MusicBrainz, Discogs), pour un classement plus juste ;
 // 2. avis extérieurs (Metacritic, IMDb, Rotten Tomatoes, MusicBrainz) ;

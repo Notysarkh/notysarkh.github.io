@@ -7,7 +7,7 @@ import { db, itemsOf } from '../db/database'
 import type { ArtistInfo, Cd } from '../db/types'
 import { whereToShelve } from '../layout/assistant'
 import { shelvedDate } from '../services/collection'
-import { inFreeShelving, insertionFor, locationLabel, locationParts, placeCd } from '../services/layout'
+import { inFreeShelving, insertionsFor, locationLabel, locationParts, placeCd } from '../services/layout'
 import { layoutAppliedAtFor, rulesFor, settings } from '../services/settings'
 import { furnitureFor } from '../layout/furniture'
 import { itemLabel } from '../lib/media'
@@ -38,7 +38,7 @@ const cd = computed(() => all.value.find((c) => c.id === props.cdId))
 const insertion = computed(() => {
   if (!cd.value || cd.value.location || !layoutAppliedAtFor(media.value)) return null
   const plan = buildPlan(all.value, rulesFor(media.value), artistInfos.value)
-  return { plan, ins: insertionFor(cd.value, plan, all.value) }
+  return { plan, ins: insertionsFor(plan, all.value, media.value)(cd.value) }
 })
 const info = computed(() =>
   cd.value

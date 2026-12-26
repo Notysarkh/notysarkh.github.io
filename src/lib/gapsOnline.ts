@@ -3,7 +3,7 @@ import { mediaOf } from './media'
 import { platformFromText, platformInfo } from './platforms'
 import { normalizeText, remembering, stripEditionNotes } from './text'
 
-// À compléter, recherche en ligne (2.1, lot F, 19/12/2026) : la partie sans réseau (requêtes, lecture des réponses,
+// Mes manques, recherche en ligne (2.1, lot F, 19/12/2026) : la partie sans réseau (requêtes, lecture des réponses,
 // comparaison avec ta collection). Les appels eux-mêmes sont dans services/gapsOnline.ts.
 //
 // Ce que les bases savent (vérifié le 19/12/2026) :

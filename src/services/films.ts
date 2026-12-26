@@ -357,11 +357,15 @@ export async function searchFilms(title: string): Promise<Candidate[]> {
         })
       : []
   const fromWd = wd.status === 'fulfilled' ? wd.value : []
-  if ((keyless || tmdb.status === 'rejected') && bnf.status === 'rejected' && wd.status === 'rejected') {
+  if (keyless && bnf.status === 'rejected' && wd.status === 'rejected') {
     throw new Error('Aucune base de films ne répond pour le moment.')
   }
   const found = [...fromTmdb, ...fromWd, ...fromBnf]
   if (found.length || keyless) return found
   // Avec une clé mais rien trouvé : Wikidata en secours.
-  return searchWikidataFilms(title).catch(() => [])
+  return searchWikidataFilms(title).catch(() => {
+    // Aucune base n'a répondu : c'est une panne, pas « introuvable ».
+    if (tmdb.status === 'rejected' && bnf.status === 'rejected') throw new Error('Aucune base de films ne répond pour le moment.')
+    return []
+  })
 }

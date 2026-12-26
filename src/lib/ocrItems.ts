@@ -138,7 +138,6 @@ const NOT_TITLES = [
   'enix',
   '2k sports',
   // Éditeurs vus sur des tranches
-  'koei tecmo',
   '505 games',
   'marvelous',
   'nis america',
@@ -309,12 +308,12 @@ export function isNotTitle(raw: string): boolean {
   return words.length <= 2 && NOT_TITLES.some((n) => !n.includes(' ') && close(words[0], n))
 }
 
-/** Nettoie un titre lu : guillemets parasites (« Mario Kart" 8 »), ™ ®, espaces. */
 /** Autant de « ( » que de « ) ». */
 function balanced(text: string): boolean {
   return (text.match(/\(/g) ?? []).length === (text.match(/\)/g) ?? []).length
 }
 
+/** Nettoie un titre lu : guillemets parasites (« Mario Kart" 8 »), ™ ®, espaces. */
 export function cleanOcrTitle(text: string): string {
   return (
     stripSerials(text)
@@ -352,7 +351,6 @@ export function cleanOcrTitle(text: string): string {
       .replace(/^[\s\-–:.,;|]+|[\s\-–:.,;|]+$/g, '')
       // Parenthèse seule au bord (reflet, bord de boîte) : retirée ; « (Original Soundtrack) » complète reste.
       .replace(/^[()]+|[()]+$/g, (m: string, _at: number, all: string) => (balanced(all) ? m : ''))
-      .trim()
       .trim()
   )
 }
@@ -523,7 +521,7 @@ function union(a: OcrBox | undefined, b: OcrBox | undefined): OcrBox | undefined
  * (horizontale pour un titre plus large que haut, verticale sinon), et la mention la recouvre au moins de moitié.
  * Les cadres sont sur la photo d'origine : peu importe le sens où chaque ligne a été lue.
  */
-export function sameSpine(title: SpineTitle, mark: OcrTextLine): boolean {
+function sameSpine(title: SpineTitle, mark: OcrTextLine): boolean {
   const a = title.box
   const b = mark.box
   if (!a || !b) return false

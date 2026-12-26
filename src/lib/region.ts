@@ -25,7 +25,7 @@ export function currencySymbol(currency: string): string {
 }
 
 /** Pays d'après le fuseau horaire du téléphone (plus fiable que la langue : un téléphone en anglais réglé en France). */
-export function countryFromTimeZone(timeZone: string | undefined): Country | undefined {
+function countryFromTimeZone(timeZone: string | undefined): Country | undefined {
   if (!timeZone) return undefined
   if (/^Europe\/(Paris|Monaco)$/.test(timeZone)) return 'FR'
   if (

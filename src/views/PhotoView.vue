@@ -210,15 +210,25 @@ const summary = computed(() => {
   }
 })
 
+const adding = ref(false)
 async function addAll() {
-  let n = 0
-  for (const row of toAdd.value) {
-    await addCd(draftForPhotoItem(row, media.value, { platform: row.platform, support: row.support }))
-    n++
+  // Double appui : la première demande suffit.
+  if (adding.value) return
+  adding.value = true
+  try {
+    let n = 0
+    for (const row of [...toAdd.value]) {
+      await addCd(draftForPhotoItem(row, media.value, { platform: row.platform, support: row.support }))
+      // Ajouté : décoché aussitôt, pour qu'un nouvel essai après une erreur ne le reprenne pas.
+      row.add = false
+      n++
+    }
+    added.value = n
+    rows.splice(0, rows.length)
+    photo.value = undefined
+  } finally {
+    adding.value = false
   }
-  added.value = n
-  rows.splice(0, rows.length)
-  photo.value = undefined
 }
 const WHY = computed(() => t('Une photo suffit pour ajouter toute une rangée de tranches ou une pile d’un coup.'))
 const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
@@ -339,7 +349,7 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
         </div>
       </li>
     </ul>
-    <button v-if="rows.length" class="btn btn-primary btn-big add-bar" :disabled="busy || !toAdd.length" @click="addAll">
+    <button v-if="rows.length" class="btn btn-primary btn-big add-bar" :disabled="busy || adding || !toAdd.length" @click="addAll">
       {{ busy ? t('Recherche en cours…') : t('✓ Ajouter {what}', { what: count(toAdd.length) }) }}
     </button>
   </main>

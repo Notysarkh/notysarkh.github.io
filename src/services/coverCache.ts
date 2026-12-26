@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, CapacitorHttp } from '@capacitor/core'
 import { onMeteredNetwork, savesData } from '../lib/metered'
 import type { Cd } from '../db/types'
 import { isAppHidden, onAppVisibility } from '../lib/appVisible'
@@ -27,6 +27,7 @@ interface Failure {
   bad?: boolean
 }
 
+// Exportée pour les essais iPhone (ios/essais/captures.ts), que le contrôle des types de src ne voit pas.
 export const coverDb = new Dexie('mediamwa-pochettes') as Dexie & {
   thumbs: EntityTable<Thumb, 'url'>
   failures: EntityTable<Failure, 'url'>
@@ -34,9 +35,9 @@ export const coverDb = new Dexie('mediamwa-pochettes') as Dexie & {
 coverDb.version(1).stores({ thumbs: 'url', failures: 'url' })
 
 /** Côté le plus long d'une vignette (≈ 10-20 Ko en JPEG). */
-export const THUMB_SIZE = 300
+const THUMB_SIZE = 300
 /** Image qui n'a pas pu être gardée : on ne réessaie pas avant 7 jours. */
-export const RETRY_AFTER_MS = 7 * 86_400_000
+const RETRY_AFTER_MS = 7 * 86_400_000
 
 const objectUrls = new Map<string, string>()
 /** Images qui n'existent pas : à l'affichage, on passe directement à la suivante. */
@@ -135,7 +136,7 @@ export async function warmCovers(): Promise<void> {
 }
 
 /** Une fiche dont la pochette vient d'internet (pas de photo prise soi-même, pas de compilation sans pochette). */
-export function needsKeeping(cd: Pick<Cd, 'coverUrls' | 'coverPhoto'>): boolean {
+function needsKeeping(cd: Pick<Cd, 'coverUrls' | 'coverPhoto'>): boolean {
   return !cd.coverPhoto && cd.coverUrls.length > 0
 }
 
@@ -170,7 +171,6 @@ const refuse = (status: number) => (status >= 400 && status < 500 && status !== 
 async function download(url: string): Promise<Blob> {
   if (Capacitor.isNativePlatform()) {
     // Appli Android : la requête part du téléphone, sans les limites des navigateurs (images d'autres sites).
-    const { CapacitorHttp } = await import('@capacitor/core')
     const r = await CapacitorHttp.get({ url, responseType: 'blob', connectTimeout: 15_000, readTimeout: 20_000 }).catch(() => {
       throw new Unreachable()
     })

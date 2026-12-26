@@ -71,7 +71,7 @@ interface BackupFile {
   valueHistory?: ValuePoint[]
   /** Manques : nombre total de tomes / saisons par série. */
   seriesTotals?: Record<string, number>
-  /** À compléter : titres trouvés en ligne que tu as écartés. */
+  /** Mes manques : titres trouvés en ligne que tu as écartés. */
   gapsIgnored?: string[]
   releasesIgnored?: string[]
   /** Pays et monnaie de la collection (les montants saisis sont dans cette monnaie). */
@@ -188,8 +188,6 @@ export function mergeDeleted(a: { id: string; at: number }[], b: { id: string; a
  * Exception : si AUCUN rangement n'a encore été appliqué sur cet appareil et que le fichier en contient un
  * (cas typique : rangement préparé sur le PC, puis import sur le téléphone), on reprend automatiquement
  * les meubles, les thèmes et le rangement du fichier : sans eux, les emplacements des CD ne voudraient rien dire.
- */
-/**
  * `restore` : « Restaurer une sauvegarde ». Les objets du fichier supprimés ici depuis reviennent. Sans lui (foyer,
  * transfert), une suppression l'emporte : l'objet effacé sur un téléphone ne doit pas revenir par l'autre.
  */
@@ -238,30 +236,35 @@ export async function importBackup(file: File, replaceRules = false, restore = f
   const adoptLayout = !!data.layoutAppliedAt && (replaceRules || !settings.layoutAppliedAt)
   // Rangements des livres, films et jeux : repris s'ils n'ont pas encore été faits sur cet appareil.
   const adoptOthers = OTHER_LAYOUTS.filter((k) => !!data[k] && (replaceRules || !settings[k]))
+  // (Lues et écrites en une fois : une par une, 5 000 fiches prennent de longues secondes sur un téléphone.)
   await db.transaction('rw', db.cds, async () => {
+    // Deux fois le même objet dans le fichier : la version la plus récente.
+    const incoming = new Map<string, Cd>()
     for (const cd of data.cds) {
       if (!cd?.id || isSold(cd) || isDeleted(cd)) continue
-      const existing = await db.cds.get(cd.id)
-      if (!existing) {
-        await db.cds.add(cd)
-        report.added++
-      } else if ((cd.updatedAt ?? 0) > (existing.updatedAt ?? 0)) {
-        await db.cds.put(cd)
-        report.updated++
-      } else {
-        report.unchanged++
-      }
+      const twin = incoming.get(cd.id)
+      if (!twin || (cd.updatedAt ?? 0) > (twin.updatedAt ?? 0)) incoming.set(cd.id, cd)
     }
+    const list = [...incoming.values()]
+    const here = await db.cds.bulkGet(list.map((cd) => cd.id))
+    const toWrite = list.filter((cd, i) => {
+      const existing = here[i]
+      if (!existing) report.added++
+      else if ((cd.updatedAt ?? 0) > (existing.updatedAt ?? 0)) report.updated++
+      else {
+        report.unchanged++
+        return false
+      }
+      return true
+    })
+    await db.cds.bulkPut(toWrite)
   })
   if (deletions.length) {
     await db.transaction('rw', db.cds, async () => {
-      for (const d of deletions) {
-        const here = await db.cds.get(d.id)
-        if (here && isDeleted(here)) {
-          await db.cds.delete(d.id)
-          report.deleted++
-        }
-      }
+      const here = await db.cds.bulkGet(deletions.map((d) => d.id))
+      const gone = here.filter((cd): cd is Cd => !!cd && isDeleted(cd)).map((cd) => cd.id)
+      await db.cds.bulkDelete(gone)
+      report.deleted += gone.length
     })
     await saveSetting('deletedItems', deletions)
   }
@@ -291,7 +294,7 @@ export async function importBackup(file: File, replaceRules = false, restore = f
   if (data.seriesTotals && typeof data.seriesTotals === 'object') {
     await saveSetting('seriesTotals', { ...data.seriesTotals, ...settings.seriesTotals })
   }
-  // Titres écartés d'« À compléter » : ceux des deux appareils.
+  // Titres écartés de « Mes manques » : ceux des deux appareils.
   if (Array.isArray(data.gapsIgnored) && data.gapsIgnored.length) {
     const ids = data.gapsIgnored.filter((x): x is string => typeof x === 'string')
     await saveSetting('gapsIgnored', [...new Set([...settings.gapsIgnored, ...ids])])

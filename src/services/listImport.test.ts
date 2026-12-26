@@ -470,6 +470,17 @@ describe('exports Goodreads, Babelio, Letterboxd, CLZ', () => {
     expect(guessMapping(music.headers, 'cd').catalogNumber).toBe(4)
   })
 
+  it('notes sur 20 ou sur 100 : ramenées sur 100, plus ignorées', () => {
+    const ratings = (list: number[]) => {
+      const tbl = readTable('Titre;Ma note\n' + list.map((n, i) => `Film Inventé ${i};${n}`).join('\n'))
+      return rowsToDrafts(tbl.rows, guessMapping(tbl.headers, 'video'), 'video').map((r) => r.draft.rating)
+    }
+    expect(ratings([4, 3])).toEqual([80, 60])
+    expect(ratings([8, 4])).toEqual([80, 40])
+    expect(ratings([15, 8])).toEqual([75, 40])
+    expect(ratings([85, 40, 0])).toEqual([85, 40, undefined])
+  })
+
   it('MyLudo garde sa note sur 10, même si toutes les notes sont basses', () => {
     const tbl = readTable('Titre;Note personnelle\nJeu Inventé;4')
     expect(rowsToDrafts(tbl.rows, guessMapping(tbl.headers, 'societe'), 'societe')[0].draft.rating).toBe(40)

@@ -5,7 +5,7 @@ import { HttpError } from './throttle'
 // on attend un peu de plus en plus longtemps, et on patiente tant que le téléphone est hors connexion.
 
 /** Attentes entre deux essais : 3 s, 10 s, puis 30 s. */
-export const RETRY_DELAYS_MS = [3_000, 10_000, 30_000]
+const RETRY_DELAYS_MS = [3_000, 10_000, 30_000]
 
 /** Erreur passagère (connexion, délai, service saturé ou en panne) : un nouvel essai a des chances de réussir. */
 export function isTransient(e: unknown): boolean {

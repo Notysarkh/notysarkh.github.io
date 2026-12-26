@@ -16,15 +16,15 @@ import Dexie from 'dexie'
 // Rien n'est réécrit si la collection n'a pas changé ; jamais une collection vide par-dessus une sauvegarde.
 
 /** Nom proposé dans « Enregistrer dans ». */
-export const BACKUP_FILE_NAME = 'mediamwa-sauvegarde.json'
+const BACKUP_FILE_NAME = 'mediamwa-sauvegarde.json'
 /** Copie pour la sauvegarde Google du téléphone (dans le dossier privé de l'appli). */
-export const LOCAL_BACKUP_PATH = 'backup/mediamwa.json'
+const LOCAL_BACKUP_PATH = 'backup/mediamwa.json'
 /** Au plus une écriture par heure pendant qu'on se sert de l'appli (toujours une en quittant l'appli). */
 export const MIN_INTERVAL_MS = 60 * 60_000
 /** iPhone : la sauvegarde part quand la collection n'a plus bougé depuis ce délai (voir startAutoBackup). */
-export const SETTLED_MS = 30_000
+const SETTLED_MS = 30_000
 /** La sauvegarde Google du téléphone ignore une appli au-delà de 25 Mo : on garde de la marge. */
-export const LOCAL_MAX_BYTES = 20 * 1024 * 1024
+const LOCAL_MAX_BYTES = 20 * 1024 * 1024
 
 interface BackupFilePlugin {
   pick(o: { name: string }): Promise<{ uri?: string; name?: string; provider?: string }>

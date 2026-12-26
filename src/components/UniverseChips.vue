@@ -4,7 +4,7 @@ import Icon from './Icon.vue'
 import type { MediaInfo, MediaKind } from '../lib/media'
 import { t } from '../i18n'
 
-// Filtre par univers en pastilles, sur une seule ligne qui défile (Ce soir, Historique, À compléter, Statistiques).
+// Filtre par univers en pastilles, sur une seule ligne qui défile (Ce soir, Historique, Mes manques, Statistiques).
 
 const props = defineProps<{
   options: MediaInfo[]

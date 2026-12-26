@@ -1,49 +1,50 @@
 # 5. En cours et en attente
 
-## Décidé le 13/12 : « Partager ma collection » (cadeaux)
+## Version du 3 janvier 2027 (Google Play)
 
-- Option B retenue, mais **par fichier** (pas dans le lien) : la collection fait environ 2 500 objets, trop pour un lien.
-- Envoi : Brocante > onglet « Partager » (`#/partager`), fichier .txt (Chrome refuse de partager un .json). Réception : page autonome `#/partage`, base à part `mediamwa-partages`, ou « Partager > Mediamwa » (share target du manifeste).
-- Réponses de l'utilisateur : proches sans l'appli et utilisateurs Mediamwa ; seulement « ne pas offrir ce que j'ai » ; vérification en magasin et à la maison ; tous les univers ; rien à cacher ; envies jointes en idées cadeaux.
-- Lien de secours pour les petits partages : écarté pour l'instant.
-- À vérifier sur un vrai téléphone : envoi par WhatsApp, ouverture du fichier sur Android et sur iPhone, scan réel.
+- [ ] Fusionner la revue du 26/12 (code et documentation), puis prendre le dernier .aab de « Appli Android » et le signer ([android-publier.md](../android-publier.md)).
+- [ ] Refaire les captures et les bannières des magasins avec la nouvelle identité : pas avant le 03/01 (choix de l'utilisateur).
+- [ ] Recopier dans la console Play le texte corrigé de la fiche (sauvegarde automatique) : [FICHE-PLAY.md](../google-play/FICHE-PLAY.md).
+- [ ] À partir du 09/01/2027 environ : demander l'accès à la production (12 testeurs pendant 14 jours d'affilée ; le 12e est arrivé le 26/12).
+- Les retours des testeurs arrivent dans un tableur « Bugs and Suggestions » envoyé par l'utilisateur.
 
-## Études envoyées, sans réponse de l'utilisateur
+## App Store
 
-### B. Liens sponsorisés, NAS, jeux de société (10/12) : tout est tranché
+- Tout est prêt (`ios/`, `docs/app-store/`) ; il reste les étapes du titulaire du compte, puis la liste « À vérifier sur un vrai iPhone » : [ios-publier.md](../ios-publier.md).
+- L'essai sur iPhone simulé (`ios/essais/simulateur.sh`) cherche parfois la copie de secours trop tôt, quand le Mac de GitHub est lent : à corriger au prochain changement iPhone. Ce n'est pas un défaut de l'appli.
 
-- **13/12 : jeux de société** faits en premier, en univers à part (5e univers `societe`), sans BoardGameGeek (son API exige un jeton depuis fin 2025). Fiche à la main ou « Lire la boîte » (Claude), joueurs / durée / âge / extension / pièces manquantes / état, filtre « Joueurs » dans « Ce soir ? », import de l'export de collection BGG.
-- **19/12 : liens « Chercher chez… »** (2.1, lot I) pour rendre service, **sans commission ni affiliation**. Boutiques : Fnac, Amazon, Leboncoin, Vinted, eBay, plus Discogs pour la musique. Adresses dans `src/lib/shops.ts`.
-- **26/12 : « Acheter » dans Mes envies** (option B) : choix de l'édition (`services/editions.ts` : BnF, MusicBrainz, Open Library hors de France), liens par code-barres, groupe « En magasin » pour la musique (TrouveTonVinyle, carte des disquaires). Le code est gardé dans `Wish.barcode`, qui ne restreint pas l'envie en Brocante. Écartés : les prix (accord eBay, Amazon et Fnac réservés aux affiliés). Liens sponsorisés : place prévue (`PARTNERS` dans `src/lib/shops.ts`), rien d'allumé ; les conditions sont écrites à côté. Liens des boutiques à essayer sur un vrai téléphone.
-- **19/12 : NAS abandonné**, on ne le fait pas.
-
-## Flux de scan unifié (15/12, option A choisie)
-
-- 3 portes au Scanner (code-barres, « Lire une photo », « Par titre »). Choix du lecteur (`settings.photoReader`, propre à l'appareil) : téléphone (ML Kit) ou Claude, via `services/photoReader.ts` et `components/ReaderSwitch.vue`.
-- Le lecteur « téléphone » n'existe que si l'appli Android native l'enregistre (`registerPhoneReader`). À brancher avec `mlkitOcr.ts` (PR 13) lors du passage à Capacitor.
-
-## À vérifier sur le vrai téléphone
+## À vérifier sur un vrai téléphone
 
 - « Lire la boîte » avec une vraie boîte de jeu et la vraie clé Claude. Testé seulement avec une fausse caméra et une réponse simulée.
-- Barre d'adresse absente dans l'appli Play, après la correction de l'empreinte C4:7E du 08/12 : forcer l'arrêt de l'appli ou la réinstaller.
-- Scanner natif plus rapide (100 ms, mise au point continue) sur le Pixel.
+- **Mon foyer** et **Partager ma collection** : jamais testés entre deux vrais téléphones (envoi par WhatsApp, fusion, suppressions, scan en magasin).
+- Liens « Acheter » vers les boutiques.
+- Vitesse et batterie après la revue du 24/12 : mesurées sur PC ralenti et téléphone simulé seulement.
 - Taux de reconnaissance des jeux par photo : l'objectif de l'ami testeur est de 90 % sur plus de 1000 jeux.
 - Jamais testés avec une vraie clé : OMDb, TMDB (saga des coffrets). TalkBack non testé.
-- **Lecture sans clé** : PaddleOCR a été entièrement retiré de l'appli web le 13/12 (trop lent ; il se retrouve dans l'historique git). L'essai ML Kit (PR 13, brouillon) a sa propre lecture, `mlkitOcr.ts`. Sur le téléphone de l'utilisateur, ML Kit lit une rangée de 12 jeux Switch en 1,9 s ; bruit : noms d'éditeurs, titres coupés sur 2 lignes. Prochaine étape : feu vert pour passer l'appli Play à Capacitor (6 à 8 jours).
-- **Mon foyer** : jamais testé entre deux vrais téléphones (envoi par WhatsApp, fusion, suppressions).
-- **Écran blanc du 13/12 (après 1.261213.2033)** : cause non trouvée, réparé par « Réparer » (vidage du service worker et des caches). Piste principale : stockage plein (les pochettes d'autres sites comptent très cher dans le quota de Chrome). Depuis la PR 18, l'écran d'erreur s'affiche tout de suite et montre l'espace de stockage : demander une capture si ça revient.
+- **Écran blanc du 13/12 (après 1.261213.2033)** : cause non trouvée, réparé par « Réparer » (vidage du service worker et des caches). Piste principale : stockage plein. Depuis, l'écran d'erreur s'affiche tout de suite et montre l'espace de stockage : demander une capture si ça revient.
 
-## Google Play
+## Attend quelqu'un d'autre
 
-- Test fermé en cours. Le passage en production exige 12 testeurs pendant 14 jours consécutifs.
-- Les retours des testeurs arrivent dans un tableur « Bugs and Suggestions » envoyé par l'utilisateur.
+- **BoardGameGeek** (titres et détails des jeux de société) : jeton à demander par l'utilisateur. **GameUPC** : vraie clé à demander, l'appli utilise la clé de démonstration publique en attendant.
+
+## Après la version (proposé, pas décidé)
+
+- Découper les plus gros écrans et fichiers. Aucun bug derrière, mais des modifications plus sûres ensuite.
+- Mises à jour majeures : Capacitor 9, TypeScript 7.
+
+## Tranché, pour mémoire
+
+- **Partager ma collection** (13/12) : par fichier (.txt, Chrome refuse de partager un .json), page autonome `#/partage`, base à part `mediamwa-partages`. Lien de secours pour les petits partages : écarté.
+- **Boutiques** (19 et 26/12) : « Chercher chez… » et « Acheter » rendent service, **sans commission**. Adresses dans `src/lib/shops.ts`. Écartés : les prix (accord eBay, Amazon et Fnac réservés aux affiliés). Liens sponsorisés : place prévue (`PARTNERS`), rien d'allumé ; les conditions sont écrites à côté.
+- **« Acheter »** (26/12) : choix de l'édition (`services/editions.ts` : BnF, MusicBrainz, Open Library hors de France), groupe « En magasin » pour la musique. Le code est gardé dans `Wish.barcode`, qui ne restreint pas l'envie en Brocante.
+- **NAS** : abandonné (19/12).
+- **Scanner à 3 portes** (15/12) : code-barres, « Lire une photo », « Par titre ». Le lecteur « téléphone » n'existe que dans les applis (`registerPhoneReader`).
 
 ## Petites limites connues (laissées de côté exprès)
 
 - Le rechargement automatique après une mise en ligne peut tomber pendant une saisie. Le risque est faible.
 - Les dimensions des boîtiers rétro et des supports rares (VHS, LaserDisc…) sont des hypothèses.
 - Profondeur des DVD non vérifiée. La hauteur utile du « Rangement jeux » est à mesurer.
-- Les codes de jeux inconnus ne sont devinés que par ISBN, pas autrement.
 - 4 alertes npm audit modérées, seulement dans les outils de construction (workbox-build). Rien n'est livré aux utilisateurs (vérifié le 13/12 : 0 alerte avec `npm audit --omit=dev`).
 - Les clés API sont gardées en clair dans le stockage du navigateur (IndexedDB, table `settings`), comme toute appli sans serveur. Elles ne sortent jamais dans les sauvegardes, le fichier du foyer ou le fichier pour les proches. Aucun `v-html` dans le code (pas de porte d'entrée évidente pour voler une clé).
 - Le fichier « Mon foyer » contient toute la collection (prix, places, notes, prêts) : à n'envoyer qu'aux gens du foyer.

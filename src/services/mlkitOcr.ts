@@ -1,5 +1,4 @@
 import { bookItems, isGarbled } from '../lib/bookOcr'
-import { Capacitor } from '@capacitor/core'
 import { ref } from 'vue'
 import type { Platform } from '../db/types'
 import { findSerials } from '../lib/consoleSerials'
@@ -27,11 +26,6 @@ import type { SeenItem } from './vision'
 
 /** « face » : couverture ou jaquette (un objet) ; « tranches » : rangée vue par la tranche (un objet par tranche). */
 export type OcrMode = 'face' | 'tranches'
-
-/** Lecture sans clé possible ici : seulement dans les applis Android et iPhone. */
-export function canReadWithoutKey(): boolean {
-  return Capacitor.isNativePlatform()
-}
 
 /** Charge la photo dans un canevas, réduite à maxSide (c'est l'image de travail, qu'on masque au fil des lectures). */
 function loadCanvas(dataUrl: string, maxSide: number): Promise<HTMLCanvasElement> {

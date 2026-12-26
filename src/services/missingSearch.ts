@@ -19,7 +19,7 @@ import { searchWikidataGames } from './wikidata'
 // - ce qui dépend de l'édition (éditeur, pages, code-barres) n'est repris que d'un résultat au même code-barres.
 
 /** Ce qui manque et que cette recherche peut trouver. */
-export function wantedInfo(cd: Cd): RowKey[] {
+function wantedInfo(cd: Cd): RowKey[] {
   const media = mediaOf(cd)
   const out: RowKey[] = []
   if (!cd.coverPhoto && !cd.coverUrls?.length) out.push('cover')

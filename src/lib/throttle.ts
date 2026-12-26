@@ -25,7 +25,7 @@ export interface ThrottleOptions {
   preflightCost?: boolean
   /** Service saturé (429 / 503) : toute la file s'arrête ce temps-là avant de reprendre (fenêtre de la limite). */
   busyPauseMs?: number
-  /** Délai d'attente d'une réponse (par défaut 12 s). Les requêtes Wikidata d'« À compléter » peuvent en prendre plus. */
+  /** Délai d'attente d'une réponse (par défaut 12 s). Les requêtes Wikidata de « Mes manques » peuvent en prendre plus. */
   timeoutMs?: number
   /**
    * Demandes en cours en même temps (par défaut 1 : la suivante attend la réponse). Le délai entre deux départs reste

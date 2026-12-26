@@ -357,7 +357,7 @@ export function groupBoards(rows: BoardRow[]): Map<string, WdBoard> {
 }
 
 /** Fiche d'un jeu de société trouvé sur Wikidata. */
-export function boardDraftFromWikidata(hit: Hit, d: WdBoard, boxImage?: string): CdDraft {
+function boardDraftFromWikidata(hit: Hit, d: WdBoard, boxImage?: string): CdDraft {
   // Un jeu connu a souvent dix éditeurs, un par pays.
   const publisher = (settings.language === 'fr' ? d.frenchEdition?.name : undefined) ?? d.publishers[0]
   return {
@@ -580,7 +580,7 @@ async function enwikiImages(titles: string[], priority: Priority): Promise<Map<s
  * Texte de la recherche « avec fautes » de Wikidata (moteur CirrusSearch) : les mots tapés avec « ~ » (voir
  * fuzzyTerms), et seulement les objets qui ont l'un des types (ou propriétés) donnés.
  */
-export function fuzzySearchText(title: string, statements: string[]): string {
+function fuzzySearchText(title: string, statements: string[]): string {
   const words = fuzzyTerms(title)
   if (!words.length) return ''
   return `${words.join(' ')} haswbstatement:${statements.join('|')}`
@@ -589,7 +589,7 @@ export function fuzzySearchText(title: string, statements: string[]): string {
 const BOARD_STATEMENTS = ['P2339', 'P31=Q131436', 'P31=Q142714', 'P31=Q3244175']
 export const fuzzyBoardSearchText = (title: string) => fuzzySearchText(title, BOARD_STATEMENTS)
 /** La même, sans tolérer de fautes. */
-export const boardSearchText = (title: string) => fuzzyBoardSearchText(title).replace(/~/g, '')
+const boardSearchText = (title: string) => fuzzyBoardSearchText(title).replace(/~/g, '')
 
 /** Recherche « avec fautes », utilisée quand le titre exact ne donne rien (« Carcassone » → Carcassonne). */
 async function fuzzyHits(title: string, statements: string[], priority: Priority): Promise<Hit[]> {

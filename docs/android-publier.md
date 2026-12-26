@@ -44,7 +44,7 @@ Le keystore ne va **jamais** sur GitHub : c'est toi qui signes, sur ton PC.
     montre l'avancement et permet de l'arrêter. »
   - Conséquence si c'est interrompu : « La recherche s'arrête et les fiches restent incomplètes jusqu'à la
     prochaine ouverture de l'appli. »
-  - **Vidéo obligatoire** (lien, par exemple YouTube non répertorié) : ouvrir Infos manquantes, toucher « Tout
+  - **Vidéo obligatoire** (lien, par exemple YouTube non répertorié) : ouvrir À remplir, toucher « Tout
     compléter », réduire l'appli, montrer la notification qui avance, toucher « Arrêter ».
 - Le numéro de version (versionCode) augmente tout seul à chaque construction (minutes depuis le 1/1/2026).
 

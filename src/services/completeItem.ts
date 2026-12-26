@@ -5,6 +5,7 @@ import { mediaOf } from '../lib/media'
 import { normalizeText } from '../lib/text'
 import type { Priority } from '../lib/throttle'
 import { identifyBook, isIsbn } from './books'
+import { putBack } from './collection'
 import { knownCreator } from './covers'
 import { refreshDurationOf } from './durations'
 import { identifyFilm } from './films'
@@ -212,6 +213,9 @@ export function compareWith(cd: Cd, found: CdDraft, sameEdition = false): Comple
   return { rows, extra }
 }
 
+/** Avis et durée, cherchés juste après l'enregistrement. */
+const LOOKED_UP = ['scores', 'scoresAt', 'durationMin', 'durationCheckedAt'] as const
+
 export interface Applied {
   more: Promise<void>
   undo: () => Promise<void>
@@ -236,11 +240,16 @@ export async function applyCompletion(cd: Cd, found: CdDraft, rows: CompletionRo
   )
   await db.cds.update(cd.id, { ...changes, updatedAt: Date.now() })
   // Avis et durée : en arrière-plan, comme pour un ajout.
-  const more = refreshScoresOf(cd.id).then(() => refreshDurationOf(cd.id))
+  const more = (async () => {
+    await refreshScoresOf(cd.id)
+    await refreshDurationOf(cd.id)
+    // « Annuler » les retire aussi : ils parlent du résultat choisi.
+    const now = await db.cds.get(cd.id)
+    if (now) Object.assign(changes, Object.fromEntries(LOOKED_UP.map((k) => [k, now[k]])))
+  })()
   const undo = async () => {
     await more
-    const old = Object.fromEntries(Object.keys(changes).map((k) => [k, before[k as keyof Cd]]))
-    await db.cds.update(cd.id, { ...old, updatedAt: Date.now() })
+    await putBack(cd.id, before, changes)
   }
   return { more, undo }
 }

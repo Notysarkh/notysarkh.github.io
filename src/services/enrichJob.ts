@@ -4,21 +4,14 @@ import { onMeteredNetwork } from '../lib/metered'
 import { keepScreenOn } from '../lib/wakeLock'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { allItemsNow } from './allItems'
-import {
-  artistsToCheckSortName,
-  cdsWithoutDiscogs,
-  cdsWithoutReleaseDetails,
-  completeCollection,
-  completion,
-  missingArtistIds,
-} from './classification'
+import { artistsToCheckSortName, cdsWithoutDiscogs, cdsWithoutReleaseDetails, completeCollection, missingArtistIds } from './classification'
 import { hasDiscogsToken } from './discogs'
 import { needsDuration, refreshDurations } from './durations'
 import { needsInfo, refreshInfo } from './missingSearch'
 import { canPrice, needsPrice, refreshPrices, type PricesProgress } from './prices'
 import { needsScores, refreshScores, scoresAvailable } from './scores'
 
-// « Compléter mes fiches » : le travail tourne ici, hors de l'écran des Réglages, pour continuer quand
+// « À remplir » : le travail tourne ici, hors de l'écran des Réglages, pour continuer quand
 // on change d'écran. Deux files en même temps, car elles interrogent des services différents :
 // - tous les univers : images, genres, années… qui manquent ; puis genres et noms de tri de la musique, avis, durées ;
 // - prix de la musique (Discogs), le plus long.
@@ -101,7 +94,8 @@ export async function startEnrich(everything: boolean, media?: MediaKind, resume
   })
   const release = auto ? () => {} : keepScreenOn()
   const found = { infos: 0, scores: 0, prices: 0, durations: 0 }
-  const shouldStop = () => stop
+  // Lancé par l'appli : jamais sur le réseau mobile, même si le Wi-Fi a été quitté en route.
+  const shouldStop = () => stop || (auto && onMeteredNetwork())
 
   const infoLane = async () => {
     const lane = enrichJob.info
@@ -110,19 +104,19 @@ export async function startEnrich(everything: boolean, media?: MediaKind, resume
     const infos = await refreshInfo((x) => (lane.progress = x), { all: everything, shouldStop, since, media }).catch(() => undefined)
     found.infos = infos?.found ?? 0
     lane.progress = null
-    if (stop) return
+    if (shouldStop()) return
     if (includes('cd')) {
       lane.step = t('Genres de la musique (MusicBrainz, Discogs)')
-      await completeCollection()
+      await completeCollection(shouldStop)
       lane.progress = null
     }
     for (const u of SCORE_MEDIA.filter((x) => includes(x.id) && scoresAvailable(x.id))) {
-      if (stop) return
+      if (shouldStop()) return
       lane.step = t('Avis : {label}', { label: t(u.label) })
       const p = await refreshScores(u.id, (x) => (lane.progress = x), { all: everything, shouldStop, since })
       found.scores += p.found
     }
-    if (stop || !includes('cd', 'video')) return
+    if (shouldStop() || !includes('cd', 'video')) return
     lane.step = t('Durées des films et des albums')
     const p = await refreshDurations((x) => (lane.progress = x), { all: everything, shouldStop, since, media })
     found.durations = p.found
@@ -152,7 +146,7 @@ export async function startEnrich(everything: boolean, media?: MediaKind, resume
     const silent = auto && !Object.values(found).some(Boolean)
     enrichJob.result = silent
       ? ''
-      : stop
+      : shouldStop()
         ? t('Arrêté. Le reste sera fait la prochaine fois.')
         : t('Terminé : {infos} avec des infos en plus, {scores} avec une note, {durations} avec une durée, {prices} avec un prix.', found)
   } finally {
@@ -167,10 +161,9 @@ export async function startEnrich(everything: boolean, media?: MediaKind, resume
 
 export function stopEnrich(): void {
   stop = true
-  completion.cancelled = true
 }
 
-/** À l'ouverture de l'appli : reprend « Compléter mes fiches » s'il a été interrompu. */
+/** À l'ouverture de l'appli : reprend « À remplir » s'il a été interrompu. */
 export function resumeEnrichIfInterrupted(delayMs = 4000): void {
   const s = saved()
   if (!s) return

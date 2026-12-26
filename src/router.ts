@@ -7,8 +7,8 @@ import { recoverFromStaleChunk, reloadIfUpdatePending, setNavigationTarget, take
 // Les écrans de l'appli. Le « # » dans l'adresse (ex. …/#/scan) permet à l'appli
 // de fonctionner sur un hébergement simple comme GitHub Pages.
 //
-// meta.onlyFor : univers où l'écran existe déjà (les autres l'auront à leur étape de la v2) ;
-// dans un autre univers, App.vue affiche « bientôt ».
+// meta.onlyFor : les seuls univers où l'écran a un sens (« Mes consoles » : jeux vidéo) ;
+// dans un autre univers, App.vue le dit et ramène à l'accueil.
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -16,33 +16,28 @@ declare module 'vue-router' {
   }
 }
 
-/** Écrans de rangement : tous les univers (jeux de société : 13/12/2026). */
-const cdOnly = { onlyFor: ['cd', 'livre', 'video', 'jeu', 'societe'] as MediaKind[] }
-/** Scan, ajout et classement : tous les univers. */
-const cdAndBooks = { onlyFor: ['cd', 'livre', 'video', 'jeu', 'societe'] as MediaKind[] }
-
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: '/', name: 'accueil', component: () => import('./views/HomeView.vue') },
     { path: '/collection', name: 'collection', component: () => import('./views/CollectionView.vue') },
     { path: '/a-verifier', name: 'a-verifier', component: () => import('./views/ReviewView.vue') },
-    { path: '/scan', name: 'scan', component: () => import('./views/ScanView.vue'), meta: cdAndBooks },
-    { path: '/ajouter', name: 'ajouter', component: () => import('./views/AddView.vue'), meta: cdAndBooks },
+    { path: '/scan', name: 'scan', component: () => import('./views/ScanView.vue') },
+    { path: '/ajouter', name: 'ajouter', component: () => import('./views/AddView.vue') },
     { path: '/cd/:id', name: 'cd', component: () => import('./views/CdDetailView.vue'), props: true },
-    { path: '/classement', name: 'classement', component: () => import('./views/ClassificationView.vue'), meta: cdAndBooks },
-    { path: '/classement/themes', name: 'themes', component: () => import('./views/ThemesView.vue'), meta: cdAndBooks },
-    { path: '/rangement', name: 'rangement', component: () => import('./views/LayoutView.vue'), meta: cdOnly },
-    { path: '/rangement/ranger', name: 'ranger', component: () => import('./views/ShelveView.vue'), meta: cdOnly },
-    { path: '/rangement/meubles', name: 'meubles', component: () => import('./views/FurnitureView.vue'), meta: cdOnly },
+    { path: '/classement', name: 'classement', component: () => import('./views/ClassificationView.vue') },
+    { path: '/classement/themes', name: 'themes', component: () => import('./views/ThemesView.vue') },
+    { path: '/rangement', name: 'rangement', component: () => import('./views/LayoutView.vue') },
+    { path: '/rangement/ranger', name: 'ranger', component: () => import('./views/ShelveView.vue') },
+    { path: '/rangement/meubles', name: 'meubles', component: () => import('./views/FurnitureView.vue') },
     { path: '/rangement/sur-place', name: 'sur-place', component: () => import('./views/ShelveFreeView.vue') },
     // Ancien écran « Où est ce disque ? » (retiré le 05/12/2026 : la recherche de la Collection le remplace).
     { path: '/ou-est', redirect: '/collection' },
-    { path: '/sans-code', name: 'sans-code', component: () => import('./views/NoBarcodeView.vue'), meta: cdOnly },
+    { path: '/sans-code', name: 'sans-code', component: () => import('./views/NoBarcodeView.vue') },
     // Ancienne liste à cocher des objets sans code-barres : c'est maintenant une option du plan imprimable.
     { path: '/imprimer/sans-code', redirect: { path: '/imprimer/plan', query: { sansCode: '1' } } },
-    { path: '/imprimer/plan', name: 'imprimer-plan', component: () => import('./views/PrintPlanView.vue'), meta: cdOnly },
-    { path: '/imprimer/etiquettes', name: 'etiquettes', component: () => import('./views/LabelsView.vue'), meta: cdOnly },
+    { path: '/imprimer/plan', name: 'imprimer-plan', component: () => import('./views/PrintPlanView.vue') },
+    { path: '/imprimer/etiquettes', name: 'etiquettes', component: () => import('./views/LabelsView.vue') },
     { path: '/reglages', name: 'reglages', component: () => import('./views/SettingsView.vue') },
     { path: '/a-propos', name: 'a-propos', component: () => import('./views/AboutView.vue') },
     { path: '/brocante', name: 'brocante', component: () => import('./views/BrocanteView.vue') },
@@ -70,7 +65,7 @@ export const router = createRouter({
     { path: '/historique', name: 'historique', component: () => import('./views/HistoryView.vue') },
     { path: '/a-completer', name: 'manques', component: () => import('./views/GapsView.vue') },
     { path: '/manques', redirect: '/a-completer' },
-    { path: '/photo', name: 'photo', component: () => import('./views/PhotoView.vue'), meta: cdAndBooks },
+    { path: '/photo', name: 'photo', component: () => import('./views/PhotoView.vue') },
     { path: '/jeux/photo', redirect: '/photo' },
     { path: '/consoles', name: 'consoles', component: () => import('./views/ConsolesView.vue'), meta: { onlyFor: ['jeu'] } },
   ],
@@ -107,8 +102,17 @@ router.beforeEach((to) => {
   const reloaded = first ? takeReloadTarget() : undefined
   if (reloaded && reloaded !== to.fullPath) return reloaded
   // Premier passage dans l'univers Jeux vidéo : on choisit d'abord ses consoles.
+  // Écrans qui couvrent tous les univers, ou qui n'ont pas besoin des consoles : pas de détour par « Mes consoles ».
   const free = [
     'accueil',
+    'cd',
+    'sante',
+    'prets',
+    'completer-fiches',
+    'codes-barres',
+    'pochettes',
+    'ventes',
+    'importer',
     'statistiques',
     'consoles',
     'reglages',

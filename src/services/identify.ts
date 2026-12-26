@@ -92,7 +92,7 @@ function hasGenre(d: CdDraft): boolean {
 }
 
 /** Les noms les plus votés d'une liste de tags/genres MusicBrainz. */
-function topNames(tags: mb.MbTag[] | undefined, max: number): string[] {
+export function topNames(tags: mb.MbTag[] | undefined, max: number): string[] {
   return [...(tags ?? [])]
     .filter((t) => t.count > 0 && !isJunkTag(t.name))
     .sort((a, b) => b.count - a.count)

@@ -17,7 +17,7 @@ import { webShare } from './webShare'
 
 /** Repère du format, pour reconnaître le fichier. */
 export const SHARE_APP = 'mediamwa-collection'
-export const SHARE_VERSION = 1
+const SHARE_VERSION = 1
 
 /** Un objet partagé (noms courts : le fichier reste petit). */
 export interface SharedItem {
@@ -73,7 +73,7 @@ const str = (s: string | undefined): string | undefined => {
 }
 
 /** Ce que le fichier dit d'un objet de la collection. */
-export function sharedItem(cd: Cd): SharedItem {
+function sharedItem(cd: Cd): SharedItem {
   const m = mediaOf(cd)
   const code = cd.barcode && !cd.noBarcode ? canonicalBarcode(cd.barcode) : ''
   const item: SharedItem = { m, t: cd.title.trim() }
@@ -91,7 +91,7 @@ export function sharedItem(cd: Cd): SharedItem {
 }
 
 /** Une envie, devenue idée cadeau (sans le prix maximum, qui ne regarde que moi). */
-export function sharedWish(w: Wish): SharedWish {
+function sharedWish(w: Wish): SharedWish {
   const wish: SharedWish = { m: w.media, t: w.title.trim() }
   const c = str(w.creator)
   if (c) wish.c = c
@@ -238,7 +238,7 @@ export function collectionName(c: Pick<SharedCollection, 'from'>): string {
 
 // --- Collections reçues : base à part dans le navigateur du proche ---
 
-export const sharedDb = new Dexie('mediamwa-partages') as Dexie & {
+const sharedDb = new Dexie('mediamwa-partages') as Dexie & {
   collections: EntityTable<ReceivedCollection, 'id'>
 }
 sharedDb.version(1).stores({ collections: 'id, receivedAt' })

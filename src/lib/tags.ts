@@ -5,7 +5,7 @@ import { normalizeText } from './text'
 // sont la même étiquette (la première écriture rencontrée est gardée).
 
 /** Longueur maximale d'une étiquette. */
-export const TAG_MAX = 30
+const TAG_MAX = 30
 
 /** Nettoie une étiquette tapée : espaces en trop retirés, longueur limitée. Vide si rien d'utile. */
 export function cleanTag(raw: string): string {

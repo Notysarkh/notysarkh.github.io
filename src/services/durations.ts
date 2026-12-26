@@ -14,7 +14,7 @@ import { hasTmdbKey, tmdbMovieDetails } from './tmdb'
 const tmdbMovie = (cd: Cd) => (cd.tmdbId?.startsWith('movie:') ? Number(cd.tmdbId.split(':')[1]) : undefined)
 
 /** Cette fiche peut-elle recevoir une durée, avec les clés configurées ? */
-export function canFindDuration(cd: Cd): boolean {
+function canFindDuration(cd: Cd): boolean {
   const media = mediaOf(cd)
   if (media === 'cd') return !!cd.mbReleaseId
   if (media !== 'video' || cd.boxSet || cd.tmdbId?.startsWith('tv:')) return false
@@ -75,7 +75,7 @@ export async function refreshDurations(
     try {
       const min = await durationOf(cd)
       if (min) p.found++
-      await db.cds.update(cd.id, { ...(min ? { durationMin: min } : {}), durationCheckedAt: Date.now() })
+      await db.cds.update(cd.id, { ...(min ? { durationMin: min, updatedAt: Date.now() } : {}), durationCheckedAt: Date.now() })
     } catch {
       // Source injoignable : on retentera.
     }

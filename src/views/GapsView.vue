@@ -24,7 +24,7 @@ import { kept } from '../services/screenState'
 /** Les univers, du plus rempli au moins rempli. */
 const universeOrder = useUniverseOrder()
 
-// « À compléter » : les numéros qui manquent dans tes séries (tomes de BD, épisodes d'une saga, saisons).
+// « Mes manques » : les numéros qui manquent dans tes séries (tomes de BD, épisodes d'une saga, saisons).
 // À consulter avant d'aller en brocante ; le mode Brocante te signale aussi un objet qui complète une série.
 
 const all = useAllItems()

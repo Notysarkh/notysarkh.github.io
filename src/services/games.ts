@@ -203,11 +203,15 @@ export async function searchGames(title: string, platform?: Platform): Promise<C
           .filter((c) => !platform || c.draft.platform === platform)
       : []
   const fromWd = wd.status === 'fulfilled' ? wd.value : []
-  if ((keyless || rawg.status === 'rejected') && bnf.status === 'rejected' && wd.status === 'rejected') {
+  if (keyless && bnf.status === 'rejected' && wd.status === 'rejected') {
     throw new Error('Aucune base de jeux ne répond pour le moment.')
   }
   const found = [...fromRawg, ...fromWd, ...fromBnf]
   if (found.length || keyless) return found
   // Avec une clé mais rien trouvé : Wikidata en secours.
-  return searchWikidataGames(title, platform).catch(() => [])
+  return searchWikidataGames(title, platform).catch(() => {
+    // Aucune base n'a répondu : c'est une panne, pas « introuvable ».
+    if (rawg.status === 'rejected' && bnf.status === 'rejected') throw new Error('Aucune base de jeux ne répond pour le moment.')
+    return []
+  })
 }

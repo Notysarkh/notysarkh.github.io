@@ -13,12 +13,11 @@ import { db, itemsOf } from '../db/database'
 import { mediaOf, type MediaKind } from '../lib/media'
 import type { ArtistInfo, Cd, Platform } from '../db/types'
 import { hasDiscogsToken } from './discogs'
-import { completeWithDiscogs } from './identify'
+import { completeWithDiscogs, topNames } from './identify'
 import { lookupArtist, lookupRelease, searchArtists } from './musicbrainz'
 import { appliedAtKey, myPlatforms, rulesFor, rulesKey, saveSetting, settings } from './settings'
-import { isJunkTag, isLatin, latinArtistName } from '../lib/cleanup'
+import { isLatin, latinArtistName } from '../lib/cleanup'
 import { guessSortName } from '../lib/sortName'
-import { titleCase } from '../lib/text'
 
 // Lien entre le moteur de classement et le reste de l'appli :
 // lecture/écriture des règles, application du plan, recherche des genres d'artistes.
@@ -110,14 +109,12 @@ export async function applyPlan(plan: Plan, media: MediaKind = 'cd'): Promise<vo
 // Compléter la collection : fiches d'artistes (MusicBrainz) et styles Discogs
 // ---------------------------------------------------------------------------
 
-/** Avancement de la tâche de fond « Compléter », affiché dans l'écran Classement. */
+/** Avancement de la tâche de fond « Compléter », affiché dans « À remplir ». */
 export const completion = reactive({
   running: false,
-  phase: '' as '' | 'noms' | 'editions' | 'artistes' | 'discogs',
   done: 0,
   total: 0,
   errors: 0,
-  cancelled: false,
   /** Noms de tri corrigés lors du dernier passage (pour que tu les voies). */
   sortChanges: [] as string[],
 })
@@ -205,17 +202,10 @@ export async function cdsWithoutDiscogs(): Promise<Cd[]> {
         !cd.discogsMasterId &&
         !cd.discogsCheckedAt &&
         !cd.isCompilation &&
+        !!cd.artist &&
         cd.artist !== 'Inconnu',
     )
     .toArray()
-}
-
-function topNames(tags: { name: string; count: number }[] | undefined, max: number): string[] {
-  return [...(tags ?? [])]
-    .filter((t) => t.count > 0 && !isJunkTag(t.name))
-    .sort((x, y) => y.count - x.count)
-    .slice(0, max)
-    .map((t) => titleCase(t.name))
 }
 
 /**
@@ -223,23 +213,29 @@ function topNames(tags: { name: string; count: number }[] | undefined, max: numb
  * 1. détails des éditions MusicBrainz scannées avant l'étape 2 (langue des textes, type d'album) ;
  * 2. fiches des artistes sur MusicBrainz (genres de l'artiste, pays) ;
  * 3. styles Discogs des CD qui n'en ont pas (recherche par artiste + titre).
+ * Elle peut durer plus d'une heure : chaque fiche est relue juste avant d'être complétée, pour ne pas écraser ce que tu
+ * y as changé depuis le début.
  */
-export async function completeCollection(): Promise<void> {
+export async function completeCollection(shouldStop: () => boolean = () => false): Promise<void> {
   if (completion.running) return
-  Object.assign(completion, { running: true, cancelled: false, errors: 0, sortChanges: [] })
+  Object.assign(completion, { running: true, errors: 0, sortChanges: [] })
   try {
     // 0. Noms de tri (« Baez, Joan ») d'après MusicBrainz, pour les artistes mal triés.
     const checks = await artistsToCheckSortName()
-    Object.assign(completion, { phase: 'noms', done: 0, total: checks.length })
+    Object.assign(completion, { done: 0, total: checks.length })
     for (const check of checks) {
-      if (completion.cancelled || !navigator.onLine) return
+      if (shouldStop() || !navigator.onLine) return
       try {
         const found = (await searchArtists(check.name)).find((a) => (a.score ?? 0) >= 90 && artistKey(a.name) === artistKey(check.name))
         const newSort = decideSortName(check, found)
         const now = Date.now()
-        const toFix = newSort ? check.cds.filter((c) => c.artistSort !== newSort) : []
+        const listed = new Map(check.cds.map((c) => [c.id, c]))
+        const cds = (await db.cds.bulkGet([...listed.keys()])).filter(
+          (c): c is Cd => !!c && c.artist === listed.get(c.id)!.artist && c.artistSort === listed.get(c.id)!.artistSort,
+        )
+        const toFix = newSort ? cds.filter((c) => c.artistSort !== newSort) : []
         await db.cds.bulkUpdate(
-          check.cds.map((c) => {
+          cds.map((c) => {
             if (!toFix.includes(c)) return { key: c.id, changes: { sortCheckedAt: now } }
             // Artiste écrit dans un autre alphabet : affiché désormais en lettres latines.
             const latin = latinArtistName(c.artist, newSort!)
@@ -265,9 +261,9 @@ export async function completeCollection(): Promise<void> {
     }
 
     const releases = await cdsWithoutReleaseDetails()
-    Object.assign(completion, { phase: 'editions', done: 0, total: releases.length })
+    Object.assign(completion, { done: 0, total: releases.length })
     for (const cd of releases) {
-      if (completion.cancelled || !navigator.onLine) return
+      if (shouldStop() || !navigator.onLine) return
       try {
         const r = await lookupRelease(cd.mbReleaseId!)
         const language = r['text-representation']?.language ?? undefined
@@ -283,9 +279,9 @@ export async function completeCollection(): Promise<void> {
     }
 
     const ids = await missingArtistIds()
-    Object.assign(completion, { phase: 'artistes', done: 0, total: ids.length })
+    Object.assign(completion, { done: 0, total: ids.length })
     for (const id of ids) {
-      if (completion.cancelled || !navigator.onLine) return
+      if (shouldStop() || !navigator.onLine) return
       try {
         const a = await lookupArtist(id)
         const info: ArtistInfo = {
@@ -303,29 +299,34 @@ export async function completeCollection(): Promise<void> {
       completion.done++
     }
 
-    const cds = await cdsWithoutDiscogs()
-    Object.assign(completion, { phase: 'discogs', done: 0, total: cds.length })
-    for (const cd of cds) {
-      if (completion.cancelled || !navigator.onLine) return
-      const draft = { ...cd }
-      const found = await completeWithDiscogs(draft)
-      await db.cds.update(cd.id, {
-        discogsCheckedAt: Date.now(),
-        ...(found
-          ? {
-              updatedAt: Date.now(),
-              genres: draft.genres,
-              styles: draft.styles,
-              discogsReleaseId: draft.discogsReleaseId,
-              discogsMasterId: draft.discogsMasterId,
-              coverUrls: draft.coverUrls,
-              label: draft.label,
-            }
-          : {}),
-      })
+    const missing = (await cdsWithoutDiscogs()).map((c) => c.id)
+    Object.assign(completion, { done: 0, total: missing.length })
+    for (const id of missing) {
+      if (shouldStop() || !navigator.onLine) return
+      const cd = await db.cds.get(id)
+      if (cd && !cd.discogsReleaseId && !cd.discogsMasterId) {
+        const draft: Cd = JSON.parse(JSON.stringify(cd))
+        const found = await completeWithDiscogs(draft)
+        // Discogs n'a pas répondu : la fiche n'est pas notée comme cherchée, elle sera refaite la prochaine fois.
+        if (!draft.discogsCheckedAt) completion.errors++
+        await db.cds.update(id, {
+          discogsCheckedAt: draft.discogsCheckedAt,
+          ...(found
+            ? {
+                updatedAt: Date.now(),
+                genres: draft.genres,
+                styles: draft.styles,
+                discogsReleaseId: draft.discogsReleaseId,
+                discogsMasterId: draft.discogsMasterId,
+                coverUrls: draft.coverUrls,
+                label: draft.label,
+              }
+            : {}),
+        })
+      }
       completion.done++
     }
   } finally {
-    Object.assign(completion, { running: false, phase: '' })
+    completion.running = false
   }
 }

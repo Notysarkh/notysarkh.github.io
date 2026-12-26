@@ -37,7 +37,6 @@ export const EN: Record<string, string> = {
   Brocante: 'Flea market',
   Envies: 'Wishlist',
   'Mes manques': 'My gaps',
-  'Bientôt (étape {step})': 'Coming soon (step {step})',
   Raccourcis: 'Shortcuts',
   Identifié: 'Identified',
   'À vérifier': 'To check',
@@ -1391,7 +1390,6 @@ export const EN: Record<string, string> = {
   'Ils sont dans « À classer ». Choisis leur genre ci-dessous ; avec une clé TMDB, il sera trouvé tout seul.':
     'They are in "To sort". Choose their genre below; with a TMDB key, it will be found automatically.',
   'Environ {n} min. Tu peux continuer à utiliser l’appli.': 'About {n} min. You can keep using the app.',
-  'L’univers {label} arrive à l’étape {step} de la version 2.': 'The {label} collection arrives in step {step} of version 2.',
   'Bienvenue ! Choisis tes consoles, dans l’ordre voulu : chacune aura sa place dans tes meubles.':
     'Welcome! Pick your consoles, in the order you want: each gets its own spot in your furniture.',
   'Aucune console : touche celles que tu possèdes ci-dessous.': 'No consoles yet: tap the ones you own below.',

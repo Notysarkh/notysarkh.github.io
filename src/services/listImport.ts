@@ -208,7 +208,7 @@ export const LIST_FIELDS: FieldDef[] = [
     names: ['statut', 'status', 'termine', 'fini', 'progression', 'progress', 'joue'],
   },
   { field: 'quantity', label: 'Quantité', names: ['quantite', 'quantity', 'qty', 'qte', 'nombre', 'exemplaires', 'count'] },
-  // Toutes les applis : la note est ramenée sur 100 (sur 5 ou sur 10, deviné d'après les valeurs).
+  // Toutes les applis : la note est ramenée sur 100 (sur 5, 10, 20 ou 100, deviné d'après les valeurs).
   { field: 'myRating', label: 'Ma note', names: ['note personnelle', 'ma note', 'my rating', 'rating', 'my score'] },
   {
     field: 'notes',
@@ -538,7 +538,7 @@ export function moneyCell(v: string): number | undefined {
  * Les dates d'une colonne commencent-elles par le mois (« 12/25/2026 ») ? Une date sans ambiguïté le dit pour toute la
  * colonne ; sinon, l'usage du pays de la collection.
  */
-export function monthFirst(cells: string[]): boolean {
+function monthFirst(cells: string[]): boolean {
   for (const c of cells) {
     const m = c.trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-]\d{4}$/)
     if (m && Number(m[1]) > 12) return false
@@ -737,8 +737,10 @@ export function looksLikeMusicList(headers: string[]): boolean {
 export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKind, images: (SheetImage | undefined)[] = []): ListRow[] {
   const cell = (row: string[], f: ListField) => (mapping[f] !== undefined ? (row[mapping[f]!] ?? '').replace(/^="(.*)"$/, '$1').trim() : '')
   const out: ListRow[] = []
-  // Notes sur 5 (Goodreads, Babelio, Letterboxd) ou sur 10 (MyLudo, BoardGameGeek, CLZ) : deviné d'après les valeurs.
-  const ratingScale = media === 'societe' || rows.some((r) => Number(cell(r, 'myRating').replace(',', '.')) > 5) ? 10 : 5
+  // Notes sur 5 (Goodreads, Babelio, Letterboxd), sur 10 (MyLudo, BoardGameGeek, CLZ), 20 ou 100 : deviné d'après la plus haute.
+  const ratingOf = (row: string[]) => Number(cell(row, 'myRating').replace(',', '.'))
+  const best = rows.map(ratingOf).reduce((max, n) => (n > max && n <= 100 ? n : max), media === 'societe' ? 10 : 0)
+  const ratingScale = [5, 10, 20].find((scale) => best <= scale) ?? 100
   const usDates = monthFirst(rows.map((r) => cell(r, 'date')))
   rows.forEach((row, i) => {
     const title = cell(row, 'title')
@@ -814,7 +816,7 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
       if (designer) draft.notes = `Auteur : ${designer}`
     }
     // Ma note → sur 100 ; 0 = pas notée (MyLudo et Goodreads mettent 0 par défaut).
-    const mine = Number(cell(row, 'myRating').replace(',', '.'))
+    const mine = ratingOf(row)
     if (mine > 0 && mine <= ratingScale) draft.rating = Math.round((mine * 100) / ratingScale)
     if (media === 'livre') {
       const pages = Number.parseInt(cell(row, 'pages'), 10)

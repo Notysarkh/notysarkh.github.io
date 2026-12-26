@@ -204,7 +204,7 @@ export const MODELS: FurnitureModel[] = [
   },
 ]
 
-export function furnitureFromModel(m: FurnitureModel, id: string): Furniture {
+function furnitureFromModel(m: FurnitureModel, id: string): Furniture {
   return {
     id,
     name: m.name,

@@ -3,6 +3,7 @@ import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import type { VideoFormat } from '../db/types'
 import { seasonContent } from '../lib/seasons'
+import { normalizeText } from '../lib/text'
 import { searchFilms, VIDEO_FORMAT_LABELS } from '../services/films'
 import { hasTmdbKey, sagaName, searchTmdbSaga, searchTmdbShows, tmdbShow, type TmdbResult, type TmdbShow } from '../services/tmdb'
 import { plural, t } from '../i18n'
@@ -67,15 +68,8 @@ const films = ref<Film[]>(
 )
 const saga = ref<{ name: string; poster?: string }>()
 
-const norm = (t: string) =>
-  t
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
 function addFilm(f: Omit<Film, 'checked'>) {
-  if (films.value.some((x) => norm(x.title) === norm(f.title))) return
+  if (films.value.some((x) => normalizeText(x.title) === normalizeText(f.title))) return
   films.value.push({ ...f, checked: true })
 }
 
@@ -188,6 +182,7 @@ async function findShows() {
 async function chooseShow(r: TmdbResult) {
   busy.value = true
   try {
+    const another = !!show.value && show.value.id !== r.id
     show.value = await tmdbShow(r.id)
     seriesName.value = show.value.name
     seasonList.value = show.value.seasons.map((s) => ({
@@ -196,7 +191,10 @@ async function chooseShow(r: TmdbResult) {
       year: s.year,
     }))
     // Tout est coché, sauf les épisodes spéciaux (rarement dans un coffret).
-    if (!checkedSeasons.value.length) checkedSeasons.value = show.value.seasons.filter((s) => s.number > 0).map((s) => s.number)
+    // Les saisons déjà cochées restent, si elles existent ; pas celles d'une autre série choisie juste avant.
+    const numbers = show.value.seasons.map((s) => s.number)
+    const ticked = another ? [] : checkedSeasons.value.filter((n) => numbers.includes(n))
+    checkedSeasons.value = ticked.length ? ticked : numbers.filter((n) => n > 0)
     shows.value = null
     if (!name.value.trim() || name.value.trim() === baseName()) name.value = t('{name} : l’intégrale', { name: show.value.name })
   } catch {
