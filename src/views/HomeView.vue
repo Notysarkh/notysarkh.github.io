@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { useAllItems } from '../services/allItems'
+import { useUniverseOrder } from '../services/universeOrder'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaInfo, type MediaKind } from '../lib/media'
@@ -55,6 +56,8 @@ async function restore(event: Event) {
   }
 }
 const all = useAllItems()
+/** Les tuiles, de l'univers le plus rempli au moins rempli. */
+const universes = useUniverseOrder()
 
 /** Nombre d'envies en cours (bouton « Mes envies »). */
 const wishCount = computed(() => activeWishes(settings.wishlist).length)
@@ -202,7 +205,7 @@ async function open(media: MediaKind) {
 
       <div class="tiles">
         <button
-          v-for="m in MEDIA"
+          v-for="m in universes"
           :key="m.id"
           class="tile"
           :class="{ current: settings.lastMedia === m.id, soon: m.comingInStep }"
@@ -256,7 +259,7 @@ async function open(media: MediaKind) {
   height: 1.05em;
   flex: none;
 }
-/* Univers : 2 grandes tuiles (Musique, Livres) puis 3 petites sur une ligne, sans case vide. */
+/* Univers : 2 grandes tuiles (les deux plus remplis) puis 3 petites sur une ligne, sans case vide. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

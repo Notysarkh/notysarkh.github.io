@@ -5,6 +5,7 @@ import { computed, onMounted, ref, toRaw } from 'vue'
 import { useDrawn } from '../composables/useDrawn'
 import { allItemsNow, useAllItems } from '../services/allItems'
 import { mediaInfo, type MediaKind } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import { seasonsText } from '../lib/seasons'
 import { collectSeries, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
 import { gapsJob, ignoreOnlineEntry, refreshOnlineGaps, stopOnlineGaps, type Lane } from '../services/gapsOnline'
@@ -20,6 +21,9 @@ import { offerUndo } from '../services/undo'
 import { activeWishes, addWish, matchWish, removeWish, updateWish, type Wish } from '../services/wishlist'
 import { kept } from '../services/screenState'
 
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
+
 // « À compléter » : les numéros qui manquent dans tes séries (tomes de BD, épisodes d'une saga, saisons).
 // À consulter avant d'aller en brocante ; le mode Brocante te signale aussi un objet qui complète une série.
 
@@ -29,7 +33,7 @@ const allSeries = computed(() => followedOnly(everySeries.value, settings.releas
 // Filtre par univers (revue du 17/12/2026). Lot F (19/12/2026) : jeux vidéo et musique en plus, trouvés en ligne.
 const media = kept('media', ref<MediaKind | 'any'>('any'))
 const UNIVERSES: MediaKind[] = ['livre', 'jeu', 'cd', 'video']
-const gapUniverses = UNIVERSES.map(mediaInfo)
+const gapUniverses = computed(() => universeOrder.value.filter((m) => UNIVERSES.includes(m.id)))
 /** Séries de jeux et discographies (dernière recherche en ligne), comparées à ta collection. */
 const allOnline = computed(() =>
   // toRaw : réglage toujours remplacé en entier, inutile de surveiller chacun de ses titres (lent).
@@ -73,11 +77,13 @@ const groups = computed(() => {
     .filter((g) => g.series.length || g.lists.length)
 })
 const groupsOf = (list: SeriesGaps[], lists: OnlineGaps[]) =>
-  UNIVERSES.map((m) => ({
-    media: mediaInfo(m),
-    series: list.filter((s) => s.media === m),
-    lists: lists.filter((g) => g.media === m),
-  })).filter((g) => g.series.length || g.lists.length)
+  gapUniverses.value
+    .map((m) => ({
+      media: m,
+      series: list.filter((s) => s.media === m.id),
+      lists: lists.filter((g) => g.media === m.id),
+    }))
+    .filter((g) => g.series.length || g.lists.length)
 
 // Recherche en ligne (Wikidata, MusicBrainz) : à la demande, en tâche de fond (services/gapsOnline.ts),
 // sur l'univers choisi dans les pastilles (21/12/2026) ; résultat gardé sur le téléphone.

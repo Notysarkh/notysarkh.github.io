@@ -11,6 +11,7 @@ import PlatformSelect from '../components/PlatformSelect.vue'
 import { useAllItems } from '../services/allItems'
 import type { Candidate, Platform } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { signal } from '../lib/feedback'
 import { platformLabel } from '../lib/platforms'
@@ -30,6 +31,9 @@ import { activeWishes, addWish, ownedForWish, removeWish, updateWish, wishFromDr
 import { fmtDate, plural, shown, t } from '../i18n'
 import { kept } from '../services/screenState'
 
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
+
 // « Mes envies » : ce que tu cherches, avec le prix maximum que tu es prêt à payer.
 // En mode Brocante, l'appli te prévient quand tu tombes dessus.
 
@@ -46,7 +50,8 @@ const filter = kept('filter', ref<MediaKind | 'any'>('any'))
 const counts = computed(() => Object.fromEntries(MEDIA.map((m) => [m.id, wishes.value.filter((w) => w.media === m.id).length])))
 const foundShown = computed(() => (filter.value === 'any' ? found.value : found.value.filter((w) => w.media === filter.value)))
 const groups = computed(() =>
-  MEDIA.filter((m) => filter.value === 'any' || m.id === filter.value)
+  universeOrder.value
+    .filter((m) => filter.value === 'any' || m.id === filter.value)
     .map((m) => ({
       media: m,
       wishes: wishes.value.filter((w) => w.media === m.id).sort((a, b) => a.title.localeCompare(b.title, 'fr')),
@@ -287,7 +292,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
       </form>
       <div class="chips one-line" role="radiogroup" :aria-label="t('Univers')">
         <button
-          v-for="m in MEDIA"
+          v-for="m in universeOrder"
           :key="m.id"
           type="button"
           class="chip"
@@ -378,7 +383,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
         <p class="muted">{{ t('Aucune envie pour l’instant.') }}</p>
         <button type="button" class="btn btn-primary" @click="tab = 'ajouter'"><Icon name="plus" /> {{ t('Ajouter une envie') }}</button>
       </div>
-      <UniverseChips v-if="wishes.length" v-model="filter" :options="MEDIA" :counts="counts" />
+      <UniverseChips v-if="wishes.length" v-model="filter" :options="universeOrder" :counts="counts" />
       <p v-if="wishes.length && !groups.length" class="notice">{{ t('Aucune envie dans cet univers.') }}</p>
       <section v-for="g in groups" :key="g.media.id" class="stack">
         <h2><Icon :name="g.media.icon" /> {{ g.media.label }} ({{ g.wishes.length }})</h2>

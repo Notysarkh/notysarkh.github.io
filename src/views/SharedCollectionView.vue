@@ -4,7 +4,7 @@ import BarcodeScanner from '../components/BarcodeScanner.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { offerUndo } from '../services/undo'
 import { fuzzyFilter } from '../lib/fuzzy'
-import { MEDIA, mediaInfo, type MediaKind } from '../lib/media'
+import { universesByCount, mediaInfo, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { fmtDate, plural, t } from '../i18n'
 import {
@@ -128,7 +128,9 @@ const counts = computed(() => {
   for (const i of current.value?.items ?? []) n[i.m] = (n[i.m] ?? 0) + 1
   return n
 })
-const mediaWithItems = computed(() => MEDIA.filter((m) => counts.value[m.id]))
+const mediaWithItems = computed(() =>
+  universesByCount((current.value?.items ?? []).map((i) => ({ media: i.m }))).filter((m) => counts.value[m.id]),
+)
 const filtered = computed(() => {
   const items = (current.value?.items ?? []).filter((i) => !media.value || i.m === media.value)
   const sorted = query.value.trim()

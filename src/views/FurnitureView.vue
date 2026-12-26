@@ -16,9 +16,13 @@ import {
 } from '../layout/furniture'
 import { offerUndo } from '../services/undo'
 import { currentMedia, saveSetting, settings } from '../services/settings'
-import { MEDIA, mediaInfo, type MediaKind } from '../lib/media'
+import { mediaInfo, type MediaKind } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import { locale, t } from '../i18n'
 import BackLink from '../components/BackLink.vue'
+
+/** Les univers, du plus rempli au moins rempli. */
+const universeOrder = useUniverseOrder()
 
 // Configurateur de meubles : dimensions, nombre de niveaux, double rangée, univers de chaque case
 // (CD, livres, films, jeux, ou réservée à autre chose), ordre de remplissage.
@@ -179,7 +183,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         <label v-if="!f.freeShelving" class="field">
           {{ t('Univers') }}
           <select :value="f.media ?? 'cd'" @change="setMedia(f, ($event.target as HTMLSelectElement).value as MediaKind)">
-            <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.label }}</option>
+            <option v-for="m in universeOrder" :key="m.id" :value="m.id">{{ m.label }}</option>
           </select>
         </label>
 
@@ -257,7 +261,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
                 >
                   <option v-if="f.freeShelving" value="libre">{{ t('Rangement') }}</option>
                   <template v-else>
-                    <option v-for="m in MEDIA" :key="m.id" :value="m.id">{{ m.label }}</option>
+                    <option v-for="m in universeOrder" :key="m.id" :value="m.id">{{ m.label }}</option>
                   </template>
                   <option value="reserve">{{ t(RESERVED_LABEL) }}</option>
                 </select>

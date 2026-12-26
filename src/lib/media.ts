@@ -86,6 +86,13 @@ export function mediaOf(item: { media?: MediaKind }): MediaKind {
   return item.media ?? 'cd'
 }
 
+/** Les univers, du plus rempli au moins rempli (demande du 26/12/2026) ; à égalité, ou vides, l'ordre de MEDIA. */
+export function universesByCount(items: readonly { media?: MediaKind }[]): MediaInfo[] {
+  const n = new Map<MediaKind, number>()
+  for (const item of items) n.set(mediaOf(item), (n.get(mediaOf(item)) ?? 0) + 1)
+  return [...MEDIA].sort((a, b) => (n.get(b.id) ?? 0) - (n.get(a.id) ?? 0))
+}
+
 /**
  * Nom court d'un objet dans les listes de rangement :
  * CD « Artiste — Album » (compilation : son titre) ; livre « Titre (Auteur) » ; film ou jeu (vidéo ou de société) : son titre.
