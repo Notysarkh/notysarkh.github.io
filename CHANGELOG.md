@@ -23,7 +23,8 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
   - la recherche lancée toute seule s'arrête si tu quittes le Wi-Fi ;
   - deux appuis rapides sur « Enregistrer » ou « Ajouter » ne créent plus deux fiches ;
   - coffret de série : changer de série ne garde plus les saisons de la première ;
-  - films et jeux : une panne des bases s'affiche comme une panne, plus comme « aucun résultat ».
+  - films et jeux : une panne des bases s'affiche comme une panne, plus comme « aucun résultat » ;
+  - import d'une liste : les notes sur 20 ou sur 100 sont reprises (avant, elles étaient ignorées).
 - **Plus rapide** : la pile d'objets sans code-barres s'affiche tout de suite, même avec 1 000 objets à ranger, et une grosse sauvegarde se restaure plus vite.
 
 ## 24 et 25 décembre 2026
