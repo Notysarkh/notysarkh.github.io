@@ -79,7 +79,7 @@
 ## Identité visuelle (26/12/2026)
 
 - **Choix de l'utilisateur** : l'icône de la proposition B (« Tranches ») et tout le reste de la proposition A (« Vitrine »). Remplace l'identité crème, bleu nuit et doré du 17/12.
-- **Liste de la Collection** (26/12/2026) : musique et livres montrent l'artiste ou l'auteur en gras, puis « titre · support · année ». Les autres univers et la vue Pochettes gardent le titre en premier.
+- **Collection** (26/12/2026) : musique et livres montrent l'artiste ou l'auteur en gras, puis le titre, en liste (« titre · support · année ») comme en vue Pochettes. Les autres univers gardent le titre en premier.
 - **Principe** : fond neutre, cartes à plat sans ombre ; la couleur vient des pochettes et des univers. Le vermillon (`--accent`) est réservé au bouton Scanner ; un bouton avec du texte blanc prend `--accent-strong`.
 - **Couleurs d'univers** : `--uni-*` pour un texte ou un dessin (lisible), `--tint-*` pour un aplat (les couleurs de l'icône).
 - **Police** : Instrument Sans (OFL), livrée avec l'appli. **Icônes** : Phosphor (MIT) ; la liste est dans `scripts/build-icons.mjs`, puis `npm run icons:ui`.
