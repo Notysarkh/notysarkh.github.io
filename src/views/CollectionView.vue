@@ -169,6 +169,13 @@ const visible = computed(() => filtered.value.slice(0, drawn.value))
 const coverRatio = computed(() =>
   media.value.id === 'cd' || media.value.id === 'societe' ? '1' : media.value.id === 'jeu' ? '5 / 6' : '2 / 3',
 )
+/** « Capitaine Comète T4 » : le titre donne déjà la série et le tome. */
+function titleSaysSeries(cd: Cd): boolean {
+  const title = normalizeText(cd.title)
+  const series = normalizeText(seriesLabel(cd.series ?? ''))
+  if (!series || !title.startsWith(series)) return false
+  return cd.volume === undefined || new RegExp(`(^|\\D)0*${cd.volume}(\\D|$)`).test(title.slice(series.length))
+}
 /** Valeur de chaque objet (la mienne, sinon l'estimation Discogs). */
 const valueOf = (cd: Cd) => estimatedValue(cd)
 
@@ -454,8 +461,9 @@ function switchView() {
               <template v-else-if="cd.boxSet"
                 >{{ cd.contents?.length ? plural(cd.contents.length, 'Coffret de {n} film', 'Coffret de {n} films') : t('Coffret') }} ·
               </template>
-              <template v-if="cd.series && !cd.videoFormat"
-                >{{ seriesLabel(cd.series) }}<template v-if="cd.volume"> {{ cd.volume }}</template> ·
+              <!-- « Capitaine Comète T4 » dit déjà la série et le tome : la place reste pour l'auteur. -->
+              <template v-if="cd.series && !cd.videoFormat && !titleSaysSeries(cd)"
+                >{{ seriesLabel(cd.series) }}<template v-if="cd.volume">{{ ` ${cd.volume}` }}</template> ·
               </template>
               {{ shown(cd.artist) }}<template v-if="cd.year"> · {{ cd.year }}</template>
               <template v-if="cd.genres.length"> · {{ cd.genres.join(', ') }}</template>

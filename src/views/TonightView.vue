@@ -360,6 +360,8 @@ function reasons(cd: Cd): string[] {
   font-size: 1.05rem;
   color: var(--text);
   text-decoration: none;
+  /* La zone à toucher reste haute, sans creuser un trou au-dessus de l'auteur. */
+  margin-block: -9px;
 }
 .reasons {
   list-style: none;

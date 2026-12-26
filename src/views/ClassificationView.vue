@@ -260,7 +260,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
           <ol v-if="showOrder.has(th.theme.id)" class="order small">
             <li v-for="cd in th.cds" :key="cd.id">
               <template v-if="th.theme.sortBy === 'serie' && cd.series">
-                <strong>{{ seriesLabel(cd.series) }}</strong><template v-if="cd.volume"> {{ cd.volume }}</template> — {{ cd.title }}
+                <strong>{{ seriesLabel(cd.series) }}</strong><template v-if="cd.volume">{{ ` ${cd.volume}` }}</template> — {{ cd.title }}
               </template>
               <template v-else-if="mediaOf(cd) === 'video'">
                 <strong>{{ cd.title }}</strong><template v-if="cd.year"> ({{ cd.year }})</template> — {{ shown(cd.artist) }}

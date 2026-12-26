@@ -615,8 +615,8 @@ async function open(media: MediaKind) {
 .text {
   display: flex;
   flex-direction: column;
-  max-width: 100%;
-  overflow-wrap: break-word;
+  /* Grands caractères du téléphone : le mot déborde un peu, plutôt que « Statistique / s ». */
+  align-items: center;
 }
 .text small {
   color: var(--muted);

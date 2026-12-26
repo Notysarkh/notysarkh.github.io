@@ -50,6 +50,8 @@ const classOnly = computed(
     }).length,
 )
 const pending = computed(() => moves.value.total + classOnly.value)
+/** Places calculées, et rien n'a bougé depuis. */
+const upToDate = computed(() => !!appliedAtMs.value && !pending.value)
 
 const meters = (mm: number) => (mm / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const fillPct = computed(() => Math.round((layout.value.neededMm / Math.max(1, layout.value.capacityMm)) * 100))
@@ -212,7 +214,7 @@ async function apply() {
           </p>
 
           <div class="row actions">
-            <button class="btn btn-primary grow" :disabled="applying || (!!appliedAt && !pending)" @click="apply">
+            <button class="btn grow" :class="{ 'btn-primary': !upToDate }" :disabled="applying || upToDate" @click="apply">
               {{ t('✓ Calculer les places') }}
             </button>
             <RouterLink class="btn" to="/imprimer/plan" :aria-label="t('Plan imprimable')"
@@ -222,7 +224,10 @@ async function apply() {
               ><Icon name="tag" /> {{ t('Étiquettes') }}</RouterLink
             >
           </div>
-          <RouterLink v-if="appliedAt" class="btn" to="/rangement/ranger"><Icon name="scan" /> {{ t('Ranger ma pile') }}</RouterLink>
+          <!-- Places à jour : la suite, c'est ranger. -->
+          <RouterLink v-if="appliedAt" class="btn" :class="{ 'btn-primary': upToDate }" to="/rangement/ranger"
+            ><Icon name="scan" /> {{ t('Ranger ma pile') }}</RouterLink
+          >
           <RouterLink v-if="settings.furniture.some((f) => f.freeShelving)" class="btn" to="/rangement/sur-place"
             ><Icon name="layers" /> {{ t('Scanner mes étagères') }}</RouterLink
           >

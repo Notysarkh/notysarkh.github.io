@@ -410,7 +410,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
         <article v-for="w in g.wishes" :key="w.id" class="card wish">
           <CoverImage :urls="w.coverUrl ? [w.coverUrl] : []" :label="w.title" :size="40" />
           <div class="info">
-            <strong class="line">{{ w.title }}</strong>
+            <strong class="wish-title">{{ w.title }}</strong>
             <span v-if="subtitle(w) || w.note" class="small muted line">{{ [subtitle(w), w.note].filter(Boolean).join(' · ') }}</span>
             <span v-if="ownedForWish(w, all).length" class="small badge badge-info">{{
               t('Déjà dans ta collection ? (« {title} »)', { title: ownedForWish(w, all)[0].title })
@@ -484,7 +484,15 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
   display: flex;
   flex-direction: column;
 }
-/* Titres longs : coupés par « … » pour rester sur une ligne. */
+/* Titre entier, sur trois lignes au plus : le numéro du tome est à la fin (« Capitaine Comète T4 »). */
+.wish-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  line-height: 1.25;
+}
+/* Détails : coupés par « … » pour rester sur une ligne. */
 .line {
   overflow: hidden;
   white-space: nowrap;

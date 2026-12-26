@@ -133,7 +133,8 @@ export function shortLocation(cd: Cd): string | null {
   if (f.columns > 1) parts.push(t('case {n}', { n: column }))
   if (f.layers > 1) parts.push(layer === 1 ? t('haut') : t('bas'))
   if (f.depthRows > 1) parts.push(depthRow === 1 ? t('devant') : t('derrière'))
-  parts.push(t('n° {n}', { n: loc.position }))
+  // (espace insécable : « n° » et son numéro restent sur la même ligne)
+  parts.push(t('n° {n}', { n: loc.position }).replace(' ', '\u00a0'))
   return parts.join(' · ')
 }
 
