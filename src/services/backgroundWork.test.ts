@@ -33,10 +33,25 @@ describe('Recherches quand l’appli est réduite', () => {
   })
   it('deux recherches : une seule notification, avancement additionné', () => {
     const n = workNotice([
-      { text: 'Infos manquantes : 20 / 505', done: 20, total: 505 },
+      { text: 'À remplir : 20 / 505', done: 20, total: 505 },
       { text: 'Mes manques : 3 / 40', done: 3, total: 40 },
     ])
-    expect(n).toMatchObject({ title: 'Infos manquantes : 20 / 505', text: 'Mes manques : 3 / 40', done: 23, total: 545 })
+    expect(n).toMatchObject({ title: 'À remplir : 20 / 505', text: 'Mes manques : 3 / 40', done: 23, total: 545 })
+  })
+  it('remplissage lancé par l’appli à l’ouverture : aucune notification', async () => {
+    const plugin = {
+      show: vi.fn(async () => {}),
+      hide: vi.fn(async () => {}),
+      askNotifications: vi.fn(async () => {}),
+      addListener: vi.fn(async () => ({ remove: async () => {} })),
+    }
+    startBackgroundWork(plugin)
+    Object.assign(enrichJob, { running: true, auto: true })
+    await nextTick()
+    Object.assign(enrichJob, { running: false, auto: false })
+    await nextTick()
+    expect(plugin.show).not.toHaveBeenCalled()
+    expect(plugin.askNotifications).not.toHaveBeenCalled()
   })
   it('la notification suit la recherche, demande l’accord une fois, puis disparaît', async () => {
     let stop = () => {}

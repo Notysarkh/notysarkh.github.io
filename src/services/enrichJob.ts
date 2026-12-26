@@ -1,13 +1,22 @@
 import { reactive } from 'vue'
 import { t } from '../i18n'
+import { onMeteredNetwork } from '../lib/metered'
 import { keepScreenOn } from '../lib/wakeLock'
-import type { MediaKind } from '../lib/media'
-import { completeCollection, completion } from './classification'
+import { mediaOf, type MediaKind } from '../lib/media'
+import { allItemsNow } from './allItems'
+import {
+  artistsToCheckSortName,
+  cdsWithoutDiscogs,
+  cdsWithoutReleaseDetails,
+  completeCollection,
+  completion,
+  missingArtistIds,
+} from './classification'
 import { hasDiscogsToken } from './discogs'
-import { refreshDurations } from './durations'
-import { refreshInfo } from './missingSearch'
-import { refreshPrices, type PricesProgress } from './prices'
-import { refreshScores, scoresAvailable } from './scores'
+import { needsDuration, refreshDurations } from './durations'
+import { needsInfo, refreshInfo } from './missingSearch'
+import { canPrice, needsPrice, refreshPrices, type PricesProgress } from './prices'
+import { needsScores, refreshScores, scoresAvailable } from './scores'
 
 // « Compléter mes fiches » : le travail tourne ici, hors de l'écran des Réglages, pour continuer quand
 // on change d'écran. Deux files en même temps, car elles interrogent des services différents :
@@ -33,6 +42,8 @@ export const enrichJob = reactive({
   result: '',
   /** Vrai quand le travail a repris tout seul après une interruption. */
   resumed: false,
+  /** Vrai quand l'appli l'a lancé d'elle-même à l'ouverture : ni notification Android, ni écran gardé allumé. */
+  auto: false,
 })
 
 const SCORE_MEDIA: { id: MediaKind; label: string }[] = [
@@ -66,14 +77,15 @@ function saved(): Saved | null {
 
 let stop = false
 
-/** Lance le travail, sur un univers ou sur tous. `resume` : reprise d'un travail interrompu (commencé à cette date). */
-export async function startEnrich(everything: boolean, media?: MediaKind, resume?: Saved): Promise<void> {
+/** Lance le travail, sur un univers ou sur tous. `resume` : reprise d'un travail interrompu (commencé à cette date) ; `auto` : lancé par l'appli à l'ouverture. */
+export async function startEnrich(everything: boolean, media?: MediaKind, resume?: Saved, auto = false): Promise<void> {
   if (enrichJob.running) return
   stop = false
   const startedAt = resume?.startedAt ?? Date.now()
   // Une reprise d'un « tout remettre à jour » saute ce qui a déjà été relu depuis le début.
   const since = everything ? startedAt : undefined
-  save({ everything, startedAt, media })
+  // Lancé à l'ouverture : la prochaine ouverture le relancera de toute façon.
+  if (!auto) save({ everything, startedAt, media })
   const includes = (...ids: MediaKind[]) => !media || ids.includes(media)
   Object.assign(enrichJob, {
     running: true,
@@ -83,10 +95,11 @@ export async function startEnrich(everything: boolean, media?: MediaKind, resume
     priceRefused: false,
     pausedUntil: undefined,
     resumed: !!resume,
+    auto,
     info: { step: '', progress: null },
     prices: { step: '', progress: null },
   })
-  const release = keepScreenOn()
+  const release = auto ? () => {} : keepScreenOn()
   const found = { infos: 0, scores: 0, prices: 0, durations: 0 }
   const shouldStop = () => stop
 
@@ -135,9 +148,13 @@ export async function startEnrich(everything: boolean, media?: MediaKind, resume
       infoLane().finally(() => (enrichJob.info.step = '')),
       pricesLane().finally(() => (enrichJob.prices.step = '')),
     ])
-    enrichJob.result = stop
-      ? t('Arrêté. Le reste sera fait la prochaine fois.')
-      : t('Terminé : {infos} avec des infos en plus, {scores} avec une note, {durations} avec une durée, {prices} avec un prix.', found)
+    // À l'ouverture, sans rien de trouvé : pas de bilan pour un travail que personne n'a demandé.
+    const silent = auto && !Object.values(found).some(Boolean)
+    enrichJob.result = silent
+      ? ''
+      : stop
+        ? t('Arrêté. Le reste sera fait la prochaine fois.')
+        : t('Terminé : {infos} avec des infos en plus, {scores} avec une note, {durations} avec une durée, {prices} avec un prix.', found)
   } finally {
     release()
     // Arrêté ou fini : pas de reprise automatique. (Appli fermée en route : on n'arrive pas ici, la reprise reste prévue.)
@@ -164,4 +181,28 @@ export function resumeEnrichIfInterrupted(delayMs = 4000): void {
     else window.addEventListener('online', go, { once: true })
   }
   setTimeout(go, delayMs)
+}
+
+/** Reste-t-il quelque chose à chercher ? Une fiche déjà cherchée sans résultat ne compte pas. */
+async function somethingToFill(): Promise<boolean> {
+  const all = await allItemsNow()
+  if (
+    all.some((c) => needsInfo(c) || (scoresAvailable(mediaOf(c)) && needsScores(c)) || needsDuration(c) || (canPrice(c) && needsPrice(c)))
+  )
+    return true
+  const music = await Promise.all([artistsToCheckSortName(), cdsWithoutReleaseDetails(), missingArtistIds(), cdsWithoutDiscogs()])
+  return music.some((list) => list.length > 0)
+}
+
+/**
+ * À chaque ouverture (demande du 26/12/2026) : remplit tout seul ce qui manque et n'a pas encore été cherché.
+ * Pas sur le réseau mobile ; rien ne s'affiche s'il n'y a rien à chercher.
+ */
+export function startEnrichAtOpening(delayMs = 15_000): void {
+  setTimeout(() => {
+    void (async () => {
+      if (enrichJob.running || !navigator.onLine || onMeteredNetwork() || !(await somethingToFill())) return
+      await startEnrich(false, undefined, undefined, true)
+    })().catch((e: unknown) => console.warn('Remplissage à l’ouverture', e))
+  }, delayMs)
 }

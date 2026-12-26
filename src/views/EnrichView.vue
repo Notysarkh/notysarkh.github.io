@@ -14,7 +14,7 @@ import { kept } from '../services/screenState'
 /** Les univers, du plus rempli au moins rempli. */
 const universeOrder = useUniverseOrder()
 
-// « Infos manquantes » (option A du 19/12/2026) : le score des fiches complètes, le bouton « Tout compléter »
+// « À remplir » (option A du 19/12/2026) : le score des fiches complètes, le bouton « Tout compléter »
 // (recherche en ligne), puis une ligne par info avec le nombre de fiches où elle manque. Une ligne ouverte
 // montre ces fiches, et le bouton qui aide à les remplir quand il existe (pochettes, valeurs, rangement).
 
@@ -50,7 +50,7 @@ const SHOWN = 30
 
 <template>
   <main class="page stack enrich">
-    <h1><Icon name="wrench" /> {{ t('Infos manquantes') }}</h1>
+    <h1><Icon name="wrench" /> {{ t('À remplir') }}</h1>
     <UniverseChips v-if="universes.length > 1" v-model="filter" :options="universes" :counts="counts" />
 
     <section class="card stack">

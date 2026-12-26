@@ -18,7 +18,7 @@ import { Capacitor } from '@capacitor/core'
 import { registerPhoneReader, warmUpPhotoReading } from './services/photoReader'
 import { allItemsNow, setItemsBusy, useAllItems } from './services/allItems'
 import { keepMissingCovers, startCoverKeeping, warmCovers } from './services/coverCache'
-import { enrichJob, resumeEnrichIfInterrupted } from './services/enrichJob'
+import { enrichJob, resumeEnrichIfInterrupted, startEnrichAtOpening } from './services/enrichJob'
 import { gapsJob, resumeOnlineGapsIfInterrupted } from './services/gapsOnline'
 import { longWorks } from './services/longWork'
 import { startFoldable } from './services/foldable'
@@ -77,6 +77,8 @@ async function start() {
   startCoverKeeping()
   // « Compléter mes fiches » interrompu (appli fermée ou arrêtée par Android) : il reprend tout seul.
   resumeEnrichIfInterrupted()
+  // Sinon, ce qui manque aux fiches est cherché à chaque ouverture (Wi-Fi seulement).
+  startEnrichAtOpening()
   // « Chercher en ligne » de Mes manques interrompu : il reprend aussi tout seul (les artistes déjà vérifiés sont sautés).
   resumeOnlineGapsIfInterrupted(() => allItemsNow())
   // Reprend les identifications laissées en suspens à la dernière fermeture.

@@ -172,7 +172,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
         <Icon name="search" />
         <span class="grow">{{
           completion.running
-            ? t('Infos manquantes : en cours…')
+            ? t('À remplir : en cours…')
             : plural(toComplete, '{n} élément à compléter en ligne (~{m} min)', '{n} éléments à compléter en ligne (~{m} min)', {
                 m: etaMinutes,
               })

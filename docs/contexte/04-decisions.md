@@ -71,12 +71,14 @@
 
 - **Appli Android seulement** : pendant toute recherche en série (« Infos manquantes », « Mes manques », pochettes manquantes, imports, envoi à Discogs, et au moins 5 scans ou objets d'une photo), une notification permanente (service de premier plan `dataSync`, `BackgroundWorkService.java`, piloté par `services/backgroundWork.ts`) garde l'appli active. La recherche tourne toujours dans la page. Un nouveau travail long s'inscrit avec `beginLongWork` (`services/longWork.ts`).
 - Limite d'Android 15 et plus : 6 h par 24 h, remise à zéro à chaque retour dans l'appli. Appli fermée (balayée) : la recherche s'arrête et reprend à la prochaine ouverture.
+- **« À remplir »** (26/12/2026) : nouveau nom d'« Infos manquantes ». La recherche part aussi toute seule à chaque ouverture (`startEnrichAtOpening`), hors réseau mobile, pour ce qui n'a jamais été cherché. Sans notification Android, car personne ne l'a demandée : elle avance quand l'appli est à l'écran.
 - **Recherche planifiée la nuit** : pas faite, à rediscuter seulement si ça ne suffit pas.
 - Le premier envoi sur le Play Store demande une déclaration et une vidéo : voir `docs/android-publier.md`.
 
 ## Identité visuelle (26/12/2026)
 
 - **Choix de l'utilisateur** : l'icône de la proposition B (« Tranches ») et tout le reste de la proposition A (« Vitrine »). Remplace l'identité crème, bleu nuit et doré du 17/12.
+- **Liste de la Collection** (26/12/2026) : musique et livres montrent l'artiste ou l'auteur en gras, puis « titre · support · année ». Les autres univers et la vue Pochettes gardent le titre en premier.
 - **Principe** : fond neutre, cartes à plat sans ombre ; la couleur vient des pochettes et des univers. Le vermillon (`--accent`) est réservé au bouton Scanner ; un bouton avec du texte blanc prend `--accent-strong`.
 - **Couleurs d'univers** : `--uni-*` pour un texte ou un dessin (lisible), `--tint-*` pour un aplat (les couleurs de l'icône).
 - **Police** : Instrument Sans (OFL), livrée avec l'appli. **Icônes** : Phosphor (MIT) ; la liste est dans `scripts/build-icons.mjs`, puis `npm run icons:ui`.

@@ -3,7 +3,7 @@ import { mediaOf } from '../lib/media'
 import { needsScores, scoresAvailable } from './scores'
 import { needsDuration } from './durations'
 
-// « Infos manquantes » (option A du 19/12/2026) : pour chaque fiche, la liste des infos qui lui manquent.
+// « À remplir » (option A du 19/12/2026) : pour chaque fiche, la liste des infos qui lui manquent.
 // L'écran les compte par info (une ligne par info) ; une fiche est « complète » quand il ne lui manque
 // aucune des infos qui comptent (valeur et place sont montrées à part : elles manquent presque toujours).
 

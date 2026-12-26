@@ -4,7 +4,7 @@ import { completion } from './classification'
 import { enrichJob } from './enrichJob'
 import { gapsJob } from './gapsOnline'
 
-// Les deux longues recherches en ligne, résumées en une ligne : « Infos manquantes : 20 / 505 », « Mes manques : 3 / 40 ».
+// Les deux longues recherches en ligne, résumées en une ligne : « À remplir : 20 / 505 », « Mes manques : 3 / 40 ».
 // Montrées en haut des autres écrans (App.vue) et dans la notification de l'appli Android (backgroundWork.ts).
 
 export interface JobLine {
@@ -21,14 +21,14 @@ function sum(steps: Step[]) {
   }
 }
 
-/** « Infos manquantes », ou null si rien ne tourne. */
+/** « À remplir », ou null si rien ne tourne. */
 export const enrichProgress = computed<JobLine | null>(() => {
   if (!enrichJob.running) return null
   const p = sum([
     completion.running ? { done: completion.done, total: completion.total } : enrichJob.info.progress,
     enrichJob.prices.progress,
   ])
-  return { ...p, text: p.total ? t('Infos manquantes : {done} / {total}', p) : t('Infos manquantes : en cours…') }
+  return { ...p, text: p.total ? t('À remplir : {done} / {total}', p) : t('À remplir : en cours…') }
 })
 
 /** « Chercher en ligne » de Mes manques, ou null si rien ne tourne. */

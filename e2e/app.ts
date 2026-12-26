@@ -57,7 +57,7 @@ export const fill = (page: Page, items: object[]) => write(page, 'cds', items)
 export const setSetting = (page: Page, key: string, value: unknown) => write(page, 'settings', [{ key, value }])
 
 /** Titres affichés dans la Collection, de haut en bas. */
-export const titles = (page: Page) => page.locator('.cd-list .title')
+export const titles = (page: Page) => page.locator('.cd-list .work')
 
 /** L'appli ouverte sur une base vide ; internet coupé ; toute erreur de la page fait échouer le test. */
 export const test = base.extend({

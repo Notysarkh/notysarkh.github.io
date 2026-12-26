@@ -100,7 +100,7 @@ export interface Lane {
 }
 
 /**
- * « Chercher en ligne » de Mes manques, en tâche de fond (21/12/2026, comme « Infos manquantes ») :
+ * « Chercher en ligne » de Mes manques, en tâche de fond (21/12/2026, comme « À remplir ») :
  * le travail tourne ici, hors de l'écran ; il continue si tu changes d'écran, garde l'écran allumé, et reprend
  * tout seul à la prochaine ouverture si l'appli a été fermée en route.
  * - Wikidata (totaux des BD, séries de jeux) et MusicBrainz (musique) en même temps : deux services distincts ;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Cd } from '../db/types'
 import { missingOf, summarizeMissing } from './missingInfo'
 
-// « Infos manquantes » : ce qui manque sur chaque fiche, et le compte des fiches complètes.
+// « À remplir » : ce qui manque sur chaque fiche, et le compte des fiches complètes.
 
 function item(over: Partial<Cd> = {}): Cd {
   return {

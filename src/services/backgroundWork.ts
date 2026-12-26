@@ -1,12 +1,12 @@
 import { watch } from 'vue'
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { t } from '../i18n'
-import { stopEnrich } from './enrichJob'
+import { enrichJob, stopEnrich } from './enrichJob'
 import { stopOnlineGaps } from './gapsOnline'
 import { enrichProgress, gapsProgress, type JobLine } from './jobLines'
 import { longWorks } from './longWork'
 
-// Appli Android : toutes les recherches en série (« Infos manquantes », « Mes manques », pochettes, imports, scans…) continuent quand l'appli est réduite
+// Appli Android : toutes les recherches en série (« À remplir », « Mes manques », pochettes, imports, scans…) continuent quand l'appli est réduite
 // ou l'écran éteint (22/12/2026). Tant qu'une recherche tourne, une notification permanente (BackgroundWorkPlugin.java)
 // demande à Android de laisser l'appli travailler ; elle montre l'avancement et un bouton « Arrêter ».
 // Pendant ce temps, la page se croit toujours affichée (WorkWebView.java), sinon Android la ralentit puis la gèle :
@@ -66,6 +66,9 @@ export function startBackgroundWork(plugin: BackgroundWorkPlugin = BackgroundWor
       for (const w of [...longWorks]) w.stop?.()
     }),
   )
+  // Lancé par l'appli à l'ouverture, sans que personne ne l'ait demandé : pas de notification (règle de Google Play).
+  // Il avance quand l'appli est à l'écran, et la prochaine ouverture finit le reste.
+  const enrichLine = () => (enrichJob.auto ? null : enrichProgress.value)
   let shownAt = 0
   let next: WorkNotice | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -83,8 +86,8 @@ export function startBackgroundWork(plugin: BackgroundWorkPlugin = BackgroundWor
   watch(
     () =>
       workNotice(
-        [enrichProgress.value, gapsProgress.value, ...longWorks.map((w) => w.line())],
-        !!enrichProgress.value || !!gapsProgress.value || longWorks.some((w) => w.stop),
+        [enrichLine(), gapsProgress.value, ...longWorks.map((w) => w.line())],
+        !!enrichLine() || !!gapsProgress.value || longWorks.some((w) => w.stop),
       ),
     (now, before) => {
       if (!now) {
