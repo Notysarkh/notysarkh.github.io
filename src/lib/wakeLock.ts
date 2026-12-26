@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 
-// Garder l'écran allumé pendant un long travail (Compléter mes fiches) : sinon la mise en veille du téléphone
+// Garder l'écran allumé pendant un long travail (À remplir) : sinon la mise en veille du téléphone
 // met l'appli en pause. Le navigateur relâche ce verrou dès que l'appli quitte l'écran ; on le redemande
 // à son retour, tant que le travail n'est pas fini. Sans prise en charge (vieux navigateur), rien ne se passe.
 // Appli Android (24/12/2026) : inutile, le travail continue écran éteint grâce à sa notification (services/backgroundWork.ts).

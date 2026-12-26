@@ -18,7 +18,7 @@ import {
   wishFromEntry,
 } from './gapsOnline'
 
-// À compléter, recherche en ligne (lot F) : tout ce qui se passe sans réseau.
+// Mes manques, recherche en ligne (lot F) : tout ce qui se passe sans réseau.
 
 let n = 0
 const item = (extra: Partial<Cd>): Cd =>

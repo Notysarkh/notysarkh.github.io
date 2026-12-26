@@ -7,7 +7,7 @@ export const REMIND_AFTER_DAYS = 30
 /** Jamais sauvegardé : premier rappel 14 jours après la mise en place du rappel (ou l'installation). */
 const FIRST_REMIND_DAYS = 14
 /** « Plus tard » : on n'en reparle pas avant 7 jours. */
-export const SNOOZE_DAYS = 7
+const SNOOZE_DAYS = 7
 /** En dessous de 10 objets, rien d'important à perdre : pas de rappel. */
 const MIN_ITEMS = 10
 

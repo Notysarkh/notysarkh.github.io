@@ -71,7 +71,7 @@ interface BackupFile {
   valueHistory?: ValuePoint[]
   /** Manques : nombre total de tomes / saisons par série. */
   seriesTotals?: Record<string, number>
-  /** À compléter : titres trouvés en ligne que tu as écartés. */
+  /** Mes manques : titres trouvés en ligne que tu as écartés. */
   gapsIgnored?: string[]
   releasesIgnored?: string[]
   /** Pays et monnaie de la collection (les montants saisis sont dans cette monnaie). */
@@ -294,7 +294,7 @@ export async function importBackup(file: File, replaceRules = false, restore = f
   if (data.seriesTotals && typeof data.seriesTotals === 'object') {
     await saveSetting('seriesTotals', { ...data.seriesTotals, ...settings.seriesTotals })
   }
-  // Titres écartés d'« À compléter » : ceux des deux appareils.
+  // Titres écartés de « Mes manques » : ceux des deux appareils.
   if (Array.isArray(data.gapsIgnored) && data.gapsIgnored.length) {
     const ids = data.gapsIgnored.filter((x): x is string => typeof x === 'string')
     await saveSetting('gapsIgnored', [...new Set([...settings.gapsIgnored, ...ids])])

@@ -23,7 +23,7 @@ import { t } from './i18n'
 
 const route = useRoute()
 const router = useRouter()
-/** « Compléter mes fiches » en cours, vu d'un autre écran que les Réglages : une ligne discrète en haut. */
+/** « À remplir » en cours, vu d'un autre écran que les Réglages : une ligne discrète en haut. */
 const enrichLine = computed(() => (route.name === 'completer-fiches' ? '' : enrichProgress.value?.text))
 /** « Chercher en ligne » de Mes manques en cours, vu d'un autre écran : la même ligne discrète (21/12/2026). */
 const gapsLine = computed(() => (route.name === 'manques' ? '' : gapsProgress.value?.text))
@@ -32,7 +32,7 @@ const media = computed(() => mediaInfo(currentMedia()))
 /** Écrans de la Brocante (barre du bas commune). */
 // Partager a quitté la Brocante pour l'onglet « Plus » (revue UX du 13/12/2026).
 const HUB = ['brocante', 'envies', 'manques']
-/** Envies ou À compléter ouverts depuis un raccourci de l'accueil : on reste dans la navigation principale
+/** Envies ou Mes manques ouverts depuis un raccourci de l'accueil : on reste dans la navigation principale
  *  (revue UX du 19/12/2026), au lieu de basculer sur la barre de la Brocante. */
 const hubFromHome = ref(false)
 const onHub = computed(() => HUB.includes(String(route.name)) && !hubFromHome.value)
@@ -79,7 +79,7 @@ const inQueue = useLiveQuery(() => db.scans.count(), 0)
 const help = ref<InstanceType<typeof HelpDialog>>()
 // La Collection porte elle-même l'univers et le « ? » sur la ligne de son titre (identité Vitrine, 26/12/2026).
 provide('openHelp', () => help.value?.open())
-/** Aide propre à l'écran de la Brocante affiché (Brocante, Envies, À compléter). */
+/** Aide propre à l'écran de la Brocante affiché (Brocante, Envies, Mes manques). */
 const hubHelp = ref<InstanceType<typeof HubHelpDialog>>()
 const hubScreen = computed(() => String(route.name) as 'brocante' | 'envies' | 'manques')
 /** Écrans ouverts depuis l'accueil (raccourcis, Réglages) : l'onglet Accueil reste allumé quand on y est. */
@@ -145,7 +145,7 @@ onBeforeUnmount(() => {
     </button>
   </header>
   <HelpDialog v-if="!onHome" ref="help" />
-  <!-- Brocante, Envies, À compléter : pas d'univers (ils les couvrent tous), mais le même bouton « ? » à droite. -->
+  <!-- Brocante, Envies, Mes manques : pas d'univers (ils les couvrent tous), mais le même bouton « ? » à droite. -->
   <header v-if="HUB.includes(String(route.name))" class="universe-bar">
     <RouterLink v-if="hubFromHome" to="/" class="universe" @click="clearHomeSearch"
       ><span class="universe-name"><Icon name="home" /> {{ t('Accueil') }}</span></RouterLink
@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
     </RouterLink>
   </nav>
 
-  <!-- Brocante, Envies, À compléter, Partager : même barre du bas, avec le retour à l'écran d'avant la Brocante. -->
+  <!-- Brocante, Envies, Mes manques, Partager : même barre du bas, avec le retour à l'écran d'avant la Brocante. -->
   <nav v-if="onHub" class="tabbar" :aria-label="t('Navigation Brocante')">
     <RouterLink :to="hubBack" class="tab" @click.capture="leaveHub">
       <span class="icon"><Icon name="arrow-left" /></span>

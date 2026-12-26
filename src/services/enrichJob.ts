@@ -11,7 +11,7 @@ import { needsInfo, refreshInfo } from './missingSearch'
 import { canPrice, needsPrice, refreshPrices, type PricesProgress } from './prices'
 import { needsScores, refreshScores, scoresAvailable } from './scores'
 
-// « Compléter mes fiches » : le travail tourne ici, hors de l'écran des Réglages, pour continuer quand
+// « À remplir » : le travail tourne ici, hors de l'écran des Réglages, pour continuer quand
 // on change d'écran. Deux files en même temps, car elles interrogent des services différents :
 // - tous les univers : images, genres, années… qui manquent ; puis genres et noms de tri de la musique, avis, durées ;
 // - prix de la musique (Discogs), le plus long.
@@ -163,7 +163,7 @@ export function stopEnrich(): void {
   stop = true
 }
 
-/** À l'ouverture de l'appli : reprend « Compléter mes fiches » s'il a été interrompu. */
+/** À l'ouverture de l'appli : reprend « À remplir » s'il a été interrompu. */
 export function resumeEnrichIfInterrupted(delayMs = 4000): void {
   const s = saved()
   if (!s) return

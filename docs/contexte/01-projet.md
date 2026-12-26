@@ -4,8 +4,8 @@
 
 Mediamwa sert à :
 
-1. **scanner** ses objets : code-barres à la caméra, recherche par titre, ou photo lue par Claude ;
-2. les **identifier** automatiquement : titre, artiste ou auteur, année, genre, pochette, prix ;
+1. **scanner** ses objets : code-barres à la caméra, recherche par titre, ou photo lue par le téléphone ou par Claude ;
+2. les **identifier** automatiquement : titre, artiste ou auteur, année, genre, pochette, prix (musique) ;
 3. les **classer** par thèmes, avec des règles modifiables ;
 4. les **ranger** dans ses vrais meubles, en indiquant l'emplacement précis (meuble, niveau, position) ;
 5. **en profiter** : « Ce soir ? », historique, mode Brocante, envies, ventes, prêts, statistiques.
@@ -15,12 +15,12 @@ Une seule appli regroupe 5 **univers**, choisis à l'accueil. L'identifiant inte
 | Univers | Identification par code-barres | Recherche par titre | Classement par défaut |
 |---|---|---|---|
 | Musique (`cd`) | MusicBrainz, Discogs (avec jeton) | MusicBrainz, Discogs | thème → artiste (nom de famille) → albums |
-| Livres / BD (`livre`) | BnF (ISBN), Google Books, Open Library | BnF, Google Books | genre → auteur → date ; BD, mangas et comics : série → tome |
-| Films (`film`) | BnF (EAN), Open Products Facts | TMDB (avec clé), sinon Wikidata | genre → titre ; saisons et sagas ensemble |
+| Livres / BD (`livre`) | BnF (ISBN), Google Books, Open Library | BnF, Google Books, Open Library | genre → auteur → date ; BD, mangas et comics : série → tome |
+| Films (`video`) | BnF (EAN), Open Products Facts | TMDB (avec clé), sinon Wikidata | genre → titre ; saisons et sagas ensemble |
 | Jeux vidéo (`jeu`) | BnF (EAN, toutes les écritures), Open Products Facts | RAWG (avec clé), sinon Wikidata | console → titre |
-| Jeux de société (`societe`) | GameUPC (par le relais) et Wikidata, puis Open Products Facts | Wikidata (FR + EN) ; BoardGameGeek à venir | type de jeu → titre |
+| Jeux de société (`societe`) | GameUPC (par le relais) et Wikidata, puis Open Products Facts | Wikidata (FR + EN) ; BoardGameGeek en attente de son jeton | type de jeu → titre |
 
-- **Lecture de photos** par Claude Haiku 5.5, avec la clé Anthropic de l'utilisateur. Elle sert pour « Par photo » (plusieurs objets d'un coup), « Lire la couverture », « Lire la boîte » et la Brocante. Coût : environ 0,07 centime par photo.
+- **Lecture de photos**, au choix (Réglages) : par le **téléphone**, gratuite et sans rien envoyer (ML Kit dans l'appli Android, Vision dans l'appli iPhone), ou par **Claude** Haiku 5.5, avec la clé Anthropic de l'utilisateur ou l'une des 7 lectures offertes par appareil (relais Cloudflare, dossier `worker/`). Elle sert pour « Par photo » (plusieurs objets d'un coup), « Lire la couverture », « Lire la boîte » et la Brocante. Coût avec sa propre clé : environ 0,07 centime par photo.
 - **Prix** : Discogs pour la musique (prix conseillé en état VG, sinon G+, sinon G ; jeton nécessaire). Pour les autres univers, « Ma valeur » est saisie à la main. Les API de prix payantes ont été refusées.
 - **Avis** : Metacritic via RAWG, IMDb et Rotten Tomatoes via OMDb (clé), notes MusicBrainz.
 - **Toutes les clés sont facultatives** : l'appli marche sans aucune clé.
@@ -48,5 +48,11 @@ Une seule appli regroupe 5 **univers**, choisis à l'accueil. L'identifiant inte
 | 10/12 | | « Une fois passée » (historique ancien), écran Mon historique, envie « Ce que j'aime » |
 | 12/12 | | Corrections (tri, envies, total photo), « Ajoutés à l'instant » + Ranger, « Lire la boîte » |
 | 13/12 | PR 1–17 | Compteur de dépense photos, Partager (collection pour les proches, Mon foyer), jeux de société, recherche tolérante partout, nouvel accueil, écran d'erreur au démarrage ; essai PaddleOCR puis appli d'essai ML Kit (PR 13) |
+| 15/12 | | Scanner à 3 portes, choix du lecteur de photos, mode démo (lectures offertes) |
+| 18–19/12 | **2.0** | Appli Android native (Capacitor + ML Kit), sauvegarde automatique, écran Santé, recherche dans tout, sélection multiple |
+| 19–23/12 | **2.1** | Ma pile, Prêtés, étiquettes perso, « Mes manques » en ligne, « À remplir », nouveautés des séries, « Chercher chez… », recherches appli réduite, jeux de société par GameUPC (PR 70–97) |
+| 24/12 | PR 98–99 | Vitesse, pochettes et batterie |
+| 24–25/12 | PR 100–101 | Appli iPhone et iPad, iPhone pliant, fiche App Store, envoi à TestFlight |
+| 26/12 | PR 102–119 | Identité « Vitrine » et icône « Tranches », imports .xls, .ods, PDF et Google Sheets, « Acheter » dans Mes envies, codes-barres manquants, « Explicite et réversible » |
 
 Le détail est dans `git log`. Les messages de commit, en français, sont longs et explicites.

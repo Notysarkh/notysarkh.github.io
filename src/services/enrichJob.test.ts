@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// « Compléter mes fiches » : deux files en même temps, reprise automatique après une interruption.
+// « À remplir » : deux files en même temps, reprise automatique après une interruption.
 
 const calls: string[] = []
 let releaseInfo: () => void = () => {}
@@ -69,7 +69,7 @@ afterEach(() => {
 })
 const tick = () => new Promise((r) => setTimeout(r, 0))
 
-describe('Compléter mes fiches', () => {
+describe('À remplir', () => {
   it('les prix avancent en même temps que les genres ; la reprise est prévue tant que ce n’est pas fini', async () => {
     const { enrichJob, startEnrich } = await import('./enrichJob')
     const done = startEnrich(false)

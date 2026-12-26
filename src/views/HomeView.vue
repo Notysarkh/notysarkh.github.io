@@ -35,7 +35,7 @@ import { isOne, plural, shown, t } from '../i18n'
 
 // Accueil de Mediamwa, premier onglet de la barre du bas (revue UX du 13/12/2026, option B) :
 // on y choisit l'univers, et on y trouve tout ce qui n'a pas son onglet (Ce soir, Envies, Historique,
-// À compléter, Partager, Statistiques). Les Réglages sont en haut à droite.
+// Mes manques, Partager, Statistiques). Les Réglages sont en haut à droite.
 
 const router = useRouter()
 /** Nombre d'objets, -1 tant que la base n'est pas lue (pour ne pas montrer la bienvenue à tort). */
@@ -280,7 +280,7 @@ async function open(media: MediaKind) {
         </button>
       </div>
 
-      <!-- 8 raccourcis en 2 lignes de 4 (identité Vitrine, 26/12/2026 ; avant : 4 lignes de 2, demande du 13/12/2026, Prêtés et « Compléter mes fiches » ajoutés le 19/12, Historique et Envies échangés le 20/12), sans sous-texte. -->
+      <!-- 8 raccourcis en 2 lignes de 4 (identité Vitrine, 26/12/2026 ; avant : 4 lignes de 2, demande du 13/12/2026, Prêtés et « À remplir » ajoutés le 19/12, Historique et Envies échangés le 20/12), sans sous-texte. -->
       <nav class="shortcuts" :aria-label="t('Raccourcis')">
         <RouterLink v-for="r in shortcuts" :key="r.to" :to="r.to" class="entry">
           <span class="entry-icon"

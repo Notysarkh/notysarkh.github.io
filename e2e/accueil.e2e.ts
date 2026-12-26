@@ -1,4 +1,4 @@
-import { expect, fill, item, test } from './app.ts'
+import { expect, fill, item, setSetting, test } from './app.ts'
 
 test('accueil : les univers vont du plus rempli au moins rempli, dès l’ouverture', async ({ page }) => {
   const labels = page.locator('.tiles .tile-label')
@@ -53,4 +53,19 @@ test('l’accueil remplace une pochette qui ne répond plus par une autre', asyn
   // Aucune image dans l'univers : son icône, pas de vignette vide.
   await expect(page.getByRole('button', { name: /^Jeux vidéo/ }).locator('.art')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Jeux vidéo/ }).locator('.art-icon')).toBeVisible()
+})
+
+test('univers Jeux jamais réglé : Prêtés, Santé et une fiche s’ouvrent sans passer par « Mes consoles »', async ({ page }) => {
+  await fill(page, [item('f', 'TEST Film', { media: 'video' })])
+  await setSetting(page, 'lastMedia', 'jeu')
+  for (const [path, title] of [
+    ['prets', 'Prêtés'],
+    ['sante', 'Santé'],
+    ['cd/f', 'TEST Film'],
+  ]) {
+    await page.goto(`/#/${path}`)
+    await expect(page.getByRole('heading', { name: title }).first()).toBeVisible()
+  }
+  await page.goto('/#/collection')
+  await expect(page).toHaveURL(/consoles/)
 })

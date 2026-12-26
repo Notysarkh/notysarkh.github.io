@@ -82,7 +82,7 @@ async function start() {
   }
   // Pochettes gardées sur l'appareil (hors ligne), en tâche de fond.
   startCoverKeeping()
-  // « Compléter mes fiches » interrompu (appli fermée ou arrêtée par Android) : il reprend tout seul.
+  // « À remplir » interrompu (appli fermée ou arrêtée par Android) : il reprend tout seul.
   resumeEnrichIfInterrupted()
   // Sinon, ce qui manque aux fiches est cherché à chaque ouverture (Wi-Fi seulement).
   startEnrichAtOpening()

@@ -14,7 +14,7 @@ import { openGaps } from './shelfGaps'
 // - Objet noté ailleurs : il est déplacé ici (on dit d'où il vient).
 // - Code inconnu de la collection : il part dans la file du Scanner avec sa place gardée (voir scanQueue.ts).
 
-export type Place = NonNullable<Cd['location']>
+type Place = NonNullable<Cd['location']>
 
 /** Les rangées d'un niveau, de gauche à droite (case par case, couche du haut puis du bas, devant puis derrière). */
 export function levelSlots(f: Furniture, level: number): Slot[] {

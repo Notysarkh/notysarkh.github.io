@@ -20,15 +20,10 @@ Le fichier [`CLAUDE.md`](../../CLAUDE.md), à la racine, est lu automatiquement 
    > Lis docs/contexte/ (README puis 05-en-cours.md) et dis-moi en 5 lignes où on en est.
 3. Quand une décision importante est prise, demande à Claude de mettre à jour `04-decisions.md` ou `05-en-cours.md`. Ce dossier reste ainsi la mémoire du projet.
 
-## Où en est le projet (13 décembre 2026, soir)
+## Où en est le projet (26 décembre 2026)
 
-- **Appli en ligne et stable** : 5 univers (jeux de société ajoutés le 13/12), 397 tests automatiques, interface en français et en anglais.
-- **Google Play** : le compte développeur personnel est validé, et l'appli est en test fermé (il faut 12 testeurs pendant 14 jours avant la production).
-- **Nouveautés du 13/12** (PR 1 à 17) :
-  - compteur de dépense des lectures de photos (Réglages) ;
-  - onglet « Partager » dans la barre Brocante : « Partager ma collection » (fichier .txt pour les proches, page `#/partage`), « Mon foyer » (même collection sur plusieurs téléphones), listes d'échange ;
-  - 5e univers « Jeux de société » (`societe`), recherche par titre sur Wikidata ;
-  - recherche tolérante aux fautes de frappe partout (sauf la vérification « déjà à moi » de la Brocante, exacte) ;
-  - accueil sans barres de rangement, nouvelle disposition ;
-  - écran « Mediamwa ne démarre pas » (« Réparer » / « Recharger ») au lieu d'un écran blanc.
-- **En cours** : appli Android d'essai Capacitor + ML Kit (PR 13, brouillon, paquet `.essai`) : lecture de texte sur l'appareil, sans clé, bien plus rapide que PaddleOCR. Voir [05-en-cours.md](05-en-cours.md).
+- **Appli en ligne et stable** : 5 univers, interface en français et en anglais, plus de 1 000 tests automatiques et une soixantaine de tests à l'écran, joués sur chaque PR.
+- **Android** : vraie appli Capacitor depuis la 2.0 (19/12), en test fermé sur Google Play. Le 12e testeur est arrivé le 26/12 : la demande d'accès à la production est possible à partir du 09/01/2027 environ. **Prochaine version : 03/01/2027.**
+- **iPhone et iPad** : appli et fiche App Store prêtes (24 et 25/12), rien envoyé à Apple. Un ami la publiera avec son compte.
+- **Identité** : « Vitrine » et icône « Tranches » depuis le 26/12. Captures et bannières des magasins à refaire avec elle pour la version du 03/01.
+- **Ce qui a changé, jour par jour** : [CHANGELOG.md](../../CHANGELOG.md). **Ce qui attend** : [05-en-cours.md](05-en-cours.md).

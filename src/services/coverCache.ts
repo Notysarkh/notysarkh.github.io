@@ -27,7 +27,7 @@ interface Failure {
   bad?: boolean
 }
 
-export const coverDb = new Dexie('mediamwa-pochettes') as Dexie & {
+const coverDb = new Dexie('mediamwa-pochettes') as Dexie & {
   thumbs: EntityTable<Thumb, 'url'>
   failures: EntityTable<Failure, 'url'>
 }

@@ -27,7 +27,7 @@ import { DEFAULT_LAYOUT_OPTIONS, defaultFurniture, furnitureAtV2, type Furniture
 // et il n'est pas inclus dans les sauvegardes (exports).
 
 export type Appearance = 'auto' | 'clair' | 'sombre'
-export type CollectionView = 'liste' | 'pochettes'
+type CollectionView = 'liste' | 'pochettes'
 
 export interface Settings {
   /** Dernier univers ouvert (rouvert au démarrage) ; vide = jamais choisi, on montre l'accueil. */
@@ -131,9 +131,9 @@ export interface Settings {
   valueHistory: ValuePoint[]
   /** Manques : nombre total de tomes / saisons / films indiqué pour une série (clé : « livre:asterix »). */
   seriesTotals: Record<string, number>
-  /** À compléter, recherche en ligne (lot F, 19/12/2026) : totaux suggérés, séries de jeux et discographies trouvées. */
+  /** Mes manques, recherche en ligne (lot F, 19/12/2026) : totaux suggérés, séries de jeux et discographies trouvées. */
   gapsOnline: GapsOnline
-  /** À compléter : titres trouvés en ligne que tu as écartés (✕ « ne m'intéresse pas »). */
+  /** Mes manques : titres trouvés en ligne que tu as écartés (✕ « ne m'intéresse pas »). */
   gapsIgnored: string[]
   /** Nouveautés de tes séries (20/12/2026) : dernières vérifications et nouveautés trouvées. Propres à l'appareil. */
   releases: ReleasesState

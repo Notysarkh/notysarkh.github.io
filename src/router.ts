@@ -102,8 +102,17 @@ router.beforeEach((to) => {
   const reloaded = first ? takeReloadTarget() : undefined
   if (reloaded && reloaded !== to.fullPath) return reloaded
   // Premier passage dans l'univers Jeux vidéo : on choisit d'abord ses consoles.
+  // Écrans qui couvrent tous les univers, ou qui n'ont pas besoin des consoles : pas de détour par « Mes consoles ».
   const free = [
     'accueil',
+    'cd',
+    'sante',
+    'prets',
+    'completer-fiches',
+    'codes-barres',
+    'pochettes',
+    'ventes',
+    'importer',
     'statistiques',
     'consoles',
     'reglages',

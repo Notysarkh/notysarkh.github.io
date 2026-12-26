@@ -1,6 +1,6 @@
 # Nouveautés de Mediamwa
 
-Le numéro de version se lit en bas des Réglages (forme 1.AAMMJJ.hhmm, heure de Paris de la mise en ligne). L'appli installée se met à jour toute seule à la prochaine ouverture.
+Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de Paris de la mise en ligne ; 1.… avant le 19/12/2026). Le site installé se met à jour tout seul à la prochaine ouverture ; les applis Android et iPhone, par leur magasin.
 
 ## 26 décembre 2026
 
@@ -13,6 +13,36 @@ Le numéro de version se lit en bas des Réglages (forme 1.AAMMJJ.hhmm, heure de
 - **Acheter une envie** : le caddie de Mes envies remplace la loupe. On choisit l'édition, et la Fnac, Amazon, eBay ou les librairies indépendantes s'ouvrent sur son code-barres. Pour la musique, « En magasin » cherche le vinyle dans le stock des disquaires et montre ceux autour de toi. Une envie ajoutée par scan retient son code-barres. Toujours sans commission.
 - **Ajouter un code-barres manquant** : un bouton sur chaque fiche sans code, à scanner ou à taper (ISBN à 10 chiffres accepté), puis la fiche se complète. Dans À remplir, « Scanner un par un » enchaîne les fiches sans code. Un code qui désigne un autre objet, ou déjà dans la collection, demande un accord. Une liste importée sans code ne coche plus « Sans code-barres ».
 - **Accueil** : l'univers en cours a un contour, et les pochettes des tuiles changent à chaque retour (jamais de vignette sans image).
+- **Importer plus de listes** : anciens classeurs Excel (.xls), LibreOffice (.ods), lien Google Sheets, et PDF (lu sur l'appareil ; une page scannée peut être lue par Claude).
+- **« Ce soir ? »** donne 3 idées dès l'ouverture, dans ton univers le plus rempli. Partout, les univers vont du plus rempli au moins rempli.
+- **Plus fiable** (revue complète du code) :
+  - une fiche modifiée pendant une recherche en ligne garde tes changements, et ceux de la recherche ;
+  - un code retiré de la file pendant sa recherche ne revient plus dans la collection ;
+  - une panne de Discogs ne marque plus un disque comme « déjà cherché » ;
+  - une durée trouvée en ligne passe bien aux autres téléphones du foyer ;
+  - la recherche lancée toute seule s'arrête si tu quittes le Wi-Fi ;
+  - deux appuis rapides sur « Enregistrer » ou « Ajouter » ne créent plus deux fiches ;
+  - coffret de série : changer de série ne garde plus les saisons de la première ;
+  - films et jeux : une panne des bases s'affiche comme une panne, plus comme « aucun résultat ».
+- **Plus rapide** : la pile d'objets sans code-barres s'affiche tout de suite, même avec 1 000 objets à ranger, et une grosse sauvegarde se restaure plus vite.
+
+## 24 et 25 décembre 2026
+
+- **Appli plus rapide et plus économe** : les pochettes déjà vues s'affichent tout de suite, même hors ligne, et « Mes manques » s'ouvre sans attendre avec 1 000 manques. L'écran peut s'éteindre pendant une longue recherche dans l'appli Android, et la caméra s'arrête après 2 minutes sans rien lire.
+- **iPhone et iPad** : l'appli est prête, pas encore publiée. Le site s'adapte aux grands écrans.
+
+## 19 au 23 décembre 2026 (versions 2.x)
+
+- **Vraie appli Android (2.0)** : le téléphone lit lui-même les photos, sans clé et sans rien envoyer. Au premier lancement, « Récupérer ma collection » reprend celle de l'ancienne appli.
+- **Sauvegarde automatique** dans un fichier choisi une fois (Google Drive, par exemple), et écran **Santé** pour savoir où en est la collection.
+- **Chercher dans tout** depuis l'accueil, et **actions sur plusieurs objets** (appui long dans la Collection).
+- **Ma pile** (à lire, en cours, lu ; à voir, vu), **Prêtés** (qui a quoi, avec un rappel) et **étiquettes perso**.
+- **Mes manques** (avant : « À compléter ») cherche en ligne les tomes, saisons, jeux et albums absents. Une étoile les met dans tes envies ; on peut ne plus suivre une série. Les **nouveautés** de tes séries s'y annoncent.
+- **À remplir** (d'abord « Infos manquantes ») liste ce qui manque à tes fiches et le cherche en ligne. Dans l'appli Android, la recherche continue quand l'appli est réduite.
+- **Compléter en ligne** sur une fiche saisie à la main ou sans image.
+- **Jeux de société reconnus au code-barres**, scans plus rapides et plus sûrs, aussi dans Envies.
+- **Le bouton Retour** rend l'écran comme tu l'avais laissé : place, filtres et recherche.
+- L'appli s'ouvre sur l'Accueil. Dates en JJ/MM/AAAA.
 
 ## 15 décembre 2026
 

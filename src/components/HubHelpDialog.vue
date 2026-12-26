@@ -3,7 +3,7 @@ import Icon from './Icon.vue'
 import { ref } from 'vue'
 import { t } from '../i18n'
 
-// L'aide des écrans de la Brocante (Brocante, Envies, À compléter), ouverte par le bouton « ? » du bandeau.
+// L'aide des écrans de la Brocante (Brocante, Envies, Mes manques), ouverte par le bouton « ? » du bandeau.
 // Même présentation que le tuto d'un univers (HelpDialog), mais propre à l'écran affiché.
 
 defineProps<{ screen: 'brocante' | 'envies' | 'manques' }>()

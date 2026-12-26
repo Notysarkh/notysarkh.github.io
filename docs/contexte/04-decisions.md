@@ -4,11 +4,11 @@
 
 - **Distribution** : appli **gratuite, sans publicité**, diffusée publiquement en français et en anglais. La langue est celle du téléphone si l'appli la propose, sinon l'anglais.
 - **Bouton « Offrir un café »** : sur le site seulement, pas dans l'appli Play. Des dons dans l'appli Play passeraient par Play Billing (15 %).
-- **Synchronisation** : manuelle, par fichier de sauvegarde JSON. Les jetons et les clés ne sont jamais transférés.
-- **Mon foyer (13/12)** : option A, synchro par fichier (menu Partager), les suppressions passent d'un téléphone à l'autre. 2 personnes au départ, extensible ; « À qui » facultatif par objet ; meubles et rangement partagés. Dexie Cloud (option C) gardé pour plus tard si la synchro manuelle gêne.
+- **Synchronisation** : manuelle, par fichier (sauvegarde ou « Mon foyer »). Les jetons et les clés ne sont jamais transférés.
+- **Mon foyer (13/12)** : option A, synchro par fichier (Accueil > Partager), les suppressions passent d'un téléphone à l'autre. 2 personnes au départ, extensible ; « À qui » facultatif par objet ; meubles et rangement partagés. Dexie Cloud (option C) gardé pour plus tard si la synchro manuelle gêne.
 - **Partager ma collection (13/12)** : lien en lecture seule (option B), mais **par fichier** car la collection est trop grosse pour un lien. Tous les univers, tous les objets, rien de caché, envies jointes en idées cadeaux.
 - **Jeux de société (13/12)** : 5e univers à part, saisie à la main ou recherche Wikidata. Pas de BoardGameGeek (jeton obligatoire depuis fin 2025). **Revu le 23/12** : l'utilisateur choisit GameUPC (code-barres) + BoardGameGeek (titres, détails), par le relais Cloudflare qui garde les clés. GameUPC branché en version de test avec sa clé de démonstration publique, à la demande de l'utilisateur, en attendant la vraie clé ; coupé ou en panne, l'appli passe à Wikidata, puis Open Products Facts, puis titre ou photo. BoardGameGeek : jeton en attente. MyLudo et Wikiludo : pas d'accès ouvert trouvé.
-- **Lecture sans clé (13/12)** : l'utilisateur veut que l'appli lise les photos SANS clé Claude (trop compliqué pour les testeurs). Taper les codes catalogue a été refusé (trop obscur). PaddleOCR (web) est trop lent sur son téléphone Android 10 (96 s par rangée) : essai Capacitor + ML Kit (1,9 s par rangée) validé, passage de l'appli Play à Capacitor en attente de son feu vert. PaddleOCR retiré du code à sa demande (13/12).
+- **Lecture sans clé (13/12)** : l'utilisateur veut que l'appli lise les photos SANS clé Claude (trop compliqué pour les testeurs). Taper les codes catalogue a été refusé (trop obscur). PaddleOCR (web) est trop lent sur son téléphone Android 10 (96 s par rangée) : essai Capacitor + ML Kit (1,9 s par rangée) validé, puis appli Play passée à Capacitor (2.0, 19/12). PaddleOCR retiré du code à sa demande (13/12). Sur le site, où le téléphone ne peut pas lire : 7 lectures offertes par appareil (mode démo).
 - **Clés** : facultatives, l'appli marche sans aucune (« sans clé d'abord »).
 - **Pays et monnaie** : au choix (FR/US/UK, €/$/£). Une seule monnaie par collection, sans conversion.
 - **Prix** :
@@ -16,11 +16,14 @@
   - prix des jeux et des films seulement à la main, car les API payantes ont été refusées ;
   - la complétion par console est hors sujet : ne plus la proposer.
 - **Interface** :
-  - style « Doux » : bleu nuit + doré, fond crème en clair, cartes arrondies sans contour ;
+  - couleurs, police et icône : voir « Identité visuelle » plus bas (l'ancien style « Doux », bleu nuit et doré, est abandonné) ;
   - icônes dessinées (Phosphor depuis le 26/12/2026), pas d'émojis ;
   - apparence Auto / Clair / Sombre ;
   - Collection en liste ou en pochettes ;
-  - accueil sans défilement ; textes courts, surtout sur les écrans de scan ; réglages en rubriques dépliables.
+  - accueil sans défilement ; réglages en rubriques dépliables ;
+  - écrans compacts (18/12) : aucun texte d'explication en plus de l'aide « ? ». On garde les états, compteurs, erreurs, avertissements et accords ;
+  - dates en JJ/MM/AAAA, sauf collection aux États-Unis (19/12) ;
+  - une fonction qui demande une clé reste visible et propose de la saisir (13/12).
 - **Téléphone de l'utilisateur** : Pixel 10a, avec environ 412 × 850 px utiles.
 
 ## Scanner et rangement
@@ -69,7 +72,7 @@
 
 ## Recherches quand l'appli est réduite (22/12/2026)
 
-- **Appli Android seulement** : pendant toute recherche en série (« Infos manquantes », « Mes manques », pochettes manquantes, imports, envoi à Discogs, et au moins 5 scans ou objets d'une photo), une notification permanente (service de premier plan `dataSync`, `BackgroundWorkService.java`, piloté par `services/backgroundWork.ts`) garde l'appli active. La recherche tourne toujours dans la page. Un nouveau travail long s'inscrit avec `beginLongWork` (`services/longWork.ts`).
+- **Appli Android seulement** : pendant toute recherche en série (« À remplir », « Mes manques », pochettes manquantes, imports, envoi à Discogs, et au moins 5 scans ou objets d'une photo), une notification permanente (service de premier plan `dataSync`, `BackgroundWorkService.java`, piloté par `services/backgroundWork.ts`) garde l'appli active. La recherche tourne toujours dans la page. Un nouveau travail long s'inscrit avec `beginLongWork` (`services/longWork.ts`).
 - Limite d'Android 15 et plus : 6 h par 24 h, remise à zéro à chaque retour dans l'appli. Appli fermée (balayée) : la recherche s'arrête et reprend à la prochaine ouverture.
 - **« À remplir »** (26/12/2026) : nouveau nom d'« Infos manquantes ». La recherche part aussi toute seule à chaque ouverture (`startEnrichAtOpening`), hors réseau mobile, pour ce qui n'a jamais été cherché. Sans notification Android, car personne ne l'a demandée : elle avance quand l'appli est à l'écran.
 - **« Mes manques » après des ajouts** (26/12/2026, `services/autoGaps.ts`) : la recherche en ligne part toute seule 30 s après le dernier ajout, pas à chaque ouverture ni après une modification. Tout ce qui passe par `addCd` compte (scan, photo, titre, saisie, imports, envie ou Brocante achetée) ; une sauvegarde restaurée, la synchro du foyer ou une suppression annulée ne comptent pas. Elle ne demande que les séries, artistes et jeux des objets ajoutés, sauf ceux qui ne sont plus suivis. Mêmes règles qu'« À remplir » (pas sur le réseau mobile, pas de notification), et toujours après lui ou un import, jamais en même temps. Pas faite : elle attend la prochaine occasion.

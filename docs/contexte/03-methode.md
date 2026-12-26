@@ -7,7 +7,7 @@
    - Si c'est un bug : le reproduire.
 2. **Coder**, en écrivant les tests Vitest à côté (`*.test.ts`).
 3. **Traduire** les nouveaux textes (voir plus bas).
-4. **Vérifier** : `npx prettier --write src`, puis `npm run lint`, puis `npx vue-tsc -b`, puis `npx vitest run`.
+4. **Vérifier** : `npm run format`, puis `npm run lint`, puis `npx vue-tsc -b`, puis `npx vitest run`.
 5. **Lancer les tests à l'écran** : `npm run build`, puis `npm run e2e` (dossier `e2e/`). Pour un nouvel écran, regarder aussi avec Playwright dans Chromium, au format téléphone (390 × 844) : relever les erreurs de console et faire des captures.
 6. **Faire le commit** avec un message en français et explicite, puis `git push` et `gh run watch <id> --exit-status`.
 7. **Faire le bilan à l'utilisateur** : ce qui marche, ce qui a été testé, ce qui reste.
@@ -21,7 +21,7 @@
 
 ## Tests à l'écran (Playwright)
 
-- **Playwright** est disponible dans `C:/Users/flori/.claude/skills/gstack/node_modules/playwright` (outil gstack déjà installé).
+- **Playwright** est installé avec le projet (`@playwright/test`, après `npm ci`).
 - **Serveur de dev** : `preview_start` avec le nom `trieur-cd` (http://localhost:5173), ou `npm run dev`.
 - **Collection fictive** :
   1. copie `docs/contexte/outils/seed-play.html` dans `public/maquettes/` ;
@@ -36,7 +36,7 @@
 
 ### Tests à l'écran automatiques (`e2e/`)
 
-- `e2e/` rejoue les gestes essentiels sur l'appli construite : `collection` (scanner, modifier, supprimer, restaurer, deux fenêtres, tri), `fiche` (étiquettes, prêt, vente), `brocante` (déjà là, achat, lot), `import` (liste collée, Goodreads, Discogs).
+- `e2e/` rejoue les gestes essentiels sur l'appli construite, un fichier par sujet : `accueil`, `brocante`, `ce-soir`, `codes` (codes-barres manquants), `collection`, `envies`, `fiche`, `import`, `manques`, `manques-auto`, `pliant`, `reversible`, `scanner`, `tablette`, `vignettes`.
 - Base vide à chaque test, internet coupé (`e2e/app.ts`) : les réponses des sites sont simulées. Un fichier de test se nomme `*.e2e.ts`, pour que Vitest ne le prenne pas.
 - Si la version de `@playwright/test` ne trouve pas son navigateur : `npx playwright install chromium`.
 
