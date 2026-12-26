@@ -7,8 +7,10 @@ import type { Cd } from '../db/types'
 
 const searchArtistAlbums = vi.fn()
 vi.mock('./musicbrainz', () => ({ searchArtistAlbums: (name: string) => searchArtistAlbums(name) }))
-const checkReleases = vi.fn(async () => {})
-vi.mock('./releases', () => ({ checkReleases: () => checkReleases() }))
+const checkReleases = vi.fn(async (..._args: unknown[]) => {})
+vi.mock('./releases', () => ({ checkReleases: (...args: unknown[]) => checkReleases(...args) }))
+const world = vi.hoisted(() => ({ metered: false }))
+vi.mock('../lib/metered', () => ({ onMeteredNetwork: () => world.metered }))
 
 const { refreshOnlineGaps, ARTIST_RECHECK_MS, gapsJob, stopOnlineGaps } = await import('./gapsOnline')
 const { HttpError } = await import('../lib/throttle')
@@ -152,5 +154,99 @@ describe('chercher en ligne', () => {
     await refreshOnlineGaps(all, { scope: 'cd', now: Date.UTC(2026, 11, 19) })
     expect(searchArtistAlbums).toHaveBeenCalledTimes(1)
     expect(gapsJob.result).toBe('Arrêté. Le reste sera fait la prochaine fois.')
+  })
+})
+
+describe('après des ajouts : seulement ce qu’ils concernent', () => {
+  const now = Date.UTC(2026, 11, 26)
+  const book = (series: string, volume: number) => ({ ...cd('Auteur', `${series} ${volume}`), media: 'livre', series, volume }) as Cd
+  const game = (title: string) => ({ ...cd('Éditeur', title), media: 'jeu', platform: 'ps2' }) as Cd
+  const answer = (bindings: unknown[]) => new Response(JSON.stringify({ results: { bindings } }), { status: 200 })
+  const asked = () => vi.mocked(fetch).mock.calls.map(([url]) => new URL(String(url)).searchParams.get('query')!)
+
+  beforeEach(async () => {
+    world.metered = false
+    searchArtistAlbums.mockReset().mockResolvedValue([])
+    checkReleases.mockClear()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => answer([])),
+    )
+    await saveSetting('gapsOnline', { at: 5, totals: { 'livre:asterix': 40 }, lists: [] })
+    await saveSetting('releasesIgnored', [])
+  })
+
+  it('musique : seul l’artiste ajouté est demandé, sans bilan, et la date de la recherche complète ne bouge pas', async () => {
+    const added = cd('Epica', 'B')
+    const all = [cd('Nightwish', 'Once'), cd('Nightwish', 'Oceanborn'), cd('Epica', 'A'), added]
+    await refreshOnlineGaps(all, { now, added: [added] })
+    expect(searchArtistAlbums.mock.calls).toEqual([['Epica']])
+    expect(fetch).not.toHaveBeenCalled()
+    expect(checkReleases).not.toHaveBeenCalled()
+    expect(gapsJob).toMatchObject({ auto: true, complete: true, result: '', error: '' })
+    expect(settings.gapsOnline.at).toBe(5)
+  })
+
+  it('livres : seule la série ajoutée est demandée, les totaux des autres sont gardés', async () => {
+    const added = book('Thorgal', 2)
+    vi.mocked(fetch).mockImplementation(async () =>
+      answer([{ name: { value: 'Thorgal' }, s: { value: 'x/Q1' }, total: { value: '41' }, n: { value: '41' } }]),
+    )
+    await refreshOnlineGaps([book('Astérix', 1), book('Thorgal', 1), added], { now, added: [added] })
+    expect(asked()).toHaveLength(1)
+    expect(asked()[0]).toContain('Thorgal')
+    expect(asked()[0]).not.toContain('Astérix')
+    expect(settings.gapsOnline.totals).toEqual({ 'livre:asterix': 40, 'livre:thorgal': 41 })
+    expect(checkReleases.mock.calls[0][3]).toEqual(new Set(['livre:thorgal']))
+  })
+
+  it('jeux : seuls les jeux ajoutés sont demandés, les séries déjà trouvées sont gardées', async () => {
+    const spyro = {
+      key: 'jeu:Q9',
+      media: 'jeu' as const,
+      name: 'Spyro',
+      entries: ['Spyro 1', 'Spyro 2'].map((title) => ({ id: title, title })),
+    }
+    await saveSetting('gapsOnline', { at: 5, totals: {}, lists: [spyro] })
+    const added = game('Jak 1')
+    vi.mocked(fetch).mockImplementation(async (url) =>
+      new URL(String(url)).searchParams.get('query')!.includes('VALUES ?title')
+        ? answer([{ title: { value: 'Jak 1' }, s: { value: 'x/Q7' } }])
+        : answer(
+            ['Jak 1', 'Jak 2'].map((t, i) => ({
+              s: { value: 'x/Q7' },
+              sFr: { value: 'Jak' },
+              g: { value: `x/Q7${i}` },
+              gFr: { value: t },
+            })),
+          ),
+    )
+    await refreshOnlineGaps([game('Spyro 1'), added], { now, added: [added] })
+    expect(asked()).toHaveLength(2)
+    expect(asked()[0]).not.toContain('Spyro')
+    expect(settings.gapsOnline.lists.map((l) => l.key).sort()).toEqual(['jeu:Q7', 'jeu:Q9'])
+  })
+
+  it('série ou artiste plus suivi : rien n’est demandé', async () => {
+    await saveSetting('gapsOnline', { at: 5, totals: {}, lists: [{ key: 'cd:ep', media: 'cd', name: 'Epica', entries: [] }] })
+    await saveSetting(
+      'releasesIgnored',
+      ['cd:ep', 'livre:thorgal'].map((k) => `s:${k}`),
+    )
+    const added = [cd('Epica', 'A'), cd('Epica', 'B'), book('Thorgal', 1)]
+    await refreshOnlineGaps(added, { now, added })
+    expect(searchArtistAlbums).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('passage au réseau mobile en route : elle s’arrête sans rien afficher, et n’est pas finie', async () => {
+    searchArtistAlbums.mockImplementation(async () => {
+      world.metered = true
+      return []
+    })
+    const added = ['Epica', 'Delain'].flatMap((a) => [cd(a, 'A'), cd(a, 'B')])
+    await refreshOnlineGaps(added, { now, added })
+    expect(searchArtistAlbums).toHaveBeenCalledTimes(1)
+    expect(gapsJob).toMatchObject({ complete: false, result: '' })
   })
 })

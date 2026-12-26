@@ -4,6 +4,7 @@ import type { Cd, CdDraft } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
 import { guessSortName } from '../lib/sortName'
 import { withTag } from '../lib/tags'
+import { noteAddition } from './additions'
 import { saveSetting, settings } from './settings'
 import { closeGaps, openGaps } from './shelfGaps'
 
@@ -24,6 +25,8 @@ export async function addCd(draft: CdDraft, id?: string): Promise<string> {
     updatedAt: now,
   }
   await db.cds.add(cd)
+  // Ses manques seront cherchés en ligne (services/autoGaps.ts).
+  noteAddition(cd.id)
   return cd.id
 }
 

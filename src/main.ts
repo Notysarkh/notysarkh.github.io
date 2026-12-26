@@ -19,6 +19,7 @@ import { registerPhoneReader, warmUpPhotoReading } from './services/photoReader'
 import { allItemsNow, setItemsBusy, useAllItems } from './services/allItems'
 import { keepMissingCovers, startCoverKeeping, warmCovers } from './services/coverCache'
 import { enrichJob, resumeEnrichIfInterrupted, startEnrichAtOpening } from './services/enrichJob'
+import { retryAdditions, startAutoGaps } from './services/autoGaps'
 import { gapsJob, resumeOnlineGapsIfInterrupted } from './services/gapsOnline'
 import { longWorks } from './services/longWork'
 import { startFoldable } from './services/foldable'
@@ -69,7 +70,10 @@ async function start() {
     ;(await import('./services/backgroundWork')).startBackgroundWork()
     void (await import('./lib/appVisible')).watchNativeVisibility()
     // iPhone : Wi-Fi ou données comptées (les pochettes d'avance attendent le Wi-Fi).
-    ;(await import('./lib/metered')).watchNetworkKind(() => void keepMissingCovers())
+    ;(await import('./lib/metered')).watchNetworkKind(() => {
+      void keepMissingCovers()
+      retryAdditions()
+    })
     // Sauvegarde auto (fichier choisi une fois, Drive…) et copie pour la sauvegarde Google du téléphone.
     void import('./services/autoBackup').then((m) => m.startAutoBackup())
   }
@@ -81,6 +85,8 @@ async function start() {
   startEnrichAtOpening()
   // « Chercher en ligne » de Mes manques interrompu : il reprend aussi tout seul (les artistes déjà vérifiés sont sautés).
   resumeOnlineGapsIfInterrupted(() => allItemsNow())
+  // Après des ajouts, leurs manques sont cherchés tout seuls (Wi-Fi seulement).
+  startAutoGaps()
   // Reprend les identifications laissées en suspens à la dernière fermeture.
   void recoverQueue()
   // Demande au navigateur de ne pas effacer nos données.
