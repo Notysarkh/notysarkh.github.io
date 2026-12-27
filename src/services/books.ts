@@ -308,6 +308,11 @@ export function cleanResponsibility(text: string | undefined): string | undefine
   return name || undefined
 }
 
+/** « De l'Esprit. [Par C.-A. Helvétius.] » → « De l'Esprit » : note du catalogue, pas imprimée sur le livre. */
+export function withoutAuthorNote(title: string): string {
+  return title.replace(/[\s.]*\[\s*par\s[^\]]*\]\s*\.?\s*$/i, '') || title
+}
+
 export function bookDraftFromBnf(r: BnfRecord, isbn?: string): CdDraft {
   const field = (tag: string) => r.fields.find((f) => f.tag === tag)
   // Auteurs : auteur principal (700), puis co-auteurs (701), sans les traducteurs ni préfaciers (702).
@@ -358,7 +363,9 @@ export function bookDraftFromBnf(r: BnfRecord, isbn?: string): CdDraft {
     series = s225.sub.a?.[0]
     volume = num(s225.sub.v[0])
   }
-  const mainTitle = first(r, '200', 'a') ?? 'Titre inconnu'
+  const rawTitle = first(r, '200', 'a') ?? 'Titre inconnu'
+  // L'auteur est déjà sur la fiche : la note du catalogue ne le répète pas dans le titre.
+  const mainTitle = author ? withoutAuthorNote(rawTitle) : rawTitle
   if (!series && partNumber && kind !== 'livre') series = mainTitle
   const partTitle = first(r, '200', 'i')
   // « One Piece » + tome 56 → « One Piece, tome 56 » (le titre seul ne dirait pas quel tome c'est).

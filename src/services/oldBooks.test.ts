@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { bookDraftFromBnf, parseSru, withoutAuthorNote } from './books'
 import { draftForPhotoItem, otherEdition, resolveSeenItem } from './photoItems'
 
 // Livres anciens lus sur une photo : la bonne édition parmi celles de la BnF (réponses simulées, d'après de vraies notices).
@@ -34,7 +35,7 @@ describe('livres anciens sur photo : bonne édition', () => {
   it('l’année lue passe avant le titre identique d’une autre édition', async () => {
     bases([E1772, E1769], [E1769])
     const item = await resolveSeenItem({ title: "De l'esprit", year: 1769, publisher: 'Durand', confidence: 'haute' }, 'livre')
-    expect(item.chosen?.draft).toMatchObject({ year: 1769, label: 'Durand', artist: 'Claude-Adrien Helvétius' })
+    expect(item.chosen?.draft).toMatchObject({ title: "De l'Esprit", year: 1769, label: 'Durand', artist: 'Claude-Adrien Helvétius' })
     expect(item.candidates).toHaveLength(2)
     expect(draftForPhotoItem(item, 'livre').status).toBe('identifie')
   })
@@ -93,6 +94,16 @@ describe('livres anciens sur photo : bonne édition', () => {
       'livre',
     )
     expect(draftForPhotoItem(item, 'livre').status).toBe('a_verifier')
+  })
+
+  it('note du catalogue sur l’auteur : retirée du titre seulement si l’auteur est connu', () => {
+    expect(withoutAuthorNote("De l'Esprit. [Par C.-A. Helvétius.]")).toBe("De l'Esprit")
+    expect(withoutAuthorNote('Esprit de Marivaux... [Par L. Lesbros.] ')).toBe('Esprit de Marivaux')
+    // Un autre crochet fait partie du titre.
+    expect(withoutAuthorNote('Dictionnaire. Tome premier [-troisième]')).toBe('Dictionnaire. Tome premier [-troisième]')
+    expect(withoutAuthorNote('[Rec]')).toBe('[Rec]')
+    const [record] = parseSru(notice('cbanon', 'Essai. [Par un inconnu.]', 'd1769    ', 'Durand', '')).records
+    expect(bookDraftFromBnf(record).title).toBe('Essai. [Par un inconnu.]')
   })
 
   it('auteur qui est une institution', async () => {
