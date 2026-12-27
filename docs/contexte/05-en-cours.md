@@ -2,7 +2,8 @@
 
 ## Version du 3 janvier 2027 (Google Play)
 
-- [ ] Fusionner la revue du 26/12 (code et documentation), puis prendre le dernier .aab de « Appli Android » et le signer ([android-publier.md](../android-publier.md)).
+- [ ] Fusionner la revue du 26/12 (code et documentation), puis lancer « Signer l'appli Android » et envoyer le .aab dans la console Play ([android-publier.md](../android-publier.md)).
+- [ ] Avant la première signature par GitHub : créer l'environnement `google-play` et ses secrets ([android-publier.md](../android-publier.md)). Jamais essayé avec la vraie clé.
 - [ ] Refaire les captures et les bannières des magasins avec la nouvelle identité : pas avant le 03/01 (choix de l'utilisateur).
 - [ ] Recopier dans la console Play le texte corrigé de la fiche (sauvegarde automatique) : [FICHE-PLAY.md](../google-play/FICHE-PLAY.md).
 - [ ] À partir du 09/01/2027 environ : demander l'accès à la production (12 testeurs pendant 14 jours d'affilée ; le 12e est arrivé le 26/12).

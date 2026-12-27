@@ -67,9 +67,9 @@
 - **Paquet** : `io.github.notysarkh.mediamwa`, targetSdk 36. Appli Capacitor dans `android/` (avant la 2.0 : TWA
   construite avec bubblewrap, visible dans l'historique git).
 - **Construction** : GitHub Actions (`.github/workflows/android.yml`) fabrique un .aab **non signé** et un APK d'essai
-  (paquet `.essai`, clé de test jetable du secret `ESSAI_DEBUG_KEYSTORE`). L'utilisateur signe le .aab sur son PC :
-  [docs/android-publier.md](../android-publier.md).
-- **Clé d'envoi** : `android/android.keystore` sur le PC de l'utilisateur, alias `android`. Elle est hors git.
+  (paquet `.essai`, clé de test jetable du secret `ESSAI_DEBUG_KEYSTORE`). L'utilisateur le signe en lançant
+  « Signer l'appli Android » (`android-signer.yml`), même depuis son téléphone : [docs/android-publier.md](../android-publier.md).
+- **Clé d'envoi** : `android/android.keystore` sur le PC de l'utilisateur, alias `android`. Elle est hors git. Copie dans les secrets de l'environnement GitHub `google-play` (décidé le 27/12/2026).
 - **`public/.well-known/assetlinks.json`** contient 3 empreintes : la clé d'import 34:B4:27…, DE:8A:3F…, et la vraie clé de signature Play C4:7E:12:27…, lue dans l'APK distribué. (Ne sert plus à l'appli native ; gardé tant que d'anciens téléphones ont la TWA.)
 - **Adresse dans l'appli** : `server.hostname` = `notysarkh.github.io` (capacitor.config.ts) : les liens « Ma collection » restent bons et le relais des lectures offertes reconnaît l'appli.
 - **Fichiers reçus** (« Partager > Mediamwa ») : module maison `IncomingFilePlugin.java`, puis `services/native.ts`.

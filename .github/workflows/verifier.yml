@@ -27,6 +27,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npx vue-tsc -b
+      # La signature de l'appli Android (android-signer.yml), essayée avec de fausses clés.
+      - name: Signature Android, à blanc
+        run: bash scripts/ci/android-signing-dry-run.sh
 
   ecran:
     name: Tests à l'écran

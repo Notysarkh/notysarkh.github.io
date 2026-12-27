@@ -20,7 +20,7 @@ Tout tourne dans le navigateur. Il n'y a ni serveur ni compte : les données res
 ## Règles qui ne se discutent pas
 
 - **Clés API et mots de passe** : jamais dans le code, les sauvegardes ou les commits. Claude ne tape jamais les vraies clés ni les vrais mots de passe de l'utilisateur. En test, sur localhost et avec un profil de navigateur neuf, utiliser une fausse valeur (`local-test-placeholder`).
-- **Keystore Android, `.apk`, `.aab`** : jamais sur GitHub (déjà dans `.gitignore`). Les mots de passe du keystore sont tapés par l'utilisateur lui-même.
+- **Keystore Android, `.apk`, `.aab`** : jamais dans le dépôt (déjà dans `.gitignore`), un journal ou une discussion. Seule exception, décidée le 27/12/2026 : la clé d'envoi et son mot de passe sont dans les secrets de l'environnement GitHub `google-play`, lus seulement par `android-signer.yml`. L'utilisateur les y met lui-même. Le `.aab` signé reste dans un brouillon de release, jamais dans un « artifact » (public).
 - **Tests** : ne jamais effacer toute la table `settings`, seulement les clés créées par le test. Les données de test sont marquées et supprimées ensuite.
 - **`public/maquettes/`** est temporaire et exclu de git. Tout fichier copié dedans (par exemple `seed-play.html`) est supprimé après usage.
 - **Pas d'API de prix payantes** : Keepa et PriceCharting ont été refusés. Pas de faux User-Agent. Pas de contournement des protections d'un site.

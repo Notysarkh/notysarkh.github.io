@@ -1,0 +1,90 @@
+# Signe l'appli Android pour Google Play. Pas à pas : docs/android-publier.md.
+# À lancer À LA MAIN seulement, depuis « main ». Rien n'est envoyé à Google Play.
+# Reprend le .aab non signé déjà fabriqué par « Appli Android » : aucun code de l'appli ne tourne ici, à côté de la clé.
+# Les secrets sont dans l'environnement « google-play », que GitHub n'ouvre qu'à la branche main.
+# Le dépôt est PUBLIC, et le certificat contient un nom : le fichier signé va dans un BROUILLON de release, que seuls voient
+# ceux qui peuvent écrire dans le dépôt. Jamais dans un « artifact », que tout le monde peut télécharger.
+name: Signer l'appli Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      construction:
+        description: 'Numéro de la construction à signer (vide = la dernière réussie)'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-signer
+  cancel-in-progress: false
+
+jobs:
+  signer:
+    name: Signer
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: google-play
+    timeout-minutes: 15
+    permissions:
+      actions: read # lire le .aab non signé
+      contents: write # ranger le fichier signé dans un brouillon de release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Fichier non signé
+        id: source
+        env:
+          RUN_ID: ${{ inputs.construction }}
+        run: |
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --workflow android.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          fi
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::Aucune construction à signer."; exit 1; }
+          FOUND=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" \
+            --jq 'select(.path == ".github/workflows/android.yml" and .head_branch == "main" and .event != "pull_request" and .conclusion == "success") | .id')
+          [ "$FOUND" = "$RUN_ID" ] || { echo "::error::Cette construction n'est pas une « Appli Android » réussie de main."; exit 1; }
+          gh run download "$RUN_ID" --name appli-play-aab-non-signe --dir "$RUNNER_TEMP/source" ||
+            { echo "::error::Fichier introuvable : il n'est gardé que 14 jours. Relancer « Appli Android »."; exit 1; }
+          shopt -s nullglob
+          FILES=("$RUNNER_TEMP"/source/*.aab)
+          [ "${#FILES[@]}" -eq 1 ] || { echo "::error::un seul .aab attendu, ${#FILES[@]} trouvé(s)"; exit 1; }
+          VERSION=$(basename "${FILES[0]}" | sed -nE 's/^mediamwa-([0-9]+(\.[0-9]+)*)-non-signe\.aab$/\1/p')
+          [ -n "$VERSION" ] || { echo "::error::version illisible dans le nom du fichier"; exit 1; }
+          {
+            echo "file=${FILES[0]}"
+            echo "version=$VERSION"
+            echo "run=$RUN_ID"
+          } >> "$GITHUB_OUTPUT"
+      - name: Signature
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SOURCE: ${{ steps.source.outputs.file }}
+          VERSION: ${{ steps.source.outputs.version }}
+        run: bash scripts/ci/android-sign.sh "$SOURCE" "$RUNNER_TEMP/mediamwa-$VERSION.aab"
+      - name: Brouillon privé
+        env:
+          VERSION: ${{ steps.source.outputs.version }}
+          RUN_ID: ${{ steps.source.outputs.run }}
+        run: |
+          # Un seul fichier signé à la fois : les brouillons d'avant s'effacent (une version se re-signe quand on veut).
+          OLD=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and (.tag_name | startswith("android-"))) | .id')
+          for ID in $OLD; do gh api -X DELETE "repos/$GH_REPO/releases/$ID"; done
+          URL=$(gh release create "android-$VERSION" "$RUNNER_TEMP/mediamwa-$VERSION.aab" --draft --target "$GITHUB_SHA" \
+            --title "Appli Android $VERSION, signée (ne pas publier)" \
+            --notes "À envoyer dans la console Play. Laisser en brouillon : publiée, cette page serait visible de tous. Construction $RUN_ID.")
+          {
+            echo "### Version $VERSION signée"
+            echo "[Ouvrir le brouillon et télécharger le .aab]($URL) (visible par toi seul, connecté à GitHub)"
+          } >> "$GITHUB_STEP_SUMMARY"
