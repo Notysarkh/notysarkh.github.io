@@ -27,7 +27,7 @@ android {
         debug {
             applicationIdSuffix ".essai"
         }
-        // Fichier .aab pour Google Play : construit SANS signature ; Florian le signe sur son PC (keystore jamais sur GitHub).
+        // Fichier .aab pour Google Play : construit SANS signature ; android-signer.yml le signe ensuite, à part.
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

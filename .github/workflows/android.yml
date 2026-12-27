@@ -1,6 +1,6 @@
 # Appli Android (Google Play, 2.0) : construite par GitHub à chaque envoi.
-# - Fichier .aab NON SIGNÉ pour Google Play : Florian le signe sur son PC avec son keystore (jamais sur GitHub),
-#   puis l'envoie dans la console Play. Voir docs/android-publier.md.
+# - Fichier .aab NON SIGNÉ pour Google Play : « Signer l'appli Android » (android-signer.yml), lancée à la main, le signe ;
+#   il s'envoie ensuite dans la console Play. Voir docs/android-publier.md. La clé d'envoi n'est jamais lue ici.
 # - APK d'essai (paquet « .essai », clé de test jetable) : s'installe à côté de l'appli Play, pour tester avant.
 # Les deux sont gardés 14 jours dans l'onglet Actions, jamais dans le dépôt.
 name: Appli Android

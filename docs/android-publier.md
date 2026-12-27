@@ -11,26 +11,53 @@ gardés 14 jours dans l'onglet **Actions** du dépôt (jamais dans le dépôt) :
 - `mediamwa-<version>-non-signe.aab` : le fichier pour Google Play, **pas encore signé** ;
 - `mediamwa-essai-<version>.apk` : l'appli d'essai (« Mediamwa essai »), qui s'installe à côté de l'appli Play.
 
-Le keystore ne va **jamais** sur GitHub : c'est toi qui signes, sur ton PC.
+L'action « Signer l'appli Android » (`.github/workflows/android-signer.yml`) signe le premier. Elle ne part que **quand tu la lances**, et n'envoie rien à Google.
 
-## Ce que tu fais (environ 5 minutes)
+## Mettre la clé dans GitHub (une seule fois)
 
-0. **Avant le premier `git pull` de la 2.0** : copie `android/android.keystore` en lieu sûr (il est hors git, il
-   reste en place, mais une copie ne coûte rien).
-1. GitHub → **Actions** → « Appli Android » → la dernière construction verte → **Artifacts** →
-   `appli-play-aab-non-signe` → décompresse le .zip.
-2. Ouvre un terminal dans ce dossier et signe (remplace `CHEMIN\android.keystore` par ton keystore) :
+La clé d'envoi sert seulement à envoyer l'appli : Google garde la clé de distribution. Si elle fuit ou se perd, on en demande une autre dans la
+console Play (« Demander la réinitialisation de la clé d'importation »). Garde quand même ta copie : un secret GitHub ne se relit pas.
+
+1. Dépôt → [Settings → Environments](https://github.com/Notysarkh/notysarkh.github.io/settings/environments) → **New environment** → `google-play` →
+   Deployment branches and tags : **Selected branches and tags** → ajouter `main`. Les autres branches ne peuvent alors pas lire la clé.
+2. Au même endroit, **Add environment secret** :
+
+   | Secret                      | Contenu                                                                       |
+   | --------------------------- | ----------------------------------------------------------------------------- |
+   | `ANDROID_KEYSTORE_BASE64`   | le fichier `android.keystore`, en texte (commande ci-dessous)                 |
+   | `ANDROID_KEYSTORE_PASSWORD` | son mot de passe                                                              |
+   | `ANDROID_KEY_PASSWORD`      | seulement si la clé `android` a un mot de passe différent de celui du fichier |
+
+   Dans PowerShell, pour copier le fichier en texte (remplacer le chemin), puis coller dans GitHub :
 
    ```
-   jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore CHEMIN\android.keystore mediamwa-<version>-non-signe.aab android
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("CHEMIN\android.keystore")) | Set-Clipboard
    ```
 
-   - Le mot de passe du keystore est demandé : **tape-le toi-même**.
-   - `jarsigner` est dans le Java installé par Bubblewrap (`%USERPROFILE%\.bubblewrap\jdk\…\bin\`), ou dans
-     Android Studio (`jbr\bin\`).
-   - Le fichier est signé sur place ; renomme-le `mediamwa-<version>.aab` pour t'y retrouver.
+La clé et son mot de passe ne se collent jamais dans une discussion, un mail ou un fichier du dépôt.
+
+## À chaque version (même depuis le téléphone)
+
+1. [Actions → Signer l'appli Android](https://github.com/Notysarkh/notysarkh.github.io/actions/workflows/android-signer.yml) → **Run workflow**
+   (branche `main`). Sans numéro, c'est la dernière construction réussie de « Appli Android » qui est signée.
+2. [Releases](https://github.com/Notysarkh/notysarkh.github.io/releases) → le brouillon « Appli Android …, signée » → télécharge le `.aab`.
+   **Ne touche pas à « Publish release »** : en brouillon, toi seul le vois. Le brouillon d'avant s'efface à chaque signature.
 3. Console Play → **Tests → Test interne** → Créer une version → envoie le .aab → installe-la sur ton téléphone.
 4. Si tout va bien : **Test fermé** → Promouvoir la version (pas besoin de renvoyer le fichier).
+
+L'action vérifie que la clé est bien celle que Google Play connaît, puis relit le fichier signé. À chaque PR, `scripts/ci/android-signing-dry-run.sh`
+essaie la signature avec de fausses clés. **Jamais essayé avec la vraie clé**, ni l'envoi à la console Play depuis un téléphone.
+
+## Secours : signer sur le PC
+
+Télécharge `appli-play-aab-non-signe` (Actions → « Appli Android » → Artifacts), décompresse-le, puis dans ce dossier :
+
+```
+jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore CHEMIN\android.keystore mediamwa-<version>-non-signe.aab android
+```
+
+`jarsigner` est dans le Java installé par Bubblewrap (`%USERPROFILE%\.bubblewrap\jdk\…\bin\`), ou dans Android Studio (`jbr\bin\`).
+Le fichier est signé sur place.
 
 ## À vérifier dans la console Play (une seule fois)
 
