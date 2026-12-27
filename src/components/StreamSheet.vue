@@ -4,9 +4,18 @@ import { useRouter } from 'vue-router'
 import Icon from './Icon.vue'
 import type { Cd } from '../db/types'
 import { mediaInfo, mediaOf } from '../lib/media'
-import { servicesFor, streamGroups, streamMedia, type ServiceId, type ServiceLink, type StreamMedia } from '../lib/streaming'
+import {
+  deviceOf,
+  linkFor,
+  servicesFor,
+  streamGroups,
+  streamMedia,
+  type ServiceId,
+  type ServiceLink,
+  type StreamMedia,
+} from '../lib/streaming'
 import { saveSetting, settings } from '../services/settings'
-import { findOnline, searchTextOf, type Found } from '../services/streaming'
+import { findOnline, openInApp, searchTextOf, type Found } from '../services/streaming'
 import { hasTmdbKey } from '../services/tmdb'
 import { shown, t } from '../i18n'
 
@@ -16,6 +25,7 @@ import { shown, t } from '../i18n'
 /** Au-delà, on montre les recherches : les boutons ne changent plus de place ensuite, sous le doigt. */
 const PATIENCE = 6000
 
+const device = deviceOf(navigator.userAgent, navigator.maxTouchPoints)
 const router = useRouter()
 const dialog = ref<HTMLDialogElement>()
 const cd = shallowRef<Cd>()
@@ -69,9 +79,11 @@ function togglePicking() {
   picking.value = !picking.value
   if (!picking.value && cd.value && !found.value) void search(cd.value)
 }
-/** Ce service n'a pas d'adresse de recherche : le titre attend dans le presse-papiers. */
-function onLink(l: ServiceLink) {
-  if (l.copy && cd.value) navigator.clipboard?.writeText(searchTextOf(cd.value)).catch(() => {})
+/** L'appli du service d'abord. Sans adresse de recherche, le titre attend dans le presse-papiers. */
+function onLink(e: MouseEvent, l: ServiceLink) {
+  if (!cd.value) return
+  if (openInApp(l, searchTextOf(cd.value))) e.preventDefault()
+  else if (l.copy) navigator.clipboard?.writeText(searchTextOf(cd.value)).catch(() => {})
 }
 function close() {
   dialog.value?.close()
@@ -127,7 +139,15 @@ defineExpose({ open })
         <template v-for="s in sections" :key="s.title">
           <h3>{{ s.title }}</h3>
           <div class="links">
-            <a v-for="l in s.links" :key="l.id" :href="l.url" target="_blank" rel="noopener" class="btn btn-small" @click="onLink(l)">
+            <a
+              v-for="l in s.links"
+              :key="l.id"
+              :href="linkFor(l, device)"
+              target="_blank"
+              rel="noopener"
+              class="btn btn-small"
+              @click="onLink($event, l)"
+            >
               <Icon v-if="l.copy" name="copy" /> {{ l.name }} ↗
             </a>
           </div>

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { albumLink, pickAlbumLinks, serviceOfProvider, servicesFor, streamGroups, streamMedia } from './streaming'
+import manifest from '../../android/app/src/main/AndroidManifest.xml?raw'
+import {
+  albumLink,
+  deviceOf,
+  linkFor,
+  pickAlbumLinks,
+  serviceOfProvider,
+  SERVICES,
+  servicesFor,
+  streamGroups,
+  streamMedia,
+} from './streaming'
 
 describe('services en ligne', () => {
   it('pas de lecture en ligne pour les jeux ; Canal+ et Arte en France seulement', () => {
@@ -70,5 +81,37 @@ describe('services en ligne', () => {
     expect(serviceOfProvider('Disney Plus')).toBe('disney')
     expect(serviceOfProvider('HBO Max Amazon Channel')).toBeUndefined()
     expect(serviceOfProvider('Autre TEST')).toBeUndefined()
+  })
+
+  it('l’appli du service d’abord : Android, iPhone, ordinateur', () => {
+    const prime = streamGroups(['prime'], 'video', 'FR', 'TEST Un').search[0]
+    const site = 'https://www.primevideo.com/search?phrase=TEST%20Un'
+    expect(linkFor(prime, 'other')).toBe(site)
+    expect(linkFor(prime, 'ios')).toBe('https://app.primevideo.com/search?query=TEST%20Un')
+    expect(linkFor(prime, 'android')).toBe(
+      'intent://app.primevideo.com/search?query=TEST%20Un#Intent;scheme=https;package=com.amazon.avod.thirdpartyclient;' +
+        `S.browser_fallback_url=${encodeURIComponent(site)};end`,
+    )
+    const page = 'https://www.primevideo.com/detail/amzn1.dv.gti.test'
+    const known = streamGroups(['prime'], 'video', 'FR', 'TEST', { links: { prime: page }, offered: ['prime'] }).offered[0]
+    expect([known.url, known.appUrl]).toEqual([page, 'https://app.primevideo.com/detail?gti=amzn1.dv.gti.test'])
+  })
+
+  it('Kindle : l’appli ou la liseuse en ligne du pays, jamais la boutique', () => {
+    const kindle = streamGroups(['kindle'], 'livre', 'FR', 'TEST').home[0]
+    expect(kindle).toMatchObject({ url: 'https://lire.amazon.fr/', copy: true })
+    expect(linkFor(kindle, 'android')).toContain('package=com.amazon.kindle;')
+  })
+
+  it('appareil reconnu, iPad compris', () => {
+    expect(deviceOf('Mozilla/5.0 (Linux; Android 10; K)', 5)).toBe('android')
+    expect(deviceOf('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)', 5)).toBe('ios')
+    expect(deviceOf('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5)).toBe('ios')
+    expect(deviceOf('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0)).toBe('other')
+  })
+
+  it('appli Android : chaque appli de service est déclarée (sinon Android la cache)', () => {
+    const declared = [...manifest.matchAll(/<package android:name="([^"]+)"/g)].map((m) => m[1])
+    expect(declared.sort()).toEqual(SERVICES.flatMap((s) => s.android ?? []).sort())
   })
 })

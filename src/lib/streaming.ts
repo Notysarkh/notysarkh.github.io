@@ -34,36 +34,111 @@ interface Service {
   /** Adresse d'une recherche (`q` : texte déjà encodé). */
   search?: (q: string, country: Country) => string
   /** Sans adresse de recherche connue : son accueil, et l'appli copie le titre. */
-  home?: string
+  home?: string | ((country: Country) => string)
+  /** La même recherche, à l'adresse que l'appli du service reconnaît, quand le site a une autre adresse. */
+  appSearch?: (q: string) => string
+  /** Noms de l'appli sur Android, du plus courant au moins courant. */
+  android?: string[]
+  /** Site ouvert sur Android : le lien nomme l'appli lui-même, car un lien ordinaire resterait dans le navigateur. */
+  viaIntent?: boolean
   /** Proposé seulement dans ce pays. */
   only?: Country
 }
 
-const AMAZON: Record<Country, string> = { FR: 'www.amazon.fr', GB: 'www.amazon.co.uk', US: 'www.amazon.com' }
 const AMAZON_MUSIC: Record<Country, string> = { FR: 'music.amazon.fr', GB: 'music.amazon.co.uk', US: 'music.amazon.com' }
 const QOBUZ: Record<Country, string> = { FR: 'fr-fr', GB: 'gb-en', US: 'us-en' }
 const KOBO: Record<Country, string> = { FR: 'fr/fr', GB: 'gb/en', US: 'us/en' }
 const AUDIBLE: Record<Country, string> = { FR: 'www.audible.fr', GB: 'www.audible.co.uk', US: 'www.audible.com' }
+const KINDLE: Record<Country, string> = { FR: 'lire.amazon.fr', GB: 'read.amazon.co.uk', US: 'read.amazon.com' }
 const lower = (c: Country) => c.toLowerCase()
 
 export const SERVICES: readonly Service[] = [
-  { id: 'qobuz', name: 'Qobuz', media: 'cd', search: (q, c) => `https://www.qobuz.com/${QOBUZ[c]}/search/albums/${q}` },
-  { id: 'deezer', name: 'Deezer', media: 'cd', search: (q) => `https://www.deezer.com/search/${q}/album` },
-  { id: 'spotify', name: 'Spotify', media: 'cd', search: (q) => `https://open.spotify.com/search/${q}` },
-  { id: 'applemusic', name: 'Apple Music', media: 'cd', search: (q, c) => `https://music.apple.com/${lower(c)}/search?term=${q}` },
-  { id: 'ytmusic', name: 'YouTube Music', media: 'cd', search: (q) => `https://music.youtube.com/search?q=${q}` },
-  { id: 'tidal', name: 'Tidal', media: 'cd', search: (q) => `https://tidal.com/search?q=${q}` },
-  { id: 'amazonmusic', name: 'Amazon Music', media: 'cd', search: (q, c) => `https://${AMAZON_MUSIC[c]}/search/${q}` },
-  { id: 'netflix', name: 'Netflix', media: 'video', search: (q) => `https://www.netflix.com/search?q=${q}` },
-  { id: 'prime', name: 'Prime Video', media: 'video', search: (q) => `https://www.primevideo.com/search?phrase=${q}` },
-  { id: 'canal', name: 'Canal+', media: 'video', home: 'https://www.canalplus.com/', only: 'FR' },
-  { id: 'disney', name: 'Disney+', media: 'video', home: 'https://www.disneyplus.com/' },
-  { id: 'hbomax', name: 'HBO Max', media: 'video', home: 'https://play.hbomax.com/' },
-  { id: 'appletv', name: 'Apple TV', media: 'video', search: (q, c) => `https://tv.apple.com/${lower(c)}/search?term=${q}` },
-  { id: 'arte', name: 'Arte', media: 'video', search: (q) => `https://www.arte.tv/fr/search/?q=${q}`, only: 'FR' },
-  { id: 'kindle', name: 'Kindle', media: 'livre', search: (q, c) => `https://${AMAZON[c]}/s?k=${q}&i=digital-text` },
-  { id: 'kobo', name: 'Kobo', media: 'livre', search: (q, c) => `https://www.kobo.com/${KOBO[c]}/search?query=${q}` },
-  { id: 'audible', name: 'Audible', media: 'livre', search: (q, c) => `https://${AUDIBLE[c]}/search?keywords=${q}` },
+  {
+    id: 'qobuz',
+    name: 'Qobuz',
+    media: 'cd',
+    search: (q, c) => `https://www.qobuz.com/${QOBUZ[c]}/search/albums/${q}`,
+    android: ['com.qobuz.music'],
+  },
+  { id: 'deezer', name: 'Deezer', media: 'cd', search: (q) => `https://www.deezer.com/search/${q}/album`, android: ['deezer.android.app'] },
+  {
+    id: 'spotify',
+    name: 'Spotify',
+    media: 'cd',
+    search: (q) => `https://open.spotify.com/search/${q}`,
+    android: ['com.spotify.music', 'com.spotify.lite'],
+  },
+  {
+    id: 'applemusic',
+    name: 'Apple Music',
+    media: 'cd',
+    search: (q, c) => `https://music.apple.com/${lower(c)}/search?term=${q}`,
+    android: ['com.apple.android.music'],
+  },
+  {
+    id: 'ytmusic',
+    name: 'YouTube Music',
+    media: 'cd',
+    search: (q) => `https://music.youtube.com/search?q=${q}`,
+    android: ['com.google.android.apps.youtube.music'],
+  },
+  { id: 'tidal', name: 'Tidal', media: 'cd', search: (q) => `https://tidal.com/search?q=${q}`, android: ['com.aspiro.tidal'] },
+  {
+    id: 'amazonmusic',
+    name: 'Amazon Music',
+    media: 'cd',
+    search: (q, c) => `https://${AMAZON_MUSIC[c]}/search/${q}`,
+    android: ['com.amazon.mp3', 'com.amazon.mp3.galaxy'],
+  },
+  {
+    id: 'netflix',
+    name: 'Netflix',
+    media: 'video',
+    search: (q) => `https://www.netflix.com/search?q=${q}`,
+    android: ['com.netflix.mediaclient'],
+  },
+  {
+    id: 'prime',
+    name: 'Prime Video',
+    media: 'video',
+    search: (q) => `https://www.primevideo.com/search?phrase=${q}`,
+    appSearch: (q) => `https://app.primevideo.com/search?query=${q}`,
+    viaIntent: true,
+    android: ['com.amazon.avod.thirdpartyclient', 'com.amazon.avod'],
+  },
+  { id: 'canal', name: 'Canal+', media: 'video', home: 'https://www.canalplus.com/', only: 'FR', android: ['com.canal.android.canal'] },
+  { id: 'disney', name: 'Disney+', media: 'video', home: 'https://www.disneyplus.com/', android: ['com.disney.disneyplus'] },
+  { id: 'hbomax', name: 'HBO Max', media: 'video', home: 'https://play.hbomax.com/', android: ['com.wbd.hbomax', 'com.wbd.stream'] },
+  {
+    id: 'appletv',
+    name: 'Apple TV',
+    media: 'video',
+    search: (q, c) => `https://tv.apple.com/${lower(c)}/search?term=${q}`,
+    android: ['com.apple.atve.androidtv.appletv'],
+  },
+  {
+    id: 'arte',
+    name: 'Arte',
+    media: 'video',
+    search: (q) => `https://www.arte.tv/fr/search/?q=${q}`,
+    only: 'FR',
+    android: ['tv.arte.plus7'],
+  },
+  { id: 'kindle', name: 'Kindle', media: 'livre', home: (c) => `https://${KINDLE[c]}/`, viaIntent: true, android: ['com.amazon.kindle'] },
+  {
+    id: 'kobo',
+    name: 'Kobo',
+    media: 'livre',
+    search: (q, c) => `https://www.kobo.com/${KOBO[c]}/search?query=${q}`,
+    android: ['com.kobobooks.android'],
+  },
+  {
+    id: 'audible',
+    name: 'Audible',
+    media: 'livre',
+    search: (q, c) => `https://${AUDIBLE[c]}/search?keywords=${q}`,
+    android: ['com.audible.application'],
+  },
 ]
 
 /** L'univers se lit-il en ligne ? Un jeu ne se lance pas depuis un lien. */
@@ -82,6 +157,10 @@ export interface ServiceLink {
   id: ServiceId
   name: string
   url: string
+  /** Adresse que l'appli du service reconnaît (sinon : `url`). */
+  appUrl: string
+  android: string[]
+  viaIntent: boolean
   /** Le service s'ouvre sur son accueil : le titre est copié, à coller dans sa recherche. */
   copy: boolean
 }
@@ -107,17 +186,45 @@ export function streamGroups(
   const groups: StreamGroups = { exact: [], offered: [], search: [], home: [] }
   for (const s of servicesFor(media, country)) {
     if (!chosen.includes(s.id)) continue
-    const exact = found.links?.[s.id]
-    const link = { id: s.id, name: s.name, url: exact ?? s.search?.(q, country) ?? s.home ?? '', copy: !exact && !s.search }
+    const known = found.links?.[s.id]
     // Film : un service peut avoir une page pour un film qu'il ne montre pas en France. Elle ne sert que s'il est annoncé.
-    if (media === 'video') {
-      if (found.offered?.includes(s.id)) groups.offered.push(link)
-      else if (s.search) groups.search.push({ ...link, url: s.search(q, country) })
-      else groups.home.push({ ...link, url: s.home ?? '', copy: true })
-    } else if (exact) groups.exact.push(link)
-    else groups[s.search ? 'search' : 'home'].push(link)
+    const offered = media === 'video' && !!found.offered?.includes(s.id)
+    const exact = media !== 'video' || offered ? known : undefined
+    const home = typeof s.home === 'function' ? s.home(country) : s.home
+    const url = exact ?? s.search?.(q, country) ?? home ?? ''
+    const link: ServiceLink = {
+      id: s.id,
+      name: s.name,
+      url,
+      // Page d'un film chez Prime Video : l'appli attend l'adresse de son bouton « Partager ».
+      appUrl: exact?.replace('https://www.primevideo.com/detail/', 'https://app.primevideo.com/detail?gti=') ?? s.appSearch?.(q) ?? url,
+      android: s.android ?? [],
+      viaIntent: !!s.viaIntent,
+      copy: !exact && !s.search,
+    }
+    groups[offered ? 'offered' : exact ? 'exact' : s.search ? 'search' : 'home'].push(link)
   }
   return groups
+}
+
+export type Device = 'android' | 'ios' | 'other'
+
+/** Sur quoi le site est ouvert (un iPad se présente comme un Mac, mais à écran tactile). */
+export function deviceOf(userAgent: string, touchPoints: number): Device {
+  if (/Android/.test(userAgent)) return 'android'
+  return /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1) ? 'ios' : 'other'
+}
+
+/**
+ * Adresse à ouvrir depuis le site, l'appli du service d'abord :
+ * - Android : un lien « intent » nomme l'appli ; absente, le navigateur prend l'adresse du site (developer.chrome.com/docs/android/intents) ;
+ * - iPhone et iPad : l'adresse que l'appli reconnaît ;
+ * - ordinateur : le site.
+ */
+export function linkFor(l: ServiceLink, device: Device): string {
+  if (device === 'ios') return l.appUrl
+  if (device !== 'android' || !l.viaIntent || !l.android.length) return l.url
+  return `intent://${l.appUrl.replace(/^https:\/\//, '')}#Intent;scheme=https;package=${l.android[0]};S.browser_fallback_url=${encodeURIComponent(l.url)};end`
 }
 
 /** Reconnaît une page d'album et la réécrit pour le pays et l'appli du service ; le reste est ignoré. */

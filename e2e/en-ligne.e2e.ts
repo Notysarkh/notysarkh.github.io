@@ -62,3 +62,27 @@ test('film : annoncé selon JustWatch avec la clé TMDB ; sans clé, recherche e
   await expect(page.getByRole('heading', { name: 'TEST Jeu' })).toBeVisible()
   await expect(page.getByRole('button', { name: /^(Écouter|Regarder|Lire) en ligne$/ })).toHaveCount(0)
 })
+
+test.describe('sur Android', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36' })
+  test('téléphone Android : Prime Video et Kindle nomment leur appli', async ({ page }) => {
+    await fill(page, [item('v', 'TEST Film', { media: 'video' }), item('l', 'TEST Livre', { media: 'livre' })])
+    await setSetting(page, 'platformsSetupDone', 1)
+    await setSetting(page, 'country', 'FR')
+    await setSetting(page, 'streamServices', ['prime', 'kindle'])
+    const sheet = page.getByRole('dialog')
+    await page.goto('/#/cd/v')
+    await page.getByRole('button', { name: 'Regarder en ligne' }).click()
+    await expect(sheet.getByRole('link', { name: /Prime Video/ })).toHaveAttribute(
+      'href',
+      /^intent:.*package=com\.amazon\.avod\.thirdpartyclient;/,
+    )
+    await sheet.getByRole('button', { name: 'Fermer' }).click()
+    await page.goto('/#/cd/l')
+    await page.getByRole('button', { name: 'Lire en ligne' }).click()
+    await expect(sheet.getByRole('link', { name: /Kindle/ })).toHaveAttribute(
+      'href',
+      /^intent:\/\/lire\.amazon\.fr\/.*package=com\.amazon\.kindle;/,
+    )
+  })
+})

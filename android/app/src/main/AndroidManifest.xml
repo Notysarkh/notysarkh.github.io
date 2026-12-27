@@ -56,6 +56,31 @@
         </provider>
     </application>
 
+    <!-- Services en ligne ouverts dans leur appli (OpenServicePlugin.java) : même liste que src/lib/streaming.ts, vérifiée par un test. -->
+    <queries>
+        <package android:name="com.qobuz.music" />
+        <package android:name="deezer.android.app" />
+        <package android:name="com.spotify.music" />
+        <package android:name="com.spotify.lite" />
+        <package android:name="com.apple.android.music" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="com.aspiro.tidal" />
+        <package android:name="com.amazon.mp3" />
+        <package android:name="com.amazon.mp3.galaxy" />
+        <package android:name="com.netflix.mediaclient" />
+        <package android:name="com.amazon.avod.thirdpartyclient" />
+        <package android:name="com.amazon.avod" />
+        <package android:name="com.canal.android.canal" />
+        <package android:name="com.disney.disneyplus" />
+        <package android:name="com.wbd.hbomax" />
+        <package android:name="com.wbd.stream" />
+        <package android:name="com.apple.atve.androidtv.appletv" />
+        <package android:name="tv.arte.plus7" />
+        <package android:name="com.amazon.kindle" />
+        <package android:name="com.kobobooks.android" />
+        <package android:name="com.audible.application" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
