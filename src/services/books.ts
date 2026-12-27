@@ -6,7 +6,7 @@ import { frenchFirst } from '../lib/region'
 import { googleBookByIsbn, isKeylessQuota, searchGoogleBooks } from './googleBooks'
 import { settings } from './settings'
 import { fuzzyTerms } from '../lib/fuzzy'
-import { publisherMatch, type Edition } from '../lib/oldBooks'
+import { publisherRank, sameOpening, shortTitle, type Edition } from '../lib/oldBooks'
 
 // Livres et BD (v2, étape B) : identification par ISBN et recherche par titre / auteur.
 //
@@ -695,7 +695,7 @@ export async function searchBooks(title: string, author: string, edition: Editio
     searchBnfBooks(title, author),
     searchGoogleBooks(title, author),
     searchOpenLibrary(title, author),
-    edition.year ? searchBnfBooks(title, author, edition.year) : Promise.resolve([]),
+    edition.year ? searchBnfBooks(shortTitle(title), author, edition.year) : Promise.resolve([]),
   ])
   if ([bnf, google, ol].every((r) => r.status === 'rejected') && !(dated.status === 'fulfilled' && dated.value.length))
     throw new Error('Aucune base de livres ne répond pour le moment.')
@@ -727,10 +727,11 @@ export async function searchBooks(title: string, author: string, edition: Editio
       .map((x) => x.c)
   // Même année et titre ressemblant : devant, l'éditeur lu en premier (tri stable : l'ordre du titre reste à égalité).
   // Même année mais autre titre (« Esprit de Marivaux ») : après les autres éditions du livre.
-  const maker = (c: Candidate) => publisherMatch(edition.publisher, c.draft.label) ?? 0
+  const maker = (c: Candidate) => publisherRank(edition.publisher, c.draft.label)
   const ofYear = sorted(ok(dated))
-  const sameEdition = ofYear.filter((c) => score(c.draft.title)).sort((a, b) => maker(b) - maker(a))
-  const others = ofYear.filter((c) => !score(c.draft.title))
+  const sameTitle = (c: Candidate) => score(c.draft.title) > 0 || sameOpening(title, c.draft.title)
+  const sameEdition = ofYear.filter(sameTitle).sort((a, b) => maker(b) - maker(a))
+  const others = ofYear.filter((c) => !sameTitle(c))
   const already = new Set(ofYear.map((c) => c.key))
   const fromBnf = ok(bnf).filter((c) => !already.has(c.key))
   if (frenchFirst(settings.country)) return [...sameEdition, ...sorted(fromBnf), ...others, ...fromGoogle, ...sorted(ok(ol))]

@@ -13,7 +13,7 @@ import type { SeenItem } from './vision'
 import { t } from '../i18n'
 import { boardDraft } from '../lib/boardGames'
 import { searchBoardGames } from './boardSearch'
-import { editionDoubt, modernSpelling, plainLetters, publisherMatch } from '../lib/oldBooks'
+import { editionDoubt, modernSpelling, plainLetters, publisherMatch, publisherRank, sameOpening } from '../lib/oldBooks'
 
 // Objets lus sur une photo → fiches, dans les 4 univers. Chaque objet lu est cherché dans les bases de son univers
 // (jeux : RAWG + BnF ; livres : BnF + Open Library ; musique : MusicBrainz + Discogs ; films : TMDB + BnF),
@@ -39,7 +39,7 @@ const sameCreator = (a?: string, b?: string) => !a || !b || similarity(normalize
 /** Le titre du catalogue est-il celui qui a été lu, au besoin allongé (« De l'esprit. [Par C.-A. Helvétius.] ») ? */
 function sameWork(read: string, found: string, close = 0.8): boolean {
   const [t, k] = [key(plainLetters(read)), key(plainLetters(found))]
-  return k === t || k.startsWith(`${t} `) || similarity(k, t) >= close
+  return k === t || k.startsWith(`${t} `) || similarity(k, t) >= close || sameOpening(read, found)
 }
 
 /**
@@ -55,7 +55,7 @@ export function bestCandidate(cands: Candidate[], seen: Pick<SeenItem, 'title' |
   if (seen.year) {
     const [same] = cands
       .filter((c) => c.draft.year === seen.year && sameWork(seen.title, c.draft.title) && sameCreator(c.draft.artist, seen.creator))
-      .sort((a, b) => maker(b) - maker(a))
+      .sort((a, b) => publisherRank(seen.publisher, b.draft.label) - publisherRank(seen.publisher, a.draft.label))
     if (same) return same
   }
   const exact = cands.filter((c) => key(plainLetters(c.draft.title)) === t)

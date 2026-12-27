@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { editionDoubt, modernSpelling, parseEdition, plainLetters, publisherMatch, romanYear } from './oldBooks'
+import {
+  editionDoubt,
+  modernSpelling,
+  parseEdition,
+  plainLetters,
+  publisherMatch,
+  publisherRank,
+  romanYear,
+  sameOpening,
+  shortTitle,
+} from './oldBooks'
 
 describe('livres anciens : édition lue sur la page de titre', () => {
   it('dates en chiffres romains, avec points et formes anciennes', () => {
@@ -33,6 +43,28 @@ describe('livres anciens : édition lue sur la page de titre', () => {
     expect(publisherMatch('Nicolaum du Fossé', 'apud N. Du Fossé, excudebat P. Chevalier')).toBe(0.5)
     expect(publisherMatch('Simon Langlois', 'Saugrain')).toBe(0)
     expect(publisherMatch('Durand', undefined)).toBeUndefined()
+  })
+
+  it('éditeur, à année égale : le bon, puis la notice muette, puis un autre', () => {
+    const rank = (found?: string) => publisherRank('Simon Langlois', found)
+    expect([rank('chez S. Langlois'), rank(undefined), rank('Saugrain')].map(Math.sign)).toEqual([1, 0, -1])
+    expect(publisherRank(undefined, 'Saugrain')).toBe(0)
+  })
+
+  it('même début de titre, aux mots de liaison et à l’orthographe près', () => {
+    const read = 'Dictionnaire de cas de conscience, ou Décisions des plus considérables difficultés'
+    expect(sameOpening(read, 'Dictionnaire des cas de conscience ou decisions des plus considerables difficultez touchant la morale')).toBe(
+      true,
+    )
+    expect(sameOpening(read, 'Dictionnaire des cas de conscience')).toBe(true)
+    expect(sameOpening(read, 'Abrégé du Dictionnaire des cas de conscience de M. Pontas, ou Décisions des plus considérables')).toBe(false)
+    // Trop court pour conclure.
+    expect(sameOpening("De l'esprit", 'Esprit de Marivaux')).toBe(false)
+  })
+
+  it('titre sans son sous-titre, s’il reste assez long', () => {
+    expect(shortTitle('Dictionnaire de cas de conscience, ou Décisions des plus')).toBe('Dictionnaire de cas de conscience')
+    expect(shortTitle("Candide, ou l'Optimisme")).toBe("Candide, ou l'Optimisme")
   })
 
   it('édition incertaine : autre année, ou autre libraire avant 1900', () => {

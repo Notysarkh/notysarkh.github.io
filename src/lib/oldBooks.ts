@@ -1,4 +1,4 @@
-import { normalizeText } from './text'
+import { normalizeText, similarity } from './text'
 
 // Livres anciens (sans ISBN) : l'année et l'éditeur imprimés sur la page de titre disent quelle édition on a en main.
 // Une même œuvre a souvent dix éditions dans le catalogue de la BnF : le titre et l'auteur ne suffisent pas.
@@ -71,6 +71,46 @@ export function publisherMatch(read: string | undefined, found: string | undefin
   const theirs = new Set(nameWords(found ?? ''))
   if (!mine.length || !theirs.size) return undefined
   return mine.filter((w) => theirs.has(w)).length / mine.length
+}
+
+/**
+ * Place de l'éditeur d'une notice, à année égale : celui qu'on a lu (> 0), puis une notice qui n'en dit rien (0),
+ * puis un autre libraire (-1), qui désigne sûrement une autre édition.
+ */
+export function publisherRank(read: string | undefined, found: string | undefined): number {
+  const match = publisherMatch(read, found)
+  return match === undefined ? 0 : match || -1
+}
+
+/** Mots de liaison : d'un catalogue à l'autre, « de cas » devient « des cas » et « & » devient « et ». */
+const LINKS = new Set(['de', 'des', 'du', 'd', 'la', 'le', 'les', 'l', 'et', 'and', 'ou', 'a', 'au', 'aux', 'en'])
+const titleWords = (title: string) =>
+  normalizeText(plainLetters(title))
+    .split(' ')
+    .filter((w) => w && !LINKS.has(w))
+
+/** Sous ce nombre de mots, un début de titre commun ne prouve rien (« De l'esprit » et « Esprit de Marivaux »). */
+const ENOUGH_WORDS = 3
+
+/** Le titre du catalogue commence-t-il comme celui lu, aux mots de liaison et à l'orthographe d'époque près ? */
+export function sameOpening(read: string, found: string): boolean {
+  const all = titleWords(found)
+  // Notice plus courte que le titre lu : le titre sans son sous-titre suffit.
+  const full = titleWords(read)
+  const mine = all.length < full.length ? titleWords(shortTitle(read)) : full
+  const theirs = all.slice(0, mine.length)
+  if (mine.length < ENOUGH_WORDS || theirs.length < mine.length) return false
+  // Premier mot à part : « Abrégé du Dictionnaire… » n'est pas le « Dictionnaire… ».
+  return similarity(mine[0], theirs[0]) >= 0.8 && similarity(mine.join(' '), theirs.join(' ')) >= 0.85
+}
+
+/**
+ * Titre ancien sans son sous-titre (« Dictionnaire de cas de conscience, ou Décisions… ») : son orthographe change
+ * d'une notice à l'autre (« difficultez », « difficultés ») et ferait manquer des éditions de la même année.
+ */
+export function shortTitle(title: string): string {
+  const short = title.split(/\s*(?:[,;:.]\s+|\s)ou\s|\s*[;:]\s/i)[0].trim()
+  return titleWords(short).length >= ENOUGH_WORDS ? short : title
 }
 
 /** Avant 1900, une même année a souvent plusieurs libraires : l'éditeur compte autant que l'année. */

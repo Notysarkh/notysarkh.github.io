@@ -80,6 +80,45 @@ describe('livres anciens sur photo : bonne édition', () => {
     expect(otherEdition(await resolveSeenItem(seen, 'livre'))).toBe(true)
   })
 
+  it('titre lu en entier : l’édition de l’année, même écrite autrement, avant celle de 1847', async () => {
+    const pontas = person('Pontas', 'Jean')
+    const end = 'des plus considérables difficultés touchant la morale'
+    const y1847 = notice(
+      'cb1847',
+      `Dictionnaire de cas de conscience, ou Décisions, par ordre alphabétique, ${end} et la discipline ecclésiastique`,
+      'd1847    ',
+      'Migne',
+      pontas,
+    )
+    const y1741 = notice(
+      'cb1741',
+      `Dictionnaire des cas de conscience ou décisions ${end} & la discipline ecclésiastique : tirées de l'Ecriture, des conciles, des Peres`,
+      'd1741    ',
+      '',
+      pontas,
+    )
+    const saugrain = notice('cbsaug', 'Dictionnaire de cas de conscience, ou Décisions', 'd1741    ', 'Saugrain', pontas)
+    const abrege = notice('cbabr', 'Abrégé du Dictionnaire des cas de conscience de M. Pontas', 'd1741    ', 'Boubers', pontas)
+    const asked = bases([y1847, y1741], [abrege, saugrain, y1741])
+    const item = await resolveSeenItem(
+      {
+        title: `Dictionnaire de cas de conscience, ou Décisions ${end} et la discipline ecclésiastique`,
+        creator: 'Jean Pontas',
+        year: 1741,
+        publisher: 'Simon Langlois',
+        confidence: 'haute',
+      },
+      'livre',
+    )
+    // Notice sans libraire : possible ; Saugrain : sûrement une autre édition.
+    expect(item.candidates.map((c) => c.key.slice(-6))).toEqual(['cb1741', 'cbsaug', 'cb1847', '/cbabr'])
+    expect(item.chosen?.draft.year).toBe(1741)
+    expect(item.chosen?.key).toContain('cb1741')
+    expect(otherEdition(item)).toBe(true)
+    // L'année est cherchée avec le titre court.
+    expect(asked.find((q) => q.includes('publicationdate'))).toContain('"Dictionnaire de cas de conscience"')
+  })
+
   it('sans année lue : une seule question à la BnF, comme avant', async () => {
     const asked = bases([E1772], [])
     const item = await resolveSeenItem({ title: "De l'esprit", publisher: 'Durand', confidence: 'haute' }, 'livre')
