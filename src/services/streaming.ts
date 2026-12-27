@@ -1,6 +1,7 @@
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { Cd } from '../db/types'
 import { mediaOf } from '../lib/media'
-import { pickAlbumLinks, streamMedia, type ExactLinks, type ServiceId } from '../lib/streaming'
+import { pickAlbumLinks, streamMedia, type ExactLinks, type ServiceId, type ServiceLink } from '../lib/streaming'
 import { normalizeText } from '../lib/text'
 import { albumUrls, lookupRelease } from './musicbrainz'
 import { settings } from './settings'
@@ -71,4 +72,17 @@ export function searchTextOf(cd: Cd): string {
   if (mediaOf(cd) === 'video') return cd.title
   const volume = mediaOf(cd) === 'livre' && cd.series && cd.volume ? `${cd.series} ${cd.volume}` : cd.title
   return [volume, cd.isCompilation ? '' : cd.artist].filter(Boolean).join(' ')
+}
+
+/** Module maison (OpenServicePlugin.java) : l'appli du service si elle est installée, sinon le site. */
+const OpenService = registerPlugin<{
+  open(o: { appUrl: string; url: string; packages: string[]; text: string }): Promise<{ how: 'link' | 'app' | 'web' }>
+}>('OpenService')
+
+/** Appli Android : ouvre le service dans son appli. Ailleurs, rend `false` : le lien fait son travail tout seul. */
+export function openInApp(l: ServiceLink, text: string): boolean {
+  if (Capacitor.getPlatform() !== 'android') return false
+  // Sans page ni recherche à donner, on ouvre l'appli elle-même ; le module copie le titre.
+  OpenService.open({ appUrl: l.copy ? '' : l.appUrl, url: l.url, packages: l.android, text }).catch(() => window.open(l.url, '_blank'))
+  return true
 }

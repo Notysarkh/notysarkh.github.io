@@ -114,5 +114,6 @@
 - **Choix de l'utilisateur** : un volet avec ses services (option A), ouvert par un bouton sur la pochette, en face de l'appareil photo.
 - **Rien n'est promis** : page de l'album si MusicBrainz la connaît, film « dans un abonnement, selon JustWatch » (clé TMDB, source à citer), sinon recherche. Un numéro Netflix sur Wikidata ne prouve pas que le film est visible en France : il ne sert que si JustWatch l'annonce.
 - **Livres** : recherche seulement, aucune source ne relie un livre papier à son édition numérique. **Jeux** : pas de bouton.
-- **Sans adresse de recherche connue** (Canal+, Disney+, HBO Max) : l'accueil du service s'ouvre et le titre est copié.
+- **L'appli du service d'abord** (demande du 28/12) : dans l'appli Android, `OpenServicePlugin.java` donne l'adresse à l'appli, sinon l'ouvre avec le titre copié, sinon ouvre le site. Sur le site, un lien `intent://` nomme l'appli pour Prime Video et Kindle ; les autres passent par les liens habituels du téléphone. Kindle ouvre la bibliothèque, plus la boutique.
+- **Sans adresse de recherche connue** (Kindle, Canal+, Disney+, HBO Max) : l'accueil du service s'ouvre et le titre est copié.
 - **Étape 2, pas commencée** : lancer la lecture chez soi depuis un NAS, dans le même volet. Commander un lecteur existant plutôt qu'en écrire un. Le NAS écarté le 19/12 concernait la sauvegarde.

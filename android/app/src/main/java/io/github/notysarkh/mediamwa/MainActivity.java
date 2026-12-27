@@ -16,6 +16,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SplashThemePlugin.class);
         // Recherches longues quand l'appli est réduite : notification permanente avec l'avancement.
         registerPlugin(BackgroundWorkPlugin.class);
+        // « Écouter / Regarder / Lire » : l'appli du service d'abord.
+        registerPlugin(OpenServicePlugin.class);
         super.onCreate(savedInstanceState);
         IncomingFilePlugin.keep(this, getIntent());
     }
