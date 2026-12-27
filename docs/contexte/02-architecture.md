@@ -34,6 +34,7 @@ scripts/       i18n-leftovers.mjs (textes français restants)
 | Rangement | `layout.ts` (computeLayout, applyLayout, insertionsFor : à préparer une fois pour toute une liste), `shelving.ts`, `freeShelving.ts` (sur place), `classification.ts` |
 | Profiter | `tonight.ts` (« Ce soir ? »), `history.ts`, `pile.ts`, `loans.ts`, `stats.ts`, `valueHistory.ts` |
 | Brocante et achats | `brocante.ts`, `brocanteStore.ts`, `wishlist.ts`, `editions.ts` (« Acheter »), `lib/shops.ts` (liens des boutiques), `sales.ts`, `shareLists.ts` |
+| Écouter, regarder, lire en ligne | `lib/streaming.ts` (services et adresses), `streaming.ts` (page exacte par MusicBrainz ou Wikidata, abonnements par TMDB), `StreamSheet.vue` |
 | Mes manques | `gaps.ts` (numéros absents), `gapsOnline.ts` et `lib/gapsOnline.ts` (recherche en ligne), `autoGaps.ts` et `additions.ts` (toute seule après des ajouts), `releases.ts` (nouveautés des séries) |
 | Partager | `sharedCollection.ts` (fichier pour les proches, base à part `mediamwa-partages`), `household.ts` (Mon foyer : fusion + suppressions `deletedItems`) |
 | Jeux de société | `lib/boardGames.ts`, `boardSearch.ts`, `wikidata.ts` |

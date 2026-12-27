@@ -2,6 +2,10 @@
 
 Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de Paris de la mise en ligne ; 1.… avant le 19/12/2026). Le site installé se met à jour tout seul à la prochaine ouverture ; les applis Android et iPhone, par leur magasin.
 
+## À venir
+
+- **Écouter, regarder ou lire en ligne** : sur la pochette d'une fiche, un bouton ouvre l'objet dans tes services (Qobuz, Deezer, Netflix, Kindle…), cochés une fois. L'album s'ouvre à sa page quand elle est connue ; pour un film, la clé TMDB montre dans quels abonnements il est annoncé ; sinon, le service cherche le titre.
+
 ## 26 décembre 2026
 
 - **Nouvelle identité.** Fond neutre (blanc, ou presque noir en sombre) : la couleur vient de tes pochettes et des univers. Sur l'accueil, chaque univers montre ses dernières pochettes, et les raccourcis tiennent sur deux lignes. La fiche met la pochette en grand, avec sa couleur derrière. La Collection montre trois pochettes par ligne.

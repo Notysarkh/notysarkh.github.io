@@ -1,7 +1,8 @@
 import { normalizeText } from '../lib/text'
 import { Throttle, throttledJson, type Priority } from '../lib/throttle'
 import { settings } from './settings'
-import { tmdbLanguage } from '../lib/region'
+import { tmdbLanguage, type Country } from '../lib/region'
+import { serviceOfProvider, type ServiceId } from '../lib/streaming'
 
 // TMDB (The Movie Database, https://www.themoviedb.org) : complément pour les films et séries.
 // Il ne connaît pas les codes-barres, mais il donne l'affiche, l'année de sortie du film,
@@ -240,6 +241,16 @@ export async function searchTmdbShows(name: string, priority: Priority = 'high')
 /** Une série et ses saisons. */
 export async function tmdbShow(id: number, priority: Priority = 'high'): Promise<TmdbShow> {
   return toShow(await get<RawShow>(`tv/${id}`, {}, priority))
+}
+
+/** Les services du pays où un film (« movie:194 ») ou une série (« tv:1399 ») est annoncé sans supplément. Données JustWatch, à citer. */
+export async function tmdbOffers(tmdbId: string, country: Country, priority: Priority = 'high'): Promise<ServiceId[]> {
+  if (!/^(movie|tv):\d+$/.test(tmdbId)) return []
+  type Offers = Partial<Record<'flatrate' | 'free' | 'ads', { provider_name: string }[]>>
+  const data = await get<{ results?: Record<string, Offers | undefined> }>(`${tmdbId.replace(':', '/')}/watch/providers`, {}, priority)
+  const o = data.results?.[country]
+  const names = [...(o?.flatrate ?? []), ...(o?.free ?? []), ...(o?.ads ?? [])].map((p) => serviceOfProvider(p.provider_name))
+  return [...new Set(names.filter((id): id is ServiceId => !!id))]
 }
 
 /** Vérifie la clé (bouton « Tester » des Réglages). */

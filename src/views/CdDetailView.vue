@@ -15,6 +15,7 @@ import ItemLoan from '../components/item/ItemLoan.vue'
 import ItemPlace from '../components/item/ItemPlace.vue'
 import ItemTags from '../components/item/ItemTags.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
+import StreamSheet from '../components/StreamSheet.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import PileSwitch from '../components/PileSwitch.vue'
 import { fmtMinutes } from '../services/tonight'
@@ -25,6 +26,7 @@ import { saveItem } from '../services/itemEdit'
 import { offerUndo } from '../services/undo'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { mediaOf } from '../lib/media'
+import { streamMedia } from '../lib/streaming'
 import { shown, plural, t } from '../i18n'
 import { leaveItemTo } from '../services/screenState'
 
@@ -207,6 +209,14 @@ watch(
 /** Fiche sans code (même notée « Sans code-barres ») : le bouton pour l'ajouter. */
 const canAddCode = computed(() => !!live.value && !live.value.barcode && !live.value.personalCompilation)
 
+// --- « Écouter / Regarder / Lire » : l'objet dans mes services en ligne (un CD gravé n'y est pas) ---
+const streamSheet = ref<InstanceType<typeof StreamSheet>>()
+const streamKind = computed(() => (live.value && !live.value.personalCompilation ? streamMedia(mediaOf(live.value)) : undefined))
+const STREAM_LABELS = { cd: 'Écouter en ligne', video: 'Regarder en ligne', livre: 'Lire en ligne' } as const
+function openStream() {
+  if (live.value) streamSheet.value?.open(live.value)
+}
+
 /** Infos utiles en lecture (le formulaire complet reste derrière « Modifier »). */
 const readInfo = computed(() => {
   const cd = live.value
@@ -268,6 +278,16 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
               >
                 <Icon name="camera" />
               </button>
+              <button
+                v-if="streamKind && !photoOpen && !editing"
+                type="button"
+                class="photo-btn photo-corner stream-btn"
+                :aria-label="t(STREAM_LABELS[streamKind])"
+                :title="t(STREAM_LABELS[streamKind])"
+                @click="openStream"
+              >
+                <Icon :name="streamKind === 'livre' ? 'book' : 'play'" />
+              </button>
             </template>
           </CoverImage>
           <button v-if="edited.coverPhoto && !photoOpen && edited.coverUrls.length" class="linkish small" @click="setPhoto(undefined)">
@@ -306,6 +326,8 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
         <PhotoCapture :has-photo="!!edited.coverPhoto" :max-size="480" @photo="setPhoto" />
         <button class="btn btn-small" @click="photoOpen = false">{{ t('Annuler') }}</button>
       </section>
+
+      <StreamSheet ref="streamSheet" />
 
       <ItemPlace v-if="live" :key="live.id" :cd="live" />
 
@@ -491,6 +513,11 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
   border: 0;
   cursor: pointer;
   font: inherit;
+}
+/* En face de l'appareil photo. */
+.photo-corner.stream-btn {
+  right: auto;
+  left: 6px;
 }
 /* Cadre vide : tout le cadre est cliquable, l'appareil photo au milieu. */
 .photo-empty {

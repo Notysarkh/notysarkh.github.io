@@ -3,6 +3,7 @@ import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { mediaInfo, type MediaKind } from '../lib/media'
+import { streamMedia } from '../lib/streaming'
 import { currentMedia, settings } from '../services/settings'
 import { t } from '../i18n'
 
@@ -103,6 +104,13 @@ defineExpose({ open })
           <span
             ><strong>{{ t('Collection') }}</strong>
             {{ t('Tes {many} en liste ou en pochettes, et les fiches incertaines à vérifier.', { many: media.many }) }}</span
+          >
+        </li>
+        <li v-if="streamMedia(media.id)">
+          <Icon name="play" />
+          <span
+            ><strong>{{ t('En ligne') }}</strong>
+            {{ t('Sur une fiche, le bouton de gauche de la pochette l’ouvre dans tes services (Qobuz, Netflix, Kindle…).') }}</span
           >
         </li>
         <li>

@@ -1,3 +1,4 @@
+import type { ExactLinks } from '../lib/streaming'
 import type { Candidate, CdDraft, Platform } from '../db/types'
 import { platformFromText } from '../lib/platforms'
 import { invertPersonName } from './books'
@@ -487,6 +488,26 @@ async function sparql<Row>(query: string, priority: Priority): Promise<Row[]> {
   const params = new URLSearchParams({ query, format: 'json' })
   const data = await throttledJson<{ results?: { bindings?: Row[] } }>(throttle, `${SPARQL}?${params}`, {}, priority, 0)
   return data.results?.bindings ?? []
+}
+
+/** Pages d'un film ou d'une série chez Netflix, Disney+ et Prime Video. Elles ne disent pas s'il y est visible aujourd'hui. */
+export async function filmPages(tmdbId: string, priority: Priority = 'high'): Promise<ExactLinks> {
+  const [, kind, id] = /^(movie|tv):(\d+)$/.exec(tmdbId) ?? []
+  if (!id) return {}
+  const rows = await sparql<Partial<Record<'netflix' | 'disney' | 'prime', { value: string }>>>(
+    `SELECT ?netflix ?disney ?prime WHERE { ?i wdt:${kind === 'tv' ? 'P4983' : 'P4947'} "${id}". ` +
+      'OPTIONAL { ?i wdt:P1874 ?netflix } OPTIONAL { ?i wdt:P13902 ?disney } OPTIONAL { ?i wdt:P14462 ?prime } } LIMIT 1',
+    priority,
+  )
+  const page = (key: 'netflix' | 'disney' | 'prime', shape: RegExp, base: string) => {
+    const v = rows[0]?.[key]?.value
+    return v && shape.test(v) ? { [key]: base + v } : {}
+  }
+  return {
+    ...page('netflix', /^\d+$/, 'https://www.netflix.com/title/'),
+    ...page('disney', /^entity-[\w-]+$/, 'https://www.disneyplus.com/browse/'),
+    ...page('prime', /^amzn1\.dv\.gti\.[\w-]+$/, 'https://www.primevideo.com/detail/'),
+  }
 }
 
 /** Les détails (SPARQL) des objets trouvés, en ne gardant que les jeux de société. */

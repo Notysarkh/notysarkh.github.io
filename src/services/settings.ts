@@ -135,6 +135,8 @@ export interface Settings {
   gapsOnline: GapsOnline
   /** Mes manques : titres trouvés en ligne que tu as écartés (✕ « ne m'intéresse pas »). */
   gapsIgnored: string[]
+  /** « Écouter / Regarder / Lire » : mes services en ligne, tous univers confondus. Propre à l'appareil (pas dans les sauvegardes). */
+  streamServices: string[]
   /** Nouveautés de tes séries (20/12/2026) : dernières vérifications et nouveautés trouvées. Propres à l'appareil. */
   releases: ReleasesState
   /** Nouveautés écartées (« r:<id> ») et séries que tu ne suis plus (« s:<clé> »). Gardées dans la sauvegarde. */
@@ -222,6 +224,7 @@ const DEFAULTS: Settings = {
   seriesTotals: {},
   gapsOnline: { at: 0, totals: {}, lists: [] },
   gapsIgnored: [],
+  streamServices: [],
   releases: { checked: {}, found: [] },
   releasesIgnored: [],
   platformsSetupDone: 0,

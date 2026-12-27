@@ -61,6 +61,7 @@ const ICONS = {
   pencil: 'pencil-simple',
   phone: 'device-mobile',
   pin: 'map-pin',
+  play: 'play',
   plus: 'plus',
   printer: 'printer',
   puzzle: 'puzzle-piece',
