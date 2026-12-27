@@ -99,3 +99,11 @@
 - **« Annuler » (8 s, `offerUndo`)** : seulement quand ce qu'on touche disparaît ou perd une info (supprimer, écarter, « Rendu », « C'est bon », retirer de la file, photo remplacée, vente annulée).
 - **Question avant d'agir** : seulement pour ce qui touche beaucoup d'objets et ne s'annule pas ensuite (fusionner deux thèmes, remettre « rangés » à zéro, tout effacer).
 - **Envies** : la même étoile partout où l'on ajoute d'un appui (Mes manques, Brocante), vide ou pleine.
+
+## Livres anciens, sans ISBN (27/12/2026)
+
+- **Choix de l'utilisateur** : mieux choisir l'édition, sans nouvelle base (le Sudoc reste à essayer depuis l'appli ; ne pas le proposer sans preuve qu'il apporte quelque chose).
+- **Lecture par Claude** : pour un livre, le champ `format` rend l'année et l'éditeur imprimés (« annee=1769 ; editeur=Durand »), comme les infos de boîte des jeux de société. Le relais garde donc la même forme de réponse, et les anciennes versions de l'appli ignorent ce champ.
+- **Recherche** : si l'année est lue, la BnF est interrogée une 2e fois avec elle ; ces notices passent devant, l'éditeur lu en premier. Titre recopié lettre à lettre (V pour U, s long lu f) : 2e essai avec l'écriture d'aujourd'hui, seulement si rien n'est trouvé (`lib/oldBooks.ts`).
+- **« Édition à vérifier »** : autre année que celle lue, ou, avant 1900, autre libraire. Sans année lue, l'appli ne peut pas le savoir et ne signale rien.
+- **Lecture sans clé** : pas adaptée aux pages de titre anciennes (elle prend les plus grosses lettres pour le titre).

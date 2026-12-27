@@ -13,6 +13,7 @@ import type { SeenItem } from './vision'
 import { t } from '../i18n'
 import { boardDraft } from '../lib/boardGames'
 import { searchBoardGames } from './boardSearch'
+import { editionDoubt, modernSpelling, plainLetters, publisherMatch } from '../lib/oldBooks'
 
 // Objets lus sur une photo → fiches, dans les 4 univers. Chaque objet lu est cherché dans les bases de son univers
 // (jeux : RAWG + BnF ; livres : BnF + Open Library ; musique : MusicBrainz + Discogs ; films : TMDB + BnF),
@@ -35,17 +36,33 @@ export const key = (title: string): string => bareKey(title) || normalizeText(ti
 
 const sameCreator = (a?: string, b?: string) => !a || !b || similarity(normalizeText(a), normalizeText(b)) >= 0.6
 
+/** Le titre du catalogue est-il celui qui a été lu, au besoin allongé (« De l'esprit. [Par C.-A. Helvétius.] ») ? */
+function sameWork(read: string, found: string, close = 0.8): boolean {
+  const [t, k] = [key(plainLetters(read)), key(plainLetters(found))]
+  return k === t || k.startsWith(`${t} `) || similarity(k, t) >= close
+}
+
 /**
  * Le résultat le plus proche de ce qui a été lu : titre identique (et, à égalité, auteur / artiste le plus proche),
  * sinon le plus ressemblant s'il l'est assez.
  */
-export function bestCandidate(cands: Candidate[], seen: Pick<SeenItem, 'title' | 'creator'>): Candidate | undefined {
-  const t = key(seen.title)
+export function bestCandidate(cands: Candidate[], seen: Pick<SeenItem, 'title' | 'creator' | 'year' | 'publisher'>): Candidate | undefined {
+  const t = key(plainLetters(seen.title))
   const creatorScore = (c: Candidate) => (seen.creator ? similarity(normalizeText(c.draft.artist), normalizeText(seen.creator)) : 0)
-  const exact = cands.filter((c) => key(c.draft.title) === t)
-  // À titre égal : l'auteur / artiste le plus proche, puis une édition avec un numéro de tome (utile pour les séries).
+  const maker = (c: Candidate) => publisherMatch(seen.publisher, c.draft.label) ?? 0
+  // Livre dont l'année est lue : une notice de cette année passe avant un titre identique d'une autre édition. Les
+  // catalogues allongent les titres anciens (« Dictionnaire de cas de conscience, ou Décisions… ») : le début suffit.
+  if (seen.year) {
+    const [same] = cands
+      .filter((c) => c.draft.year === seen.year && sameWork(seen.title, c.draft.title) && sameCreator(c.draft.artist, seen.creator))
+      .sort((a, b) => maker(b) - maker(a))
+    if (same) return same
+  }
+  const exact = cands.filter((c) => key(plainLetters(c.draft.title)) === t)
+  // À titre égal : l'auteur / artiste le plus proche, puis une édition avec un numéro de tome (utile pour les séries), puis l'éditeur lu.
   const numbered = (c: Candidate) => (c.draft.series && c.draft.volume ? 1 : 0)
-  if (exact.length) return [...exact].sort((a, b) => creatorScore(b) - creatorScore(a) || numbered(b) - numbered(a))[0]
+  if (exact.length)
+    return [...exact].sort((a, b) => creatorScore(b) - creatorScore(a) || numbered(b) - numbered(a) || maker(b) - maker(a))[0]
   const scored = cands
     .map((c) => {
       const title = Math.max(similarity(key(c.draft.title), t), key(c.draft.title).startsWith(t) ? 0.8 : 0)
@@ -96,9 +113,10 @@ export async function searchItems(seen: SeenItem, media: MediaKind, code?: strin
   if (media === 'video') return searchFilms(seen.title)
   if (media === 'societe') return searchBoardGames(seen.title, seen.creator, seen.board, 'high', code)
   if (media === 'livre') {
-    const found = await searchBooks(seen.title, seen.creator ?? '')
+    const title = plainLetters(seen.title)
+    const found = await searchBooks(title, seen.creator ?? '', seen)
     // L'auteur lu a pu être mal écrit : on réessaie avec le titre seul.
-    return found.length || !seen.creator ? found : searchBooks(seen.title, '')
+    return found.length || !seen.creator ? found : searchBooks(title, '', seen)
   }
   const artist = seen.creator && !/^compilation$/i.test(seen.creator) ? seen.creator : ''
   const found = (await searchByText(artist, seen.title)).candidates
@@ -109,6 +127,17 @@ export async function searchItems(seen: SeenItem, media: MediaKind, code?: strin
 export async function resolveSeenItem(seen: SeenItem, media: MediaKind, code?: string): Promise<PhotoItem> {
   try {
     let candidates = (await searchItems(seen, media, code)).slice(0, 8)
+    // Livre ancien recopié lettre à lettre (« BIBLIORVM », « confcience ») : 2e essai avec l'écriture d'aujourd'hui.
+    if (media === 'livre' && !candidates.length) {
+      const title = modernSpelling(seen.title)
+      if (title !== plainLetters(seen.title)) {
+        const other = (await searchItems({ ...seen, title }, media)).slice(0, 8)
+        if (other.length) {
+          seen = { ...seen, title }
+          candidates = other
+        }
+      }
+    }
     // Lecture sans clé : « ARMST™ », « FINAL FANTASY XI » (pour XII)… On essaie les autres lectures, et on garde
     // la première qui trouve un titre identique (ou, si rien n'avait été trouvé, la première qui trouve quelque chose).
     const exactly = (cands: Candidate[], title: string) => cands.some((c) => key(c.draft.title) === key(title))
@@ -175,6 +204,8 @@ function emptyDraft(seen: SeenItem, media: MediaKind): CdDraft {
       thicknessMm: 20,
       heightCm: 20,
       volume: seen.volume,
+      year: seen.year,
+      label: seen.publisher,
     }
   }
   if (media === 'video') {
@@ -203,6 +234,14 @@ function emptyDraft(seen: SeenItem, media: MediaKind): CdDraft {
   }
 }
 
+/** Livre : le résultat retenu est peut-être une autre édition que celle lue sur la photo (autre année, ou autre libraire). */
+export function otherEdition({ seen, chosen }: PhotoItem): boolean {
+  if (chosen?.draft.media !== 'livre') return false
+  // Titre seulement ressemblant, et un autre éditeur : sans doute un autre livre.
+  const otherBook = !sameWork(seen.title, chosen.draft.title, 0.9) && publisherMatch(seen.publisher, chosen.draft.label) === 0
+  return otherBook || editionDoubt(seen, chosen.draft)
+}
+
 /**
  * La fiche à ajouter : le résultat retenu (ou le titre lu seul), avec la console (jeux) ou le support (films,
  * musique) choisis. Identifiée si la lecture est sûre et un résultat trouvé ; sinon « à vérifier ».
@@ -222,7 +261,11 @@ export function draftForPhotoItem(
     const support = choice.support ?? item.seen.support
     if (support) base = withSupport(base, support)
   }
-  if (media === 'livre' && item.seen.volume && base.volume == null && base.series) base.volume = item.seen.volume
+  // Un tome lu sur un livre ancien est gardé même sans série : la notice décrit l'ensemble des volumes.
+  if (media === 'livre' && item.seen.volume && base.volume == null && (base.series || (item.seen.year ?? 9999) < 1900)) {
+    base.volume = item.seen.volume
+  }
+  if (otherEdition(item)) missing = 'Édition à vérifier'
   const sure = !!item.chosen && item.seen.confidence !== 'basse' && !missing
   return {
     ...base,

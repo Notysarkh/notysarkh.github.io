@@ -17,7 +17,7 @@ import { shrinkPhoto } from '../lib/image'
 import { platformLabel } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { addCd } from '../services/collection'
-import { alreadyOwnedItem, draftForPhotoItem, resolveSeenItems, sameItem, type PhotoItem } from '../services/photoItems'
+import { alreadyOwnedItem, draftForPhotoItem, otherEdition, resolveSeenItems, sameItem, type PhotoItem } from '../services/photoItems'
 import { saveSetting, settings } from '../services/settings'
 import { canReadWithClaude, type SeenItem } from '../services/vision'
 import { demoStepLabel } from '../services/demo'
@@ -306,9 +306,12 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
             <span v-if="row.seen.confidence !== 'haute'" class="badge badge-warn">{{
               row.seen.confidence === 'basse' ? t('lecture basse') : t('lecture moyenne')
             }}</span>
+            <span v-if="otherEdition(row)" class="badge badge-warn">{{ t('Édition à vérifier') }}</span>
           </div>
           <span class="small muted">
             {{ t('Lu : « {title} »', { title: row.seen.title }) }}<template v-if="row.seen.creator"> · {{ row.seen.creator }}</template
+            ><template v-if="row.seen.publisher"> · {{ row.seen.publisher }}</template
+            ><template v-if="row.seen.year"> · {{ row.seen.year }}</template
             ><template v-if="row.seen.volume"> · {{ t('n° {n}', { n: row.seen.volume }) }}</template
             ><template v-if="row.seen.platform"> · {{ platformLabel(row.seen.platform) }}</template>
           </span>
@@ -327,6 +330,7 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
             <option v-for="c in row.candidates" :key="c.key" :value="c.key">
               {{ c.draft.title }}<template v-if="!isGame && c.draft.artist"> · {{ c.draft.artist }}</template
               ><template v-if="c.draft.platform"> · {{ platformLabel(c.draft.platform) }}</template
+              ><template v-if="row.seen.year && c.draft.label"> · {{ c.draft.label }}</template
               ><template v-if="c.draft.year"> · {{ c.draft.year }}</template>
             </option>
           </select>
