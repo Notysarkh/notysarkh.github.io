@@ -108,3 +108,11 @@
 - **Titres longs** (retour du 27/12, Pontas 1741 : l'édition de 1847 passait devant) : le début du titre est comparé sans les mots de liaison (« de cas » = « des cas »), l'année est cherchée avec le titre sans sous-titre, et, à année égale, une notice sans libraire passe avant celle d'un autre libraire.
 - **« Édition à vérifier »** : autre année que celle lue, ou, avant 1900, autre libraire. Sans année lue, l'appli ne peut pas le savoir et ne signale rien.
 - **Lecture sans clé** : pas adaptée aux pages de titre anciennes (elle prend les plus grosses lettres pour le titre).
+
+## Écouter, regarder, lire en ligne (27/12/2026)
+
+- **Choix de l'utilisateur** : un volet avec ses services (option A), ouvert par un bouton sur la pochette, en face de l'appareil photo.
+- **Rien n'est promis** : page de l'album si MusicBrainz la connaît, film « dans un abonnement, selon JustWatch » (clé TMDB, source à citer), sinon recherche. Un numéro Netflix sur Wikidata ne prouve pas que le film est visible en France : il ne sert que si JustWatch l'annonce.
+- **Livres** : recherche seulement, aucune source ne relie un livre papier à son édition numérique. **Jeux** : pas de bouton.
+- **Sans adresse de recherche connue** (Canal+, Disney+, HBO Max) : l'accueil du service s'ouvre et le titre est copié.
+- **Étape 2, pas commencée** : lancer la lecture chez soi depuis un NAS, dans le même volet. Commander un lecteur existant plutôt qu'en écrire un. Le NAS écarté le 19/12 concernait la sauvegarde.

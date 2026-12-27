@@ -133,6 +133,16 @@ export async function discogsPageOfGroup(id: string, priority: Priority = 'high'
   return url && /^https:\/\/www\.discogs\.com\/master\/\d+$/.test(url) ? url : undefined
 }
 
+/** Les liens vers d'autres sites (écoute, achat) de toutes les éditions d'un album (100 au plus). */
+export async function albumUrls(id: string, priority: Priority = 'high'): Promise<{ barcode?: string | null; urls: string[] }[]> {
+  type Linked = { barcode?: string | null; relations?: { ended?: boolean; url?: { resource: string } }[] }
+  const data = await get<{ releases?: Linked[] }>('release', { 'release-group': id, inc: 'url-rels', limit: '100' }, priority)
+  return (data.releases ?? []).map((r) => ({
+    barcode: r.barcode,
+    urls: (r.relations ?? []).flatMap((x) => (x.url && !x.ended ? [x.url.resource] : [])),
+  }))
+}
+
 export interface MbArtist {
   id: string
   name: string

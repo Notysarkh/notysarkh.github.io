@@ -38,7 +38,7 @@
 - **Partager ma collection** (13/12) : par fichier (.txt, Chrome refuse de partager un .json), page autonome `#/partage`, base à part `mediamwa-partages`. Lien de secours pour les petits partages : écarté.
 - **Boutiques** (19 et 26/12) : « Chercher chez… » et « Acheter » rendent service, **sans commission**. Adresses dans `src/lib/shops.ts`. Écartés : les prix (accord eBay, Amazon et Fnac réservés aux affiliés). Liens sponsorisés : place prévue (`PARTNERS`), rien d'allumé ; les conditions sont écrites à côté.
 - **« Acheter »** (26/12) : choix de l'édition (`services/editions.ts` : BnF, MusicBrainz, Open Library hors de France), groupe « En magasin » pour la musique. Le code est gardé dans `Wish.barcode`, qui ne restreint pas l'envie en Brocante.
-- **NAS** : abandonné (19/12).
+- **NAS** : abandonné pour la sauvegarde (19/12). Pour la lecture, voir « Écouter, regarder, lire en ligne » dans [04-decisions.md](04-decisions.md).
 - **Scanner à 3 portes** (15/12) : code-barres, « Lire une photo », « Par titre ». Le lecteur « téléphone » n'existe que dans les applis (`registerPhoneReader`).
 
 ## Petites limites connues (laissées de côté exprès)

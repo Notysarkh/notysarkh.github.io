@@ -27,6 +27,11 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
     note: 'Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.',
     logo: tmdbLogo,
   },
+  {
+    name: 'JustWatch',
+    url: 'https://www.justwatch.com',
+    note: 'Films et séries dans les abonnements de ton pays (données reçues par TMDB).',
+  },
   { name: 'OMDb', url: 'https://www.omdbapi.com', note: 'Notes de films.' },
   { name: 'RAWG', url: 'https://rawg.io', note: 'Données et images de jeux vidéo.' },
   { name: 'BnF', url: 'https://catalogue.bnf.fr', note: 'Catalogue général de la Bibliothèque nationale de France.' },
@@ -85,7 +90,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
         <li>{{ t('Chaque clé n’est envoyée qu’à son propre service.') }}</li>
         <li>{{ t('Les images viennent de ces services, qui voient ton adresse IP (comme tout site).') }}</li>
         <li>
-          {{ t('Sites de vente : ouverts seulement quand tu touches un lien.') }}
+          {{ t('Sites de vente et services en ligne : ouverts seulement quand tu touches un lien.') }}
         </li>
         <li v-if="!isNativeApp()">{{ t('Hébergement : GitHub Pages, qui voit ton adresse IP au chargement.') }}</li>
       </ul>

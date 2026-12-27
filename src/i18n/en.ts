@@ -1364,7 +1364,6 @@ export const EN: Record<string, string> = {
     'Photos: sent to Anthropic only if you have a key and ask for them to be read.',
   'Les images viennent de ces services, qui voient ton adresse IP (comme tout site).':
     'Pictures come from these services, which see your IP address (like any website).',
-  'Sites de vente : ouverts seulement quand tu touches un lien.': 'Sale sites: opened only when you tap a link.',
   'Hébergement : GitHub Pages, qui voit ton adresse IP au chargement.': 'Hosting: GitHub Pages, which sees your IP address on load.',
   'Vérifie le support et le nombre de disques : ils décident de la place occupée.':
     'Check the format and number of discs: they decide the space taken.',
@@ -2573,4 +2572,25 @@ export const EN: Record<string, string> = {
   'Choix forcé retiré : {name}': 'Forced choice removed: {name}',
   'Photo remplacée': 'Photo replaced',
   'Photo retirée': 'Photo removed',
+  Écouter: 'Listen',
+  Regarder: 'Watch',
+  Lire: 'Read',
+  'Écouter en ligne': 'Listen online',
+  'Regarder en ligne': 'Watch online',
+  'Lire en ligne': 'Read online',
+  'Ouvrir l’album': 'Open the album',
+  'Dans un abonnement, selon JustWatch': 'In a subscription, according to JustWatch',
+  'Chercher le titre': 'Search the title',
+  'Ouvrir le service, titre copié': 'Open the service, title copied',
+  'Mes services': 'My services',
+  'Voir les liens': 'See the links',
+  'Recherche des liens…': 'Looking for links…',
+  'Clé TMDB (gratuite) : voir où il est proposé': 'TMDB key (free): see where it is available',
+  'Sites de vente et services en ligne : ouverts seulement quand tu touches un lien.':
+    'Shops and online services: opened only when you tap a link.',
+  'En ligne': 'Online',
+  'Sur une fiche, le bouton de gauche de la pochette l’ouvre dans tes services (Qobuz, Netflix, Kindle…).':
+    'On an item, the left button on the cover opens it in your services (Qobuz, Netflix, Kindle…).',
+  'Films et séries dans les abonnements de ton pays (données reçues par TMDB).':
+    'Films and series in your country’s subscriptions (data received through TMDB).',
 }
