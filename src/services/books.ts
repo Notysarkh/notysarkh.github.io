@@ -6,6 +6,7 @@ import { frenchFirst } from '../lib/region'
 import { googleBookByIsbn, isKeylessQuota, searchGoogleBooks } from './googleBooks'
 import { settings } from './settings'
 import { fuzzyTerms } from '../lib/fuzzy'
+import { publisherMatch, type Edition } from '../lib/oldBooks'
 
 // Livres et BD (v2, étape B) : identification par ISBN et recherche par titre / auteur.
 //
@@ -315,7 +316,16 @@ export function bookDraftFromBnf(r: BnfRecord, isbn?: string): CdDraft {
     .map(person)
     .filter((p): p is { display: string; sort: string } => !!p)
   const responsibility = cleanResponsibility(first(r, '200', 'f'))
-  const author = people[0] ?? (responsibility ? { display: responsibility, sort: invertPersonName(responsibility) } : null)
+  // Ni personne ni mention d'auteur : l'institution (« Ministère des affaires étrangères »), si la BnF la donne comme auteur.
+  const body = r.fields.find((f) => f.tag === '710' && (!f.sub['4'] || f.sub['4'].includes('070')))
+  const bodyName = (body?.sub.b?.at(-1) ?? body?.sub.a?.[0])?.trim()
+  const author =
+    people[0] ??
+    (responsibility
+      ? { display: responsibility, sort: invertPersonName(responsibility) }
+      : bodyName
+        ? { display: bodyName, sort: bodyName }
+        : null)
   const authors = people.length > 1 ? `${people[0].display} & ${people[1].display}` : (author?.display ?? 'Auteur inconnu')
 
   const publisher = first(r, '214', 'c') ?? first(r, '210', 'c')
@@ -644,14 +654,22 @@ async function fuzzyOpenLibrary(title: string, author: string): Promise<Candidat
   return q ? openLibrarySearch({ q }) : []
 }
 
-async function searchBnfBooks(title: string, author: string): Promise<Candidate[]> {
+/** Une notice en plusieurs volumes couvre des années (« 1610-1611 ») : dernière année, ou la première s'il n'y en a qu'une. */
+function lastYear(r: BnfRecord): number | undefined {
+  return num(first(r, '100', 'a')?.slice(13, 17)) ?? num(first(r, '100', 'a')?.slice(9, 13))
+}
+
+async function searchBnfBooks(title: string, author: string, year?: number): Promise<Candidate[]> {
   const parts = [title.trim() && `bib.title all ${cql(title)}`, author.trim() && `bib.author all ${cql(author)}`].filter(Boolean)
   if (!parts.length) return []
+  if (year) parts.push(`bib.publicationdate all ${cql(String(year))}`)
   // Recherche par titre : pas les journaux ni les revues (« Sunday Times » pour « Sunday »).
   const records = (await bnfSearch(parts.join(' and '), 30, 'high')).filter((r) => r.level !== 's')
   return records.map((r, i) => {
     const draft = bookDraftFromBnf(r)
     draft.confidenceReasons = ['Choisi par toi dans le catalogue de la BnF']
+    // L'exemplaire en main est de cette année, comprise dans celles de la notice.
+    if (year && draft.year && draft.year < year && year <= (lastYear(r) ?? 0)) draft.year = year
     return { key: `bnf:${r.ark ?? i}`, draft, enriched: true }
   })
 }
@@ -661,17 +679,21 @@ async function searchBnfBooks(title: string, author: string): Promise<Candidate[
  * Les résultats Google Books restent tels quels, dans leur ordre et en un seul bloc (règle de Google : ne pas les
  * réordonner ni les modifier) ; ceux de la BnF et d'Open Library sont triés titre exact d'abord, sans répéter un livre
  * déjà proposé par Google. Collection française : BnF, puis Google, puis Open Library ; sinon Google d'abord.
+ * `edition` (année lue sur la photo) : la BnF est aussi interrogée pour cette année, et ces notices passent devant,
+ * l'éditeur lu en premier.
  */
-export async function searchBooks(title: string, author: string): Promise<Candidate[]> {
+export async function searchBooks(title: string, author: string, edition: Edition = {}): Promise<Candidate[]> {
   if (!title.trim() && !author.trim()) return []
-  const [bnf, google, ol] = await Promise.allSettled([
+  const [bnf, google, ol, dated] = await Promise.allSettled([
     searchBnfBooks(title, author),
     searchGoogleBooks(title, author),
     searchOpenLibrary(title, author),
+    edition.year ? searchBnfBooks(title, author, edition.year) : Promise.resolve([]),
   ])
-  if ([bnf, google, ol].every((r) => r.status === 'rejected')) throw new Error('Aucune base de livres ne répond pour le moment.')
+  if ([bnf, google, ol].every((r) => r.status === 'rejected') && !(dated.status === 'fulfilled' && dated.value.length))
+    throw new Error('Aucune base de livres ne répond pour le moment.')
   const ok = (r: PromiseSettledResult<Candidate[]>) => (r.status === 'fulfilled' ? r.value : [])
-  if (![bnf, google, ol].some((r) => ok(r).length)) {
+  if (![bnf, google, ol, dated].some((r) => ok(r).length)) {
     // Rien avec l'orthographe exacte : on retente sur Open Library en acceptant des fautes (« Harry Poter »).
     return fuzzyOpenLibrary(title, author).catch(() => [])
   }
@@ -696,9 +718,14 @@ export async function searchBooks(title: string, author: string): Promise<Candid
       .map((c, i) => ({ c, i, s: score(c.draft.title) }))
       .sort((a, b) => b.s - a.s || a.i - b.i)
       .map((x) => x.c)
-  if (frenchFirst(settings.country)) {
-    const fromBnf = sorted(ok(bnf))
-    return [...fromBnf, ...fromGoogle, ...sorted(ok(ol))]
-  }
-  return [...fromGoogle, ...sorted([...ok(ol), ...ok(bnf)])]
+  // Même année et titre ressemblant : devant, l'éditeur lu en premier (tri stable : l'ordre du titre reste à égalité).
+  // Même année mais autre titre (« Esprit de Marivaux ») : après les autres éditions du livre.
+  const maker = (c: Candidate) => publisherMatch(edition.publisher, c.draft.label) ?? 0
+  const ofYear = sorted(ok(dated))
+  const sameEdition = ofYear.filter((c) => score(c.draft.title)).sort((a, b) => maker(b) - maker(a))
+  const others = ofYear.filter((c) => !score(c.draft.title))
+  const already = new Set(ofYear.map((c) => c.key))
+  const fromBnf = ok(bnf).filter((c) => !already.has(c.key))
+  if (frenchFirst(settings.country)) return [...sameEdition, ...sorted(fromBnf), ...others, ...fromGoogle, ...sorted(ok(ol))]
+  return [...sameEdition, ...fromGoogle, ...sorted([...ok(ol), ...fromBnf]), ...others]
 }

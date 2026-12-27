@@ -588,6 +588,7 @@ export const EN: Record<string, string> = {
   'lecture moyenne': 'medium confidence reading',
   'Lu : « {title} »': 'Read: "{title}"',
   'n° {n}': 'no. {n}',
+  'Édition à vérifier': 'Edition to check',
   'Déjà dans ta collection': 'Already in your collection',
   'Déjà dans la liste': 'Already in the list',
   'Pas trouvé : ajouté « à vérifier ».': 'Not found: added as "to check".',

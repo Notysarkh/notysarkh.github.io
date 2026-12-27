@@ -4,6 +4,7 @@ import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { PLATFORMS, platformFromText } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { parseBoardInfo, type BoardInfo } from '../lib/boardGames'
+import { parseEdition } from '../lib/oldBooks'
 import { addVisionCost } from '../lib/visionCost'
 import { saveSetting, settings } from './settings'
 import { demoReady, ensureKeyConsent, readPageWithDemo, readWithDemo } from './demo'
@@ -47,6 +48,9 @@ export interface SeenItem {
   support?: VideoFormat | MusicFormat
   /** Jeux de société : joueurs, durée, âge, jeu de base d'une extension (lus sur la boîte). */
   board?: BoardInfo
+  /** Livres : année et éditeur imprimés, pour retrouver la bonne édition d'un livre ancien. */
+  year?: number
+  publisher?: string
   /** Livres : numéro de tome ; séries TV : numéro de saison. */
   volume?: number
   /** Lecture sûre, probable ou incertaine (tranche abîmée, logo seulement…). */
@@ -91,12 +95,13 @@ ${COMMON}`,
   livre: {
     what: 'livres',
     question: 'Quels livres, BD ou mangas vois-tu sur cette photo ?',
-    system: `Tu identifies des livres, bandes dessinées, mangas et comics sur une photo prise par un collectionneur (couverture de face, ou rangée de livres vus par le dos / la tranche).
+    system: `Tu identifies des livres, bandes dessinées, mangas et comics sur une photo prise par un collectionneur (couverture de face, page de titre d'un livre ancien, ou rangée de livres vus par le dos / la tranche).
 Pour chaque livre visible, donne :
 - title : le titre tel qu'il est écrit (pour une BD ou un manga d'une série : le nom de la série, suivi du titre de l'album s'il y en a un) ;
 - creator : l'auteur (ou le scénariste) tel qu'il est écrit, s'il est visible ;
-- format : chaîne vide ;
-- volume : le numéro du tome s'il est visible (chiffres seulement), sinon chaîne vide.
+- format : l'année d'édition et l'éditeur (ou le libraire) imprimés, séparés par « ; », au format « annee=1769 ; editeur=Durand » (n'écris que ce que tu lis ; année en chiffres : « M. DCC. LXIX. » donne 1769 ; pas une année qui fait partie du titre), sinon chaîne vide ;
+- volume : le numéro du tome s'il est visible (chiffres seulement, « Tome second » donne 2), sinon chaîne vide.
+Livre ancien : une page de titre décrit un seul livre. Écris le titre principal seul, avec les lettres d'aujourd'hui : « ſ » (s long, qui ressemble à un f) devient « s », « V » mis pour « U » devient « U » (« BIBLIORVM » donne « Bibliorum »).
 Ignore les éditeurs et les collections (Folio, Livre de Poche, Pocket…) : ce ne sont pas des titres.
 ${COMMON}`,
   },
@@ -284,6 +289,7 @@ function toSeenItems(raw: RawSeen[], media: MediaKind, hint?: Platform): SeenIte
         ...(media === 'jeu' ? { platform: platformOf(g.format) ?? hint } : {}),
         ...(media === 'video' || media === 'cd' ? { support: supportOf(g.format, media) } : {}),
         ...(media === 'societe' ? { board: parseBoardInfo(g.format) } : {}),
+        ...(media === 'livre' ? parseEdition(g.format) : {}),
         ...(Number.isFinite(volume) && volume > 0 ? { volume } : {}),
         confidence: g.confidence,
       }
