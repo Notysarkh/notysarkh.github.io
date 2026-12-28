@@ -258,6 +258,8 @@ https://notysarkh.github.io/confidentialite.html#suppression
 
 Pourquoi « Partagée : Non » ? Google ne compte pas comme un partage l'envoi à un service que l'utilisateur déclenche lui-même en s'y attendant (une recherche, une photo à lire), ni l'envoi à un prestataire qui travaille pour l'appli (le relais Cloudflare et Anthropic pour les lectures offertes).
 
+Jeux de société (28/12/2026) : le jeu choisi à la main pour un code-barres incertain est renvoyé à GameUPC (code-barres et numéro du jeu, sans identifiant, au nom de « mediamwa »). À mon avis rien à changer ici : Google ne compte pas comme un partage des données anonymes. C'est écrit dans la page de confidentialité.
+
 Pourquoi « Identifiants de l'appareil » (depuis le mode démo, 15/12/2026) ? Pour les lectures offertes, l'appli envoie au relais un identifiant aléatoire de l'appareil (compteur des 7 lectures), et Cloudflare Turnstile vérifie que ce n'est pas un robot. Facultatif : seulement si l'utilisateur accepte une lecture offerte.
 
 Pourquoi « Traitement éphémère : Non » pour les photos ? Le relais ne les garde pas, mais Anthropic les conserve jusqu'à 30 jours.

@@ -21,11 +21,11 @@ DAILY_CAP = "300"
 # Sites autorisés à appeler le relais (capacitor://… : l'appli iPhone, qui se présente ainsi).
 ALLOWED_ORIGINS = "https://notysarkh.github.io,capacitor://notysarkh.github.io,http://localhost:5173,http://localhost:4173"
 
-# GameUPC : jeux de société par code-barres. Version de TEST, avec leur clé de démonstration publique, en attendant la
-# clé de Mediamwa (secret GAMEUPC_KEY). Adresse vide = GameUPC coupé, l'appli passe aux autres bases.
-GAMEUPC_URL = "https://api.gameupc.com/test/upc"
+# GameUPC : jeux de société par code-barres. Base de production, utilisée dès que le secret GAMEUPC_KEY existe ; sans lui
+# (ou s'il est refusé), base de test avec leur clé publique. Adresse vide = GameUPC coupé, l'appli passe aux autres bases.
+GAMEUPC_URL = "https://api.gameupc.com/v1"
 GAMEUPC_IP_DAILY = "300"
 GAMEUPC_DAILY = "1500"
 
 # Secrets (jamais ici) : ANTHROPIC_API_KEY (clé de l'espace de travail « Mediamwa démo »), TURNSTILE_SECRET, IP_SALT,
-# et GAMEUPC_KEY (facultatif : sans lui, la clé de démonstration publique de GameUPC).
+# et GAMEUPC_KEY (facultatif : sans lui, la base de test de GameUPC).

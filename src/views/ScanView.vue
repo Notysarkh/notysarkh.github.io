@@ -253,7 +253,7 @@ const missingKey = computed(() =>
       />
     </label>
 
-    <BarcodeScanner ref="scanner" :paused="paused" @detected="onCode" @resume="paused = false" />
+    <BarcodeScanner ref="scanner" :paused="paused" :boards="media.id === 'societe'" @detected="onCode" @resume="paused = false" />
 
     <!-- Code-barres inconnu (jeux, jeux de société) : la boîte est lue par le lecteur choisi, le code est gardé. -->
     <template v-if="unknownGame">

@@ -26,7 +26,7 @@
 
 ## Attend quelqu'un d'autre
 
-- **BoardGameGeek** (titres et détails des jeux de société) : jeton à demander par l'utilisateur. **GameUPC** : vraie clé à demander, l'appli utilise la clé de démonstration publique en attendant.
+- **BoardGameGeek** (titres et détails des jeux de société) : jeton à demander par l'utilisateur. **GameUPC** : clé accordée le 28/12, à saisir par l'utilisateur chez Cloudflare (`GAMEUPC_KEY`) ; d'ici là, base de test. Vérification : `/jeu-de-societe/etat` sur le relais (voir `worker/README.md`).
 
 ## Après la version (proposé, pas décidé)
 

@@ -60,11 +60,16 @@ Console Play → **Contenu de l'appli → Sécurité des données** : déclarer 
 
 ## Jeux de société : GameUPC
 
-`GET /jeu-de-societe/<code-barres>` interroge [GameUPC](https://gameupc.com). Aujourd'hui : leur version de test, avec leur
-clé de démonstration publique. Avec `?titre=…`, il cherche ce titre quand le code ne suffit pas.
+`GET /jeu-de-societe/<code-barres>` interroge [GameUPC](https://gameupc.com). Avec `?titre=…`, il cherche ce titre quand
+le code ne suffit pas.
 
-- **Clé définitive reçue** : l'ajouter chez Cloudflare (**Variables and Secrets**, type *Secret*, nom `GAMEUPC_KEY`), puis
-  mettre l'adresse définitive dans `GAMEUPC_URL` (`wrangler.toml`). L'appli n'a pas besoin de mise à jour.
+- **Clé** : chez Cloudflare, **Variables and Secrets**, type *Secret*, nom `GAMEUPC_KEY`. Dès qu'elle existe, le relais passe
+  à leur base de production. Sans elle, ou si elle est refusée, il utilise leur base de test.
+- **Vérifier la clé** : ouvrir `…workers.dev/jeu-de-societe/etat` dans un navigateur.
+- **Ce que GameUPC demande** (mail du 28/12/2026) : renvoyer le jeu choisi à la main quand un code n'est pas validé
+  (`POST /jeu-de-societe/<code>/<numéro BoardGameGeek>`), les réveiller à l'ouverture de la caméra (`/jeu-de-societe/reveil`),
+  rester sous 30 demandes par minute, et ne jamais envoyer des milliers de codes d'un coup (leur demander un export).
+- **Codes d'essai** : 111111111117 (validé), 222222222224 (à choisir), 333333333331 (inconnu).
 - **Couper GameUPC** : `GAMEUPC_URL = ""`. L'appli passe toute seule à Wikidata, puis à Open Products Facts.
 - Plafonds par jour : `GAMEUPC_IP_DAILY` (par réseau) et `GAMEUPC_DAILY` (au total).
 

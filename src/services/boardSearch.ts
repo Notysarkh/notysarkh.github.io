@@ -2,7 +2,7 @@ import type { Candidate } from '../db/types'
 import { boardCandidate, type BoardInfo } from '../lib/boardGames'
 import { normalizeText } from '../lib/text'
 import type { Priority } from '../lib/throttle'
-import { gameUpcByCode, type UpcGame } from './gameUpc'
+import { gameUpcByCode, isOpenCode, type UpcGame } from './gameUpc'
 import { searchWikidataBoardGames, searchWikidataBoardsByCode, wikidataBoardsByBgg } from './wikidata'
 
 // Recherche d'un jeu de société (13/12/2026) : Wikidata (gratuit, sans clé, titres en français et en anglais), puis,
@@ -84,6 +84,8 @@ export interface BoardCodeResult {
   candidates: Candidate[]
   /** Nom du produit donné par GameUPC, pour chercher par le titre s'il ne propose aucun jeu. */
   name?: string
+  /** GameUPC n'est pas sûr de ce code : le jeu que tu choisis lui sera renvoyé (gameUpc.ts). */
+  open?: boolean
 }
 
 /**
@@ -111,7 +113,12 @@ export async function searchBoardsByCode(code: string, priority: Priority = 'nor
   const sure = exact.length
     ? exact.length === 1 && (!top || top === exact[0].draft.bggId || details.get(top)?.key === exact[0].key)
     : !!top && games.length === 1
-  return { sure, candidates: sure ? candidates.slice(0, 1) : candidates, ...(upc?.name ? { name: upc.name } : {}) }
+  return {
+    sure,
+    candidates: sure ? candidates.slice(0, 1) : candidates,
+    ...(upc?.name ? { name: upc.name } : {}),
+    ...(isOpenCode(code) ? { open: true } : {}),
+  }
 }
 
 /** L'image de la boîte avant une photo libre de Commons (souvent le jeu en pleine partie). */

@@ -88,7 +88,7 @@ const subtitle = computed(() =>
 
 <template>
   <div class="stack">
-    <BarcodeScanner ref="scanner" compact @detected="onScan" />
+    <BarcodeScanner ref="scanner" compact :boards="mediaOf(cd) === 'societe'" @detected="onScan" />
     <form v-if="!doubt" class="row entry" @submit.prevent="onCode(typed)">
       <input
         v-model="typed"

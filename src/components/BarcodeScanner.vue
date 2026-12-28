@@ -7,6 +7,7 @@ import { unlockAudio } from '../lib/feedback'
 import { perf, recordScanFrame } from '../services/perf'
 import { cameraErrorMessage, closeCamera, isCameraDead, openCamera } from '../lib/camera'
 import { onFold } from '../services/foldable'
+import { wakeGameUpc } from '../services/gameUpc'
 import { recoverIfUpdated } from '../services/updates'
 import { t } from '../i18n'
 
@@ -17,7 +18,12 @@ import { t } from '../i18n'
 // - Un code n'est accepté que s'il est lu 2 fois de suite et que sa clé de contrôle est bonne :
 //   cela évite presque toutes les erreurs de lecture.
 
-const props = defineProps<{ paused?: boolean; compact?: boolean }>()
+const props = defineProps<{
+  paused?: boolean
+  compact?: boolean
+  /** On peut y scanner des jeux de société : GameUPC est réveillé dès l'ouverture de la caméra. */
+  boards?: boolean
+}>()
 const emit = defineEmits<{ detected: [code: string]; resume: [] }>()
 
 type Detector = { detect(source: HTMLCanvasElement | ImageBitmap): Promise<Detection[]> }
@@ -78,6 +84,7 @@ const accept = createScanFilter()
 async function start() {
   if (status.value === 'starting' || status.value === 'running') return
   unlockAudio()
+  if (props.boards) wakeGameUpc()
   status.value = 'starting'
   errorMessage.value = ''
   const mine = ++generation
