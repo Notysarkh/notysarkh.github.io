@@ -36,6 +36,8 @@ import { rulesFor, settings } from './settings'
 import { hasPile, pileCell, pileLabel, pileStatusesFor } from './pile'
 import { conditionShort, SUGGESTED_CONDITIONS } from './prices'
 import { withTag } from '../lib/tags'
+import { cleanStore, storeLabel } from '../lib/digital'
+import { setDigital } from './digital'
 
 // Export de TOUTE la collection en CSV (CD, livres, films, jeux : colonne « Univers »), à ouvrir dans
 // Excel / LibreOffice, et import d'un CSV.
@@ -335,6 +337,18 @@ const COLUMNS: Column[] = [
     get: (c) => (c.noBox ? 'oui' : 'non'),
     set: (d, v) => setFlag(d, 'noBox', v),
   },
+  {
+    // « Kindle, Kobo » : en plus de l'objet ; « Kindle (seul) » : pas d'objet.
+    header: 'En numérique',
+    get: (c) => (c.digital ? listCell(c.digital.stores.map(storeLabel)) + (c.digital.only ? ` ${t('(seul)')}` : '') : ''),
+    set: (d, v) => {
+      const only = /\((seul|only)\)\s*$/i.test(v)
+      const stores = [...new Set(list(only ? v.replace(/\([^()]*\)\s*$/, '') : v).map(cleanStore))].filter(Boolean)
+      if (!stores.length) return
+      d.digital = { stores, ...(only ? { only: true } : {}) }
+      if (only) d.noBox = true
+    },
+  },
   // --- Jeux : état, région, où j'en suis ; tous univers : prêt, à échanger ---
   {
     header: 'État',
@@ -523,6 +537,12 @@ export async function importCsvText(text: string): Promise<CsvReport> {
         }),
       ) as Partial<CdDraft>
       if (Object.keys(diff).length) {
+        // Place, prêt et « sans boîte » suivent le passage d'objet à numérique seul, ou l'inverse.
+        if (diff.digital) {
+          await setDigital(existing.id, diff.digital)
+          delete diff.digital
+          delete diff.noBox
+        }
         await updateCd(existing.id, diff)
         const cleared = Object.keys(diff).filter((k) => diff[k as keyof CdDraft] === undefined)
         if (cleared.length) await db.cds.update(existing.id, Object.fromEntries(cleared.map((k) => [k, undefined])))

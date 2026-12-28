@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { plural, t } from '../../i18n'
 import { currencySymbol } from '../../lib/region'
-import { buyItem, lotSummary, splitLotPrice } from '../../services/brocante'
+import { buyItem, lotSummary, ownsObject, splitLotPrice } from '../../services/brocante'
 import { brocante, putItem } from '../../services/brocanteStore'
 import { money } from '../../services/prices'
 import { currentMedia, settings } from '../../services/settings'
@@ -47,7 +47,7 @@ async function buyLot() {
   lotError.value = ''
   lotBusy.value = true
   try {
-    const bought = lotItems.value.filter((i) => keepOwned.value || !i.exact.length)
+    const bought = lotItems.value.filter((i) => keepOwned.value || !ownsObject(i))
     const total = lotPriceValue.value
     let split = new Map<number, number>()
     if (total != null) {
@@ -65,7 +65,7 @@ async function buyLot() {
         price,
         place: brocante.place,
         media: m,
-        forTrade: item.exact.length > 0,
+        forTrade: ownsObject(item),
         condition: item.condition,
       })
       putItem({ ...item, media: m, bought: { id, price } })

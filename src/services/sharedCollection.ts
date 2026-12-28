@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie'
 import { shareFileNatively } from './nativeShare'
 import type { Cd, Platform } from '../db/types'
 import { canonicalBarcode, digitsOnly } from '../lib/barcode'
+import { isDigitalOnly } from '../lib/digital'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { t } from '../i18n'
 import { activeWishes, type Wish } from './wishlist'
@@ -36,6 +37,8 @@ export interface SharedItem {
   v?: number
   /** Coffret : titres des films qu'il contient (pour la recherche). */
   x?: string[]
+  /** En numérique seulement (pas d'objet) : l'offrir en vrai a encore un sens. */
+  d?: boolean
 }
 
 /** Une idée cadeau (une envie). */
@@ -86,6 +89,7 @@ function sharedItem(cd: Cd): SharedItem {
   const s = str(cd.series)
   if (s) item.s = s
   if (cd.volume != null) item.v = cd.volume
+  if (isDigitalOnly(cd)) item.d = true
   if (cd.contents?.length) item.x = cd.contents.map((x) => x.trim()).filter(Boolean)
   return item
 }
@@ -175,6 +179,7 @@ export function parseShare(text: string): SharedCollection {
         p: optText(x.p) as Platform | undefined,
         s: optText(x.s),
         v: typeof x.v === 'number' && Number.isFinite(x.v) ? x.v : undefined,
+        d: x.d === true ? true : undefined,
         x: Array.isArray(x.x) ? (x.x.map(optText).filter(Boolean) as string[]) : undefined,
       }),
     )

@@ -1,5 +1,6 @@
 import { labels } from '../i18n'
 import type { Cd, GameCondition, GameRegion, PlayStatus } from '../db/types'
+import { isDigitalOnly } from './digital'
 import type { Country } from './region'
 
 // Jeux vidéo : état de l'exemplaire, région de l'édition, et où j'en suis (comme sur PriceCharting ou dans un tableur).
@@ -35,7 +36,8 @@ export const PLAY_LABELS: Record<PlayStatus, string> = labels({
 })
 
 /** L'état d'un jeu : celui choisi, sinon « en vrac » s'il est marqué « Sans boîte » (fiches d'avant). */
-export function conditionOf(cd: Pick<Cd, 'condition' | 'noBox'>): GameCondition | undefined {
+export function conditionOf(cd: Pick<Cd, 'condition' | 'noBox' | 'digital'>): GameCondition | undefined {
+  if (isDigitalOnly(cd)) return undefined
   return cd.condition ?? (cd.noBox ? 'loose' : undefined)
 }
 
@@ -45,7 +47,7 @@ export function homeRegion(country: Country): GameRegion {
 }
 
 /** « complet · PAL » : état et région en quelques mots (vide si rien n'est indiqué). */
-export function gameCopyText(cd: Pick<Cd, 'condition' | 'noBox' | 'region'>): string {
+export function gameCopyText(cd: Pick<Cd, 'condition' | 'noBox' | 'region' | 'digital'>): string {
   const c = conditionOf(cd)
   return [c && CONDITION_SHORT[c], cd.region && REGION_SHORT[cd.region]].filter(Boolean).join(' · ')
 }

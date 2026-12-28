@@ -12,7 +12,7 @@ import { saveSetting, settings, type Settings } from './settings'
 // Les clés ne voyagent jamais : le fichier dit seulement LESQUELLES étaient remplies, pour les faire retaper.
 
 /** Les clés et jetons personnels (Réglages), dans l'ordre d'affichage. */
-const KEY_SETTINGS = ['anthropicKey', 'discogsToken', 'tmdbKey', 'rawgKey', 'omdbKey', 'googleBooksKey'] as const
+const KEY_SETTINGS = ['anthropicKey', 'discogsToken', 'tmdbKey', 'rawgKey', 'omdbKey', 'googleBooksKey', 'steamKey'] as const
 export type KeySetting = (typeof KEY_SETTINGS)[number]
 
 /** Nom affiché d'une clé (écran « Il reste à retaper tes clés »). */
@@ -24,6 +24,7 @@ export function keyLabel(k: KeySetting): string {
     rawgKey: t('Clé RAWG'),
     omdbKey: t('Clé OMDb'),
     googleBooksKey: t('Clé Google Books'),
+    steamKey: t('Clé Steam'),
   }
   return labels[k]
 }

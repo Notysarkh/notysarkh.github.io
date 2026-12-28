@@ -12,6 +12,7 @@ import WhereToShelve from '../components/WhereToShelve.vue'
 import { clearRecentAdds, noteRecentAdds, recentAdds } from '../services/recentAdds'
 import { inFreeShelving, locationLabel } from '../services/layout'
 import { platformLabel } from '../lib/platforms'
+import { isDigitalOnly } from '../lib/digital'
 import { mediaOf } from '../lib/media'
 import { signal, unlockAudio } from '../lib/feedback'
 import { hasDiscogsToken } from '../services/discogs'
@@ -207,7 +208,10 @@ const recent = useLiveQuery(
 const openId = ref<string>()
 /** « Ranger » possible : objet de l'univers affiché, dans un rangement calculé (pas un meuble rangé sur place). */
 const canShelve = (cd: Cd) =>
-  mediaOf(cd) === currentMedia() && !inFreeShelving(cd) && (!!cd.location || !!cd.noBox || !!layoutAppliedAtFor(mediaOf(cd)))
+  mediaOf(cd) === currentMedia() &&
+  !isDigitalOnly(cd) &&
+  !inFreeShelving(cd) &&
+  (!!cd.location || !!cd.noBox || !!layoutAppliedAtFor(mediaOf(cd)))
 const subtitle = (cd: Cd) =>
   [cd.media === 'jeu' ? platformLabel(cd.platform) : shown(cd.artist), locationLabel(cd)].filter(Boolean).join(' · ')
 function clearRecent() {

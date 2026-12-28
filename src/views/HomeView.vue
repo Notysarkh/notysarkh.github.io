@@ -6,6 +6,7 @@ const knownMissing = new Set<string>()
 </script>
 
 <script setup lang="ts">
+import { digitalBadge } from '../lib/digital'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useLiveQuery } from '../composables/useLiveQuery'
@@ -168,7 +169,7 @@ function clearSearch() {
 function resultLine(cd: Cd): string {
   const who = cd.media === 'jeu' ? platformLabel(cd.platform) : shown(cd.artist)
   const where = cd.shelvedAt ? shortLocation(cd) : cd.loan ? t('prêté à {name}', { name: cd.loan.to }) : ''
-  return [who, cd.year, where].filter(Boolean).join(' · ')
+  return [who, cd.year, where, digitalBadge(cd)].filter(Boolean).join(' · ')
 }
 /** « Voir les N » : la liste complète de l'univers, avec la même recherche. */
 async function seeAll(media: MediaKind) {

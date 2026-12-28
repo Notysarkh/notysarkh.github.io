@@ -14,6 +14,7 @@ import {
   type LayoutOptions,
   type Slot,
 } from './furniture'
+import { isDigitalOnly } from '../lib/digital'
 import { mediaInfo, type MediaKind } from '../lib/media'
 import { isOne, locale, plural, t } from '../i18n'
 
@@ -194,8 +195,10 @@ function bestMargin(plan: Plan, slots: Slot[], options: LayoutOptions, low: numb
  * mais ne prennent pas de place dans les meubles.
  */
 function shelfPlan(plan: Plan): { plan: Plan; apart: Cd[] } {
-  const apart = plan.themes.flatMap((t) => t.cds.filter((cd) => cd.noBox))
-  if (!apart.length) return { plan, apart }
+  const boxless = plan.themes.flatMap((t) => t.cds.filter((cd) => cd.noBox))
+  if (!boxless.length) return { plan, apart: [] }
+  // Numérique seul : rien à ranger, même à part.
+  const apart = boxless.filter((cd) => !isDigitalOnly(cd))
   const themes = plan.themes
     .map((t) => ({
       ...t,

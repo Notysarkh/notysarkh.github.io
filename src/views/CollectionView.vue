@@ -13,6 +13,7 @@ import { estimatedValue, money } from '../services/prices'
 import { useAllItems } from '../services/allItems'
 import type { Cd } from '../db/types'
 import { digitsOnly } from '../lib/barcode'
+import { digitalBadge, isDigitalOnly } from '../lib/digital'
 import { fuzzyFilter } from '../lib/fuzzy'
 import { useDrawn } from '../composables/useDrawn'
 import { useDebounced } from '../composables/useDebounced'
@@ -70,7 +71,18 @@ const themeLabel = (id: string | undefined) => (id ? (themes.value.get(id)?.name
 const themeColor = (id: string | undefined) => (id ? (themes.value.get(id)?.color ?? '#9aa0a6') : 'transparent')
 
 const counts = computed(() => {
-  const c = { tous: cds.value.length, identifie: 0, a_verifier: 0, manuel: 0, sansCode: 0, aRanger: 0, ranges: 0, pretes: 0, echange: 0 }
+  const c = {
+    tous: cds.value.length,
+    identifie: 0,
+    a_verifier: 0,
+    manuel: 0,
+    sansCode: 0,
+    aRanger: 0,
+    ranges: 0,
+    pretes: 0,
+    echange: 0,
+    numerique: 0,
+  }
   const play: Partial<Record<PlayStatus, number>> = {}
   const pile: Partial<Record<PileStatus, number>> = {}
   for (const cd of cds.value) {
@@ -79,10 +91,11 @@ const counts = computed(() => {
     c[cd.status]++
     if (cd.loan) c.pretes++
     if (cd.forTrade) c.echange++
+    if (cd.digital) c.numerique++
     if (cd.playStatus) play[cd.playStatus] = (play[cd.playStatus] ?? 0) + 1
     if (withoutBarcode(cd)) c.sansCode++
     if (cd.shelvedAt) c.ranges++
-    else c.aRanger++
+    else if (!isDigitalOnly(cd)) c.aRanger++
   }
   return { ...c, play, pile }
 })
@@ -123,6 +136,7 @@ const FILTER_LABELS = computed<Record<string, string>>(() => ({
   ranges: t('Rangés'),
   pretes: t('Prêtés'),
   echange: t('À échanger / à vendre'),
+  numerique: t('En numérique'),
   ...Object.fromEntries(playKeys.map((k) => [`jeu:${k}`, PLAY_LABELS[k]])),
   ...Object.fromEntries(pileKeys.value.map((k) => [`pile:${k}`, pileLabel(currentMedia(), k)])),
 }))
@@ -388,6 +402,9 @@ function switchView() {
           <optgroup :label="t('Suivi')">
             <option value="pretes">{{ t('Prêtés ({n})', { n: counts.pretes }) }}</option>
             <option value="echange">{{ t('À échanger / à vendre ({n})', { n: counts.echange }) }}</option>
+            <option v-if="counts.numerique || filter === 'numerique'" value="numerique">
+              {{ t('En numérique ({n})', { n: counts.numerique }) }}
+            </option>
           </optgroup>
           <optgroup v-if="isGame" :label="t('Où j’en suis')">
             <option v-for="k in playKeys" :key="k" :value="`jeu:${k}`">{{ PLAY_LABELS[k] }} ({{ counts.play[k] ?? 0 }})</option>
@@ -447,6 +464,7 @@ function switchView() {
           <span v-if="shortLocation(cd)" class="small where" :class="{ todo: !cd.shelvedAt }">
             <Icon :name="cd.shelvedAt ? 'pin' : 'box'" /> {{ cd.shelvedAt ? shortLocation(cd) : t('à ranger') }}
           </span>
+          <span v-if="cd.digital" class="small where"><Icon name="cloud" /> {{ digitalBadge(cd) }}</span>
         </RouterLink>
       </li>
     </ul>
@@ -483,10 +501,11 @@ function switchView() {
               <span v-if="cd.shelvedAt" class="badge badge-ok">{{ t('✓ rangé le {date}', { date: shelvedDate(cd) }) }}</span>
               <span v-else class="badge badge-warn">{{ t('à ranger') }}</span>
             </div>
-            <div v-else-if="layoutAppliedAtFor(currentMedia())" class="small muted">
+            <div v-else-if="layoutAppliedAtFor(currentMedia()) && !isDigitalOnly(cd)" class="small muted">
               <Icon name="box" /> {{ t('à ranger (voir la fiche)') }}
             </div>
             <span v-if="withoutBarcode(cd)" class="badge badge-info nocode">{{ t('sans code-barres') }}</span>
+            <span v-if="cd.digital" class="badge badge-info nocode"><Icon name="cloud" /> {{ digitalBadge(cd) }}</span>
             <span v-if="cd.loan" class="badge badge-warn nocode">{{ t('prêté à {name}', { name: cd.loan.to }) }}</span>
             <span v-if="cd.forTrade" class="badge badge-info nocode">{{ t('à échanger') }}</span>
             <span v-if="cd.playStatus" class="badge nocode">{{ PLAY_LABELS[cd.playStatus] }}</span>

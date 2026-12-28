@@ -34,6 +34,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
   },
   { name: 'OMDb', url: 'https://www.omdbapi.com', note: 'Notes de films.' },
   { name: 'RAWG', url: 'https://rawg.io', note: 'Données et images de jeux vidéo.' },
+  { name: 'Steam', url: 'https://store.steampowered.com', note: 'Ta bibliothèque de jeux, avec ta clé.' },
   { name: 'BnF', url: 'https://catalogue.bnf.fr', note: 'Catalogue général de la Bibliothèque nationale de France.' },
   { name: 'Open Library', url: 'https://openlibrary.org', note: 'Livres et couvertures.' },
   { name: 'Google Books', url: 'https://books.google.com', note: 'Livres (« Powered by Google »).', logo: googleLogo, light: true },

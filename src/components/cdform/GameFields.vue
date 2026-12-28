@@ -45,7 +45,7 @@ const keys = <K extends string>(m: Record<K, string>) => Object.keys(m) as K[]
       {{ t('Année') }}
       <input :value="model.year ?? ''" inputmode="numeric" @input="model.year = toNumber(($event.target as HTMLInputElement).value)" />
     </label>
-    <label class="field">
+    <label v-if="!model.digital?.only" class="field">
       {{ t('État') }}
       <select :value="conditionOf(model) ?? ''" @change="setCondition(($event.target as HTMLSelectElement).value)">
         <option value="">{{ t('— non précisé —') }}</option>

@@ -8,7 +8,7 @@ import { t } from '../i18n'
 // Une clé de service (Discogs, TMDB, RAWG, OMDb, Anthropic) : saisie, enregistrement et test.
 // La clé reste sur l'appareil (jamais dans les sauvegardes).
 
-type KeyName = 'discogsToken' | 'tmdbKey' | 'rawgKey' | 'omdbKey' | 'googleBooksKey' | 'anthropicKey'
+type KeyName = 'discogsToken' | 'tmdbKey' | 'rawgKey' | 'omdbKey' | 'googleBooksKey' | 'anthropicKey' | 'steamKey'
 
 const props = defineProps<{
   name: KeyName

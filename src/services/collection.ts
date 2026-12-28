@@ -2,6 +2,7 @@ import { fmtDate } from '../i18n'
 import { db, newId } from '../db/database'
 import type { Cd, CdDraft } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
+import { isDigitalOnly } from '../lib/digital'
 import { guessSortName } from '../lib/sortName'
 import { withTag } from '../lib/tags'
 import { noteAddition } from './additions'
@@ -160,6 +161,7 @@ export function findByBarcode(barcode: string): Promise<Cd[]> {
 
 /** CD sans code-barres : coché à la main, ou simplement sans code enregistré. */
 export function withoutBarcode(cd: Cd): boolean {
+  if (isDigitalOnly(cd)) return false
   return cd.noBarcode ?? !cd.barcode
 }
 

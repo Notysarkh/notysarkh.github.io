@@ -1,6 +1,7 @@
 import { titleSortKey } from '../classification/engine'
 import type { Cd, CdStatus, PileStatus, PlayStatus } from '../db/types'
 import type { MediaKind } from '../lib/media'
+import { isDigitalOnly } from '../lib/digital'
 import { externalScore } from '../lib/scores'
 import { hasTag } from '../lib/tags'
 import { withoutBarcode } from './collection'
@@ -18,6 +19,7 @@ export type CollectionFilter =
   | 'ranges'
   | 'pretes'
   | 'echange'
+  | 'numerique'
   | `jeu:${PlayStatus}`
   | `pile:${PileStatus}`
   | `tag:${string}`
@@ -37,13 +39,15 @@ export function filterItems(list: Cd[], filter: CollectionFilter): Cd[] {
     case 'sansCode':
       return list.filter(withoutBarcode)
     case 'aRanger':
-      return list.filter((cd) => !cd.shelvedAt)
+      return list.filter((cd) => !cd.shelvedAt && !isDigitalOnly(cd))
     case 'ranges':
       return list.filter((cd) => !!cd.shelvedAt)
     case 'pretes':
       return list.filter((cd) => !!cd.loan)
     case 'echange':
       return list.filter((cd) => !!cd.forTrade)
+    case 'numerique':
+      return list.filter((cd) => !!cd.digital)
   }
   if (filter.startsWith('jeu:')) return list.filter((cd) => `jeu:${cd.playStatus}` === filter)
   if (filter.startsWith('pile:')) return list.filter((cd) => `pile:${pileOf(cd)}` === filter)

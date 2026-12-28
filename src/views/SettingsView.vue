@@ -13,6 +13,7 @@ import { buildCsv } from '../services/csvExport'
 import { testToken } from '../services/discogs'
 import { testTmdbKey } from '../services/tmdb'
 import { testRawgKey } from '../services/rawg'
+import { steamAvailable, testSteamKey } from '../services/steam'
 import { testOmdbKey } from '../services/omdb'
 import { testAnthropicKey } from '../services/vision'
 import { demo, demoConfigured, DEMO_SCANS } from '../services/demo'
@@ -47,8 +48,12 @@ const cdCount = useLiveQuery(() => db.cds.count(), 0)
 /** Clés configurées (pour le titre de la rubrique). */
 const keyCount = computed(
   () =>
-    (['discogsToken', 'tmdbKey', 'rawgKey', 'omdbKey', 'googleBooksKey', 'anthropicKey'] as const).filter((k) => settings[k].trim()).length,
+    (['discogsToken', 'tmdbKey', 'rawgKey', 'omdbKey', 'googleBooksKey', 'anthropicKey', 'steamKey'] as const).filter((k) =>
+      settings[k].trim(),
+    ).length,
 )
+/** Steam ne se lit que dans les applis. */
+const keyTotal = steamAvailable() ? 7 : 6
 
 // --- Pays et monnaie ---
 const countryLabel = computed(() => t(COUNTRIES.find((c) => c.id === settings.country)?.label ?? settings.country))
@@ -243,7 +248,7 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
     <details class="card group" data-section="cles" :open="route.query.ouvrir === 'cles'">
       <summary>
         <Icon name="key" /> {{ t('Clés des services') }}
-        <span class="muted small">{{ t('({n} sur 6, facultatives)', { n: keyCount }) }}</span>
+        <span class="muted small">{{ t('({n} sur {total}, facultatives)', { n: keyCount, total: keyTotal }) }}</span>
       </summary>
       <div class="stack body">
         <ApiKeyField
@@ -294,6 +299,15 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
           url="https://console.cloud.google.com/apis/library/books.googleapis.com"
           :test="testGoogleBooksKey"
           :step="t('Crée un projet Google Cloud, active « Books API », puis crée une clé API.')"
+        />
+        <ApiKeyField
+          v-if="steamAvailable()"
+          name="steamKey"
+          title="Steam"
+          :use="t('Jeux : lire ta bibliothèque Steam (Importer une liste).')"
+          url="https://steamcommunity.com/dev/apikey"
+          :test="testSteamKey"
+          :step="t('Nom de domaine demandé : « localhost » convient. Accepte les conditions.')"
         />
         <ApiKeyField
           name="anthropicKey"

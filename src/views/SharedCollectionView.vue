@@ -146,7 +146,7 @@ function showMore() {
 function detail(i: SharedItem | SharedWish): string {
   const volume = 'v' in i && i.v != null ? t('tome {n}', { n: i.v }) : ''
   const series = 's' in i && i.s && i.s !== i.t ? [i.s, volume].filter(Boolean).join(', ') : volume
-  return [i.c, series, i.p && platformLabel(i.p), mediaInfo(i.m).label].filter(Boolean).join(' · ')
+  return [i.c, series, i.p && platformLabel(i.p), mediaInfo(i.m).label, 'd' in i && i.d && t('en numérique')].filter(Boolean).join(' · ')
 }
 
 // --- Scan en magasin ---
@@ -243,7 +243,10 @@ async function searchByTitle() {
           data-testid="scan-result"
         >
           <template v-if="scanned.check.owned.length">
-            <p class="verdict"><Icon name="check" /> {{ t('Déjà dans sa collection') }}</p>
+            <p class="verdict">
+              <Icon name="check" />
+              {{ scanned.check.owned.every((i) => i.d) ? t('Déjà dans sa collection, en numérique') : t('Déjà dans sa collection') }}
+            </p>
             <p v-for="(i, n) in scanned.check.owned" :key="n" class="small">
               <strong>{{ i.t }}</strong> <span class="muted">{{ detail(i) }}</span>
             </p>
