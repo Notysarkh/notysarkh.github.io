@@ -550,9 +550,15 @@ input[type='checkbox'] {
   align-items: center;
   padding: 8px 12px 8px 8px;
   background: var(--surface);
+  /* Une ligne peut être un <button> : sans la bordure du navigateur. */
+  border: 0;
   border-radius: 16px;
   text-decoration: none;
   color: inherit;
+}
+/* Dans une carte (résultats de recherche), la ligne se détache de son fond. */
+.card button.cd-row {
+  background: var(--bg);
 }
 .cd-row .title {
   font-weight: 600;

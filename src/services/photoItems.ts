@@ -80,21 +80,33 @@ export function sameItem(
   return key(a.title) === key(b.title) && (!a.platform || !b.platform || a.platform === b.platform) && sameCreator(a.creator, b.creator)
 }
 
-/** Cet objet (même univers, même titre, même console ou même auteur) est-il déjà dans la collection ? */
-export function alreadyOwnedItem(
-  all: Cd[],
-  media: MediaKind,
-  item: { title: string; platform?: Platform; creator?: string },
-): Cd | undefined {
-  const t = key(item.title)
-  return all.find(
-    (c) =>
-      mediaOf(c) === media &&
-      key(c.title) === t &&
-      (media !== 'jeu' || !item.platform || !c.platform || c.platform === item.platform) &&
-      (media === 'jeu' || sameCreator(item.creator, c.artist)),
-  )
+type Owned = { title: string; platform?: Platform; creator?: string }
+
+/**
+ * Prépare la recherche d'un objet dans la collection : même univers, même titre, même console ou même auteur.
+ * Les titres sont préparés une fois, pour chercher toute une liste de résultats.
+ */
+export function ownedFinder(all: readonly Cd[], media: MediaKind): (item: Owned) => Cd | undefined {
+  const byTitle = new Map<string, Cd[]>()
+  for (const c of all) {
+    if (mediaOf(c) !== media) continue
+    const k = key(c.title)
+    const same = byTitle.get(k)
+    if (same) same.push(c)
+    else byTitle.set(k, [c])
+  }
+  return (item) =>
+    byTitle
+      .get(key(item.title))
+      ?.find(
+        (c) =>
+          (media !== 'jeu' || !item.platform || !c.platform || c.platform === item.platform) &&
+          (media === 'jeu' || sameCreator(item.creator, c.artist)),
+      )
 }
+
+/** Cet objet est-il déjà dans la collection ? */
+export const alreadyOwnedItem = (all: readonly Cd[], media: MediaKind, item: Owned): Cd | undefined => ownedFinder(all, media)(item)
 
 export interface PhotoItem {
   seen: SeenItem

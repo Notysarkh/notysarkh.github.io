@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DigitalChoice from '../components/DigitalChoice.vue'
 import CdForm from '../components/CdForm.vue'
 import CoverImage from '../components/CoverImage.vue'
+import SearchResults from '../components/SearchResults.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
 import { db } from '../db/database'
 import type { Candidate, CdDraft, Platform } from '../db/types'
@@ -14,24 +15,24 @@ import { digitalDraft } from '../services/digital'
 import { addCd, replaceIdentity } from '../services/collection'
 import { refreshScoresOf } from '../services/scores'
 import { hasDiscogsToken } from '../services/discogs'
-import { enrichCandidate, searchByText } from '../services/identify'
+import { searchByText } from '../services/identify'
+import { pickedDetails, pickedDraft } from '../services/addPicked'
+import { keepScroll, kept } from '../services/screenState'
 import { removeScan } from '../services/scanQueue'
 import { currentMedia, settings } from '../services/settings'
 import { isIsbn, searchBooks } from '../services/books'
-import { sourceLabel } from '../lib/sources'
 import T from '../components/T.vue'
 import SourceCredits from '../components/SourceCredits.vue'
 import { searchFilms, videoSize } from '../services/films'
 import { hasTmdbKey } from '../services/tmdb'
 import { gameSize, searchGames } from '../services/games'
 import { hasRawgKey } from '../services/rawg'
-import { platformLabel } from '../lib/platforms'
 import PlatformSelect from '../components/PlatformSelect.vue'
 import BoxSetBuilder, { type BoxSetResult } from '../components/BoxSetBuilder.vue'
 import { canonicalBarcode } from '../lib/barcode'
 import { mediaOf, type MediaKind } from '../lib/media'
-import { shown, t } from '../i18n'
-import { boardDraft, boardInfoText } from '../lib/boardGames'
+import { t } from '../i18n'
+import { boardDraft } from '../lib/boardGames'
 import { shareChoice } from '../services/gameUpc'
 import { searchBoardsByTitle } from '../services/boardSearch'
 
@@ -58,26 +59,33 @@ const isGame = computed(() => media.value === 'jeu')
 /** Jeux de société : aucune base à interroger, la fiche se remplit à la main (ou par « Par photo »). */
 const isBoard = computed(() => media.value === 'societe')
 /** Jeux : console cherchée (par défaut celle de l'écran Scanner). */
-const platform = ref<Platform | undefined>(settings.scanPlatform || undefined)
+const platform = kept('platform', ref<Platform | undefined>(settings.scanPlatform || undefined))
 
 /** Code de la boîte : celui de la file, sinon celui de la fiche à corriger. */
 const boardCode = ref(barcode)
 const photo = ref<string>()
-const artist = ref('')
-const title = ref('')
+// La recherche et ses résultats restent quand on revient d'une fiche avec Retour.
+const artist = kept('artist', ref(''))
+const title = kept('title', ref(''))
 const searching = ref(false)
 const searchError = ref('')
-const results = ref<Candidate[] | null>(null)
+const results = kept('results', ref<Candidate[] | null>(null))
+/** Défilement de la liste au moment d'ouvrir un résultat. */
+const listTop = kept('listTop', ref(0))
 const searchWarnings = ref<string[]>([])
+const discogsRefused = ref(false)
 
 // Si on corrige un CD existant, on pré-remplit la recherche avec ce qu'on sait déjà.
 if (cdId) {
   void db.cds.get(cdId).then((cd) => {
     if (!cd) return
     media.value = mediaOf(cd)
-    if (cd.artist !== 'Inconnu') artist.value = cd.artist
-    if (!cd.title.startsWith('Code ') && !cd.title.startsWith('ISBN ')) title.value = cd.title
-    if (media.value === 'video' || media.value === 'jeu') artist.value = ''
+    // Retour sur une recherche déjà faite : ce qu'on y avait tapé reste.
+    if (!results.value) {
+      if (cd.artist !== 'Inconnu') artist.value = cd.artist
+      if (!cd.title.startsWith('Code ') && !cd.title.startsWith('ISBN ')) title.value = cd.title
+      if (media.value === 'video' || media.value === 'jeu') artist.value = ''
+    }
     if (cd.platform) platform.value = cd.platform
     boardCode.value ??= cd.barcode
     photo.value = cd.coverPhoto
@@ -89,6 +97,7 @@ async function search() {
   searching.value = true
   searchError.value = ''
   searchWarnings.value = []
+  discogsRefused.value = false
   try {
     if (isBoard.value) {
       results.value = await searchBoardsByTitle(title.value, boardCode.value)
@@ -102,6 +111,7 @@ async function search() {
       const found = await searchByText(artist.value, title.value)
       results.value = found.candidates
       searchWarnings.value = found.warnings
+      discogsRefused.value = found.discogsRefused
     }
   } catch (e) {
     searchError.value = e instanceof Error ? t(e.message) : t('Recherche impossible.')
@@ -116,29 +126,18 @@ const picking = ref<string>()
 
 async function pick(c: Candidate) {
   picking.value = c.key
-  const full = c.enriched ? c : await enrichCandidate(c, 'high').catch(() => c)
+  const full = await pickedDetails(c)
   picking.value = undefined
-  // Jeu sans console connue : celle choisie pour la recherche.
-  const chosenPlatform =
-    isGame.value && !full.draft.platform && platform.value
-      ? { platform: platform.value, ...gameSize(platform.value, full.draft.discCount) }
-      : {}
-  draft.value = {
-    ...full.draft,
-    ...chosenPlatform,
-    barcode: barcode ?? full.draft.barcode,
-    coverPhoto: photo.value,
-    status: 'identifie',
-    confidence: 85,
-    confidenceReasons: [
-      isBook.value
-        ? 'Choisi par toi après une recherche par titre'
-        : isVideo.value || isGame.value
-          ? 'Choisi par toi après une recherche par titre'
-          : 'Choisi par toi après une recherche texte',
-    ],
-  }
+  const chosen = pickedDraft(full, platform.value)
+  listTop.value = window.scrollY
+  draft.value = { ...chosen, barcode: barcode ?? chosen.barcode, coverPhoto: photo.value }
   window.scrollTo(0, 0)
+}
+/** « ← Retour » du formulaire : la liste des résultats, là où on l'avait laissée. */
+async function closeDraft() {
+  draft.value = null
+  await nextTick()
+  window.scrollTo(0, listTop.value)
 }
 
 function manual() {
@@ -239,6 +238,7 @@ async function store(d: CdDraft) {
     await removeScan(scanId)
     await router.push('/scan')
   } else {
+    if (results.value) keepScroll(listTop.value)
     await router.push({ name: 'cd', params: { id } })
   }
 }
@@ -339,32 +339,22 @@ async function store(d: CdDraft) {
         </p>
         <p v-if="searchError" class="notice notice-danger">{{ searchError }} {{ t('Réessaie dans quelques secondes.') }}</p>
         <p v-for="w in searchWarnings" :key="w" class="notice notice-warn small">{{ t(w) }} {{ t('Résultats partiels.') }}</p>
+        <p v-if="discogsRefused" class="notice notice-warn small">
+          {{ t('Discogs refuse ton jeton. Résultats partiels.') }}
+          <RouterLink :to="{ path: '/reglages', query: { ouvrir: 'cles' } }">{{ t('Vérifier le jeton →') }}</RouterLink>
+        </p>
 
         <template v-if="results">
           <p v-if="!results.length" class="notice">{{ t('Aucun résultat. Essaie avec moins de mots, ou passe à la saisie manuelle.') }}</p>
           <SourceCredits :keys="results.map((c) => c.key)" />
-          <ul class="cd-list">
-            <li v-for="c in results" :key="c.key">
-              <button class="cd-row result" :disabled="!!picking" @click="pick(c)">
-                <CoverImage :urls="c.draft.coverUrls" :label="c.draft.title" />
-                <span class="grow">
-                  <span class="title">{{ c.draft.title }}</span>
-                  <span class="artist">
-                    <template v-if="c.draft.media === 'jeu'"
-                      >{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} ·
-                    </template>
-                    {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
-                    <template v-if="c.draft.label && c.draft.media === 'livre'"> · {{ c.draft.label }}</template>
-                    <template v-if="c.draft.genres.length"> · {{ c.draft.genres.join(', ') }}</template>
-                    <template v-if="c.draft.media === 'societe' && boardInfoText(c.draft)"> · {{ boardInfoText(c.draft) }}</template>
-                  </span>
-                </span>
-                <span class="badge badge-info">
-                  {{ picking === c.key ? '…' : sourceLabel(c.key) }}
-                </span>
-              </button>
-            </li>
-          </ul>
+          <SearchResults
+            v-model:platform="platform"
+            :results="results"
+            :media="media"
+            :several="!cdId && !barcode"
+            :picking="picking"
+            @pick="pick"
+          />
         </template>
       </section>
 
@@ -390,7 +380,7 @@ async function store(d: CdDraft) {
       <DigitalChoice v-if="asksDigital" v-model="draft.digital" :media="mediaOf(draft)" />
       <CdForm v-model="draft" />
       <div class="row">
-        <button class="btn" @click="draft = null">{{ t('← Retour') }}</button>
+        <button class="btn" @click="closeDraft">{{ t('← Retour') }}</button>
         <button class="btn btn-primary grow" :disabled="!canSave || saving" @click="save">
           {{ storeMissing ? t('Choisis un service') : t('Enregistrer') }}
         </button>
@@ -398,23 +388,3 @@ async function store(d: CdDraft) {
     </template>
   </main>
 </template>
-
-<style scoped>
-.result {
-  width: 100%;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-/* Titres longs : coupés par « … » dans la ligne, sans déborder de la carte. */
-.result > .grow {
-  min-width: 0;
-}
-.result .title,
-.result .artist {
-  display: block;
-}
-.result .badge {
-  flex-shrink: 0;
-}
-</style>
