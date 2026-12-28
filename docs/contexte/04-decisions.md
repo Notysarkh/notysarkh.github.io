@@ -83,13 +83,13 @@
 
 ## Identité visuelle (26/12/2026)
 
-- **Choix de l'utilisateur** : l'icône de la proposition B (« Tranches ») et tout le reste de la proposition A (« Vitrine »). Remplace l'identité crème, bleu nuit et doré du 17/12.
+- **Choix de l'utilisateur** : l'icône de la proposition B (« Tranches ») et tout le reste de la proposition A (« Vitrine »). Remplace l'identité crème, bleu nuit et doré du 17/12. **L'icône « Tranches » est remplacée le 28/12/2026 par « Le gardien »** (un M avec deux yeux) : plus de livres sur une étagère, du relief, reconnaissable sur l'écran d'accueil.
 - **Collection** (26/12/2026) : musique et livres montrent l'artiste ou l'auteur en gras, puis le titre, en liste (« titre · support · année ») comme en vue Pochettes. Les autres univers gardent le titre en premier.
-- **Principe** : fond neutre, cartes à plat sans ombre ; la couleur vient des pochettes et des univers. Le vermillon (`--accent`) est réservé au bouton Scanner ; un bouton avec du texte blanc prend `--accent-strong`.
-- **Couleurs d'univers** : `--uni-*` pour un texte ou un dessin (lisible), `--tint-*` pour un aplat (les couleurs de l'icône).
+- **Principe** : fond neutre, cartes à plat sans ombre ; la couleur vient des pochettes et des univers. Le vermillon (`--accent`) est réservé au bouton Scanner et au logo ; un bouton avec du texte blanc prend `--accent-strong`.
+- **Couleurs d'univers** : `--uni-*` pour un texte ou un dessin (lisible), `--tint-*` pour un aplat (teintes vives).
 - **Police** : Instrument Sans (OFL), livrée avec l'appli. **Icônes** : Phosphor (MIT) ; la liste est dans `scripts/build-icons.mjs`, puis `npm run icons:ui`.
 - **Icône de l'appli** : un seul dessin, dans `scripts/build-app-icons.mjs` ; `npm run icons` refait le site, Android, iPhone et les fiches des magasins.
-  - Rond d'Android : dessin à part, les 5 tranches dans le cercle. Icône à thème : `ic_launcher_monochrome.xml`.
+  - Rond d'Android : le gardien, un peu plus petit. Icône à thème : `ic_launcher_monochrome.xml`.
   - iPhone : `ios/App/App/AppIcon.icon` (format Icon Composer), d'où le téléphone tire clair, sombre, transparent et teinté.
   - Logo dans l'appli et à l'ouverture : `logo.svg`, sans fond (demande du 26/12/2026).
 - **Accueil** : la tuile de l'univers en cours a un contour ; les pochettes sont tirées au sort à chaque retour (`lib/pickCovers.ts`).

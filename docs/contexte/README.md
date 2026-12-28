@@ -25,5 +25,5 @@ Le fichier [`CLAUDE.md`](../../CLAUDE.md), à la racine, est lu automatiquement 
 - **Appli en ligne et stable** : 5 univers, interface en français et en anglais, plus de 1 000 tests automatiques et une soixantaine de tests à l'écran, joués sur chaque PR.
 - **Android** : vraie appli Capacitor depuis la 2.0 (19/12), en test fermé sur Google Play. Le 12e testeur est arrivé le 26/12 : la demande d'accès à la production est possible à partir du 09/01/2027 environ. **Prochaine version : 03/01/2027.**
 - **iPhone et iPad** : appli et fiche App Store prêtes (24 et 25/12), rien envoyé à Apple. Un ami la publiera avec son compte.
-- **Identité** : « Vitrine » et icône « Tranches » depuis le 26/12. Captures et bannières des magasins à refaire avec elle pour la version du 03/01.
+- **Identité** : « Vitrine » depuis le 26/12, icône « Le gardien » depuis le 28/12. Captures et bannières des magasins à refaire avec elle pour la version du 03/01.
 - **Ce qui a changé, jour par jour** : [CHANGELOG.md](../../CHANGELOG.md). **Ce qui attend** : [05-en-cours.md](05-en-cours.md).

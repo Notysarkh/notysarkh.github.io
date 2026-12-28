@@ -1,15 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Petite icône des notifications : les 5 tranches en une seule couleur, comme Android le demande. Fabriqué par scripts/build-app-icons.mjs. -->
+<!-- Petite icône des notifications : le gardien en une seule couleur, comme Android le demande. Fabriqué par scripts/build-app-icons.mjs. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="512"
-    android:viewportHeight="512">
-    <path android:fillColor="#FFFFFF" android:pathData="M52,150h66V440h-66z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M130,104h66V440h-66z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M208,60h66V440h-66z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M286,170h66V440h-66z" />
-    <group android:rotation="-11" android:pivotX="364" android:pivotY="440">
-        <path android:fillColor="#FFFFFF" android:pathData="M364,120h64V440h-64z" />
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:translateX="-2.933" android:translateY="-3.4" android:scaleX="0.05833" android:scaleY="0.05833">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M76 148Q76 112 112 112H150Q168 112 181 124L238 196Q256 212 274 196L331 124Q344 112 362 112H400Q436 112 436 148V384Q436 416 404 416H108Q76 416 76 384ZM132 300a46 46 0 1 0 92 0a46 46 0 1 0 -92 0zM288 300a46 46 0 1 0 92 0a46 46 0 1 0 -92 0z" />
     </group>
 </vector>
