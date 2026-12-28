@@ -82,7 +82,7 @@ function searchShops(item: BrocanteItem) {
   <main class="page stack">
     <h1><Icon name="bag" /> {{ t('Brocante') }}</h1>
 
-    <BarcodeScanner :paused="false" @detected="onCode" />
+    <BarcodeScanner :paused="false" boards @detected="onCode" />
     <form class="row" @submit.prevent="submitTyped">
       <input
         v-model="typed"

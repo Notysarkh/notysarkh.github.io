@@ -32,6 +32,7 @@ import { canonicalBarcode } from '../lib/barcode'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { shown, t } from '../i18n'
 import { boardDraft, boardInfoText } from '../lib/boardGames'
+import { shareChoice } from '../services/gameUpc'
 import { searchBoardsByTitle } from '../services/boardSearch'
 
 // Plan B quand le code-barres ne suffit pas :
@@ -231,6 +232,7 @@ async function store(d: CdDraft) {
   let id = cdId
   if (cdId) await replaceIdentity(cdId, d)
   else id = await addCd(digitalDraft(d))
+  if (d.media === 'societe') void shareChoice(boardCode.value, d.bggId)
   // Notes extérieures (Metacritic, IMDb…) récupérées en arrière-plan.
   if (id) void refreshScoresOf(id)
   if (scanId) {

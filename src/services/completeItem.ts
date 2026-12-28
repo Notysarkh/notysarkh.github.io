@@ -13,6 +13,7 @@ import { gameSize, identifyGame } from './games'
 import { identifyBarcode } from './identify'
 import { searchItems } from './photoItems'
 import { refreshScoresOf } from './scores'
+import { shareChoice } from './gameUpc'
 import { searchBoardsByCode, searchBoardsByTitle } from './boardSearch'
 
 // « Compléter en ligne » (22/12/2026) : depuis une fiche saisie à la main (ou sans image), relancer la recherche et
@@ -239,6 +240,7 @@ export async function applyCompletion(cd: Cd, found: CdDraft, rows: CompletionRo
     }),
   )
   await db.cds.update(cd.id, { ...changes, updatedAt: Date.now() })
+  if (mediaOf(before) === 'societe') void shareChoice(changes.barcode ?? before.barcode, found.bggId)
   // Avis et durée : en arrière-plan, comme pour un ajout.
   const more = (async () => {
     await refreshScoresOf(cd.id)

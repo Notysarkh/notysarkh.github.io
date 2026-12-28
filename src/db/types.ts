@@ -423,6 +423,10 @@ export interface ScanItem {
   duplicateOfIds: string[]
   /** Faut-il l'ajouter à la collection lors de la validation ? */
   include: boolean
+  /** Jeux de société : GameUPC n'est pas sûr de ce code, ton choix lui sera renvoyé. */
+  upcOpen?: boolean
+  /** Résultat choisi par toi après une recherche par titre (et non lu sur une photo). */
+  pickedByHand?: boolean
   error?: string
   attempts: number
   /** Films et jeux au code inconnu de la BnF : nom du produit trouvé ailleurs (Open Products Facts), pour la recherche par titre. */

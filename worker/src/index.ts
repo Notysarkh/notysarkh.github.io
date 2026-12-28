@@ -1,13 +1,15 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { DemoQuota, type Caps, type QuotaKey, type Reservation } from './quota'
 import { allowedOrigin, corsHeaders, handleRead, hashIp, type ClaudeResult, type Deps, type Prompts } from './relay'
-import { handleBoardCode } from './gameupc'
+import { handleBoardChoice, handleBoardCode, handleBoardStatus, handleBoardWarmup, type UpcCounter, type UpcDeps } from './gameupc'
 import type { Env } from './types'
 import prompts from './prompts.json'
 
 // Point d'entrée du relais (Cloudflare Worker). Routes :
 // - POST /lire : une lecture offerte (voir relay.ts) ;
 // - GET /jeu-de-societe/<code-barres> : le jeu de société de ce code, par GameUPC (voir gameupc.ts) ;
+// - POST /jeu-de-societe/<code-barres>/<numéro BoardGameGeek> : le jeu choisi à la main, renvoyé à GameUPC ;
+// - GET /jeu-de-societe/reveil et /jeu-de-societe/etat : réveiller GameUPC, vérifier sa clé ;
 // - GET /sante : le relais répond (pour vérifier la mise en ligne).
 
 export { DemoQuota }
@@ -42,8 +44,8 @@ async function callClaude(env: Env, params: Parameters<Deps['callClaude']>[0]): 
   }
 }
 
-/** Compteurs : « global » pour les lectures offertes, « gameupc » pour les codes-barres (jamais mélangés). */
-function quota(env: Env, name: 'global' | 'gameupc' = 'global') {
+/** Compteurs : « global » pour les lectures offertes, « gameupc… » pour les codes-barres (jamais mélangés). */
+function quota(env: Env, name: 'global' | UpcCounter = 'global') {
   const stub = env.QUOTA.get(env.QUOTA.idFromName(name))
   const call = async <T>(action: 'reserve' | 'refund', key: QuotaKey, caps?: Caps) =>
     (await (await stub.fetch('https://quota/', { method: 'POST', body: JSON.stringify({ action, key, caps }) })).json()) as T
@@ -70,14 +72,21 @@ export default {
         now: () => new Date(),
       })
     }
-    const code = /^\/jeu-de-societe\/([^/]+)$/.exec(url.pathname)?.[1]
-    if (code && request.method === 'GET') {
-      return handleBoardCode(request, env, code, {
+    const board = /^\/jeu-de-societe\/([^/]+)(?:\/([^/]+))?$/.exec(url.pathname)
+    if (board) {
+      const [, code, game] = board
+      const deps: UpcDeps = {
         fetch: (u, init) => fetch(u, init),
-        reserve: quota(env, 'gameupc').reserve,
+        reserve: (counter, key, caps) => quota(env, counter).reserve(key, caps),
         hashIp: (ip, day) => hashIp(ip, day, env.IP_SALT || env.TURNSTILE_SECRET),
         now: () => new Date(),
-      })
+      }
+      if (game && request.method === 'POST') return handleBoardChoice(request, env, code, game, deps)
+      if (!game && request.method === 'GET') {
+        if (code === 'etat') return handleBoardStatus(env, deps)
+        if (code === 'reveil') return handleBoardWarmup(request, env, deps)
+        return handleBoardCode(request, env, code, deps)
+      }
     }
     return new Response('Not found', { status: 404 })
   },

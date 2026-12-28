@@ -17,6 +17,7 @@ import { reactive } from 'vue'
 import { t } from '../i18n'
 import { offerUndo } from './undo'
 import { boardDraft } from '../lib/boardGames'
+import { shareChoice } from './gameUpc'
 import { searchBoardGames, searchBoardsByCode, type BoardCodeResult } from './boardSearch'
 
 // La file d'attente du scan en rafale.
@@ -197,6 +198,7 @@ async function processItem(item: ScanItem): Promise<void> {
       // (retiré de la file pendant la recherche : « update » ne le recrée pas)
       await db.scans.update(item.id, {
         hint,
+        upcOpen: board?.open,
         state: result.state,
         candidates: result.candidates,
         chosenKey: result.state === 'trouve' ? result.candidates[0].key : undefined,
@@ -224,13 +226,17 @@ async function processItem(item: ScanItem): Promise<void> {
  * Rien si elle a déjà quitté la file (double appui sur « Valider », ou posée au même moment) : jamais ajoutée deux fois.
  */
 async function addFromScan(item: ScanItem, draft: CdDraft): Promise<string | undefined> {
-  return db.transaction('rw', db.cds, db.scans, async () => {
+  const added = await db.transaction('rw', db.cds, db.scans, async () => {
     if (!(await db.scans.get(item.id))) return undefined
     const id = await addCd(draft)
     if (item.placeAt) await db.cds.update(id, { location: { ...item.placeAt }, shelvedAt: Date.now(), updatedAt: Date.now() })
     await db.scans.delete(item.id)
     return id
   })
+  // Seulement un jeu que tu as choisi toi-même : GameUPC compte dessus pour tous ses utilisateurs.
+  if (added && draft.media === 'societe' && (item.chosenByUser || item.pickedByHand))
+    void shareChoice(item.barcode, draft.bggId, item.upcOpen)
+  return added
 }
 
 /**
@@ -388,7 +394,8 @@ export async function useSearchResult(
   picked: Candidate,
   platform?: Platform,
   support?: VideoFormat | MusicFormat,
-  reason = 'Code-barres inconnu : choisi par toi après une recherche par titre',
+  /** Lu sur une photo (sinon : choisi par toi). */
+  readReason?: string,
   boxPhoto?: string,
 ): Promise<void> {
   const item = await db.scans.get(itemId)
@@ -404,7 +411,7 @@ export async function useSearchResult(
     noBarcode: undefined,
     status: 'identifie' as const,
     confidence: Math.max(d.confidence, 85),
-    confidenceReasons: [reason],
+    confidenceReasons: [readReason ?? 'Code-barres inconnu : choisi par toi après une recherche par titre'],
     // Photo de la boîte (jeu de société lu en photo) : gardée comme image seulement si aucune n'a été trouvée.
     ...(boxPhoto && !d.coverUrls.length && !d.coverPhoto ? { coverPhoto: boxPhoto } : {}),
   }
@@ -414,6 +421,7 @@ export async function useSearchResult(
     candidates: [{ ...c, key, draft }],
     chosenKey: key,
     chosenByUser: false,
+    pickedByHand: !readReason,
     include: !item.duplicateOfIds.length,
     platform: draft.platform ?? item.platform,
     error: undefined,

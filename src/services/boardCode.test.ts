@@ -68,7 +68,8 @@ async function load(world: World) {
     }),
   )
   const { searchBoardsByCode, searchBoardsByTitle } = await import('./boardSearch')
-  return { searchBoardsByCode, searchBoardsByTitle, relay }
+  const { shareChoice, wakeGameUpc } = await import('./gameUpc')
+  return { searchBoardsByCode, searchBoardsByTitle, shareChoice, wakeGameUpc, relay }
 }
 const bindings = (rows: object[]) => json({ results: { bindings: rows } })
 
@@ -173,5 +174,36 @@ describe('jeu de société par son titre', () => {
     expect((await withUpc.searchBoardsByTitle('7 wonders', CODE)).map((c) => c.key)).toEqual(['gupc:68448', 'gupc:111661'])
     const none = await load({})
     await expect(none.searchBoardsByTitle('7 wonders', CODE)).rejects.toThrow()
+  })
+})
+
+describe('GameUPC : jeu choisi et réveil', () => {
+  const calls = (relay: { mock: { calls: string[][] } }) => relay.mock.calls.map(([url]) => url.replace(`${RELAY}/jeu-de-societe/`, ''))
+
+  it('code incertain ou inconnu : le jeu choisi est renvoyé, une seule fois', async () => {
+    const { searchBoardsByCode, shareChoice, relay } = await load({ upc: () => json({ verified: false, games: [] }), wikidata: {} })
+    expect((await searchBoardsByCode(CODE)).open).toBe(true)
+    await shareChoice(CODE, '274165')
+    await shareChoice(CODE, '274165')
+    expect(calls(relay)).toEqual([CODE, `${CODE}/274165`])
+  })
+
+  it('code validé, jamais demandé, ou jeu sans numéro : rien n’est envoyé', async () => {
+    const { searchBoardsByCode, shareChoice, relay } = await load({
+      upc: () => json({ verified: true, games: [game('1', 'Un')] }),
+      wikidata: {},
+    })
+    expect((await searchBoardsByCode(CODE)).open).toBeUndefined()
+    await shareChoice(CODE, '274165')
+    await shareChoice('3770011651009', '274165')
+    await shareChoice(CODE, undefined, true)
+    expect(calls(relay)).toEqual([CODE])
+  })
+
+  it('caméra ouverte plusieurs fois : un seul réveil', async () => {
+    const { wakeGameUpc, relay } = await load({ upc: () => json({ ok: true }) })
+    wakeGameUpc()
+    wakeGameUpc()
+    expect(calls(relay)).toEqual(['reveil'])
   })
 })
