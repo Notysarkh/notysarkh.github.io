@@ -26,6 +26,7 @@ import { confirmItem, deleteCd, restoreCd } from '../services/collection'
 import { saveItem } from '../services/itemEdit'
 import { offerUndo } from '../services/undo'
 import { useLiveQuery } from '../composables/useLiveQuery'
+import { useThemes } from '../composables/useThemes'
 import { hasDigital, digitalBadge, isDigitalOnly } from '../lib/digital'
 import { mediaOf } from '../lib/media'
 import { streamMedia } from '../lib/streaming'
@@ -228,12 +229,14 @@ function openStream() {
   if (live.value) streamSheet.value?.open(live.value)
 }
 
+const { themeOf } = useThemes(() => (live.value ? mediaOf(live.value) : 'cd'))
 /** Infos utiles en lecture (le formulaire complet reste derrière « Modifier »). */
 const readInfo = computed(() => {
   const cd = live.value
   if (!cd) return []
   const rows: { label: string; value: string | undefined }[] = [
     { label: mediaOf(cd) === 'cd' ? t('Label') : t('Éditeur'), value: cd.label },
+    { label: t('Thème'), value: themeOf(cd).name },
     { label: t('Genres'), value: [...cd.genres, ...cd.styles].join(', ') },
     { label: t('Code-barres'), value: cd.barcode },
     { label: t('Notes'), value: cd.notes },

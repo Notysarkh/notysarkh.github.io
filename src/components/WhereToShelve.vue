@@ -13,6 +13,7 @@ import { furnitureFor } from '../layout/furniture'
 import { itemLabel } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { useMedia } from '../composables/useMedia'
+import { useThemes } from '../composables/useThemes'
 import { setShelved } from '../services/shelving'
 import CoverImage from './CoverImage.vue'
 import LocationMap from './LocationMap.vue'
@@ -54,11 +55,8 @@ const parts = computed(() => {
   return locationParts(fake)
 })
 const furniture = computed(() => settings.furniture.find((f) => f.id === info.value?.slot.furnitureId))
-const theme = computed(() => {
-  // Thème appliqué ; pour un CD ajouté (ou changé de thème) depuis, celui du classement actuel.
-  const id = insertion.value?.plan.placement.get(props.cdId)?.themeId ?? cd.value?.themeId
-  return (id && rulesFor(media.value).themes.find((th) => th.id === id)) || UNCLASSIFIED_THEME
-})
+const { themeOf } = useThemes(() => media.value)
+const theme = computed(() => (cd.value ? themeOf(cd.value) : UNCLASSIFIED_THEME))
 
 const name = (c: Cd | undefined) => (c ? (c.personalCompilation ? c.title : itemLabel(c)) : '')
 const cm = (mm: number) => Math.max(1, Math.round(mm / 10))

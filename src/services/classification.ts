@@ -29,13 +29,14 @@ export async function computePlan(media: MediaKind = 'cd', rules: Classification
 }
 
 /**
- * Jeux vidéo : le thème vient de la console, donc il est connu dès l'ajout (28/12/2026). Il est calculé à la lecture, avec
- * le rang de rangement, au lieu d'attendre le prochain « Appliquer » de Rangement, qui seul les écrit sur les fiches.
+ * Thème et rang de rangement de chaque objet d'un univers, calculés à la lecture (28/12/2026) : le thème vient de la fiche,
+ * il n'attend pas « Appliquer » dans Rangement, qui seul l'écrit avec les places. `items` : toute la collection.
  */
-export function gamePlacement(items: Cd[]): Plan['placement'] {
+export function placementOf(items: Cd[], media: MediaKind, artists: ArtistInfo[] = []): Plan['placement'] {
   return buildPlan(
-    items.filter((c) => mediaOf(c) === 'jeu'),
-    rulesFor('jeu'),
+    items.filter((c) => mediaOf(c) === media),
+    rulesFor(media),
+    new Map(media === 'cd' ? artists.map((a) => [a.mbArtistId, a]) : []),
   ).placement
 }
 

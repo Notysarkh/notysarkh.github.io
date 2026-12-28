@@ -19,7 +19,7 @@ import { conditionCell, playCell, regionCell } from './listImport'
 import { MUSIC_FORMAT_LABELS, musicSize } from '../lib/musicFormats'
 import { digitsOnly } from '../lib/barcode'
 import { parseCsv, toCsv } from '../lib/csv'
-import { gamePlacement } from './classification'
+import { placementOf } from './classification'
 import { toList } from '../lib/formInput'
 import { BOOK_KIND_LABELS, FORMAT_LABELS } from '../lib/formats'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
@@ -448,9 +448,10 @@ const COLUMNS: Column[] = [
 export async function buildCsv(): Promise<File> {
   const order = (c: Cd) => MEDIA.findIndex((m) => m.id === mediaOf(c))
   const all = await db.cds.toArray()
-  const games = gamePlacement(all)
+  const artists = await db.artists.toArray()
+  const placement = new Map(MEDIA.flatMap((m) => [...placementOf(all, m.id, artists)]))
   const cds = all
-    .map((cd) => ({ ...cd, ...games.get(cd.id) }))
+    .map((cd) => ({ ...cd, ...placement.get(cd.id) }))
     .sort(
       (a, b) =>
         order(a) - order(b) ||

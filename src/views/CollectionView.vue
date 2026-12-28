@@ -16,6 +16,7 @@ import { digitsOnly } from '../lib/barcode'
 import { digitalBadge, isDigitalOnly } from '../lib/digital'
 import { fuzzyFilter } from '../lib/fuzzy'
 import { useDrawn } from '../composables/useDrawn'
+import { useThemes } from '../composables/useThemes'
 import { useDebounced } from '../composables/useDebounced'
 import { normalizeText } from '../lib/text'
 import { shelvedDate, withoutBarcode } from '../services/collection'
@@ -24,7 +25,6 @@ import { tagCounts, tagKey } from '../lib/tags'
 import { searchText } from '../services/globalSearch'
 import { shortLocation } from '../services/layout'
 import { currentMedia, layoutAppliedAtFor, rulesFor, saveSetting, settings } from '../services/settings'
-import { gamePlacement } from '../services/classification'
 import { seriesLabel } from '../classification/engine'
 import { VIDEO_FORMAT_LABELS } from '../services/films'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
@@ -61,18 +61,16 @@ const sort = kept('sort', ref<CollectionSort>(baseSort.value))
 const scoreClass = (r: number | undefined) => (r === undefined ? 'none' : r >= 80 ? 'high' : r >= 50 ? 'mid' : 'low')
 const themeFilter = kept('themeFilter', ref<string>('tous'))
 
-// Thèmes (nom et couleur) attribués lors du dernier classement appliqué ; pour les jeux vidéo, d'après la console.
+// Thèmes (nom et couleur) : toujours à jour, sans attendre « Appliquer » dans Rangement.
 const themeList = computed(() => rulesFor(currentMedia()).themes)
 const themes = computed(() => new Map(themeList.value.map((t) => [t.id, t])))
 const isBook = computed(() => currentMedia() === 'livre')
 const isVideo = computed(() => currentMedia() === 'video')
 const isGame = computed(() => currentMedia() === 'jeu')
 const isBoard = computed(() => currentMedia() === 'societe')
-const placement = computed(() => (isGame.value ? gamePlacement(cds.value) : undefined))
-const themeIdOf = (cd: Cd) => (placement.value ? placement.value.get(cd.id)?.themeId : cd.themeId)
-const shelfOrderOf = (cd: Cd) => (placement.value ? placement.value.get(cd.id)?.shelfOrder : cd.shelfOrder)
-const themeLabel = (id: string | undefined) => (id ? (themes.value.get(id)?.name ?? t('À classer')) : '')
-const themeColor = (id: string | undefined) => (id ? (themes.value.get(id)?.color ?? '#9aa0a6') : 'transparent')
+const { themeIdOf, shelfOrderOf } = useThemes(currentMedia)
+const themeLabel = (id: string) => themes.value.get(id)?.name ?? t('À classer')
+const themeColor = (id: string) => themes.value.get(id)?.color ?? '#9aa0a6'
 
 const counts = computed(() => {
   const c = {
@@ -113,7 +111,7 @@ const filtered = computed(() => {
   const q = normalizeText(query.value)
   const qDigits = digitsOnly(query.value)
   let list = filterItems(cds.value, filter.value)
-  if (themeFilter.value !== 'tous') list = list.filter((cd) => (themeIdOf(cd) ?? 'aucun') === themeFilter.value)
+  if (themeFilter.value !== 'tous') list = list.filter((cd) => themeIdOf(cd) === themeFilter.value)
   if (q) {
     // Un code-barres tapé (au moins 5 chiffres) : recherche directe sur le code.
     const byCode = qDigits.length >= 5 ? list.filter((cd) => cd.barcode?.includes(qDigits)) : []
@@ -161,12 +159,7 @@ const activeParts = computed(() => {
   if (themeFilter.value !== 'tous')
     parts.push(
       t('Thème : {name}', {
-        name:
-          themeFilter.value === 'aucun'
-            ? t('Pas classés')
-            : themeFilter.value === 'a_classer'
-              ? t('À classer')
-              : themeLabel(themeFilter.value),
+        name: themeLabel(themeFilter.value),
       }),
     )
   return parts
@@ -435,7 +428,6 @@ function switchView() {
           <option value="tous">{{ t('Tous') }}</option>
           <option v-for="th in themeList" :key="th.id" :value="th.id">{{ th.name }}</option>
           <option value="a_classer">{{ t('À classer') }}</option>
-          <option v-if="!isGame || themeFilter === 'aucun'" value="aucun">{{ t('Pas classés') }}</option>
         </select>
       </label>
     </div>
@@ -476,7 +468,7 @@ function switchView() {
       <li
         v-for="(cd, i) in visible"
         :key="cd.id"
-        v-memo="[cd, selected.has(cd.id), rowContext]"
+        v-memo="[cd, themeIdOf(cd), selected.has(cd.id), rowContext]"
         :class="{ picked: selected.has(cd.id) }"
         @pointerdown="onPressStart($event, cd.id)"
         @pointermove="onPressMove"
@@ -497,7 +489,7 @@ function switchView() {
               }}
             </div>
             <ScoreChips :cd="cd" />
-            <div v-if="themeIdOf(cd)" class="small theme">
+            <div class="small theme">
               <span class="dot" :style="{ background: themeColor(themeIdOf(cd)) }"></span>{{ themeLabel(themeIdOf(cd)) }}
             </div>
             <div v-if="shortLocation(cd)" class="small where">

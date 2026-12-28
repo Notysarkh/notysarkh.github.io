@@ -58,7 +58,7 @@ export function filterItems(list: Cd[], filter: CollectionFilter): Cd[] {
 /** Ordre alphabétique sans accents ni majuscules ; « Final Fantasy 2 » avant « Final Fantasy 10 ». */
 const collator = new Intl.Collator('fr', { sensitivity: 'base', numeric: true })
 
-/** `shelfOrder` : rang de rangement d'un objet (celui de sa fiche, sauf pour les jeux vidéo : voir `gamePlacement`). */
+/** `shelfOrder` : rang de rangement d'un objet (celui de sa fiche si rien n'est donné ; la Collection donne celui de `useThemes`). */
 export function sortItems(list: Cd[], sort: CollectionSort, shelfOrder = (cd: Cd): number | undefined => cd.shelfOrder): Cd[] {
   // Clés préparées une seule fois : sur 5 000 objets, le tri les compare des dizaines de milliers de fois.
   const titles = new Map(list.map((cd) => [cd.id, titleSortKey(cd.title)]))
