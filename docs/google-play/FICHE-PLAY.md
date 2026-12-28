@@ -255,10 +255,16 @@ https://notysarkh.github.io/confidentialite.html#suppression
 | Activité dans l'appli → **Historique des recherches dans l'appli** | Oui | Non | Non | Obligatoire | Fonctionnement de l'appli |
 | Photos et vidéos → **Photos** | Oui | Non | Non | Facultative | Fonctionnement de l'appli |
 | Identifiants de l'appareil ou autres → **Identifiants de l'appareil ou autres** | Oui | Non | Non | Facultative | Fonctionnement de l'appli ; Prévention des fraudes, sécurité et conformité |
+| Informations personnelles → **Identifiants utilisateur** | Oui | Non | Non | Facultative | Fonctionnement de l'appli |
+| Activité dans l'appli → **Autres actions** | Oui | Non | Non | Obligatoire | Fonctionnement de l'appli |
 
 Pourquoi « Partagée : Non » ? Google ne compte pas comme un partage l'envoi à un service que l'utilisateur déclenche lui-même en s'y attendant (une recherche, une photo à lire), ni l'envoi à un prestataire qui travaille pour l'appli (le relais Cloudflare et Anthropic pour les lectures offertes).
 
-Jeux de société (28/12/2026) : le jeu choisi à la main pour un code-barres incertain est renvoyé à GameUPC (code-barres et numéro du jeu, sans identifiant, au nom de « mediamwa »). À mon avis rien à changer ici : Google ne compte pas comme un partage des données anonymes. C'est écrit dans la page de confidentialité.
+Pourquoi « Identifiants utilisateur » (depuis Steam, 28/12/2026) ? Pour lire tes jeux, l'appli envoie ton identifiant Steam à Steam. Google range les identifiants de compte dans ce type, et compte comme « collecte » tout ce qui sort du téléphone, même vers un service tiers. Facultatif : seulement si l'utilisateur demande à lire ses jeux Steam.
+
+Pourquoi « Autres actions » (depuis GameUPC, 28/12/2026) ? Le jeu choisi à la main pour un code-barres incertain est renvoyé à GameUPC (code-barres et numéro du jeu, sans identifiant, au nom de « mediamwa »). Ces données anonymes ne comptent pas comme un partage, mais Google ne prévoit pas la même exception pour la collecte. Coché par prudence, et « obligatoire » car aucun réglage ne le coupe. *Interprétation à vérifier.*
+
+Source : [aide Google Play, Sécurité des données](https://support.google.com/googleplay/android-developer/answer/10787469?hl=fr) (lue le 28/12/2026).
 
 Pourquoi « Identifiants de l'appareil » (depuis le mode démo, 15/12/2026) ? Pour les lectures offertes, l'appli envoie au relais un identifiant aléatoire de l'appareil (compteur des 7 lectures), et Cloudflare Turnstile vérifie que ce n'est pas un robot. Facultatif : seulement si l'utilisateur accepte une lecture offerte.
 
@@ -267,7 +273,7 @@ Pourquoi « Traitement éphémère : Non » pour les photos ? Le relais ne les g
 L'adresse IP n'est pas un type de données de ce formulaire : le relais n'en garde qu'une empreinte illisible d'un jour, contre les abus, sans en déduire de position. *Interprétation à vérifier.*
 
 Tout le reste reste **non coché** :
-- informations personnelles ;
+- autres informations personnelles (nom, e-mail, adresse…) ;
 - position ;
 - contacts ;
 - infos financières ;
