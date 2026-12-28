@@ -81,6 +81,10 @@ export async function setOverride(key: string, isCompilation: boolean, themeId: 
   if (themeId) map[id] = themeId
   else delete map[id]
   await saveRules(rules, media)
+  // Jeux vidéo : la fiche n'a plus de choix de thème ; « Auto » efface aussi celui qu'elle gardait.
+  if (!themeId && media === 'jeu' && (await db.cds.get(id))?.themeOverride) {
+    await db.cds.update(id, { themeOverride: undefined, updatedAt: Date.now() })
+  }
 }
 
 /** Nombre de CD qui changeraient de thème ou de place si on appliquait ce plan. */

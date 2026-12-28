@@ -523,6 +523,12 @@ export function byMaker(list: PlatformInfo[]): { maker: Maker; platforms: Platfo
 /** Consoles que tu possèdes (thèmes par défaut, dans cet ordre de rangement). */
 export const MY_PLATFORMS: Platform[] = ['ps1', 'ps2', 'ps3', 'psp', 'nds', 'switch', 'snes']
 
+/** Consoles présentes dans une liste de jeux : les miennes d'abord, dans mon ordre, puis les autres. */
+export function platformsIn(games: { platform?: Platform }[], mine: Platform[]): Platform[] {
+  const present = new Set(games.map((g) => g.platform))
+  return [...new Set([...mine, ...PLATFORMS.map((p) => p.id)])].filter((id) => present.has(id))
+}
+
 export function platformInfo(id: Platform | undefined): PlatformInfo | undefined {
   return id ? PLATFORMS.find((p) => p.id === id) : undefined
 }

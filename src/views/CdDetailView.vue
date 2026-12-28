@@ -29,6 +29,7 @@ import { useLiveQuery } from '../composables/useLiveQuery'
 import { useThemes } from '../composables/useThemes'
 import { hasDigital, digitalBadge, isDigitalOnly } from '../lib/digital'
 import { mediaOf } from '../lib/media'
+import { platformLabel } from '../lib/platforms'
 import { streamMedia } from '../lib/streaming'
 import { shown, plural, t } from '../i18n'
 import { leaveItemTo } from '../services/screenState'
@@ -236,7 +237,8 @@ const readInfo = computed(() => {
   if (!cd) return []
   const rows: { label: string; value: string | undefined }[] = [
     { label: mediaOf(cd) === 'cd' ? t('Label') : t('Éditeur'), value: cd.label },
-    { label: t('Thème'), value: themeOf(cd).name },
+    // Jeux vidéo : la console remplace le thème.
+    mediaOf(cd) === 'jeu' ? { label: t('Console'), value: platformLabel(cd.platform) } : { label: t('Thème'), value: themeOf(cd).name },
     { label: t('Genres'), value: [...cd.genres, ...cd.styles].join(', ') },
     { label: t('Code-barres'), value: cd.barcode },
     { label: t('Notes'), value: cd.notes },

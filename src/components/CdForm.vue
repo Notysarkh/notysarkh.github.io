@@ -164,7 +164,8 @@ function setPersonal(on: boolean) {
             @change="model.myValue = toNumber(($event.target as HTMLInputElement).value)"
           />
         </label>
-        <label class="field full">
+        <!-- Jeux vidéo : c'est la console, choisie en haut. -->
+        <label v-if="!isGame" class="field full">
           {{ t('Thème') }}
           <select
             :value="model.themeOverride ?? ''"
@@ -174,11 +175,9 @@ function setPersonal(on: boolean) {
               {{
                 model.personalCompilation
                   ? t('— à choisir —')
-                  : isGame
-                    ? t('Automatique (d’après la console)')
-                    : isBoard
-                      ? t('Automatique (d’après le type de jeu)')
-                      : t('Automatique (d’après les genres)')
+                  : isBoard
+                    ? t('Automatique (d’après le type de jeu)')
+                    : t('Automatique (d’après les genres)')
               }}
             </option>
             <option v-for="th in themes" :key="th.id" :value="th.id">{{ th.name }}</option>
