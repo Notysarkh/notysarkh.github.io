@@ -146,7 +146,6 @@ export const EN: Record<string, string> = {
   Thème: 'Theme',
   Tous: 'All',
   'À classer': 'To sort',
-  'Pas classés': 'Not sorted',
   'valeur estimée': 'estimated value',
   '{n} avec un prix, les autres comptés à 0': '{n} with a price, the others counted as 0',
   '{n} avec un prix': '{n} with a price',

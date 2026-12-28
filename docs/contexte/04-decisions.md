@@ -32,6 +32,7 @@
 - **Rangement après ajout** : option B, un bouton « Ranger » par objet dans « Ajoutés à l'instant ».
 - **Jeux au code inconnu** : option B, un bouton « Lire la boîte » sur la caméra du scanner, pas de lecture automatique.
 - **Mes envies** : une liste de propositions avant l'ajout, comme le scan manuel.
+- **Thème** (28/12/2026) : c'est une valeur de la fiche, pas du rangement. Il est calculé à la lecture (`useThemes`, `placementOf`) d'après la console, les genres, le type ou le thème choisi ; `cd.themeId` ne garde que le thème du dernier rangement appliqué.
 - **Rangement par thème** : l'insertion d'un nouvel objet part des places déjà appliquées, sans tout recalculer.
 - **Rangement sur place** :
   - on choisit un niveau, puis on scanne de gauche à droite ;
@@ -46,7 +47,6 @@
   - 16 thèmes au maximum.
 - **Classement jeux** :
   - console puis titre ;
-  - dans la Collection et l'export, thème et ordre sont calculés d'après la console (`gamePlacement`), pas lus sur la fiche ;
   - les jeux Super Nintendo vont avec les autres ;
   - les jeux sans boîte (`noBox`) sont rangés à part.
 

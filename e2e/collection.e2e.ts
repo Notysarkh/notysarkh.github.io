@@ -172,7 +172,7 @@ test('vue Pochettes : artiste ou auteur en gras, puis le titre ; films : le titr
   }
 })
 
-test('jeux vidéo : un jeu jamais classé a le thème de sa console', async ({ page }) => {
+test('thème : jamais rangé, un objet a celui de sa console ou de ses genres', async ({ page }) => {
   await fill(page, [
     item('a', 'TEST Steam', { media: 'jeu', platform: 'pc', digital: { stores: ['Steam'], only: true } }),
     item('b', 'TEST Switch', { media: 'jeu', platform: 'switch' }),
@@ -188,4 +188,12 @@ test('jeux vidéo : un jeu jamais classé a le thème de sa console', async ({ p
   await expect(titles(page)).toHaveText(['TEST Choisi'])
   await theme.selectOption({ label: 'Autres consoles' })
   await expect(titles(page)).toHaveText(['TEST Steam'])
+
+  // Sur la fiche aussi, et dans un autre univers.
+  await fill(page, [item('d', 'TEST Livre', { media: 'livre', genres: ['Fantasy'] })])
+  await page.getByRole('button', { name: /^Livres/ }).click()
+  await page.getByRole('button', { name: 'Filtres' }).click()
+  await theme.selectOption({ label: 'SF / Fantasy' })
+  await titles(page).first().click()
+  await expect(page.getByRole('main')).toContainText('SF / Fantasy')
 })
