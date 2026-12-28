@@ -106,7 +106,7 @@ function setPersonal(on: boolean) {
       <summary>{{ t('Plus de détails') }}</summary>
       <div class="form-grid">
         <div class="full row flags">
-          <label class="row small">
+          <label v-if="!model.digital?.only" class="row small">
             <input
               type="checkbox"
               :checked="!!model.noBarcode"
@@ -131,7 +131,7 @@ function setPersonal(on: boolean) {
             />
             {{ t('Compilation perso (CD gravé, mix…)') }}
           </label>
-          <label class="row small">
+          <label v-if="!model.digital?.only" class="row small">
             <input
               type="checkbox"
               :checked="!!model.forTrade"

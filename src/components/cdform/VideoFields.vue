@@ -61,13 +61,13 @@ function setContents(text: string) {
 
 <template>
   <template v-if="part === 'main'">
-    <label class="field">
+    <label v-if="!model.digital?.only" class="field">
       {{ t('Support') }}
       <select :value="model.videoFormat ?? 'dvd'" @change="setVideo(($event.target as HTMLSelectElement).value as VideoFormat)">
         <option v-for="(label, key) in VIDEO_FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
       </select>
     </label>
-    <label class="field">
+    <label v-if="!model.digital?.only" class="field">
       {{ t('Disques ou cassettes') }}
       <input
         :value="model.discCount"
@@ -157,7 +157,7 @@ function setContents(text: string) {
         @change="model.genres = toList(($event.target as HTMLInputElement).value)"
       />
     </label>
-    <div class="row full">
+    <div v-if="!model.digital?.only" class="row full">
       <label class="field grow">
         {{ t('Hauteur (cm)') }}
         <input

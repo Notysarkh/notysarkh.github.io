@@ -64,7 +64,7 @@ const keys = <K extends string>(m: Record<K, string>) => Object.keys(m) as K[]
     </label>
   </template>
   <template v-else>
-    <label class="field">
+    <label v-if="!model.digital?.only" class="field">
       {{ t('Nombre de disques') }}
       <input
         :value="model.discCount"
@@ -72,7 +72,7 @@ const keys = <K extends string>(m: Record<K, string>) => Object.keys(m) as K[]
         @change="model.discCount = toNumber(($event.target as HTMLInputElement).value) ?? 1"
       />
     </label>
-    <label class="field">
+    <label v-if="!model.digital?.only" class="field">
       {{ t('Région') }}
       <select
         :value="model.region ?? ''"
@@ -90,7 +90,7 @@ const keys = <K extends string>(m: Record<K, string>) => Object.keys(m) as K[]
         @change="model.genres = toList(($event.target as HTMLInputElement).value)"
       />
     </label>
-    <div class="row full">
+    <div v-if="!model.digital?.only" class="row full">
       <label class="field grow">
         {{ t('Hauteur (cm)') }}
         <input

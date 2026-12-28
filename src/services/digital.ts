@@ -1,5 +1,5 @@
 import { db } from '../db/database'
-import type { Cd, Digital } from '../db/types'
+import type { Cd, CdDraft, Digital } from '../db/types'
 import { withStore } from '../lib/digital'
 import { closeGaps, openGaps } from './shelfGaps'
 
@@ -13,6 +13,13 @@ export const digitalFields = (digital: Digital | undefined): Pick<Cd, 'digital' 
   digital,
   ...(digital?.only ? { noBox: true } : {}),
 })
+
+/** Fiche à créer : sans objet, elle perd ce qui n'a de sens que pour lui (état, région, à vendre…). */
+export function digitalDraft(draft: CdDraft): CdDraft {
+  if (!draft.digital?.only) return draft
+  const { condition: _condition, region: _region, forTrade: _forTrade, noBarcode: _noBarcode, ...rest } = draft
+  return { ...rest, ...digitalFields(draft.digital) }
+}
 
 /**
  * Change « En numérique » (`undefined` : plus rien). Rend de quoi annuler si l'objet a perdu sa place, son prêt…
