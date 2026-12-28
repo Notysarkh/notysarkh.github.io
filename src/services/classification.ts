@@ -28,6 +28,17 @@ export async function computePlan(media: MediaKind = 'cd', rules: Classification
   return buildPlan(cds, rules, new Map(artists.map((a) => [a.mbArtistId, a])))
 }
 
+/**
+ * Jeux vidéo : le thème vient de la console, donc il est connu dès l'ajout (28/12/2026). Il est calculé à la lecture, avec
+ * le rang de rangement, au lieu d'attendre le prochain « Appliquer » de Rangement, qui seul les écrit sur les fiches.
+ */
+export function gamePlacement(items: Cd[]): Plan['placement'] {
+  return buildPlan(
+    items.filter((c) => mediaOf(c) === 'jeu'),
+    rulesFor('jeu'),
+  ).placement
+}
+
 /** Enregistre les règles d'un univers (après une modification dans l'écran Thèmes ou un choix forcé). */
 export function saveRules(rules: ClassificationRules, media: MediaKind = 'cd'): Promise<void> {
   return saveSetting(rulesKey(media), rules)

@@ -4,6 +4,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 
 ## À venir
 
+- **Jeux vidéo** : un jeu ajouté (scan, liste, Steam) a tout de suite le thème de sa console dans la Collection et l'export, sans attendre le prochain rangement.
 - **Écouter, regarder ou lire en ligne** : sur la pochette d'une fiche, un bouton ouvre l'objet dans tes services (Qobuz, Deezer, Netflix, Kindle…), cochés une fois. L'album s'ouvre à sa page quand elle est connue ; pour un film, la clé TMDB montre dans quels abonnements il est annoncé ; sinon, le service cherche le titre. L'appli du service s'ouvre d'abord quand elle est installée ; Kindle ouvre ta bibliothèque, pas la boutique, avec le titre copié.
 
 ## 26 décembre 2026

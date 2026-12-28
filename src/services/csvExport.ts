@@ -19,6 +19,7 @@ import { conditionCell, playCell, regionCell } from './listImport'
 import { MUSIC_FORMAT_LABELS, musicSize } from '../lib/musicFormats'
 import { digitsOnly } from '../lib/barcode'
 import { parseCsv, toCsv } from '../lib/csv'
+import { gamePlacement } from './classification'
 import { toList } from '../lib/formInput'
 import { BOOK_KIND_LABELS, FORMAT_LABELS } from '../lib/formats'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
@@ -446,12 +447,16 @@ const COLUMNS: Column[] = [
 /** Fichier CSV de toute la collection (tous les univers), univers par univers, dans l'ordre de rangement. */
 export async function buildCsv(): Promise<File> {
   const order = (c: Cd) => MEDIA.findIndex((m) => m.id === mediaOf(c))
-  const cds = (await db.cds.toArray()).sort(
-    (a, b) =>
-      order(a) - order(b) ||
-      (a.shelfOrder ?? Infinity) - (b.shelfOrder ?? Infinity) ||
-      a.artistSort.localeCompare(b.artistSort, 'fr', { sensitivity: 'base' }),
-  )
+  const all = await db.cds.toArray()
+  const games = gamePlacement(all)
+  const cds = all
+    .map((cd) => ({ ...cd, ...games.get(cd.id) }))
+    .sort(
+      (a, b) =>
+        order(a) - order(b) ||
+        (a.shelfOrder ?? Infinity) - (b.shelfOrder ?? Infinity) ||
+        a.artistSort.localeCompare(b.artistSort, 'fr', { sensitivity: 'base' }),
+    )
   const rows = [COLUMNS.map(columnTitle), ...cds.map((cd) => COLUMNS.map((c) => c.get(cd)))]
   const date = new Date().toISOString().slice(0, 10)
   // Le caractère invisible (BOM) au début indique à Excel que le fichier est en UTF-8 (accents).
