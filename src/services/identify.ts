@@ -7,7 +7,7 @@ import { musicFormatFromMb, musicFormatFromText, musicSize } from '../lib/musicF
 import { cleanDiscogsArtist, guessSortName } from '../lib/sortName'
 import { isJunkTag, latinArtistName } from '../lib/cleanup'
 import { normalizeText, similarity, titleCase, yearFrom } from '../lib/text'
-import type { Priority } from '../lib/throttle'
+import { HttpError, type Priority } from '../lib/throttle'
 import * as discogs from './discogs'
 import * as mb from './musicbrainz'
 import { settings } from './settings'
@@ -424,6 +424,8 @@ export interface TextSearchResult {
   candidates: Candidate[]
   /** Problèmes rencontrés (ex. MusicBrainz surchargé), à afficher. */
   warnings: string[]
+  /** Discogs refuse le jeton (mal copié, ou révoqué) : à vérifier dans les Réglages, réessayer n'y changera rien. */
+  discogsRefused: boolean
 }
 
 export async function searchByText(artist: string, title: string): Promise<TextSearchResult> {
@@ -436,7 +438,8 @@ export async function searchByText(artist: string, title: string): Promise<TextS
   const reason = (r: PromiseRejectedResult) => (r.reason instanceof Error ? r.reason.message : 'erreur')
   if (mbAnswer.status === 'rejected')
     warnings.push(t("{site} n'a pas répondu ({reason}).", { site: 'MusicBrainz', reason: t(reason(mbAnswer)) }))
-  if (dgAnswer.status === 'rejected')
+  const discogsRefused = dgAnswer.status === 'rejected' && dgAnswer.reason instanceof HttpError && dgAnswer.reason.status === 401
+  if (dgAnswer.status === 'rejected' && !discogsRefused)
     warnings.push(t("{site} n'a pas répondu ({reason}).", { site: 'Discogs', reason: t(reason(dgAnswer)) }))
   if (mbAnswer.status === 'rejected' && dgAnswer.status === 'rejected') throw new Error(warnings.join(' '))
   const mbGroups = mbAnswer.status === 'fulfilled' ? mbAnswer.value : []
@@ -459,7 +462,7 @@ export async function searchByText(artist: string, title: string): Promise<TextS
   for (const d of dgResults) {
     if (!usedDiscogs.has(d.id)) candidates.push(makeCandidate(`dg:${d.id}`, draftFromDiscogs(d)))
   }
-  return { candidates, warnings }
+  return { candidates, warnings, discogsRefused }
 }
 
 // ---------------------------------------------------------------------------

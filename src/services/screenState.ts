@@ -17,6 +17,8 @@ interface ScreenEntry {
   panels?: Map<string, boolean>
   /** Univers en cours quand on a quitté l'écran. */
   media?: MediaKind
+  /** Défilement à rendre au retour, s'il n'est pas celui du départ (voir `keepScroll`). */
+  top?: number
 }
 
 const entries = new Map<number, ScreenEntry>()
@@ -77,6 +79,14 @@ export function kept<R extends Ref>(name: string, source: R): R {
 }
 
 /**
+ * À appeler juste avant de quitter un écran dont un formulaire cachait la liste : au Retour, c'est la liste qu'on
+ * retrouve, à cette hauteur.
+ */
+export function keepScroll(top: number): void {
+  if (current) current.top = top
+}
+
+/**
  * De combien d'étapes reculer pour retrouver l'écran `path` (nombre négatif), ou `undefined` s'il n'est pas juste avant.
  * `skip` : écrans qu'on peut enjamber en remontant.
  */
@@ -130,6 +140,8 @@ const SETTLE = 400
  */
 export function restoreScreen(top: number): void {
   const entry = current
+  top = entry?.top ?? top
+  if (entry) entry.top = undefined
   const panels = new Map(entry?.panels)
   if (!top && ![...panels.values()].includes(true)) {
     window.scrollTo(0, 0)

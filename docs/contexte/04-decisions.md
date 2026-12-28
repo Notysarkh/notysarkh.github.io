@@ -127,3 +127,10 @@
 - **Imports** : Kindle (`Digital Items.csv` des données Amazon, sans auteur ni tri entre livres et autres achats), Calibre, Playnite, GOG Galaxy. Colonnes prises dans la documentation, pas sur de vrais fichiers. Chaque ligne se décoche ; une œuvre déjà possédée en objet gagne le service au lieu d'être ajoutée.
 - **Steam** (`services/steam.ts`) : API officielle, clé et profil de l'utilisateur, gardés sur l'appareil. Applis seulement (un navigateur ne peut pas lire Steam depuis le site). Seul « jamais joué » est repris du temps de jeu.
 - **Vente** d'un objet aussi possédé en numérique : la fiche reste, en « Numérique seul ».
+
+## Plusieurs résultats d'une recherche (28/12/2026)
+
+- **Demande de l'utilisateur** : « Par titre » obligeait à refaire la recherche pour chaque album d'un même artiste.
+- **« Par titre »** (`SearchResults.vue`, `addPicked.ts`) : une case par résultat, comme « Lire une photo ». Toucher la ligne ouvre toujours la fiche d'un seul objet. Support et « Objet / Numérique / Les deux » valent pour toute la sélection. Pas de cases quand on cherche un seul objet (fiche à corriger, code-barres scanné).
+- **Édition** : la fiche créée est celle de l'album, sans édition précise, comme pour un ajout seul par titre. Seul un code-barres donne l'édition.
+- **Retour** depuis la fiche enregistrée rend la recherche et ses résultats.
