@@ -4,6 +4,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 
 ## À venir
 
+- **Nouveau logo** : « Le gardien », un M avec deux yeux, en relief. Il remplace les tranches de livres sur le téléphone, à l'ouverture et dans l'appli.
 - **Thème** : un objet ajouté a tout de suite son thème (d'après ses genres ou son type), sans attendre le prochain rangement. Il se lit aussi sur la fiche.
 - **Jeux vidéo** : la console remplace le thème dans la Collection et sur la fiche. Le filtre propose chaque console que tu possèdes.
 - **Écouter, regarder ou lire en ligne** : sur la pochette d'une fiche, un bouton ouvre l'objet dans tes services (Qobuz, Deezer, Netflix, Kindle…), cochés une fois. L'album s'ouvre à sa page quand elle est connue ; pour un film, la clé TMDB montre dans quels abonnements il est annoncé ; sinon, le service cherche le titre. L'appli du service s'ouvre d'abord quand elle est installée ; Kindle ouvre ta bibliothèque, pas la boutique, avec le titre copié.

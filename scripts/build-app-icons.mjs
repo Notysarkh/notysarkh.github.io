@@ -1,4 +1,4 @@
-// Fabrique toutes les images de l'icône et du logo, à partir d'un seul dessin (identité du 26/12/2026 : « Tranches »).
+// Fabrique toutes les images de l'icône et du logo, à partir d'un seul dessin (« Le gardien », 28/12/2026).
 // Site : public/. Android : android/app/src/main/res. iPhone : ios/App/App/Assets.xcassets. Fiches des magasins : docs/.
 // « npm run icons ». Se sert du Chromium de Playwright, déjà là pour les tests à l'écran.
 import { execFileSync } from 'node:child_process'
@@ -8,134 +8,75 @@ import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
-// --- Le dessin, dans un carré de 512 : 5 tranches, une par univers, du bord gauche au bord droit. ---
-const COLORS = {
-  back: '#161412',
-  // [face, bord à l'ombre, motif]
-  music: ['#ff7a1a', '#d95c00', '#fff3e6'],
-  book: ['#0f8a5f', '#0a6a48', '#eafff6'],
-  film: ['#d4213d', '#a81229', '#ffe9ec'],
-  game: ['#2a5bd7', '#1c43a8', '#eaf0ff'],
-  board: ['#ffc21a', '#dd9d00', '#161412'],
-}
-const DOWN = 560
-function drawing(c) {
-  const spine = (x, y, w, [face, edge]) =>
-    `<rect x="${x}" y="${y}" width="${w}" height="${DOWN - y}" fill="${face}"/><rect x="${x + w - 14}" y="${y}" width="14" height="${DOWN - y}" fill="${edge}"/>`
-  return [
-    `<rect x="-60" y="-60" width="632" height="632" fill="${c.back}"/>`,
-    spine(-60, 96, 156, c.music),
-    `<circle cx="41" cy="170" r="22" fill="${c.music[2]}"/>`,
-    spine(96, 40, 88, c.book),
-    `<path d="M96 104h74v16H96zM96 134h74v16H96z" fill="${c.book[2]}"/>`,
-    spine(184, -60, 98, c.film),
-    `<rect x="202" y="70" width="48" height="120" fill="${c.film[2]}"/>`,
-    spine(282, 128, 86, c.game),
-    `<path d="M300 210h36M318 192v36" stroke="${c.game[2]}" stroke-width="16"/>`,
-    `<g transform="translate(368 560) rotate(9)"><rect y="-470" width="92" height="520" fill="${c.board[0]}"/><rect x="78" y="-470" width="14" height="520" fill="${c.board[1]}"/>`,
-    `<circle cx="24" cy="-420" r="10" fill="${c.board[2]}"/><circle cx="54" cy="-390" r="10" fill="${c.board[2]}"/></g>`,
-  ].join('')
-}
-/** Icône pleine ; `round` arrondit les coins. */
-const icon = (c, { round = 0 } = {}) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><clipPath id="c"><rect width="512" height="512" rx="${round}"/></clipPath></defs><g clip-path="url(#c)">${drawing(c)}</g></svg>`
-
-// --- Les mêmes tranches, posées une à une : haut, largeur, coins arrondis. Trois usages :
-//     icône ronde d'Android (les 5 tranches tiennent dans le cercle), logo sans fond (dans l'appli, à l'ouverture),
-//     dessin en une seule couleur (icônes à thème d'Android). ---
-const KINDS = ['music', 'book', 'film', 'game', 'board']
-const place = (tops, bottom, tilt) => {
-  const widths = [74, 74, 82, 72, 72]
-  let x = tilt.left
-  return KINDS.map((kind, i) => {
-    const s = { kind, x, y: tops[i], w: widths[i], h: bottom - tops[i], turn: i === 4 ? tilt.angle : 0, pivot: bottom }
-    x += widths[i] + tilt.gap
-    return s
-  })
-}
-/** Motif de chaque tranche, en tracé (repère : coin haut gauche de la tranche). */
-const mark = {
-  music: () => circle(37, 62, 17),
-  book: (w) => `M0 46h${w}v14H0zM0 72h${w}v14H0z`,
-  film: () => 'M21 48h40v96H21z',
-  game: () => 'M29 50h14v13h13v14H43v13H29V77H16V63h13z',
-  board: () => circle(25, 42, 9) + circle(47, 68, 9),
-}
+// --- Le dessin, dans un carré de 512 : un M plein, creusé en haut, avec deux yeux. « Le gardien ». ---
+const TOP = 112
+const BOTTOM = 416
+const BODY = `M76 148Q76 ${TOP} 112 ${TOP}H150Q168 ${TOP} 181 124L238 196Q256 212 274 196L331 124Q344 ${TOP} 362 ${TOP}H400Q436 ${TOP} 436 148V384Q436 ${BOTTOM} 404 ${BOTTOM}H108Q76 ${BOTTOM} 76 384Z`
 const circle = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`
-const body = (w, h, r) =>
-  `M${r} 0H${w - r}a${r} ${r} 0 0 1 ${r} ${r}V${h - r}a${r} ${r} 0 0 1 ${-r} ${r}H${r}a${r} ${r} 0 0 1 ${-r} ${-r}V${r}a${r} ${r} 0 0 1 ${r} ${-r}z`
-const pose = (s) => `translate(${s.x} ${s.y})${s.turn ? ` rotate(${s.turn} 0 ${s.h})` : ''}`
-const colored = (list) =>
-  list
-    .map((s, i) => {
-      const [face, edge, motif] = COLORS[s.kind]
-      return `<g transform="${pose(s)}"><clipPath id="s${i}"><path d="${body(s.w, s.h, 9)}"/></clipPath><g clip-path="url(#s${i})"><path fill="${face}" d="M0 0h${s.w}v${s.h}H0z"/><path fill="${edge}" d="M${s.w - 11} 0h11v${s.h}h-11z"/><path fill="${motif}" d="${mark[s.kind](s.w)}"/></g></g>`
-    })
-    .join('')
-/** Dans le cercle : les tranches descendent sous le bord, leurs hauts suivent l'arrondi. */
-const ROUND = place([176, 112, 66, 134, 178], 600, { left: 52, gap: 3, angle: 5 })
-/** Sans fond : les tranches sont posées, entières. */
-const FREE = place([134, 88, 48, 118, 96], 464, { left: 32, gap: 5, angle: 8 })
-const roundIcon = (zoom = 1) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="${COLORS.back}"/><g transform="translate(256 256) scale(${zoom}) translate(-256 -256)">${colored(ROUND)}</g></svg>`
-const logo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${colored(FREE)}</svg>`
-/** Une seule couleur, motifs percés : le téléphone la choisit. `zoom` : part du carré occupée par le dessin. */
+const EYE = { y: 300, r: 50 }
+const EYES = [178, 334]
+const eyes = (r = EYE.r) => EYES.map((x) => circle(x, EYE.y, r)).join('')
+const glints = EYES.map((x) => circle(x + 18, EYE.y - 19, 17)).join('')
+/** Corps percé de deux trous : pour les dessins en une seule couleur. */
+const PIERCED = BODY + eyes(46)
+const YELLOW = '#ffc21a'
+const INK = '#1b181c'
+// Corps : [haut, bas, tranche]
+const WHITE = ['#ffffff', '#ffe0d2', '#c23205']
+const RED = ['#ff6a35', '#f23c0c', '#a82803']
+
+/** Place le dessin au centre du carré. `zoom` : 1 = taille d'origine. */
+const centered = (zoom, content) =>
+  `<g transform="translate(256 256) scale(${zoom}) translate(-256 -${(TOP + BOTTOM + 20) / 2})">${content}</g>`
+/** Le gardien, avec son relief. `shadow` : ombre portée (sur un fond plein). `sclera` : blanc autour des yeux. */
+const guardian = ([top, bottom, edge], { shadow, sclera }) =>
+  [
+    `<defs><linearGradient id="b" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>`,
+    `<radialGradient id="e" cx=".36" cy=".28" r=".85"><stop stop-color="#4a4550"/><stop offset=".45" stop-color="${INK}"/><stop offset="1"/></radialGradient>`,
+    shadow
+      ? '<filter id="s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#5a1000" flood-opacity=".4"/></filter>'
+      : '',
+    `</defs><g${shadow ? ' filter="url(#s)"' : ''}><path d="${BODY}" transform="translate(0 20)" fill="${edge}"/><path d="${BODY}" fill="url(#b)"/></g>`,
+    sclera ? `<path d="${eyes(63)}" fill="#fff"/>` : '',
+    EYES.map((x) => `<circle cx="${x}" cy="${EYE.y}" r="${EYE.r}" fill="url(#e)"/>`).join(''),
+    `<path d="${glints}" fill="${YELLOW}"/>`,
+  ].join('')
+
+/** Icône pleine ; `round` arrondit les coins, `zoom` règle la taille du gardien. */
+const icon = ({ round = 0, zoom = 0.88 } = {}) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="g" cx=".36" cy=".28" r=".85"><stop stop-color="#ff8a4a"/><stop offset=".45" stop-color="#ff4a1c"/><stop offset="1" stop-color="#e23200"/></radialGradient></defs><rect width="512" height="512" rx="${round}" fill="url(#g)"/>${centered(zoom, guardian(WHITE, { shadow: true }))}</svg>`
+/** Dans le cercle d'Android, le gardien est un peu plus petit. `zoom` : part de l'image que le téléphone montre. */
+const roundIcon = (zoom = 1) => icon({ zoom: 0.8 * zoom })
+/** Sans fond, dans l'appli et à l'ouverture : corps vermillon, lisible sur le clair comme sur le sombre. */
+const logo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${centered(1.3, guardian(RED, { sclera: true }))}</svg>`
+/** Une seule couleur, yeux percés : le téléphone la choisit. */
 const mono = (zoom) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g transform="translate(256 256) scale(${zoom}) translate(-256 -256)" fill="#fff" fill-rule="evenodd">${FREE.map((s) => `<path transform="${pose(s)}" d="${body(s.w, s.h, 9)}${mark[s.kind](s.w)}"/>`).join('')}</g></svg>`
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g transform="translate(256 256) scale(${zoom}) translate(-256 -${(TOP + BOTTOM) / 2})"><path fill="#fff" fill-rule="evenodd" d="${PIERCED}"/></g></svg>`
 
 // --- iPhone : un fichier Icon Composer (iOS 26 et suivants). Le téléphone en tire lui-même les six aspects : clair, sombre,
-//     transparent clair ou sombre, teinté clair ou sombre. Pour les iPhone plus anciens, Xcode en fait des images. ---
-/** Tranches de l'icône carrée, sans l'ombre du bord (le verre la donne). En transparent et en teinté, elles
- *  cacheraient le fond d'écran : on montre à la place le dessin sans fond (FREE), motifs percés. */
-const GLASS = [
-  { kind: 'music', x: -60, y: 96, w: 153 },
-  { kind: 'book', x: 97, y: 40, w: 84 },
-  { kind: 'film', x: 185, y: -60, w: 94 },
-  { kind: 'game', x: 283, y: 128, w: 82 },
-  { kind: 'board', x: 0, y: -470, w: 92, tilt: true },
-]
-const GLASS_MARK = {
-  music: circle(41, 170, 22),
-  book: 'M97 104h84v16H97zM97 134h84v16H97z',
-  film: 'M208 70h48v120h-48z',
-  game: 'M316 192h16v18h18v16h-18v18h-16v-18h-18v-16h18z',
-  board: circle(28, -420, 11) + circle(60, -388, 11),
-}
+//     transparent clair ou sombre, teinté clair ou sombre. Pour les iPhone plus anciens, Xcode en fait des images.
+//     Le relief et l'ombre viennent du verre : les calques sont en aplat. ---
 const rgb = (hex) => `srgb:${[1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(5)).join(',')},1.00000`
-const white = (v) => `srgb:${v.toFixed(5)},${v.toFixed(5)},${v.toFixed(5)},1.00000`
 function writeGlassIcon(dir) {
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(`${dir}/Assets`, { recursive: true })
-  const tilt = 'transform="translate(368 560) rotate(9)"'
-  const save = (name, s, d) =>
+  const layer = (name, d, { light, dark = light, glass = false, onlyMono = false }) => {
     writeFileSync(
       `${dir}/Assets/${name}.svg`,
-      `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512"><path ${s.tilt ? tilt + ' ' : ''}fill="#fff" d="${d}"/></svg>\n`,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512"><g transform="translate(256 256) scale(0.88) translate(-256 -${(TOP + BOTTOM) / 2})"><path fill="#fff" fill-rule="evenodd" d="${d}"/></g></svg>\n`,
     )
-  const layer = (name, fill, glass, onlyMono) => ({
-    'fill-specializations': [{ value: { solid: fill } }, { appearance: 'tinted', value: { solid: fill } }],
-    glass,
-    'hidden-specializations': [{ value: onlyMono }, { appearance: 'tinted', value: !onlyMono }],
-    'image-name': `${name}.svg`,
-    name,
-  })
-  const spines = []
-  const marks = []
-  for (const s of GLASS) {
-    save(s.kind, s, `M${s.x} ${s.y}h${s.w}v${(s.tilt ? 50 : 572) - s.y}h${-s.w}z`)
-    save(`${s.kind}-motif`, s, GLASS_MARK[s.kind])
-    spines.push(layer(s.kind, rgb(COLORS[s.kind][0]), true, false))
-    marks.push(layer(`${s.kind}-motif`, rgb(COLORS[s.kind][2]), false, false))
+    return {
+      'fill-specializations': [
+        { value: { solid: rgb(light) } },
+        { appearance: 'dark', value: { solid: rgb(dark) } },
+        { appearance: 'tinted', value: { solid: rgb(light) } },
+      ],
+      glass,
+      'hidden-specializations': [{ value: onlyMono }, { appearance: 'tinted', value: !onlyMono }],
+      'image-name': `${name}.svg`,
+      name,
+    }
   }
-  // Clarté de chaque tranche, dans l'ordre : assez différentes pour qu'on les distingue sans couleur.
-  const GREY = [0.8, 0.62, 1, 0.7, 0.9]
-  const alone = FREE.map((s, i) => {
-    writeFileSync(
-      `${dir}/Assets/${s.kind}-seule.svg`,
-      `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512"><g transform="translate(256 256) scale(0.74) translate(-256 -256)"><path transform="${pose(s)}" fill="#fff" fill-rule="evenodd" d="${body(s.w, s.h, 9)}${mark[s.kind](s.w)}"/></g></svg>\n`,
-    )
-    return layer(`${s.kind}-seule`, white(GREY[i]), true, true)
-  })
   const group = (name, layers, translucency) => ({
     layers,
     name,
@@ -146,9 +87,14 @@ function writeGlassIcon(dir) {
     `${dir}/icon.json`,
     JSON.stringify(
       {
-        'fill-specializations': [{ value: { solid: rgb(COLORS.back) } }, { appearance: 'dark', value: { solid: rgb('#000000') } }],
-        // Le premier groupe est au-dessus.
-        groups: [group('motifs', marks, 0), group('tranches', spines, 0), group('sans-fond', alone, 0.4)],
+        // En sombre : fond presque noir et corps vermillon, comme le logo dans l'appli.
+        'fill-specializations': [{ value: { solid: rgb('#ff4a1c') } }, { appearance: 'dark', value: { solid: rgb('#161412') } }],
+        // Le premier groupe est au-dessus. En transparent et en teinté, le corps percé remplace le corps et les yeux.
+        groups: [
+          group('yeux', [layer('reflets', glints, { light: YELLOW }), layer('yeux', eyes(), { light: INK })], 0),
+          group('corps', [layer('corps', BODY, { light: '#ffffff', dark: '#ff5a2b', glass: true })], 0),
+          group('une-couleur', [layer('perce', PIERCED, { light: '#ffffff', glass: true, onlyMono: true })], 0.4),
+        ],
         'supported-platforms': { squares: ['iOS'] },
       },
       null,
@@ -165,8 +111,8 @@ const shortcut = (name) =>
 
 const RES = 'android/app/src/main/res'
 const IOS = 'ios/App/App/Assets.xcassets'
-const rounded = icon(COLORS, { round: 116 })
-const full = icon(COLORS)
+const rounded = icon({ round: 116 })
+const full = icon()
 /** [fichier, dessin, taille en pixels, fond transparent ?] */
 const images = [
   ['public/pwa-64x64.png', rounded, 64, true],
@@ -174,7 +120,7 @@ const images = [
   ['public/pwa-512x512.png', rounded, 512, true],
   ['public/maskable-icon-512x512.png', roundIcon(), 512],
   // Une seule couleur : pour les téléphones qui mettent les icônes à leur thème.
-  ['public/monochrome-icon-512x512.png', mono(0.72), 512, true],
+  ['public/monochrome-icon-512x512.png', mono(0.86), 512, true],
   ['public/apple-touch-icon-180x180.png', full, 180],
   ...Object.entries(SHORTCUTS).map(([k, n]) => [`public/shortcut-${k}.png`, shortcut(n), 192]),
   ...[
@@ -251,31 +197,19 @@ for (const [k, n] of Object.entries(SHORTCUTS))
       `    <path android:fillColor="#FF4A1C" android:pathData="M256,0a256,256 0 1,0 0.01,0z" />\n    <group android:translateX="128" android:translateY="128">\n        <path android:fillColor="#FFFFFF" android:pathData="${glyph(n)}" />\n    </group>`,
     ),
   )
-const bar = (x, y, w) => `    <path android:fillColor="#FFFFFF" android:pathData="M${x},${y}h${w}V440h-${w}z" />`
+const pierced = `        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="${PIERCED}" />`
+/** Le gardien percé, centré dans une boîte carrée, à la largeur voulue. */
+const placed = (box, width) => {
+  const k = width / 360
+  return `    <group android:translateX="${+(box / 2 - 256 * k).toFixed(3)}" android:translateY="${+(box / 2 - ((TOP + BOTTOM) / 2) * k).toFixed(3)}" android:scaleX="${+k.toFixed(5)}" android:scaleY="${+k.toFixed(5)}">\n${pierced}\n    </group>`
+}
 writeFileSync(
   `${RES}/drawable/ic_notification.xml`,
-  vector(
-    'Petite icône des notifications : les 5 tranches en une seule couleur, comme Android le demande.',
-    24,
-    512,
-    [bar(52, 150, 66), bar(130, 104, 66), bar(208, 60, 66), bar(286, 170, 66)].join('\n') +
-      '\n    <group android:rotation="-11" android:pivotX="364" android:pivotY="440">\n        <path android:fillColor="#FFFFFF" android:pathData="M364,120h64V440h-64z" />\n    </group>',
-  ),
+  vector('Petite icône des notifications : le gardien en une seule couleur, comme Android le demande.', 24, 24, placed(24, 21)),
 )
 
 // Android 13 et suivants, « icônes à thème » : une couche d'une seule couleur, dans la zone sûre (66 dp sur 108).
-const MONO = 58 / 512
 writeFileSync(
   `${RES}/drawable/ic_launcher_monochrome.xml`,
-  vector(
-    'Icône à thème (Android 13 et suivants) : les 5 tranches, le téléphone met la couleur.',
-    108,
-    108,
-    `    <group android:translateX="25" android:translateY="25" android:scaleX="${MONO}" android:scaleY="${MONO}">\n` +
-      FREE.map(
-        (s) =>
-          `        <group android:translateX="${s.x}" android:translateY="${s.y}" android:rotation="${s.turn}" android:pivotX="0" android:pivotY="${s.h}">\n            <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="${body(s.w, s.h, 9)}${mark[s.kind](s.w)}" />\n        </group>`,
-      ).join('\n') +
-      '\n    </group>',
-  ),
+  vector('Icône à thème (Android 13 et suivants) : le gardien, le téléphone met la couleur.', 108, 108, placed(108, 44)),
 )
