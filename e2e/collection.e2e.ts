@@ -171,3 +171,21 @@ test('vue Pochettes : artiste ou auteur en gras, puis le titre ; films : le titr
     await expect(page.locator('.cover-card .artist')).toHaveText(second)
   }
 })
+
+test('jeux vidéo : un jeu jamais classé a le thème de sa console', async ({ page }) => {
+  await fill(page, [
+    item('a', 'TEST Steam', { media: 'jeu', platform: 'pc', digital: { stores: ['Steam'], only: true } }),
+    item('b', 'TEST Switch', { media: 'jeu', platform: 'switch' }),
+    item('c', 'TEST Choisi', { media: 'jeu', platform: 'switch', themeOverride: 'ps2' }),
+  ])
+  await page.getByRole('button', { name: /^Jeux vidéo/ }).click()
+  await page.getByRole('button', { name: 'Filtres' }).click()
+  const theme = page.getByRole('combobox', { name: 'Thème' })
+  await expect(theme.getByRole('option', { name: 'Pas classés' })).toHaveCount(0)
+  await theme.selectOption({ label: 'Nintendo Switch' })
+  await expect(titles(page)).toHaveText(['TEST Switch'])
+  await theme.selectOption({ label: 'PlayStation 2' })
+  await expect(titles(page)).toHaveText(['TEST Choisi'])
+  await theme.selectOption({ label: 'Autres consoles' })
+  await expect(titles(page)).toHaveText(['TEST Steam'])
+})

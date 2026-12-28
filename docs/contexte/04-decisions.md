@@ -46,6 +46,7 @@
   - 16 thèmes au maximum.
 - **Classement jeux** :
   - console puis titre ;
+  - dans la Collection et l'export, thème et ordre sont calculés d'après la console (`gamePlacement`), pas lus sur la fiche ;
   - les jeux Super Nintendo vont avec les autres ;
   - les jeux sans boîte (`noBox`) sont rangés à part.
 

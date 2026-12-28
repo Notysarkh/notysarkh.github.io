@@ -24,6 +24,7 @@ import { tagCounts, tagKey } from '../lib/tags'
 import { searchText } from '../services/globalSearch'
 import { shortLocation } from '../services/layout'
 import { currentMedia, layoutAppliedAtFor, rulesFor, saveSetting, settings } from '../services/settings'
+import { gamePlacement } from '../services/classification'
 import { seriesLabel } from '../classification/engine'
 import { VIDEO_FORMAT_LABELS } from '../services/films'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
@@ -60,13 +61,16 @@ const sort = kept('sort', ref<CollectionSort>(baseSort.value))
 const scoreClass = (r: number | undefined) => (r === undefined ? 'none' : r >= 80 ? 'high' : r >= 50 ? 'mid' : 'low')
 const themeFilter = kept('themeFilter', ref<string>('tous'))
 
-// Thèmes (nom et couleur) attribués lors du dernier classement appliqué.
+// Thèmes (nom et couleur) attribués lors du dernier classement appliqué ; pour les jeux vidéo, d'après la console.
 const themeList = computed(() => rulesFor(currentMedia()).themes)
 const themes = computed(() => new Map(themeList.value.map((t) => [t.id, t])))
 const isBook = computed(() => currentMedia() === 'livre')
 const isVideo = computed(() => currentMedia() === 'video')
 const isGame = computed(() => currentMedia() === 'jeu')
 const isBoard = computed(() => currentMedia() === 'societe')
+const placement = computed(() => (isGame.value ? gamePlacement(cds.value) : undefined))
+const themeIdOf = (cd: Cd) => (placement.value ? placement.value.get(cd.id)?.themeId : cd.themeId)
+const shelfOrderOf = (cd: Cd) => (placement.value ? placement.value.get(cd.id)?.shelfOrder : cd.shelfOrder)
 const themeLabel = (id: string | undefined) => (id ? (themes.value.get(id)?.name ?? t('À classer')) : '')
 const themeColor = (id: string | undefined) => (id ? (themes.value.get(id)?.color ?? '#9aa0a6') : 'transparent')
 
@@ -109,16 +113,16 @@ const filtered = computed(() => {
   const q = normalizeText(query.value)
   const qDigits = digitsOnly(query.value)
   let list = filterItems(cds.value, filter.value)
-  if (themeFilter.value !== 'tous') list = list.filter((cd) => (cd.themeId ?? 'aucun') === themeFilter.value)
+  if (themeFilter.value !== 'tous') list = list.filter((cd) => (themeIdOf(cd) ?? 'aucun') === themeFilter.value)
   if (q) {
     // Un code-barres tapé (au moins 5 chiffres) : recherche directe sur le code.
     const byCode = qDigits.length >= 5 ? list.filter((cd) => cd.barcode?.includes(qDigits)) : []
     // Sinon recherche tolérante (fautes de frappe, accents) sur l'artiste, le titre, le label, les genres…
     // Avec le tri par défaut, les meilleures correspondances d'abord ; avec un autre tri (prix, note…), ce tri-là.
     const found = byCode.length ? byCode : fuzzyFilter(list, query.value, searchText)
-    return sort.value === baseSort.value ? found : sortItems(found, sort.value)
+    return sort.value === baseSort.value ? found : sortItems(found, sort.value, shelfOrderOf)
   }
-  return sortItems(list, sort.value)
+  return sortItems(list, sort.value, shelfOrderOf)
 })
 
 // --- Filtre, tri et thème repliés derrière le bouton « Filtres » ---
@@ -431,7 +435,7 @@ function switchView() {
           <option value="tous">{{ t('Tous') }}</option>
           <option v-for="th in themeList" :key="th.id" :value="th.id">{{ th.name }}</option>
           <option value="a_classer">{{ t('À classer') }}</option>
-          <option value="aucun">{{ t('Pas classés') }}</option>
+          <option v-if="!isGame || themeFilter === 'aucun'" value="aucun">{{ t('Pas classés') }}</option>
         </select>
       </label>
     </div>
@@ -493,8 +497,8 @@ function switchView() {
               }}
             </div>
             <ScoreChips :cd="cd" />
-            <div v-if="cd.themeId" class="small theme">
-              <span class="dot" :style="{ background: themeColor(cd.themeId) }"></span>{{ themeLabel(cd.themeId) }}
+            <div v-if="themeIdOf(cd)" class="small theme">
+              <span class="dot" :style="{ background: themeColor(themeIdOf(cd)) }"></span>{{ themeLabel(themeIdOf(cd)) }}
             </div>
             <div v-if="shortLocation(cd)" class="small where">
               <Icon name="pin" /> {{ shortLocation(cd) }}

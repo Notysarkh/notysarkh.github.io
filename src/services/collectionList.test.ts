@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Cd } from '../db/types'
+import { gamePlacement } from './classification'
 import { defaultSort, filterItems, sortItems } from './collectionList'
 
 const cd = (title: string, o: Partial<Cd> = {}): Cd =>
@@ -70,4 +71,30 @@ it('filtres de la Collection', () => {
   expect(titles(filterItems(list, 'pretes'))).toEqual(['prêté'])
   expect(titles(filterItems(list, 'jeu:en_cours'))).toEqual(['en cours'])
   expect(titles(filterItems(list, 'tag:dedicace'))).toEqual(['étiqueté'])
+})
+
+describe('jeux vidéo : le thème suit la console sans attendre Rangement', () => {
+  const steam = cd('Portal 2', { media: 'jeu', platform: 'pc' })
+  const added = cd('Shin Megami Tensei V', { media: 'jeu', platform: 'switch' })
+  const old = cd('Zelda', { media: 'jeu', platform: 'switch', themeId: 'switch', shelfOrder: 0 })
+  const chosen = cd('Okami', { media: 'jeu', platform: 'switch', themeOverride: 'ps2' })
+
+  it('un jeu jamais classé a le thème de sa console, sauf si un thème est choisi sur sa fiche', () => {
+    const p = gamePlacement([steam, added, old, chosen, cd('Album')])
+    expect(p.get(added.id)?.themeId).toBe('switch')
+    expect(p.get(chosen.id)?.themeId).toBe('ps2')
+    // PC ne fait pas partie de « Mes consoles » de départ.
+    expect(p.get(steam.id)?.themeId).toBe('autres')
+    expect(p.has('Album')).toBe(false)
+  })
+  it('ordre de rangement : un nouveau jeu est avec ceux de sa console', () => {
+    const list = [steam, old, added, chosen]
+    const p = gamePlacement(list)
+    expect(titles(sortItems(list, 'rangement', (c) => p.get(c.id)?.shelfOrder))).toEqual([
+      'Okami',
+      'Shin Megami Tensei V',
+      'Zelda',
+      'Portal 2',
+    ])
+  })
 })
