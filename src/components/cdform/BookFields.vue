@@ -77,7 +77,7 @@ function setKind(kind: BookKind) {
         {{ t('Pages') }}
         <input :value="model.pages ?? ''" inputmode="numeric" @input="model.pages = toNumber(($event.target as HTMLInputElement).value)" />
       </label>
-      <label class="field grow">
+      <label v-if="!model.digital?.only" class="field grow">
         {{ t('Hauteur (cm)') }}
         <input
           :value="model.heightCm ?? ''"
@@ -85,7 +85,7 @@ function setKind(kind: BookKind) {
           @input="model.heightCm = toNumber(($event.target as HTMLInputElement).value)"
         />
       </label>
-      <label class="field grow">
+      <label v-if="!model.digital?.only" class="field grow">
         {{ t('Épaisseur (mm)') }}
         <input
           :value="model.thicknessMm"

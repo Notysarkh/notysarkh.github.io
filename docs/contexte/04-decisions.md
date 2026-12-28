@@ -122,6 +122,7 @@
 
 - **Choix de l'utilisateur** : option B, « En numérique » sur la fiche, imports de listes, puis Steam en direct, puis Jellyfin quand son NAS sera prêt (pas commencé : il faudra aussi autoriser l'accès au réseau de la maison dans les applis). Relier les comptes Amazon, Kobo, etc. est écarté : pas d'accès officiel.
 - **Modèle** : une fiche par œuvre, et par console pour un jeu. `Cd.digital = { stores, only? }` (`lib/digital.ts`). `only` = pas d'objet : ni place, ni prêt, ni valeur, ni code-barres manquant. `noBox` est alors vrai aussi, pour que les anciennes versions de l'appli (synchro du foyer) laissent la fiche hors des meubles.
+- **Ajout à la main** (demande du 28/12, le format était demandé pour un album numérique) : « Objet / Numérique / Les deux » en haut du formulaire. Sans objet, les champs support, boîtier, état et taille disparaissent. Pas proposé quand un code-barres a été scanné.
 - **Seulement ce qui est à soi** (acheté ou en fichier), jamais un abonnement.
 - **Imports** : Kindle (`Digital Items.csv` des données Amazon, sans auteur ni tri entre livres et autres achats), Calibre, Playnite, GOG Galaxy. Colonnes prises dans la documentation, pas sur de vrais fichiers. Chaque ligne se décoche ; une œuvre déjà possédée en objet gagne le service au lieu d'être ajoutée.
 - **Steam** (`services/steam.ts`) : API officielle, clé et profil de l'utilisateur, gardés sur l'appareil. Applis seulement (un navigateur ne peut pas lire Steam depuis le site). Seul « jamais joué » est repris du temps de jeu.

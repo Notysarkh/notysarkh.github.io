@@ -2318,6 +2318,7 @@ export const EN: Record<string, string> = {
   'Ouvre notysarkh.github.io dans le navigateur où tu utilisais Mediamwa (Chrome, Samsung Internet…), puis Réglages > Sauvegarde et export.':
     'Open notysarkh.github.io in the browser where you used Mediamwa (Chrome, Samsung Internet…), then Settings > Backup and export.',
   'Sur ce téléphone, ce navigateur garde :': 'On this phone, this browser holds:',
+  Objet: 'Item',
   Objets: 'Items',
   'Dernier ajout': 'Last added',
   'Envoyé. Retourne dans l’appli pour valider.': 'Sent. Go back to the app to confirm.',
@@ -2618,6 +2619,9 @@ export const EN: Record<string, string> = {
   'Autre service…': 'Other service…',
   '« {title} » : numérique seul': '“{title}”: digital only',
   'Numérique seul': 'Digital only',
+  'Ajouter en numérique': 'Add a digital item',
+  'Choisis un service': 'Choose a service',
+  'Les deux': 'Both',
   'Objet + numérique': 'Item + digital',
   'À qui (foyer)': 'Whose (household)',
   'Mes fichiers': 'My files',

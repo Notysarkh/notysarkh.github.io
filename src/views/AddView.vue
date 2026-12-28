@@ -2,12 +2,15 @@
 import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import DigitalChoice from '../components/DigitalChoice.vue'
 import CdForm from '../components/CdForm.vue'
 import CoverImage from '../components/CoverImage.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
 import { db } from '../db/database'
 import type { Candidate, CdDraft, Platform } from '../db/types'
 import { FORMAT_LABELS } from '../lib/formats'
+import { hasDigital } from '../lib/digital'
+import { digitalDraft } from '../services/digital'
 import { addCd, replaceIdentity } from '../services/collection'
 import { refreshScoresOf } from '../services/scores'
 import { hasDiscogsToken } from '../services/discogs'
@@ -207,7 +210,11 @@ function fromBoxSet(b: BoxSetResult) {
   window.scrollTo(0, 0)
 }
 
-const canSave = computed(() => !!draft.value?.artist.trim() && !!draft.value?.title.trim())
+/** Nouvelle fiche sans code scanné : l'objet, le numérique, ou les deux (jamais pour les jeux de société). */
+const asksDigital = computed(() => !cdId && !barcode && !!draft.value && hasDigital(mediaOf(draft.value)))
+/** Numérique choisi, mais pas encore où. */
+const storeMissing = computed(() => !!draft.value?.digital && !draft.value.digital.stores.length)
+const canSave = computed(() => !!draft.value?.artist.trim() && !!draft.value?.title.trim() && !storeMissing.value)
 
 const saving = ref(false)
 async function save() {
@@ -223,7 +230,7 @@ async function save() {
 async function store(d: CdDraft) {
   let id = cdId
   if (cdId) await replaceIdentity(cdId, d)
-  else id = await addCd(d)
+  else id = await addCd(digitalDraft(d))
   // Notes extérieures (Metacritic, IMDb…) récupérées en arrière-plan.
   if (id) void refreshScoresOf(id)
   if (scanId) {
@@ -237,7 +244,8 @@ async function store(d: CdDraft) {
 
 <template>
   <main class="page stack">
-    <h1 v-if="isBoard">{{ cdId ? t('Corriger un jeu') : t('Ajouter un jeu de société') }}</h1>
+    <h1 v-if="draft?.digital?.only">{{ t('Ajouter en numérique') }}</h1>
+    <h1 v-else-if="isBoard">{{ cdId ? t('Corriger un jeu') : t('Ajouter un jeu de société') }}</h1>
     <h1 v-else-if="isGame">{{ cdId ? t('Corriger un jeu') : t('Ajouter un jeu par son titre') }}</h1>
     <h1 v-else-if="isVideo">{{ cdId ? t('Corriger un film') : t('Ajouter un film par son titre') }}</h1>
     <h1 v-else-if="isBook">
@@ -367,7 +375,7 @@ async function store(d: CdDraft) {
     <template v-else-if="draft">
       <div class="row">
         <CoverImage :urls="draft.coverUrls" :photo="draft.coverPhoto" :label="draft.title" :size="96" />
-        <p class="muted small grow">
+        <p v-if="!draft.digital?.only" class="muted small grow">
           <template v-if="isBoard">{{ t('Vérifie la taille de la boîte : elle décide de la place occupée.') }}</template>
           <template v-else-if="isGame">{{ t('Vérifie la console : elle décide de la place du jeu.') }}</template>
           <template v-else-if="isVideo">{{ t('Vérifie le support et le nombre de disques : ils décident de la place occupée.') }}</template>
@@ -377,10 +385,13 @@ async function store(d: CdDraft) {
           }}</template>
         </p>
       </div>
+      <DigitalChoice v-if="asksDigital" v-model="draft.digital" :media="mediaOf(draft)" />
       <CdForm v-model="draft" />
       <div class="row">
         <button class="btn" @click="draft = null">{{ t('← Retour') }}</button>
-        <button class="btn btn-primary grow" :disabled="!canSave || saving" @click="save">{{ t('Enregistrer') }}</button>
+        <button class="btn btn-primary grow" :disabled="!canSave || saving" @click="save">
+          {{ storeMissing ? t('Choisis un service') : t('Enregistrer') }}
+        </button>
       </div>
     </template>
   </main>

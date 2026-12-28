@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { CdDraft, CdFormat, MusicFormat } from '../../db/types'
+import { isDigitalOnly } from '../../lib/digital'
 import { FORMAT_LABELS } from '../../lib/formats'
 import { toList, toNumber } from '../../lib/formInput'
 import { MUSIC_FORMAT_LABELS, musicFormatInfo, musicSize } from '../../lib/musicFormats'
@@ -14,6 +15,9 @@ const model = defineModel<CdDraft>({ required: true })
 defineProps<{ part: 'main' | 'more' }>()
 /** Passe à vrai dès que tu modifies toi-même le nom de tri (il ne suit plus l'artiste). */
 const sortTouched = defineModel<boolean>('sortTouched', { required: true })
+
+/** Pas d'objet : ni support, ni boîtier, ni taille. */
+const digitalOnly = computed(() => isDigitalOnly(model.value))
 
 // Changer de boîtier met à jour l'épaisseur par défaut.
 function setFormat(format: CdFormat) {
@@ -49,13 +53,13 @@ function setMusic(f: MusicFormat, discCount = model.value.discCount) {
       {{ t("Année de sortie de l'album") }}
       <input :value="model.year ?? ''" inputmode="numeric" @input="model.year = toNumber(($event.target as HTMLInputElement).value)" />
     </label>
-    <label class="field">
+    <label v-if="!digitalOnly" class="field">
       {{ t('Support') }}
       <select :value="model.musicFormat ?? 'cd'" @change="setMusic(($event.target as HTMLSelectElement).value as MusicFormat)">
         <option v-for="(label, key) in MUSIC_FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
       </select>
     </label>
-    <div class="row">
+    <div v-if="!digitalOnly" class="row">
       <label class="field grow">
         {{ model.musicFormat === 'cassette' ? t('Nombre de cassettes') : t('Nombre de disques') }}
         <input
@@ -75,7 +79,7 @@ function setMusic(f: MusicFormat, discCount = model.value.discCount) {
       {{ t('Nom de tri (ex. « Beatles, The », « Brassens, Georges »)') }}
       <input v-model="model.artistSort" autocomplete="off" @input="sortTouched = true" />
     </label>
-    <label class="field">
+    <label v-if="!digitalOnly" class="field">
       {{ t('Épaisseur (mm)') }}
       <input
         :value="model.thicknessMm"
@@ -103,13 +107,13 @@ function setMusic(f: MusicFormat, discCount = model.value.discCount) {
         @change="model.styles = toList(($event.target as HTMLInputElement).value)"
       />
     </label>
-    <label v-if="cdCase" class="field">
+    <label v-if="cdCase && !digitalOnly" class="field">
       {{ t('Boîtier') }}
       <select :value="model.format" @change="setFormat(($event.target as HTMLSelectElement).value as CdFormat)">
         <option v-for="(label, key) in FORMAT_LABELS" :key="key" :value="key">{{ label }}</option>
       </select>
     </label>
-    <label v-else class="field">
+    <label v-else-if="!digitalOnly" class="field">
       {{ t('Hauteur (cm)') }}
       <input
         :value="model.heightCm ?? ''"

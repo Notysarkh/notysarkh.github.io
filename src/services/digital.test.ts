@@ -12,7 +12,7 @@ import { buildBackup, importBackup } from './backup'
 import { withoutBarcode } from './collection'
 import { filterItems } from './collectionList'
 import { buildCsv, importCsvText } from './csvExport'
-import { addStoreMany, setDigital } from './digital'
+import { digitalDraft, addStoreMany, setDigital } from './digital'
 import { asDigital, digitalRows, guessMapping, knownExport, readTable, rowsToDrafts, zipCsvFiles } from './listImport'
 import { missingOf } from './missingInfo'
 import { estimatedValue } from './prices'
@@ -215,5 +215,16 @@ describe('imports (fichiers inventés, d’après la documentation)', () => {
     expect(await addStoreMany(['d1', 'absent'], 'Kindle')).toBe(1)
     expect(await addStoreMany(['d1'], 'Kindle')).toBe(0)
     expect((await db.cds.get('d1'))?.digital).toEqual({ stores: ['Kindle'] })
+  })
+})
+
+describe('ajout à la main', () => {
+  it('sans objet : la fiche perd ce qui ne concerne que l’objet ; avec objet, rien ne change', () => {
+    const { id: _id, createdAt: _c, updatedAt: _u, ...draft } = cd({ forTrade: true, condition: 'loose', region: 'pal' })
+    const alone = digitalDraft({ ...draft, digital: { stores: ['Qobuz'], only: true } })
+    expect(alone).toMatchObject({ digital: { stores: ['Qobuz'], only: true }, noBox: true })
+    expect(['forTrade', 'condition', 'region'].filter((k) => k in alone)).toEqual([])
+    const both = { ...draft, digital: { stores: ['Qobuz'] } }
+    expect(digitalDraft(both)).toBe(both)
   })
 })
