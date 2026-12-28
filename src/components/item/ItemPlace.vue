@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { Cd } from '../../db/types'
 import { t } from '../../i18n'
+import { isDigitalOnly } from '../../lib/digital'
 import { mediaOf } from '../../lib/media'
 import { shelvedDate } from '../../services/collection'
 import { inFreeShelving, locationLabel } from '../../services/layout'
@@ -38,7 +39,7 @@ const whereOpen = ref(false)
     <button v-else-if="!whereOpen" class="linkish small" @click="whereOpen = true">{{ t('Voir où le ranger') }}</button>
     <WhereToShelve v-else :cd-id="cd.id" :done-label="t('Fermer')" class="embedded" @close="whereOpen = false" @done="whereOpen = false" />
   </section>
-  <details v-else-if="cd.location || cd.noBox || layoutAppliedAtFor(mediaOf(cd))" class="card">
+  <details v-else-if="!isDigitalOnly(cd) && (cd.location || cd.noBox || layoutAppliedAtFor(mediaOf(cd)))" class="card">
     <summary>
       <strong><Icon name="box" /> {{ t('Où le ranger') }}</strong>
       <span v-if="cd.shelvedAt" class="badge badge-ok">{{ t('✓ rangé le {date}', { date: shelvedDate(cd) }) }}</span>

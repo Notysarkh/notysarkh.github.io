@@ -1,6 +1,7 @@
 import { db } from '../db/database'
 import type { Candidate, Cd, CdDraft, GameCondition } from '../db/types'
 import { canonicalBarcode, isValidGtin } from '../lib/barcode'
+import { digitalBadge, isDigitalOnly, storesText } from '../lib/digital'
 import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { platformLabel } from '../lib/platforms'
@@ -34,7 +35,7 @@ import { CONDITION_RANK, conditionOf, gameCopyText, homeRegion } from '../lib/ga
 // La vérification « déjà possédé » marche sans réseau (la collection est sur le téléphone) ;
 // l'identification d'un objet inconnu et les prix demandent le réseau.
 
-export type Verdict = 'exact' | 'oeuvre' | 'nouveau' | 'inconnu'
+export type Verdict = 'exact' | 'numerique' | 'oeuvre' | 'nouveau' | 'inconnu'
 
 export interface BrocanteItem {
   id: number
@@ -87,15 +88,26 @@ function seriesGapOf(all: Cd[], draft: CdDraft, media: MediaKind | undefined): I
   return gap && followedOnly([gap.series], settings.releasesIgnored).length ? gap : undefined
 }
 
+/** J'ai déjà cet objet précis (un exemplaire numérique n'en est pas un double). */
+export const ownsObject = (item: Pick<BrocanteItem, 'exact'>): boolean => item.exact.some((c) => !isDigitalOnly(c))
+
 /** Le verdict à afficher en grand. */
 export function verdictOf(item: Pick<BrocanteItem, 'exact' | 'sameWork' | 'draft'>): Verdict {
-  if (item.exact.length) return 'exact'
-  if (item.sameWork.length) return 'oeuvre'
+  const owned = [...item.exact, ...item.sameWork]
+  if (owned.length && owned.every(isDigitalOnly)) return 'numerique'
+  if (ownsObject(item)) return 'exact'
+  if (owned.length) return 'oeuvre'
   return item.draft ? 'nouveau' : 'inconnu'
 }
 
 /** « en CD », « en Blu-ray », « sur PS2 », « (livre) » : sous quelle forme tu l'as déjà. */
 export function ownedAs(cd: Cd): string {
+  if (isDigitalOnly(cd)) return t('en numérique ({stores})', { stores: storesText(cd.digital) })
+  const text = ownedObject(cd)
+  return cd.digital ? `${text} ${digitalBadge(cd)}` : text
+}
+
+function ownedObject(cd: Cd): string {
   const m = mediaOf(cd)
   if (m === 'jeu') {
     // « sur PS2 (en vrac · PAL) » : pour voir tout de suite si l'exemplaire trouvé est mieux que le tien.
@@ -366,6 +378,7 @@ const OWN_FIELDS = [
   'enjoyedPast',
   'forTrade',
   'tags',
+  'digital',
   'condition',
   'noBox',
 ] as const
@@ -511,7 +524,7 @@ export function lotSummary(items: BrocanteItem[], price: number | undefined): Lo
   }
   return {
     count: items.length,
-    owned: items.filter((i) => i.exact.length).length,
+    owned: items.filter(ownsObject).length,
     valued,
     value: Math.round(value * 100) / 100,
     perItem: price != null && items.length ? Math.round((price / items.length) * 100) / 100 : undefined,

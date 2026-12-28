@@ -1,6 +1,7 @@
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { canonicalBarcode, isValidGtin } from '../lib/barcode'
+import { isDigitalOnly } from '../lib/digital'
 import type { MediaKind } from '../lib/media'
 import { buildSlots, thicknessOf, type Furniture, type Slot } from '../layout/furniture'
 import { findByBarcode } from './collection'
@@ -221,7 +222,7 @@ export async function scanOnShelf(
   unknownMedia: MediaKind,
 ): Promise<ScanOutcome> {
   const code = canonicalBarcode(raw)
-  const copies = await findByBarcode(code)
+  const copies = (await findByBarcode(code)).filter((c) => !isDigitalOnly(c))
   if (copies.length) {
     const ids = new Set(slots.map((s) => s.id))
     const pick = copies.find((c) => !c.location) ?? copies.find((c) => !inSlots(c, ids))

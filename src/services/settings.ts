@@ -39,6 +39,9 @@ export interface Settings {
   rawgKey: string
   /** Clé OMDb (notes Metacritic, IMDb, Rotten Tomatoes des films) : reste sur l'appareil. */
   omdbKey: string
+  /** Clé Steam (lecture de mes jeux, applis seulement) et profil Steam : propres à l'appareil, jamais sauvegardés. */
+  steamKey: string
+  steamId: string
   /** Clé API Anthropic (reconnaissance des jeux sur photo) : reste sur l'appareil. */
   anthropicKey: string
   /** Dépense estimée des lectures de photos sur cet appareil (pas dans les sauvegardes). */
@@ -171,6 +174,8 @@ const DEFAULTS: Settings = {
   tmdbKey: '',
   rawgKey: '',
   omdbKey: '',
+  steamKey: '',
+  steamId: '',
   anthropicKey: '',
   visionSpend: { usd: 0, photos: 0, since: 0 },
   googleBooksKey: '',

@@ -115,7 +115,7 @@ function setPersonal(on: boolean) {
             {{ isBook ? t('Sans ISBN / code-barres') : t('Sans code-barres') }}
           </label>
           <!-- Jeux : « Sans boîte » se choisit avec l'état (« En vrac »). -->
-          <label v-if="!isBook && !isGame && !isBoard" class="row small">
+          <label v-if="!isBook && !isGame && !isBoard && !model.digital?.only" class="row small">
             <input
               type="checkbox"
               :checked="!!model.noBox"

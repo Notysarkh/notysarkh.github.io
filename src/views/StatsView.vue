@@ -21,6 +21,7 @@ import { currentMedia, rulesFor } from '../services/settings'
 import { collectionStats } from '../services/stats'
 import { fmtMonth, plural, t } from '../i18n'
 import type { StatBar } from '../services/stats'
+import { isDigitalOnly, storeCounts, storeLabel } from '../lib/digital'
 import { CONDITION_LABELS, PLAY_LABELS, conditionOf } from '../lib/gameInfo'
 import { salesSummary } from '../services/sales'
 import { settings } from '../services/settings'
@@ -80,13 +81,16 @@ const stats = computed(() =>
       return { id: th.id, name: th.name, color: th.color }
     },
     format: (cd) =>
-      mediaOf(cd) === 'cd'
-        ? MUSIC_FORMAT_LABELS[cd.musicFormat ?? 'cd']
-        : mediaOf(cd) === 'livre'
-          ? BOOK_KIND_LABELS[cd.bookKind ?? 'livre']
-          : mediaOf(cd) === 'video'
-            ? VIDEO_FORMAT_LABELS[cd.videoFormat ?? 'dvd']
-            : platformLabel(cd.platform) || t('Console inconnue'),
+      // Un jeu Steam reste un jeu PC ; ailleurs, le support n'a pas de sens sans objet.
+      isDigitalOnly(cd) && mediaOf(cd) !== 'jeu' && mediaOf(cd) !== 'livre'
+        ? t('Numérique')
+        : mediaOf(cd) === 'cd'
+          ? MUSIC_FORMAT_LABELS[cd.musicFormat ?? 'cd']
+          : mediaOf(cd) === 'livre'
+            ? BOOK_KIND_LABELS[cd.bookKind ?? 'livre']
+            : mediaOf(cd) === 'video'
+              ? VIDEO_FORMAT_LABELS[cd.videoFormat ?? 'dvd']
+              : platformLabel(cd.platform) || t('Console inconnue'),
     // « Les plus présents » : artistes (musique) et auteurs (livres) ; pas de sens pour les films et les jeux.
     creator: (cd) =>
       mediaOf(cd) === 'cd'
@@ -110,7 +114,7 @@ const history = computed(() =>
     ? historyFor(settings.valueHistory, single.value, settings.currency)
     : historyForAllMedia(settings.valueHistory, settings.currency),
 )
-const unvalued = computed(() => all.value.length - value.value.counted)
+const unvalued = computed(() => all.value.filter((cd) => !isDigitalOnly(cd)).length - value.value.counted)
 
 // Jeux : état des exemplaires et où j'en suis (seulement les jeux renseignés).
 function bars<K extends string>(names: Record<K, string>, pick: (cd: Cd) => K | undefined): StatBar[] {
@@ -123,6 +127,7 @@ function bars<K extends string>(names: Record<K, string>, pick: (cd: Cd) => K | 
 }
 const byCondition = computed(() => (single.value === 'jeu' ? bars(CONDITION_LABELS, conditionOf) : []))
 const byPlay = computed(() => (single.value === 'jeu' ? bars(PLAY_LABELS, (cd) => cd.playStatus) : []))
+const byStore = computed<StatBar[]>(() => storeCounts(all.value).map((s) => ({ key: s.store, label: storeLabel(s.store), n: s.n })))
 const loaned = computed(() => all.value.filter((cd) => cd.loan).length)
 // Ventes de cet univers (ou toutes).
 const sales = computed(() => salesSummary(settings.soldItems.filter((s) => !single.value || mediaOf(s.item) === single.value)))
@@ -196,6 +201,11 @@ const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0
       <section v-if="byCondition.length" class="card stack">
         <h2>{{ t('État des jeux') }}</h2>
         <StatBars :bars="byCondition" :total="stats.count" />
+      </section>
+
+      <section v-if="byStore.length" class="card stack">
+        <h2>{{ t('En numérique') }}</h2>
+        <StatBars :bars="byStore" :total="stats.count" />
       </section>
 
       <section v-if="byPlay.length" class="card stack">

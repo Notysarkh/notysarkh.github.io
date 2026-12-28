@@ -2,6 +2,7 @@
 import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { hasDigital } from '../lib/digital'
 import { mediaInfo, type MediaKind } from '../lib/media'
 import { streamMedia } from '../lib/streaming'
 import { currentMedia, settings } from '../services/settings'
@@ -111,6 +112,15 @@ defineExpose({ open })
           <span
             ><strong>{{ t('En ligne') }}</strong>
             {{ t('Sur une fiche, le bouton de gauche de la pochette l’ouvre dans tes services (Qobuz, Netflix, Kindle…).') }}</span
+          >
+        </li>
+        <li v-if="hasDigital(media.id)">
+          <Icon name="cloud" />
+          <span
+            ><strong>{{ t('En numérique') }}</strong>
+            {{
+              t('Kindle, Steam, tes fichiers : note-le sur la fiche, ou importe la liste (données Amazon, Calibre, Playnite, GOG Galaxy).')
+            }}</span
           >
         </li>
         <li>

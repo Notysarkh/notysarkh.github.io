@@ -1,4 +1,5 @@
 import type { Cd } from '../db/types'
+import { isDigitalOnly } from '../lib/digital'
 import { mediaOf } from '../lib/media'
 import { needsScores, scoresAvailable } from './scores'
 import { needsDuration } from './durations'
@@ -20,16 +21,17 @@ const SCORE_MEDIA = ['cd', 'jeu', 'video']
 /** Ce qui manque sur une fiche. Les coffrets et les extensions de jeux n'ont pas tout (pas d'avis, pas de code propre). */
 export function missingOf(cd: Cd): MissingKey[] {
   const media = mediaOf(cd)
+  const digital = isDigitalOnly(cd)
   const out: MissingKey[] = []
   if (!cd.coverPhoto && !cd.coverUrls?.length) out.push('cover')
   if (!cd.genres?.length && !cd.styles?.length) out.push('genre')
   if (!cd.year) out.push('year')
-  if (!cd.barcode && !cd.noBarcode && !cd.boxSet && !cd.isExpansion && !cd.personalCompilation) out.push('barcode')
+  if (!digital && !cd.barcode && !cd.noBarcode && !cd.boxSet && !cd.isExpansion && !cd.personalCompilation) out.push('barcode')
   // Avis : seulement là où l'appli sait les chercher (musique ; jeux et films avec leur clé).
   if (SCORE_MEDIA.includes(media) && scoresAvailable(media) && needsScores(cd)) out.push('scores')
   if (needsDuration(cd)) out.push('duration')
-  if (cd.myValue == null && !cd.market) out.push('value')
-  if (!cd.location && !cd.shelvedAt) out.push('place')
+  if (!digital && cd.myValue == null && !cd.market) out.push('value')
+  if (!digital && !cd.location && !cd.shelvedAt) out.push('place')
   return out
 }
 

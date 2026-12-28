@@ -2,6 +2,8 @@
 import Icon from '../components/Icon.vue'
 import DiscogsReceive from '../components/importlist/DiscogsReceive.vue'
 import DiscogsSend from '../components/importlist/DiscogsSend.vue'
+import DigitalPick from '../components/importlist/DigitalPick.vue'
+import SteamSync from '../components/importlist/SteamSync.vue'
 import DiscogsSync from '../components/importlist/DiscogsSync.vue'
 import PdfClaude from '../components/importlist/PdfClaude.vue'
 import RunProgress from '../components/importlist/RunProgress.vue'
@@ -14,8 +16,10 @@ import { CONDITION_SHORT, REGION_SHORT } from '../lib/gameInfo'
 import type { CdDraft } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { useUniverseOrder } from '../services/universeOrder'
+import { digitalStores, hasDigital } from '../lib/digital'
 import { platformLabel } from '../lib/platforms'
 import { addCd } from '../services/collection'
+import { addStoreMany } from '../services/digital'
 import { importCsvText, type CsvReport } from '../services/csvExport'
 import { type DiscogsItem } from '../services/discogsImport'
 import { type ZipArchive } from '../lib/zip'
@@ -23,6 +27,7 @@ import { activeWishes, addWish, matchWish, wishFromDraft } from '../services/wis
 import { lookupListRow, withListPhoto } from '../services/listLookup'
 import {
   LIST_FIELDS,
+  digitalRows,
   fieldIn,
   guessMapping,
   knownExport,
@@ -51,6 +56,7 @@ const universeOrder = useUniverseOrder()
 // Un fichier exporté par Mediamwa (Réglages → Tableur) est reconnu : il est réimporté tel quel, tous univers,
 // et met à jour les fiches qui ont le même « id ».
 // L'export de collection Discogs est reconnu aussi : musique, sans réglage des colonnes, sans doublons.
+// Kindle, Calibre, Playnite, GOG Galaxy et Steam (bibliothèques numériques) : « En numérique » est choisi tout seul.
 // Goodreads, Babelio (livres) et Letterboxd (films, archive ZIP comprise) sont reconnus à leurs colonnes :
 // l'univers est choisi tout seul, et chaque étagère (« to-read », « Pense-bête », watchlist…) peut aller dans
 // la collection, dans les envies, ou nulle part.
@@ -76,6 +82,11 @@ const pdf = shallowRef<{ buffer: ArrayBuffer; pages: number; scan: boolean; id: 
 /** Un autre PDF : la lecture en cours de l'ancien est abandonnée. */
 let pdfCount = 0
 
+/** La liste est une bibliothèque numérique : fiches sans objet, ou « + Kindle » sur les fiches que j'ai déjà. */
+const digital = ref(false)
+const store = ref('')
+const skipped = ref(new Set<number>())
+
 function useTable(tbl: NonNullable<typeof table.value>) {
   table.value = tbl
   routes.value = {}
@@ -87,6 +98,14 @@ function useTable(tbl: NonNullable<typeof table.value>) {
   // Liste de disques (« Catalog# », « Format »…) : univers Musique.
   else if (looksLikeMusicList(tbl.headers)) media.value = 'cd'
   mapping.value = withPhotoColumn(guessMapping(tbl.headers, media.value))
+  digital.value = !!app?.store
+  store.value = app?.store ?? ''
+  skipped.value = new Set()
+}
+/** Jeux lus sur Steam : les colonnes sont connues, on passe tout de suite au choix. */
+const fromSteam = computed(() => !!table.value && knownExport(table.value.headers)?.app === 'steam')
+function useSteam(tbl: ListTable) {
+  show({ kind: 'tableau', table: tbl })
 }
 /** Tableau lu par Claude : il remplace celui de l'appareil. */
 function useClaudeTable(read: ListTable) {
@@ -159,6 +178,9 @@ async function pickZipFile(name: string) {
 }
 function setMedia(m: MediaKind) {
   media.value = m
+  store.value = ''
+  skipped.value = new Set()
+  if (!hasDigital(m)) digital.value = false
   if (table.value) mapping.value = withPhotoColumn(guessMapping(table.value.headers, m))
 }
 const fields = computed(() => LIST_FIELDS.filter((f) => fieldIn(f, media.value)))
@@ -196,7 +218,28 @@ const shelves = computed(() => {
 function setRoute(shelf: string, v: string) {
   routes.value = { ...routes.value, [shelf]: v as Route }
 }
-const toImport = computed(() => parsed.value.filter((r) => routeOf(r.shelf) === 'collection' && (!skipOwned.value || !isOwned(r.draft))))
+const chosenStore = computed({
+  get: () => store.value || digitalStores(media.value)[0] || '',
+  set: (s: string) => {
+    store.value = s
+    skipped.value = new Set()
+  },
+})
+const storeInFile = computed(() => mapping.value.store !== undefined && parsed.value.some((r) => r.stores))
+const picks = computed(() =>
+  digital.value
+    ? digitalRows(
+        parsed.value.filter((r) => routeOf(r.shelf) === 'collection'),
+        chosenStore.value,
+        all.value.filter((c) => mediaOf(c) === media.value),
+      )
+    : { rows: [], known: 0 },
+)
+const picked = computed(() => picks.value.rows.filter((r) => !skipped.value.has(r.line)))
+/** Fiches que j'ai déjà : elles gagnent seulement le service. */
+const toComplete = computed(() => picked.value.filter((r) => r.mine))
+const toImport = computed(() => (digital.value ? picked.value.filter((r) => !r.mine) : objectRows.value))
+const objectRows = computed(() => parsed.value.filter((r) => routeOf(r.shelf) === 'collection' && (!skipOwned.value || !isOwned(r.draft))))
 /** Lignes qui iront dans les envies : sans celles déjà en envie, ni (si coché) celles déjà dans la collection. */
 const toWish = computed(() =>
   parsed.value.filter(
@@ -237,7 +280,7 @@ const stop = ref(false)
 const done = ref(0)
 /** Nombre de lignes à importer, fixé au départ (la liste « à importer » rétrécit pendant l'import). */
 const runTotal = ref(0)
-const report = ref<{ added: number; completed: number; toCheck: number; wishes?: number } | null>(null)
+const report = ref<{ added: number; completed: number; toCheck: number; wishes?: number; stored?: number } | null>(null)
 async function run() {
   running.value = true
   stop.value = false
@@ -246,10 +289,12 @@ async function run() {
   const kind = media.value
   const rows = [...toImport.value]
   const wishRows = [...toWish.value]
+  const mine = toComplete.value.map((x) => ({ id: x.mine!.id, stores: x.draft.digital!.stores }))
   runTotal.value = rows.length + wishRows.length
-  const r = { added: 0, completed: 0, toCheck: 0, wishes: 0 }
+  const r = { added: 0, completed: 0, toCheck: 0, wishes: 0, stored: 0 }
   const end = beginImport({ done, total: runTotal, stop })
   try {
+    if (mine.length) r.stored = await addStores(mine)
     // Envies d'abord : rapides (une recherche pour l'image, sans fiche à compléter).
     for (const row of wishRows) {
       if (stop.value) break
@@ -286,6 +331,13 @@ async function run() {
     running.value = false
     report.value = r
   }
+}
+/** Un même service pour toute la liste, ou un par ligne : les fiches sont écrites service par service. */
+async function addStores(mine: { id: string; stores: string[] }[]): Promise<number> {
+  const byStore = new Map<string, string[]>()
+  for (const m of mine) for (const s of m.stores) byStore.set(s, [...(byStore.get(s) ?? []), m.id])
+  for (const [s, ids] of byStore) await addStoreMany(ids, s)
+  return new Set(mine.map((m) => m.id)).size
 }
 async function runOwn() {
   running.value = true
@@ -383,6 +435,7 @@ function again() {
       <p class="notice notice-ok" role="status">
         {{ plural(report.added, '{n} fiche ajoutée.', '{n} fiches ajoutées.') }}
         <template v-if="enrich"> {{ plural(report.completed, '{n} complétée en ligne.', '{n} complétées en ligne.') }}</template>
+        <template v-if="report.stored"> {{ plural(report.stored, '{n} fiche complétée.', '{n} fiches complétées.') }}</template>
         <template v-if="report.wishes"> {{ plural(report.wishes, '{n} envie ajoutée.', '{n} envies ajoutées.') }}</template>
       </p>
       <p v-if="report.toCheck" class="small">
@@ -446,8 +499,10 @@ function again() {
       <!-- Replié, sous l'import de liste (revue du 17/12/2026). -->
       <DiscogsSync v-if="!running" @receive="receiveDiscogs" @send="sendDiscogs" />
 
+      <SteamSync v-if="!running && media === 'jeu'" @read="useSteam" />
+
       <!-- 2. Les colonnes -->
-      <section v-if="table" class="card stack">
+      <section v-if="table && !fromSteam" class="card stack">
         <h2>{{ t('2. Quelle colonne est quoi ?') }}</h2>
         <div class="map">
           <label v-for="f in fields" :key="f.field" class="field">
@@ -492,7 +547,22 @@ function again() {
 
       <!-- 3. Import -->
       <section v-if="table && parsed.length" class="card stack">
-        <h2>{{ t('3. Import') }}</h2>
+        <h2>{{ fromSteam ? t('Mes jeux Steam') : t('3. Import') }}</h2>
+        <div v-if="hasDigital(media) && !fromSteam" class="segmented" role="radiogroup" :aria-label="t('Objets ou numérique')">
+          <button
+            type="button"
+            role="radio"
+            :aria-checked="!digital"
+            :class="{ on: !digital }"
+            :disabled="running"
+            @click="digital = false"
+          >
+            {{ t('Objets') }}
+          </button>
+          <button type="button" role="radio" :aria-checked="digital" :class="{ on: digital }" :disabled="running" @click="digital = true">
+            {{ t('En numérique') }}
+          </button>
+        </div>
         <div v-if="shelves.length" class="routes">
           <label v-for="s in shelves" :key="s.shelf" class="row small">
             <span class="grow">{{ shelfLabel(s.shelf) }} · {{ s.n }}</span>
@@ -503,7 +573,18 @@ function again() {
             </select>
           </label>
         </div>
-        <label v-if="ownedCount" class="row small"
+        <DigitalPick
+          v-if="digital"
+          v-model:store="chosenStore"
+          v-model:skipped="skipped"
+          :rows="picks.rows"
+          :known="picks.known"
+          :media="media"
+          :store-in-file="storeInFile"
+          :fixed-store="fromSteam"
+          :disabled="running"
+        />
+        <label v-if="ownedCount && !digital" class="row small"
           ><input v-model="skipOwned" type="checkbox" /> {{ t('Ne pas ajouter ceux que j’ai déjà') }}</label
         >
         <label class="row small">
@@ -517,9 +598,13 @@ function again() {
           :total="runTotal"
           @stop="stop = true"
         />
-        <button v-else class="btn btn-primary btn-big" :disabled="!total && !toWish.length" @click="run">
-          <template v-if="total || !toWish.length">{{ plural(total, 'Ajouter {n} fiche', 'Ajouter {n} fiches') }}</template>
-          <template v-if="total && toWish.length"> · </template>
+        <button v-else class="btn btn-primary btn-big" :disabled="!total && !toWish.length && !toComplete.length" @click="run">
+          <template v-if="total || !(toWish.length || toComplete.length)">{{
+            plural(total, 'Ajouter {n} fiche', 'Ajouter {n} fiches')
+          }}</template>
+          <template v-if="total && toComplete.length"> · </template>
+          <template v-if="toComplete.length">{{ plural(toComplete.length, 'Compléter {n} fiche', 'Compléter {n} fiches') }}</template>
+          <template v-if="(total || toComplete.length) && toWish.length"> · </template>
           <template v-if="toWish.length">{{ plural(toWish.length, '{n} envie', '{n} envies') }}</template>
         </button>
       </section>

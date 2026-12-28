@@ -117,3 +117,12 @@
 - **L'appli du service d'abord** (demande du 28/12) : dans l'appli Android, `OpenServicePlugin.java` donne l'adresse à l'appli, sinon l'ouvre avec le titre copié, sinon ouvre le site. Sur le site, un lien `intent://` nomme l'appli pour Prime Video et Kindle ; les autres passent par les liens habituels du téléphone. Kindle ouvre la bibliothèque, plus la boutique.
 - **Sans adresse de recherche connue** (Kindle, Canal+, Disney+, HBO Max) : l'accueil du service s'ouvre et le titre est copié.
 - **Étape 2, pas commencée** : lancer la lecture chez soi depuis un NAS, dans le même volet. Commander un lecteur existant plutôt qu'en écrire un. Le NAS écarté le 19/12 concernait la sauvegarde.
+
+## Bibliothèques numériques (28/12/2026)
+
+- **Choix de l'utilisateur** : option B, « En numérique » sur la fiche, imports de listes, puis Steam en direct, puis Jellyfin quand son NAS sera prêt (pas commencé : il faudra aussi autoriser l'accès au réseau de la maison dans les applis). Relier les comptes Amazon, Kobo, etc. est écarté : pas d'accès officiel.
+- **Modèle** : une fiche par œuvre, et par console pour un jeu. `Cd.digital = { stores, only? }` (`lib/digital.ts`). `only` = pas d'objet : ni place, ni prêt, ni valeur, ni code-barres manquant. `noBox` est alors vrai aussi, pour que les anciennes versions de l'appli (synchro du foyer) laissent la fiche hors des meubles.
+- **Seulement ce qui est à soi** (acheté ou en fichier), jamais un abonnement.
+- **Imports** : Kindle (`Digital Items.csv` des données Amazon, sans auteur ni tri entre livres et autres achats), Calibre, Playnite, GOG Galaxy. Colonnes prises dans la documentation, pas sur de vrais fichiers. Chaque ligne se décoche ; une œuvre déjà possédée en objet gagne le service au lieu d'être ajoutée.
+- **Steam** (`services/steam.ts`) : API officielle, clé et profil de l'utilisateur, gardés sur l'appareil. Applis seulement (un navigateur ne peut pas lire Steam depuis le site). Seul « jamais joué » est repris du temps de jeu.
+- **Vente** d'un objet aussi possédé en numérique : la fiche reste, en « Numérique seul ».

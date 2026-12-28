@@ -1,5 +1,6 @@
 import { db, itemsOf } from '../db/database'
 import type { Cd, MarketPrice } from '../db/types'
+import { isDigitalOnly } from '../lib/digital'
 import { mediaOf } from '../lib/media'
 import { HttpError } from '../lib/throttle'
 import * as discogs from './discogs'
@@ -40,7 +41,9 @@ export interface Estimate {
 }
 
 /** La valeur retenue d'un objet : la tienne, sinon le prix conseillé, sinon le prix le plus bas. */
-export function estimatedValue(cd: Pick<Cd, 'myValue' | 'market'>): Estimate | undefined {
+export function estimatedValue(cd: Pick<Cd, 'myValue' | 'market' | 'digital'>): Estimate | undefined {
+  // Un fichier ou un achat en ligne ne se revend pas.
+  if (isDigitalOnly(cd)) return undefined
   // Les montants saisis sont dans la monnaie de la collection (Réglages → Pays et monnaie).
   if (cd.myValue != null) return { value: cd.myValue, currency: settings.currency, source: 'moi' }
   const m = cd.market
@@ -78,6 +81,7 @@ export function totalValue(cds: Cd[]): { sum: number; counted: number; other: nu
 
 /** Prix à chercher : jamais cherché, ou prix conseillé choisi selon une ancienne règle (VG+, puis G seul). */
 export function needsPrice(cd: Cd): boolean {
+  if (isDigitalOnly(cd)) return false
   return !cd.market?.at || (cd.market.suggested != null && cd.market.suggestedRule !== SUGGESTED_RULE)
 }
 

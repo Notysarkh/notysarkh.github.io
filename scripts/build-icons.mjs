@@ -21,6 +21,7 @@ const ICONS = {
   'chevron-right': 'caret-right',
   clock: 'clock',
   close: 'x',
+  cloud: 'cloud',
   coffee: 'coffee',
   collection: 'books',
   copy: 'copy',

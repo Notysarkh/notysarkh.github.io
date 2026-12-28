@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { digitalBadge, isDigitalOnly } from '../lib/digital'
 import { computed, onMounted, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
@@ -265,8 +266,12 @@ function reasons(cd: Cd): string[] {
               <li v-for="r in reasons(cd)" :key="r" class="badge badge-info">{{ r }}</li>
             </ul>
             <p class="small where">
-              <Icon name="pin" />
-              <span>{{ locationLabel(cd) ?? (cd.noBox ? t('Rangé à part (sans boîte)') : t('Pas encore rangé')) }}</span>
+              <Icon :name="isDigitalOnly(cd) ? 'cloud' : 'pin'" />
+              <span>{{
+                isDigitalOnly(cd)
+                  ? digitalBadge(cd)
+                  : (locationLabel(cd) ?? (cd.noBox ? t('Rangé à part (sans boîte)') : t('Pas encore rangé')))
+              }}</span>
             </p>
             <EnjoyButton :cd="cd" compact />
           </div>

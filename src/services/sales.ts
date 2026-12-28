@@ -1,5 +1,6 @@
-import { db } from '../db/database'
+import { db, newId } from '../db/database'
 import type { Cd, SoldItem } from '../db/types'
+import { setDigital } from './digital'
 import { saveSetting, settings } from './settings'
 import { closeGaps } from './shelfGaps'
 
@@ -13,15 +14,22 @@ export async function sellItem(id: string, sale: { price?: number; to?: string; 
   if (!cd) return undefined
   // Ni sa place dans les meubles, ni son prêt. Ta photo est gardée : elle revient si la vente est annulée.
   const { location: _location, shelvedAt: _shelved, loan: _loan, forTrade: _trade, ...rest } = cd
+  // Aussi en numérique : l'objet est vendu, l'exemplaire numérique reste à moi. La vente prend un autre identifiant,
+  // sinon la synchro du foyer retirerait la fiche restée (ou oublierait la vente).
+  const kept = rest.digital && !rest.digital.only ? rest.digital : undefined
   const record: SoldItem = {
-    item: JSON.parse(JSON.stringify(rest)) as Cd,
+    item: { ...(JSON.parse(JSON.stringify(rest)) as Cd), ...(kept ? { id: newId() } : {}) },
+    ...(kept ? { digitalOf: id } : {}),
     ...(sale.price != null ? { price: sale.price } : {}),
     ...(sale.to?.trim() ? { to: sale.to.trim() } : {}),
     soldAt: sale.at ?? Date.now(),
   }
   await saveSetting('soldItems', [record, ...settings.soldItems.filter((s) => s.item.id !== id)])
-  await db.cds.delete(id)
-  await closeGaps([cd.location])
+  if (kept) await setDigital(id, { ...kept, only: true })
+  else {
+    await db.cds.delete(id)
+    await closeGaps([cd.location])
+  }
   return record
 }
 
@@ -30,14 +38,28 @@ export async function cancelSale(id: string): Promise<(() => Promise<void>) | un
   const at = settings.soldItems.findIndex((s) => s.item.id === id)
   if (at < 0) return undefined
   const record = JSON.parse(JSON.stringify(settings.soldItems[at])) as SoldItem
-  const absent = !(await db.cds.get(id))
-  if (absent) await db.cds.add({ ...record.item, updatedAt: Date.now() })
+  const back = record.digitalOf ?? id
+  const now = await db.cds.get(back)
+  const absent = !now
+  // Vendu alors que je l'ai aussi en numérique : sa fiche était restée, elle redevient aussi un objet.
+  const digital = now?.digital?.only ? now.digital : undefined
+  if (absent) await db.cds.add({ ...record.item, id: back, updatedAt: Date.now() })
+  else if (digital) {
+    await db.cds.update(back, {
+      digital: { stores: [...digital.stores] },
+      noBox: record.item.noBox,
+      condition: record.item.condition,
+      region: record.item.region,
+      updatedAt: Date.now(),
+    })
+  }
   await saveSetting(
     'soldItems',
     settings.soldItems.filter((s) => s.item.id !== id),
   )
   return async () => {
-    if (absent) await db.cds.delete(id)
+    if (absent) await db.cds.delete(back)
+    else if (digital) await setDigital(back, digital)
     const list = settings.soldItems.filter((s) => s.item.id !== id)
     list.splice(at, 0, record)
     await saveSetting('soldItems', JSON.parse(JSON.stringify(list)))

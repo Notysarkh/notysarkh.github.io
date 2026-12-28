@@ -4,6 +4,7 @@ import { barcodeCell, isValidGtin } from '../lib/barcode'
 import { parseCsv } from '../lib/csv'
 import type { SheetImage } from '../lib/sheet'
 import { discogsFormatFields } from './discogsFormat'
+import { cleanStore, hasStore, OWN_FILES } from '../lib/digital'
 import { platformFromText, PLATFORMS } from '../lib/platforms'
 import type { MediaKind } from '../lib/media'
 import { normalizeText } from '../lib/text'
@@ -59,6 +60,9 @@ export type ListField =
   | 'perfectFor'
   | 'pages'
   | 'shelf'
+  | 'series'
+  | 'volume'
+  | 'store'
 
 /** Les champs proposés, dans l'ordre de l'écran, avec les noms de colonnes qu'on reconnaît (sans accents). */
 /** `games` : jeux vidéo seulement ; `board` : jeux de société seulement ; `music` : musique seulement ; `books` : livres ;
@@ -72,6 +76,8 @@ type FieldDef = {
   music?: boolean
   books?: boolean
   reading?: boolean
+  /** Bibliothèques numériques : reconnu dans les exports connus, pas proposé à l'écran. */
+  hidden?: boolean
   names: string[]
 }
 export const LIST_FIELDS: FieldDef[] = [
@@ -104,6 +110,8 @@ export const LIST_FIELDS: FieldDef[] = [
       'artist',
       'auteur',
       'author',
+      // Calibre : avant « publisher ».
+      'authors',
       'editeur',
       'publisher',
       'realisateur',
@@ -139,6 +147,9 @@ export const LIST_FIELDS: FieldDef[] = [
       'date de parution',
       'parution',
       'publication date',
+      // Calibre, GOG Galaxy.
+      'pubdate',
+      'releasedate',
       'publication year',
       'original publication year',
     ],
@@ -229,6 +240,10 @@ export const LIST_FIELDS: FieldDef[] = [
     books: true,
     names: ['number of pages', 'nombre de pages', 'pages', 'page count', 'nb pages'],
   },
+  // Avant « Série » : « Series index » commence comme « Series ».
+  { field: 'volume', label: 'Tome', reading: true, names: ['tome', 'volume', 'series index', 'numero de tome', 'volume number'] },
+  { field: 'series', label: 'Série', reading: true, names: ['serie', 'series'] },
+  { field: 'store', label: 'Service', hidden: true, names: [] },
   // Pas de champ à part dans la fiche : ces deux colonnes vont dans les notes (choix de l'utilisateur, 15/12).
   { field: 'description', label: 'Description (dans les notes)', names: ['description', 'descriptif', 'resume', 'summary', 'synopsis'] },
   {
@@ -262,9 +277,10 @@ export const LIST_FIELDS: FieldDef[] = [
 
 /** Ce champ existe-t-il dans cet univers ? */
 export const fieldIn = (
-  f: { games?: boolean; board?: boolean; music?: boolean; books?: boolean; reading?: boolean },
+  f: { games?: boolean; board?: boolean; music?: boolean; books?: boolean; reading?: boolean; hidden?: boolean },
   media: MediaKind,
 ): boolean =>
+  !f.hidden &&
   (!f.games || media === 'jeu') &&
   (!f.board || media === 'societe') &&
   (!f.music || media === 'cd') &&
@@ -325,6 +341,21 @@ export function guessMapping(headers: string[], media: MediaKind): Mapping {
   if (app) {
     // La date de ces exports est celle de l'ajout dans l'appli (ou du visionnage), pas celle de l'achat.
     delete map.date
+    if (app.app === 'kindle') map.date = hs.findIndex((h) => h === 'orderdate' || h === 'order date')
+    // Calibre : le résumé est en code de page web, inutile dans les notes.
+    if (app.app === 'calibre') {
+      delete map.notes
+      delete map.photo
+    }
+    if (app.app === 'playnite') {
+      map.store = hs.indexOf('source')
+      if (map.place === map.store) delete map.place
+    }
+    if (app.app === 'galaxy') {
+      map.store = hs.indexOf('platformlist')
+      if (map.platform === map.store) delete map.platform
+    }
+    if (map.date === -1) delete map.date
     // Babelio : la colonne « Note » est ta note sur 5, pas des notes écrites.
     const note = hs.indexOf('note')
     if (app.app === 'babelio' && note >= 0) {
@@ -335,14 +366,23 @@ export function guessMapping(headers: string[], media: MediaKind): Mapping {
   return map
 }
 
-export type KnownApp = 'goodreads' | 'babelio' | 'letterboxd'
+export type KnownApp = 'goodreads' | 'babelio' | 'letterboxd' | 'calibre' | 'kindle' | 'playnite' | 'galaxy' | 'steam'
 
 /** Export d'une appli de suivi reconnu à ses colonnes : son nom et son univers (livres ou films). */
-export function knownExport(headers: string[]): { app: KnownApp; media: MediaKind } | undefined {
+export function knownExport(headers: string[]): { app: KnownApp; media: MediaKind; store?: string } | undefined {
   const hs = headers.map(norm)
   const has = (...names: string[]) => names.every((n) => hs.includes(n))
   if (has('book id', 'exclusive shelf')) return { app: 'goodreads', media: 'livre' }
   if (has('letterboxd uri') || has('position', 'name', 'year', 'url')) return { app: 'letterboxd', media: 'video' }
+  // Bibliothèques numériques (colonnes d'après la documentation des outils ; pas vérifié sur de vrais fichiers).
+  if (has('asin', 'title') && hs.some((h) => /^(order ?id|order ?date|fulfilled ?date)$/.test(h)))
+    return { app: 'kindle', media: 'livre', store: 'Kindle' }
+  if (has('authors', 'title') && hs.some((h) => ['series index', 'author sort', 'title sort', 'uuid'].includes(h)))
+    return { app: 'calibre', media: 'livre', store: OWN_FILES }
+  if (has('steam appid')) return { app: 'steam', media: 'jeu', store: 'Steam' }
+  if (has('title', 'platformlist')) return { app: 'galaxy', media: 'jeu', store: 'GOG' }
+  if (has('name', 'source') && hs.some((h) => h === 'playtime' || h === 'time played'))
+    return { app: 'playnite', media: 'jeu', store: 'Steam' }
   // Babelio (colonnes d'après la description de l'export : ISBN, titre, auteur, éditeur, date de publication,
   // date d'entrée, statut, note ; pas vérifié sur un vrai fichier).
   if (has('isbn', 'titre', 'statut')) return { app: 'babelio', media: 'livre' }
@@ -372,6 +412,9 @@ export function shelfLabel(shelf: string): string {
 /** Fichiers d'une archive ZIP qu'on sait lire (export Letterboxd…), avec un nom parlant, les plus utiles d'abord. */
 export function zipCsvFiles(names: string[]): { name: string; label: string }[] {
   const order = (n: string) => (/(^|\/)watched\.csv$/.test(n) ? 0 : /(^|\/)watchlist\.csv$/.test(n) ? 1 : /lists\//.test(n) ? 2 : 3)
+  // Amazon (« Demander mes données ») : des centaines de fichiers, un seul liste les livres Kindle.
+  const kindle = names.find((n) => /(^|\/)Digital Items\.csv$/i.test(n))
+  if (kindle) return [{ name: kindle, label: 'Kindle' }]
   return names
     .filter((n) => /\.(csv|tsv|txt)$/i.test(n) && !/^__MACOSX\//.test(n))
     .filter((n) => !/(^|\/)(profile|comments|likes\/.*|deleted\/.*|orphaned\/.*)\.csv$/i.test(n))
@@ -572,6 +615,8 @@ export interface ListRow {
   catalogNumbers?: string[]
   /** Musique : le format (boîtier, nombre de disques) vient de la liste et prime sur la recherche. */
   listFormat?: boolean
+  /** Services en ligne écrits dans la ligne (« Steam, GOG »). */
+  stores?: string[]
   /** Étagère ou statut dans l'appli d'origine (« to-read », « Lu »…), pour choisir où va la ligne. */
   shelf?: string
 }
@@ -822,6 +867,15 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
       const pages = Number.parseInt(cell(row, 'pages'), 10)
       if (pages > 0 && pages < 20000) draft.pages = pages
     }
+    if (media === 'livre' || media === 'video') {
+      const series = cell(row, 'series')
+      const volume = Number(cell(row, 'volume').replace(',', '.'))
+      if (series) {
+        draft.series = series
+        if (Number.isInteger(volume) && volume > 0) draft.volume = volume
+      }
+    }
+    const stores = storeCell(cell(row, 'store'))
     const paid = moneyCell(cell(row, 'paid'))
     const date = dateCell(cell(row, 'date'), usDates)
     const place = cell(row, 'place')
@@ -851,10 +905,87 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
       quantity: q >= 1 && q <= 50 ? q : 1,
       ...extra,
       ...(photo ? { photo } : {}),
+      ...(stores.length ? { stores } : {}),
       ...(shelf !== undefined ? { shelf } : {}),
     })
   })
   return out
+}
+
+/** « Steam », « ['steam', 'gog'] » (GOG Galaxy) → noms de services. */
+export function storeCell(v: string): string[] {
+  return [
+    ...new Set(
+      v
+        .replace(/[[\]{}"']/g, '')
+        .split(/[,;|]/)
+        .map(cleanStore)
+        .filter(Boolean),
+    ),
+  ]
+}
+
+/** Magasins de jeux pour ordinateur : la console va de soi. */
+const PC_STORES = ['Steam', 'GOG', 'Epic Games']
+
+/** « Dune (French Edition) » (Kindle) → « Dune ». */
+const withoutEdition = (title: string) => title.replace(/\s*\([^()]*\bedition\b[^()]*\)\s*$/i, '').trim() || title
+
+/** Une ligne lue dans une bibliothèque numérique : fiche « Numérique seul », dans son service (celui de la ligne, sinon `store`). */
+export function asDigital(row: ListRow, store: string): ListRow {
+  const { condition: _condition, region: _region, noBox: _noBox, ...draft } = row.draft
+  const stores = row.stores ?? [store]
+  const pc = draft.media === 'jeu' && !draft.platform && stores.some((s) => PC_STORES.includes(s))
+  return {
+    ...row,
+    quantity: 1,
+    draft: {
+      ...draft,
+      title: withoutEdition(draft.title),
+      // Calibre sépare les auteurs par « & ».
+      artist: draft.media === 'livre' ? draft.artist.replace(/\s+&\s+/g, ', ') : draft.artist,
+      ...(pc ? { platform: 'pc' as const, confidenceReasons: draft.confidenceReasons.filter((r) => r !== 'Console à choisir') } : {}),
+      digital: { stores, only: true },
+      noBox: true,
+    },
+  }
+}
+
+/** Ce que devient une ligne numérique : fiche à créer, fiche que j'ai à compléter, ou déjà notée. */
+export interface DigitalRow extends ListRow {
+  /** La fiche que j'ai déjà (même œuvre, même console). */
+  mine?: Cd
+  /** Jeu : aussi possédé sur ces consoles (autres fiches). */
+  elsewhere: Platform[]
+}
+
+/** Prépare une liste numérique : doublons du fichier retirés, fiches déjà notées dans ce service écartées. */
+export function digitalRows(rows: ListRow[], store: string, all: Cd[]): { rows: DigitalRow[]; known: number } {
+  const find = ownedFinder(all)
+  const consoles = new Map<string, Set<Platform>>()
+  for (const c of all) {
+    if (c.media !== 'jeu' || !c.platform) continue
+    const k = titleKey(c.title)
+    consoles.set(k, (consoles.get(k) ?? new Set()).add(c.platform))
+  }
+  const seen = new Set<string>()
+  const out: DigitalRow[] = []
+  let known = 0
+  for (const raw of rows) {
+    const row = asDigital(raw, store)
+    const k = `${sameKey(row.draft)}|${row.draft.media === 'jeu' ? '' : wordsOf(row.draft.artist)}`
+    if (seen.has(k)) continue
+    seen.add(k)
+    const matches = find(row.draft)
+    const missing = (c: Cd) => row.draft.digital!.stores.some((s) => !hasStore(c.digital, s))
+    if (matches.some((c) => !missing(c))) {
+      known++
+      continue
+    }
+    const elsewhere = row.draft.media === 'jeu' && !matches.length ? [...(consoles.get(titleKey(row.draft.title)) ?? [])] : []
+    out.push({ ...row, mine: matches[0], elsewhere })
+  }
+  return { rows: out, known }
 }
 
 /** Clé « même objet » : titre (sans mentions d'édition) + console. */
@@ -870,17 +1001,23 @@ const wordsOf = (name: string) => normalizeText(name).split(' ').sort().join(' '
  * ont chacun leur « Greatest Hits »). Jeux : la console suffit, l'éditeur change d'un pays à l'autre.
  */
 export function ownedIn(all: Pick<Cd, 'title' | 'platform' | 'media' | 'artist'>[]): (d: CdDraft) => boolean {
-  const creators = new Map<string, string[]>()
+  const find = ownedFinder(all)
+  return (d) => find(d).length > 0
+}
+
+/** Les fiches trouvées. Auteur inconnu dans la liste (Kindle ne le donne pas) : le titre seul compte. */
+function ownedFinder<T extends Pick<Cd, 'title' | 'platform' | 'media' | 'artist'>>(all: T[]): (d: CdDraft) => T[] {
+  const byKey = new Map<string, T[]>()
   for (const c of all) {
     const k = sameKey(c)
-    const list = creators.get(k)
-    if (list) list.push(c.artist)
-    else creators.set(k, [c.artist])
+    const list = byKey.get(k)
+    if (list) list.push(c)
+    else byKey.set(k, [c])
   }
   return (d) => {
-    const mine = creators.get(sameKey(d))
-    if (!mine || d.media === 'jeu' || d.media === 'societe') return !!mine
-    return mine.some((a) => sameCreator(a, d.artist) || sameCreator(wordsOf(a), wordsOf(d.artist)))
+    const mine = byKey.get(sameKey(d)) ?? []
+    if (d.media === 'jeu' || d.media === 'societe' || (d.digital && /inconnu/i.test(d.artist))) return mine
+    return mine.filter((c) => sameCreator(c.artist, d.artist) || sameCreator(wordsOf(c.artist), wordsOf(d.artist)))
   }
 }
 
@@ -913,6 +1050,9 @@ export function mergeFound(mine: CdDraft, found: CdDraft | undefined, keepFormat
     myValue: mine.myValue,
     notes: mine.notes,
     noBox: mine.noBox,
+    digital: mine.digital,
+    series: mine.series,
+    volume: mine.volume,
     rating: mine.rating,
     pages: mine.pages,
     ...(mine.year ? { year: mine.year } : {}),

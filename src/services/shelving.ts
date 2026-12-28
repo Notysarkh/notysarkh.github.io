@@ -2,6 +2,7 @@ import { db } from '../db/database'
 import { mediaOf, type MediaKind } from '../lib/media'
 import type { Cd } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
+import { isDigitalOnly } from '../lib/digital'
 import { findByBarcode } from './collection'
 
 // Mode « rangement » du scanner : on rescanne chaque CD de la pile, l'appli ouvre sa fiche
@@ -19,7 +20,7 @@ export interface ShelvingLookup {
 export async function lookupForShelving(raw: string, media: MediaKind = 'cd'): Promise<ShelvingLookup> {
   const code = canonicalBarcode(raw)
   // Seulement dans l'univers en cours (un même code ne peut pas être rangé ici s'il est d'un autre univers).
-  const cds = (await findByBarcode(code)).filter((c) => mediaOf(c) === media)
+  const cds = (await findByBarcode(code)).filter((c) => mediaOf(c) === media && !isDigitalOnly(c))
   // S'il y a plusieurs exemplaires, on propose d'abord celui qui n'est pas encore rangé.
   const target = cds.find((c) => !c.shelvedAt) ?? cds[0]
   return { code, cds, target }

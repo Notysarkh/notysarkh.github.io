@@ -8,7 +8,17 @@ import { useUniverseOrder } from '../../services/universeOrder'
 import { platformLabel } from '../../lib/platforms'
 import { currencySymbol } from '../../lib/region'
 import { seasonsText } from '../../lib/seasons'
-import { buyItem, marketValue, ownedAs, saleLinks, universeLabel, verdictOf, versusMine, type BrocanteItem } from '../../services/brocante'
+import {
+  buyItem,
+  marketValue,
+  ownedAs,
+  ownsObject,
+  saleLinks,
+  universeLabel,
+  verdictOf,
+  versusMine,
+  type BrocanteItem,
+} from '../../services/brocante'
 import { brocante, putItem } from '../../services/brocanteStore'
 import { unitsOf } from '../../services/gaps'
 import { conditionShort, estimatedValue, money } from '../../services/prices'
@@ -30,6 +40,7 @@ const buying = defineModel<boolean>('buying', { required: true })
 // Textes en français, traduits à l'affichage.
 const VERDICT = {
   exact: { cls: 'exact', icon: 'check', text: "Tu l'as déjà" },
+  numerique: { cls: 'oeuvre', icon: 'layers', text: "Tu l'as en numérique" },
   oeuvre: { cls: 'oeuvre', icon: 'layers', text: 'Tu as déjà cette œuvre' },
   nouveau: { cls: 'nouveau', icon: 'new', text: "Tu ne l'as pas" },
   // Code-barres absent de tes fiches, et pas (encore) reconnu en ligne : la réponse à « je l'ai ? » est déjà connue.
@@ -260,7 +271,7 @@ async function toggleWish() {
       <div class="row">
         <button class="btn" type="button" @click="buying = false">{{ t('Annuler') }}</button>
         <button class="btn btn-primary grow" type="submit" :disabled="saving || item.state === 'recherche'">
-          {{ saving ? t('Ajout…') : item.exact.length ? t('Ajouter un 2e exemplaire') : t('Ajouter à ma collection') }}
+          {{ saving ? t('Ajout…') : ownsObject(item) ? t('Ajouter un 2e exemplaire') : t('Ajouter à ma collection') }}
         </button>
       </div>
     </form>
@@ -269,7 +280,7 @@ async function toggleWish() {
         <Icon name="cart" /> {{ t('Je l’achète') }}
       </button>
       <button
-        v-if="wish || (item.draft && item.media && !item.exact.length)"
+        v-if="wish || (item.draft && item.media && !ownsObject(item))"
         type="button"
         class="btn star"
         :class="{ on: wish }"

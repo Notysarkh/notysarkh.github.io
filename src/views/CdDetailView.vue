@@ -9,6 +9,7 @@ import { canCompleteOnline, compareWith, type Applied } from '../services/comple
 import CdForm from '../components/CdForm.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
 import CoverImage from '../components/CoverImage.vue'
+import ItemDigital from '../components/item/ItemDigital.vue'
 import ItemFacts from '../components/item/ItemFacts.vue'
 import ItemLinks from '../components/item/ItemLinks.vue'
 import ItemLoan from '../components/item/ItemLoan.vue'
@@ -25,6 +26,7 @@ import { confirmItem, deleteCd, restoreCd } from '../services/collection'
 import { saveItem } from '../services/itemEdit'
 import { offerUndo } from '../services/undo'
 import { useLiveQuery } from '../composables/useLiveQuery'
+import { hasDigital, digitalBadge, isDigitalOnly } from '../lib/digital'
 import { mediaOf } from '../lib/media'
 import { streamMedia } from '../lib/streaming'
 import { shown, plural, t } from '../i18n'
@@ -127,6 +129,15 @@ async function writePhoto(id: string, photo: string | undefined) {
   for (const r of [original, edited]) if (r.value) r.value.coverPhoto = photo
 }
 
+/** « En numérique » s'enregistre tout de suite : une modification en cours en tient compte, sans être perdue. */
+async function readDigital() {
+  const id = props.id
+  const cd = await db.cds.get(id)
+  if (!cd || id !== props.id) return
+  const { digital, noBox, condition, region } = clone(cd)
+  for (const r of [original, edited]) if (r.value) Object.assign(r.value, { digital, noBox, condition, region })
+}
+
 const dirty = computed(() => JSON.stringify(original.value) !== JSON.stringify(edited.value))
 
 const moved = ref(0)
@@ -207,7 +218,7 @@ watch(
 )
 
 /** Fiche sans code (même notée « Sans code-barres ») : le bouton pour l'ajouter. */
-const canAddCode = computed(() => !!live.value && !live.value.barcode && !live.value.personalCompilation)
+const canAddCode = computed(() => !!live.value && !live.value.barcode && !live.value.personalCompilation && !isDigitalOnly(live.value))
 
 // --- « Écouter / Regarder / Lire » : l'objet dans mes services en ligne (un CD gravé n'y est pas) ---
 const streamSheet = ref<InstanceType<typeof StreamSheet>>()
@@ -301,6 +312,7 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
             ><template v-if="live?.durationMin"> · {{ fmtMinutes(live.durationMin) }}</template>
           </p>
           <StatusBadge :status="edited.status" />
+          <span v-if="live?.digital" class="badge badge-info digital-badge"><Icon name="cloud" /> {{ digitalBadge(live) }}</span>
         </div>
         <!-- Où j'en suis (À lire / À voir…) : juste sous la photo, sur toute la largeur pour ne pas serrer le titre. -->
         <PileSwitch v-if="live" :cd="live" class="head-pile" />
@@ -309,6 +321,7 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
           <EnjoyButton v-if="live" :cd="live" part="mark" class="grow" />
           <button class="btn act" :aria-label="t('Modifier')" :title="t('Modifier')" @click="startEdit"><Icon name="pencil" /></button>
           <button
+            v-if="!live || !isDigitalOnly(live)"
             class="btn act"
             :aria-label="live?.loan ? t('Prêt') : t('Prêter')"
             :title="live?.loan ? t('Prêt') : t('Prêter')"
@@ -400,6 +413,7 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
         }}
       </p>
 
+      <ItemDigital v-if="live && hasDigital(mediaOf(live))" :key="`digital-${live.id}`" :cd="live" @changed="readDigital" />
       <ItemTags v-if="live" :key="`tags-${live.id}`" :cd="live" />
       <ItemLoan v-if="live" ref="loanBox" :key="`loan-${live.id}`" :cd="live" :before-sell="saveIfDirty" />
 

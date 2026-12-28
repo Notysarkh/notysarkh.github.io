@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
 import CoverImage from '../components/CoverImage.vue'
+import { isDigitalOnly } from '../lib/digital'
 import { computed, ref } from 'vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { useMedia } from '../composables/useMedia'
@@ -28,7 +29,7 @@ const skipped = kept('skipped', ref(new Set<string>()))
 const done = kept('done', ref(0))
 const todo = computed(() =>
   all.value
-    .filter((c) => !estimatedValue(c) && !skipped.value.has(c.id))
+    .filter((c) => !isDigitalOnly(c) && !estimatedValue(c) && !skipped.value.has(c.id))
     .sort((a, b) => (a.platform ?? '').localeCompare(b.platform ?? '') || a.title.localeCompare(b.title, 'fr', { sensitivity: 'base' })),
 )
 const current = computed(() => todo.value[0])

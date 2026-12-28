@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useAllItems } from '../../services/allItems'
 import type { Cd } from '../../db/types'
 import { fmtDate, plural, t } from '../../i18n'
+import { isDigitalOnly } from '../../lib/digital'
 import { toNumber } from '../../lib/formInput'
 import { currencySymbol } from '../../lib/region'
 import { ownersOf, setOwner } from '../../services/collection'
@@ -20,6 +21,8 @@ const props = defineProps<{
   beforeSell: () => Promise<void>
 }>()
 const router = useRouter()
+/** Numérique seul : ni prêt ni vente. */
+const digitalOnly = computed(() => isDigitalOnly(props.cd))
 
 const box = ref<HTMLDetailsElement>()
 const opened = ref(false)
@@ -65,15 +68,15 @@ async function sell() {
   }
   // Modifications pas encore enregistrées : on les garde avant que l'objet quitte la collection.
   await props.beforeSell()
-  await sellItem(props.cd.id, { price, to: sellTo.value })
-  await router.push({ name: 'ventes', query: { vendu: props.cd.id } })
+  const sold = await sellItem(props.cd.id, { price, to: sellTo.value })
+  await router.push({ name: 'ventes', query: { vendu: sold?.item.id } })
 }
 </script>
 
 <template>
   <details ref="box" class="card" :open="!!cd.loan || opened">
     <summary>
-      <strong>{{ t('Prêter ou vendre') }}</strong>
+      <strong>{{ digitalOnly ? t('À qui (foyer)') : t('Prêter ou vendre') }}</strong>
       <span v-if="cd.owner" class="small muted"> · {{ t('à {name}', { name: cd.owner }) }}</span>
       <span v-if="cd.loan" class="small muted"> · {{ t('prêté à {name}', { name: cd.loan.to }) }}</span>
     </summary>
@@ -97,13 +100,15 @@ async function sell() {
         <span class="grow small">{{ t('Prêté à {name} depuis le {date}', { name: cd.loan.to, date: fmtDate(cd.loan.at) }) }}</span>
         <button class="btn btn-small btn-primary" @click="giveBack">{{ t('✓ Rendu') }}</button>
       </div>
-      <form v-else class="row" @submit.prevent="lend">
+      <form v-else-if="!digitalOnly" class="row" @submit.prevent="lend">
         <input v-model="lendTo" class="grow" :placeholder="t('À qui ?')" :aria-label="t('Prêté à')" autocomplete="off" />
         <button class="btn btn-small" type="submit" :disabled="!lendTo.trim()">{{ t('Prêter') }}</button>
       </form>
 
-      <button v-if="!selling" class="btn btn-small" @click="selling = true"><Icon name="euro" /> {{ t('Je l’ai vendu') }}</button>
-      <form v-else class="stack sell" @submit.prevent="sell">
+      <button v-if="!digitalOnly && !selling" class="btn btn-small" @click="selling = true">
+        <Icon name="euro" /> {{ t('Je l’ai vendu') }}
+      </button>
+      <form v-else-if="!digitalOnly" class="stack sell" @submit.prevent="sell">
         <div class="row">
           <label class="field grow">
             {{ t('Vendu ({symbol})', { symbol: currencySymbol(settings.currency) }) }}

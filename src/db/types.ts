@@ -319,10 +319,18 @@ export interface Cd {
   forTrade?: boolean
   /** Mes étiquettes libres (« Dédicacé », « Édition limitée »…), 2.2. Absent : aucune. */
   tags?: string[]
+  /** Aussi (ou seulement) en numérique : Kindle, Steam, mes fichiers… (lib/digital.ts). Absent : objet seul. */
+  digital?: Digital
   /** Livre trouvé sur Google Books : son identifiant (lien vers sa page, exigé par Google). */
   googleBooksId?: string
   createdAt: number
   updatedAt: number
+}
+
+/** Exemplaire numérique : où il est ; `only` : pas d'objet (alors `noBox` est vrai aussi, pour rester hors des meubles). */
+export interface Digital {
+  stores: string[]
+  only?: true
 }
 
 /** État d'un jeu : complet (boîte + notice), boîte sans notice, en vrac (cartouche ou disque seul), neuf sous blister. */
@@ -338,6 +346,8 @@ export type PileStatus = 'a_faire' | 'en_cours' | 'fini'
 
 /** Objet vendu : il quitte la collection (comptes, rangement, statistiques) et reste dans l'historique des ventes. */
 export interface SoldItem {
+  /** Objet vendu, mais gardé en numérique : la fiche restée dans la collection (la vente a alors son propre identifiant). */
+  digitalOf?: string
   /** La fiche telle qu'elle était au moment de la vente (sans sa place dans les meubles ni son prêt). */
   item: Cd
   /** Prix de vente, dans la monnaie de la collection. */

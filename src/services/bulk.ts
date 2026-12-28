@@ -3,6 +3,7 @@ import type { Cd } from '../db/types'
 import { saveSetting, settings } from './settings'
 import { closeGaps, openGaps } from './shelfGaps'
 import { offerUndo } from './undo'
+import { isDigitalOnly } from '../lib/digital'
 import { cleanTag, hasTag, withTag, withoutTag } from '../lib/tags'
 
 // Actions sur plusieurs objets à la fois (2.0, lot C) : sélection par appui long dans Collection.
@@ -57,10 +58,10 @@ export function setOwnerMany(items: Cd[], owner: string, undoText: (n: number) =
 
 /** « À échanger » : si tous le sont déjà, on retire la marque ; sinon on la met à tous. */
 export function toggleTrade(items: Cd[], undoText: (n: number, on: boolean) => string): Promise<number> {
-  const on = !items.every((cd) => cd.forTrade)
+  const on = !items.every((cd) => cd.forTrade || isDigitalOnly(cd))
   return applyBulk(
     items,
-    (cd) => (!!cd.forTrade === on ? null : { forTrade: on || undefined }),
+    (cd) => (!!cd.forTrade === on || isDigitalOnly(cd) ? null : { forTrade: on || undefined }),
     (n) => undoText(n, on),
   )
 }
@@ -94,7 +95,8 @@ export function lendMany(items: Cd[], to: string, undoText: (n: number) => strin
   const now = Date.now()
   return applyBulk(
     items,
-    (cd) => (name ? (cd.loan?.to === name ? null : { loan: { to: name, at: now } }) : cd.loan ? { loan: undefined } : null),
+    (cd) =>
+      name ? (cd.loan?.to === name || isDigitalOnly(cd) ? null : { loan: { to: name, at: now } }) : cd.loan ? { loan: undefined } : null,
     undoText,
   )
 }
