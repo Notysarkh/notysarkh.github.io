@@ -47,6 +47,7 @@
   - 16 thèmes au maximum.
 - **Classement jeux** :
   - console puis titre ;
+  - à l'écran (Collection, fiche), la console remplace le thème (choix du 28/12/2026) ; le moteur de rangement garde ses thèmes, et un thème différent se choisit dans Classement ;
   - les jeux Super Nintendo vont avec les autres ;
   - les jeux sans boîte (`noBox`) sont rangés à part.
 

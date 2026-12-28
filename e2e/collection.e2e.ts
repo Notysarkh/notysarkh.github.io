@@ -172,7 +172,7 @@ test('vue Pochettes : artiste ou auteur en gras, puis le titre ; films : le titr
   }
 })
 
-test('thème : jamais rangé, un objet a celui de sa console ou de ses genres', async ({ page }) => {
+test('jeux vidéo : la console remplace le thème ; ailleurs, le thème vient des genres sans rien ranger', async ({ page }) => {
   await fill(page, [
     item('a', 'TEST Steam', { media: 'jeu', platform: 'pc', digital: { stores: ['Steam'], only: true } }),
     item('b', 'TEST Switch', { media: 'jeu', platform: 'switch' }),
@@ -181,13 +181,19 @@ test('thème : jamais rangé, un objet a celui de sa console ou de ses genres', 
   await page.getByRole('button', { name: /^Jeux vidéo/ }).click()
   await page.getByRole('button', { name: 'Filtres' }).click()
   const theme = page.getByRole('combobox', { name: 'Thème' })
-  await expect(theme.getByRole('option', { name: 'Pas classés' })).toHaveCount(0)
-  await theme.selectOption({ label: 'Nintendo Switch' })
-  await expect(titles(page)).toHaveText(['TEST Switch'])
-  await theme.selectOption({ label: 'PlayStation 2' })
-  await expect(titles(page)).toHaveText(['TEST Choisi'])
-  await theme.selectOption({ label: 'Autres consoles' })
+  await expect(theme).toHaveCount(0)
+  const platform = page.getByRole('combobox', { name: 'Console' })
+  await expect(platform.getByRole('option')).toHaveText(['Toutes', 'Nintendo Switch', 'PC'])
+  await platform.selectOption({ label: 'Nintendo Switch' })
+  await expect(titles(page)).toHaveText(['TEST Choisi', 'TEST Switch'])
+  await platform.selectOption({ label: 'PC' })
   await expect(titles(page)).toHaveText(['TEST Steam'])
+  await titles(page).first().click()
+  await expect(page.getByRole('main')).toContainText('Console')
+  await expect(page.getByRole('main')).not.toContainText('Thème')
+  await page.getByRole('button', { name: 'Modifier' }).click()
+  await expect(page.getByLabel(/^Titre/)).toBeVisible()
+  await expect(page.locator('main')).not.toContainText('Thème')
 
   // Sur la fiche aussi, et dans un autre univers.
   await fill(page, [item('d', 'TEST Livre', { media: 'livre', genres: ['Fantasy'] })])

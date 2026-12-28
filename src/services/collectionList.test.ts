@@ -1,6 +1,9 @@
+import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import type { Cd } from '../db/types'
-import { placementOf } from './classification'
+import { db } from '../db/database'
+import { platformsIn } from '../lib/platforms'
+import { placementOf, setOverride } from './classification'
 import { mediaOf } from '../lib/media'
 import { settings } from './settings'
 import { defaultSort, filterItems, sortItems } from './collectionList'
@@ -112,4 +115,13 @@ describe('le thème vient de la fiche, sans attendre Rangement', () => {
     const themeOf = (c: Cd) => placementOf(list, mediaOf(c)).get(c.id)?.themeId
     expect(list.map(themeOf)).toEqual(['jazz', 'sf', 'comedie', 'cooperatif', 'a_classer'])
   })
+})
+
+it('jeux vidéo : seules les consoles possédées, les miennes d’abord ; « Auto » efface l’ancien choix de la fiche', async () => {
+  const games = [cd('A', { platform: 'pc' }), cd('B', { platform: 'switch' }), cd('C', { platform: 'ps2' }), cd('D')]
+  expect(platformsIn(games, ['switch', 'ps1', 'ps2'])).toEqual(['switch', 'ps2', 'pc'])
+  await db.cds.add(cd('Okami', { id: 'TEST', media: 'jeu', platform: 'switch', themeOverride: 'ps2' }))
+  await setOverride('cd:TEST', true, null, 'jeu')
+  expect((await db.cds.get('TEST'))?.themeOverride).toBeUndefined()
+  await db.cds.delete('TEST')
 })

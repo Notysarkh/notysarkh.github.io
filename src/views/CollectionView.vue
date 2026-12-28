@@ -24,11 +24,11 @@ import { defaultSort, filterItems, sortItems, type CollectionFilter, type Collec
 import { tagCounts, tagKey } from '../lib/tags'
 import { searchText } from '../services/globalSearch'
 import { shortLocation } from '../services/layout'
-import { currentMedia, layoutAppliedAtFor, rulesFor, saveSetting, settings } from '../services/settings'
+import { currentMedia, layoutAppliedAtFor, myPlatforms, rulesFor, saveSetting, settings } from '../services/settings'
 import { seriesLabel } from '../classification/engine'
 import { VIDEO_FORMAT_LABELS } from '../services/films'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
-import { platformLabel } from '../lib/platforms'
+import { platformLabel, platformsIn } from '../lib/platforms'
 import { mediaInfo, mediaOf } from '../lib/media'
 import SourceCredits from '../components/SourceCredits.vue'
 import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
@@ -69,6 +69,14 @@ const isVideo = computed(() => currentMedia() === 'video')
 const isGame = computed(() => currentMedia() === 'jeu')
 const isBoard = computed(() => currentMedia() === 'societe')
 const { themeIdOf, shelfOrderOf } = useThemes(currentMedia)
+// Jeux vidéo : la console remplace le thème à l'écran (28/12/2026). Seules les consoles possédées sont proposées.
+const NO_PLATFORM = 'sans'
+const consoleOptions = computed(() => [
+  ...platformsIn(cds.value, myPlatforms()).map((id) => ({ id: id as string, name: platformLabel(id) })),
+  ...(cds.value.some((cd) => !cd.platform) ? [{ id: NO_PLATFORM, name: platformLabel(undefined) }] : []),
+])
+const themeOptions = computed(() => (isGame.value ? consoleOptions.value : [...themeList.value, { id: 'a_classer', name: t('À classer') }]))
+const groupOf = (cd: Cd) => (isGame.value ? (cd.platform ?? NO_PLATFORM) : themeIdOf(cd))
 const themeLabel = (id: string) => themes.value.get(id)?.name ?? t('À classer')
 const themeColor = (id: string) => themes.value.get(id)?.color ?? '#9aa0a6'
 
@@ -111,7 +119,7 @@ const filtered = computed(() => {
   const q = normalizeText(query.value)
   const qDigits = digitsOnly(query.value)
   let list = filterItems(cds.value, filter.value)
-  if (themeFilter.value !== 'tous') list = list.filter((cd) => themeIdOf(cd) === themeFilter.value)
+  if (themeFilter.value !== 'tous') list = list.filter((cd) => groupOf(cd) === themeFilter.value)
   if (q) {
     // Un code-barres tapé (au moins 5 chiffres) : recherche directe sur le code.
     const byCode = qDigits.length >= 5 ? list.filter((cd) => cd.barcode?.includes(qDigits)) : []
@@ -158,8 +166,8 @@ const activeParts = computed(() => {
   if (sort.value !== baseSort.value) parts.push(t('Tri : {name}', { name: SORT_LABELS.value[sort.value] }))
   if (themeFilter.value !== 'tous')
     parts.push(
-      t('Thème : {name}', {
-        name: themeLabel(themeFilter.value),
+      t(isGame.value ? 'Console : {name}' : 'Thème : {name}', {
+        name: themeOptions.value.find((o) => o.id === themeFilter.value)?.name ?? '',
       }),
     )
   return parts
@@ -423,11 +431,10 @@ function switchView() {
         </select>
       </label>
       <label :class="{ on: themeFilter !== 'tous' }">
-        <span>{{ t('Thème') }}</span>
+        <span>{{ isGame ? t('Console') : t('Thème') }}</span>
         <select v-model="themeFilter">
-          <option value="tous">{{ t('Tous') }}</option>
-          <option v-for="th in themeList" :key="th.id" :value="th.id">{{ th.name }}</option>
-          <option value="a_classer">{{ t('À classer') }}</option>
+          <option value="tous">{{ isGame ? t('Toutes') : t('Tous') }}</option>
+          <option v-for="th in themeOptions" :key="th.id" :value="th.id">{{ th.name }}</option>
         </select>
       </label>
     </div>
@@ -489,7 +496,7 @@ function switchView() {
               }}
             </div>
             <ScoreChips :cd="cd" />
-            <div class="small theme">
+            <div v-if="!isGame" class="small theme">
               <span class="dot" :style="{ background: themeColor(themeIdOf(cd)) }"></span>{{ themeLabel(themeIdOf(cd)) }}
             </div>
             <div v-if="shortLocation(cd)" class="small where">

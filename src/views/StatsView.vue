@@ -188,7 +188,8 @@ const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0
         <StatBars :bars="byUniverse" :total="stats.count" />
       </section>
 
-      <section v-if="single" class="card stack">
+      <!-- Jeux vidéo : la répartition par console, juste après, dit déjà tout. -->
+      <section v-if="single && single !== 'jeu'" class="card stack">
         <h2>{{ t('Par thème') }}</h2>
         <StatBars :bars="stats.byTheme" :total="stats.count" />
       </section>
