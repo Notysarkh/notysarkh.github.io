@@ -104,19 +104,21 @@ const HELP: Record<string, () => ScreenHelp> = {
     title: t('Scanner une étagère : mode d’emploi'),
     steps: [
       {
-        icon: 'scan',
-        title: t('De gauche à droite'),
-        text: t('Choisis un niveau, puis scanne ce qui y est posé. Chaque objet prend la place suivante.'),
+        icon: 'camera',
+        title: t('Photo ou codes-barres'),
+        text: t('Photographie la rangée de tranches, ou scanne les codes-barres de gauche à droite. Tu peux mélanger les deux.'),
       },
       {
-        icon: 'plus',
-        title: t('Les nouveaux'),
-        text: t('Un objet absent de ta collection attend ta validation. Sa place est gardée.'),
+        icon: 'check',
+        title: t('Le bilan'),
+        text: t(
+          'Avant tout changement, tu vois les nouveaux, ceux qui viennent d’ailleurs et ceux qui n’ont pas été vus. Rien ne bouge avant « Valider ».',
+        ),
       },
       {
-        icon: 'repeat',
-        title: t('Tout rescanner'),
-        text: t('Vide les places du niveau pour repartir de zéro. Rien ne quitte ta collection, et tu peux l’annuler pendant un jour.'),
+        icon: 'undo',
+        title: t('Pas vu ?'),
+        text: t('Un objet pas vu garde sa place, sauf si tu le retires. Un niveau validé peut être annulé pendant un jour.'),
       },
     ],
   }),

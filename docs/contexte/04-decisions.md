@@ -35,13 +35,13 @@
 - **Thème** (28/12/2026) : c'est une valeur de la fiche, pas du rangement. Il est calculé à la lecture (`useThemes`, `placementOf`) d'après la console, les genres, le type ou le thème choisi ; `cd.themeId` ne garde que le thème du dernier rangement appliqué.
 - **Rangement par thème** : l'insertion d'un nouvel objet part des places déjà appliquées, sans tout recalculer.
 - **Scanner une étagère** (meubles rangés « sur place » ; nom unique depuis le 29/12/2026) :
-  - on choisit un niveau, puis on scanne de gauche à droite ;
-  - le bouton principal, « Ajouter à la suite », n'efface rien ; « Tout rescanner » recommence le niveau ;
-  - les objets qui ne sont pas re-scannés deviennent « sans place » ;
-  - un objet absent de la collection attend « Ajouter à ma collection », avec sa place gardée (avant, il entrait tout seul) ;
-  - les univers peuvent être mélangés ; un code inconnu est cherché dans l'univers qui domine sur le niveau ;
-  - un niveau re-scanné peut être annulé pendant un jour, même appli fermée ;
-  - suite choisie par l'utilisateur (29/12) : un bilan avant tout changement, puis la photo d'une rangée de tranches.
+  - on choisit un niveau, puis on photographie la rangée de tranches ou on scanne les codes-barres, de gauche à droite (les deux se mélangent) ;
+  - rien ne change avant « Valider » : un bilan montre les doutes de lecture, les nouveaux, ceux qui viennent d'ailleurs et ceux qui n'ont pas été vus (`services/shelfCheck.ts`) ;
+  - un objet pas vu garde sa place, sauf si on le retire dans le bilan (avant : « Tout rescanner » le passait sans place) ;
+  - un objet absent de la collection n'y entre qu'à la validation ; une tranche introuvable en ligne est décochée ;
+  - un code pas encore identifié reste dans la file du Scanner, avec sa place gardée ;
+  - une photo montre un seul univers, proposé d'après ce qui domine sur le niveau ;
+  - un scan interrompu se reprend, même appli fermée ; un niveau validé peut être annulé pendant un jour (les places seulement : un objet ajouté reste dans la collection).
 - **Classement musique** :
   - les personnes sont triées par nom de famille ;
   - les collaborations vont au premier artiste ;

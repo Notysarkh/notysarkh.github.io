@@ -3,6 +3,7 @@ import {
   cleanOcrTitle,
   consolePrefix,
   lineConsole,
+  photoOrder,
   isRedSpine,
   platformFromSerial,
   spinePlatforms,
@@ -244,5 +245,15 @@ describe('titleFromCover', () => {
   it('garde le titre, sans console ni mentions légales', () => {
     const lines = ['SWITCH ID0', 'Xenoblade', 'Chronicles', 'Definitive Edition', '12', 'www.pegi.info'].map((text) => ({ text }))
     expect(titleFromCover(lines)).toBe('Xenoblade Chronicles Definitive Edition')
+  })
+})
+
+describe('photoOrder', () => {
+  const box = (left: number, top: number, w: number, h: number) => ({ left, top, right: left + w, bottom: top + h })
+  it('tranches debout : de gauche à droite ; couchées : de haut en bas ; sans cadre : à la fin', () => {
+    const standing = { a: box(300, 5, 20, 200), b: box(100, 50, 20, 200), c: undefined }
+    expect(photoOrder(['c', 'a', 'b'] as const, (k) => standing[k])).toEqual(['b', 'a', 'c'])
+    const lying = { a: box(5, 300, 200, 20), b: box(50, 100, 200, 20) }
+    expect(photoOrder(['a', 'b'] as const, (k) => lying[k])).toEqual(['b', 'a'])
   })
 })
