@@ -20,6 +20,7 @@ import {
 } from '../lib/ocrItems'
 import type { MediaKind } from '../lib/media'
 import { readTextOnPhone } from './phoneOcr'
+import { photoSize } from './photoReader'
 import type { SeenItem } from './vision'
 
 // Lecture SANS CLÉ, dans l'appli Android (Capacitor) : ML Kit de Google lit le texte de la photo sur le téléphone
@@ -103,7 +104,7 @@ function mask(work: HTMLCanvasElement, box: OcrBox, degrees: number) {
 async function mlKitLines(dataUrl: string, mode: OcrMode): Promise<{ lines: OcrTextLine[]; photo: HTMLCanvasElement }> {
   const { Filesystem, Directory } = await import('@capacitor/filesystem')
   // Grande image : les petits codes produit (SLES 01234) restent lisibles.
-  const work = await loadCanvas(dataUrl, 3072)
+  const work = await loadCanvas(dataUrl, photoSize('telephone'))
   // Copie intacte (avant masquage) : pour regarder la couleur des tranches.
   const photo = document.createElement('canvas')
   photo.width = work.width

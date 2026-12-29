@@ -153,6 +153,31 @@ export async function openCamera(size: { width: number; height: number }, onTake
   return track(stream, onTaken)
 }
 
+/** Ce que la caméra ouverte sait faire (vide si le navigateur ne le dit pas). */
+type Caps = MediaTrackCapabilities & { torch?: boolean }
+const capsOf = (stream: MediaStream | null | undefined): Caps => stream?.getVideoTracks()[0]?.getCapabilities?.() ?? {}
+
+/** La lampe du téléphone se commande-t-elle ici ? (Pas d'ordinateur, ni de vieil iPhone.) */
+export const hasTorch = (stream: MediaStream | null | undefined): boolean => !!capsOf(stream).torch
+
+/** La caméra peut-elle filmer en 2160p ? Oui si le navigateur ne dit rien : elle donnera ce qu'elle peut. */
+export function canFilm2160(stream: MediaStream | null | undefined): boolean {
+  const { width, height } = capsOf(stream)
+  return !width?.max || Math.max(width.max, height?.max ?? 0) >= 2560
+}
+
+/** Allume ou éteint la lampe ; rend son état réel. Elle s'éteint seule quand la caméra se ferme. */
+export async function setTorch(stream: MediaStream | null | undefined, on: boolean): Promise<boolean> {
+  const video = stream?.getVideoTracks()[0]
+  if (!video) return false
+  try {
+    await video.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] })
+    return on
+  } catch {
+    return false
+  }
+}
+
 /** La caméra ne donne plus d'image (téléphone pliant plié ou déplié pendant le scan : iOS peut la couper). */
 export function isCameraDead(stream: MediaStream | null | undefined): boolean {
   const video = stream?.getVideoTracks()[0]

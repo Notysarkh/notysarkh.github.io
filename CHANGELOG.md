@@ -4,6 +4,8 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 
 ## À venir
 
+- **Photos à lire** : un bouton allume la lampe, et un choix 1080p / 2160p donne une image plus fine, avec ta clé Claude ou la lecture par le téléphone. Les lectures offertes restent en 1080p.
+- **Importer une liste** : les films, jeux vidéo et jeux de société se cherchent aussi par leur code-barres, plus sûr que le titre.
 - **Sauvegarde auto protégée** : si la collection a perdu plus de la moitié de ses objets, l'appli demande avant de remplacer la sauvegarde. Un bouton fait revenir les objets.
 - **Ajouter par titre** : le titre se tape tout de suite, sans étapes numérotées. La photo s'ajoute ensuite, sur la fiche. Un jeu introuvable sur la console choisie se cherche sur toutes les consoles d'un appui.
 - **Réponse au scan sur la caméra** : en Brocante, « Tu l'as déjà » s'affiche sur l'image, avec Mwa et le titre, sans faire défiler. Au Scanner aussi. Les lecteurs d'écran l'annoncent.

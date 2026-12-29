@@ -34,11 +34,21 @@ export function setReader(reader: PhotoReader): Promise<void> {
   return saveSetting('photoReader', reader)
 }
 
+/** 2160p permis ? Pas en lecture offerte (Claude sans clé) : elle reste en 1080p (choix de Florian, 29/12/2026). */
+export function can2160(reader: PhotoReader = currentReader()): boolean {
+  return reader === 'telephone' || hasAnthropicKey()
+}
+
+/** Photo à prendre en 2160p : choisi, et permis avec ce lecteur. */
+export const wants2160 = (reader: PhotoReader = currentReader()): boolean => settings.photo2160 && can2160(reader)
+
 /**
  * Plus grand côté de la photo à lire (pixels), le même sur tous les écrans : le téléphone a besoin d'une grande image
- * pour les petits codes produit (SLES 01234) ; Claude lit en 1568 (choix de Florian : ne pas y toucher).
+ * pour les petits codes produit (SLES 01234) ; Claude lit en 1568 (choix de Florian), ou en 2576 avec 2160p
+ * (le plus que Claude Haiku 5.5 regarde : au-delà, il réduit l'image lui-même).
  */
 export function photoSize(reader: PhotoReader = currentReader()): number {
+  if (wants2160(reader)) return reader === 'telephone' ? 3840 : 2576
   return reader === 'telephone' ? 3072 : 1568
 }
 

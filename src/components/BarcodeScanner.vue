@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { createScanFilter, type Detection } from '../lib/scanFilter'
 import { unlockAudio } from '../lib/feedback'
 import { perf, recordScanFrame } from '../services/perf'
-import { cameraErrorMessage, closeCamera, isCameraDead, openCamera } from '../lib/camera'
+import { cameraErrorMessage, closeCamera, isCameraDead, openCamera, hasTorch, setTorch } from '../lib/camera'
 import { onFold } from '../services/foldable'
 import { wakeGameUpc } from '../services/gameUpc'
 import { recoverIfUpdated } from '../services/updates'
@@ -106,8 +106,7 @@ async function start() {
       stop()
       resumeOnVisible = true
     })
-    const caps = (track.getCapabilities?.() ?? {}) as { torch?: boolean }
-    torchAvailable.value = !!caps.torch
+    torchAvailable.value = hasTorch(stream)
     await getDetector()
     status.value = 'running'
     lastUse = Date.now()
@@ -208,14 +207,7 @@ function handle(code: string | undefined) {
 }
 
 async function toggleTorch() {
-  const track = stream?.getVideoTracks()[0]
-  if (!track) return
-  torchOn.value = !torchOn.value
-  try {
-    await track.applyConstraints({ advanced: [{ torch: torchOn.value } as MediaTrackConstraintSet] })
-  } catch {
-    torchOn.value = false
-  }
+  torchOn.value = await setTorch(stream, !torchOn.value)
 }
 
 // On coupe la caméra quand l'appli passe en arrière-plan (économie de batterie), et on la rallume au retour.

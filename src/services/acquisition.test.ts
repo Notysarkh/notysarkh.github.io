@@ -143,4 +143,17 @@ describe('photo à lire', () => {
     expect(photoSize('telephone')).toBe(3072)
     expect(photoSize('claude')).toBe(1568)
   })
+
+  it('2160p : plus grande avec la clé ou le téléphone, jamais en lecture offerte', () => {
+    settings.photo2160 = true
+    try {
+      expect(photoSize('claude')).toBe(1568)
+      expect(photoSize('telephone')).toBe(3840)
+      settings.anthropicKey = 'local-test-placeholder'
+      expect(photoSize('claude')).toBe(2576)
+    } finally {
+      settings.photo2160 = false
+      settings.anthropicKey = ''
+    }
+  })
 })

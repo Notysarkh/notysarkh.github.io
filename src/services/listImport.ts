@@ -1086,13 +1086,17 @@ export function mergeFound(mine: CdDraft, found: CdDraft | undefined, keepFormat
     delete merged.platform
   }
   // Jeu : sûr seulement si la console vient de ta liste ; une console trouvée par la recherche reste à vérifier.
-  const sure = !!mine.platform || mine.media !== 'jeu'
+  // Trouvé par le code-barres de la liste : c'est la bonne édition, sa console aussi est sûre.
+  const byCode = !!mine.barcode && found.barcode === mine.barcode
+  const sure = !!mine.platform || mine.media !== 'jeu' || (byCode && !!found.platform)
   return {
     ...merged,
     status: sure ? 'identifie' : 'a_verifier',
     confidence: sure ? 80 : 50,
     confidenceReasons: [
-      'Importé depuis une liste (tableur), complété par son titre',
+      byCode
+        ? 'Importé depuis une liste (tableur), complété par son code-barres'
+        : 'Importé depuis une liste (tableur), complété par son titre',
       ...(sure ? [] : [merged.platform ? 'Console trouvée par la recherche : à vérifier' : 'Console à choisir']),
     ],
   }
