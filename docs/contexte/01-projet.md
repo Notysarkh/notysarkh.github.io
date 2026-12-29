@@ -2,7 +2,7 @@
 
 ## L'appli en bref
 
-Mediamwa sert à :
+MediaMwa sert à :
 
 1. **scanner** ses objets : code-barres à la caméra, recherche par titre, ou photo lue par le téléphone ou par Claude ;
 2. les **identifier** automatiquement : titre, artiste ou auteur, année, genre, pochette, prix (musique) ;

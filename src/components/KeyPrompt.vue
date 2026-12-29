@@ -45,7 +45,7 @@ const FIELDS = {
     title: 'RAWG',
     url: 'https://rawg.io/apidocs',
     test: testRawgKey,
-    step: () => t('Demande une clé API gratuite (nom d’appli : « Mediamwa »).'),
+    step: () => t('Demande une clé API gratuite (nom d’appli : « MediaMwa »).'),
     cost: () => t('Gratuite, en 2 minutes.'),
   },
   discogs: {

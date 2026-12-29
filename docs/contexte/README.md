@@ -1,4 +1,4 @@
-# Dossier de contexte : Mediamwa
+# Dossier de contexte : MediaMwa
 
 Ce dossier reprend tout ce qu'une nouvelle session Claude Code doit savoir pour continuer le projet sans repartir de zéro. Il remplace la très longue discussion d'origine (octobre à décembre 2026).
 

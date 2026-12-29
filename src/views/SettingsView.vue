@@ -298,7 +298,7 @@ const canVibrate = 'vibrate' in navigator
           :use="t('Jeux : images, recherche par titre plus précise, Metacritic.')"
           url="https://rawg.io/apidocs"
           :test="testRawgKey"
-          :step="t('Demande une clé API gratuite (nom d’appli : « Mediamwa »).')"
+          :step="t('Demande une clé API gratuite (nom d’appli : « MediaMwa »).')"
         />
         <ApiKeyField
           name="omdbKey"
@@ -432,7 +432,7 @@ const canVibrate = 'vibrate' in navigator
     <SupportCard />
 
     <p class="small center">
-      {{ t('Mediamwa · version') }} <strong>{{ APP_VERSION }}</strong>
+      {{ t('MediaMwa · version') }} <strong>{{ APP_VERSION }}</strong>
     </p>
     <p class="small center">
       <RouterLink to="/a-propos"><Icon name="lock" /> {{ t('Confidentialité et sources des données') }}</RouterLink>

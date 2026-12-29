@@ -145,3 +145,9 @@
 - **Son au scan** (`lib/voice.ts`) : Bip (par défaut), Mwa ou Aucun, et la vibration à part. La voix est fabriquée par l'appli : aucun fichier, donc aucune licence. Trois sons différents, pour scanner sans regarder.
 - **En français**, ne pas faire de « Mwa » le sujet d'une phrase (« Mwa a trouvé » se lit « moi a trouvé »).
 - **Plus tard** : yeux qui bougent, Mwa comme son par défaut si l'essai est bon, vibration dans l'appli iPhone.
+
+## Le nom s'écrit MediaMwa (29/12/2026)
+
+- **Choix de l'utilisateur** : « MediaMwa » au lieu de « Mediamwa », pour se lire « Media + Mwa » et faire le lien avec la mascotte.
+- **Ne change pas** : l'identifiant `io.github.notysarkh.mediamwa`, les noms de fichiers, les adresses et les clés de stockage, tous en minuscules ; les noms déjà donnés chez Cloudflare et Anthropic (« Mediamwa démo ») ; les noms de certificat et de profil Apple.
+- **À faire à la main** : le nom dans la console Play et, le moment venu, dans App Store Connect. Les captures des magasins montrent l'ancien nom jusqu'à celles du 03/01.

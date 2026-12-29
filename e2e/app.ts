@@ -25,7 +25,7 @@ export const item = (id: string, title: string, o: Record<string, unknown> = {})
 })
 
 /** L'écran d'accueil est affiché (la barre du bas seule arrive avant : l'appli n'écoute pas encore les liens). */
-const ready = (page: Page) => expect(page.getByRole('heading', { name: 'Mediamwa' })).toBeVisible()
+const ready = (page: Page) => expect(page.getByRole('heading', { name: 'MediaMwa' })).toBeVisible()
 
 /** Écrit dans la base, puis recharge l'appli. */
 async function write(page: Page, table: 'cds' | 'settings', rows: object[]): Promise<void> {

@@ -29,7 +29,7 @@ const TEST_ITEM: CdDraft = {
 const bytes = (text: string) => new TextEncoder().encode(text).buffer as ArrayBuffer
 
 describe('lire une liste', () => {
-  it('reconnaît un tableau, un export Discogs et un export Mediamwa', () => {
+  it('reconnaît un tableau, un export Discogs et un export MediaMwa', () => {
     expect(readListText('Titre\tAnnée\nTEST\t1999').kind).toBe('tableau')
     expect(readListText('Artist,Title,release_id\nTEST,TEST,12')).toMatchObject({ kind: 'discogs', items: [{ releaseId: 12 }] })
     expect(readListText('id;Univers;Titre\n1;Films;TEST').kind).toBe('mediamwa')
@@ -74,7 +74,7 @@ describe('classeur', () => {
         .map((r) => `<row>${r.map((c) => `<c t="inlineStr"><is><t>${c}</t></is></c>`).join('')}</row>`)
         .join('')}</sheetData></worksheet>`,
     })
-  it('export de Mediamwa enregistré en .xlsx : il met à jour la fiche, date comprise', async () => {
+  it('export de MediaMwa enregistré en .xlsx : il met à jour la fiche, date comprise', async () => {
     const id = await addCd({ ...TEST_ITEM, purchase: { date: new Date(2026, 0, 2, 9).getTime() } })
     const list = await readListFile(book(['id', 'Univers', 'Titre', "Date d'achat"], [id, 'Films', 'TEST Nouveau', '2026-12-05']))
     if (list.kind !== 'mediamwa') throw new Error(list.kind)

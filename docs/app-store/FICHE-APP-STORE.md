@@ -15,7 +15,7 @@ Les longueurs sont vérifiées par `node docs/app-store/verifier-textes.mjs`.
 | Champ                         | Valeur                         |
 | ----------------------------- | ------------------------------ |
 | Plateforme                    | iOS                            |
-| Nom                           | `Mediamwa`                     |
+| Nom                           | `MediaMwa`                     |
 | Langue principale             | Français                       |
 | Identifiant (Bundle ID)       | `io.github.notysarkh.mediamwa` |
 | SKU (interne, jamais affiché) | `mediamwa`                     |
@@ -25,7 +25,7 @@ Les longueurs sont vérifiées par `node docs/app-store/verifier-textes.mjs`.
 
 | Champ                        | Français                                           | English (U.K.)                                             |
 | ---------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
-| Nom (30 max)                 | `Mediamwa`                                         | `Mediamwa`                                                 |
+| Nom (30 max)                 | `MediaMwa`                                         | `MediaMwa`                                                 |
 | Sous-titre (30 max)          | `Scanne et range ta collection`                    | `Scan & shelve your collection`                            |
 | Politique de confidentialité | `https://notysarkh.github.io/confidentialite.html` | `https://notysarkh.github.io/confidentialite.html#english` |
 
@@ -59,7 +59,7 @@ disque,vinyle,livre,manga,dvd,bluray,jeux,rangement,biblio,code-barres,brocante,
 <!-- fr:description:4000 -->
 
 ```
-Mediamwa range toute ta collection : disques, livres, BD, films, jeux vidéo et jeux de société. Sans compte, sans publicité, et tes données restent sur ton iPhone ou ton iPad.
+MediaMwa range toute ta collection : disques, livres, BD, films, jeux vidéo et jeux de société. Sans compte, sans publicité, et tes données restent sur ton iPhone ou ton iPad.
 
 SCANNE, C'EST IDENTIFIÉ
 • Vise le code-barres : artiste ou auteur, titre, année et pochette sont retrouvés dans de grandes bases publiques (MusicBrainz, BnF, Open Library, Wikidata…).
@@ -134,7 +134,7 @@ record,vinyl,book,comic,manga,dvd,bluray,movie,game,shelf,library,barcode,scanne
 <!-- en:description:4000 -->
 
 ```
-Mediamwa organises your whole collection: records, books, comics, movies, video games and board games. No account, no ads, and your data stays on your iPhone or iPad.
+MediaMwa organises your whole collection: records, books, comics, movies, video games and board games. No account, no ads, and your data stays on your iPhone or iPad.
 
 SCAN IT, IT'S IDENTIFIED
 • Point the camera at the barcode: artist or author, title, year and cover are found in large public databases (MusicBrainz, BnF, Open Library, Wikidata…).
@@ -190,7 +190,7 @@ Some optional sources (Discogs, TMDB, OMDb, RAWG, Claude) can use your own acces
 | -------------------------- | ----------------------------------------------------------------------- |
 | URL d'assistance           | `https://github.com/Notysarkh/notysarkh.github.io/issues`               |
 | URL marketing (facultatif) | laisser vide                                                            |
-| Copyright                  | `2026 Mediamwa` (ou le nom de l'auteur, s'il accepte qu'il soit public) |
+| Copyright                  | `2026 MediaMwa` (ou le nom de l'auteur, s'il accepte qu'il soit public) |
 | Version                    | `2.0.0` (celle de l'appli envoyée)                                      |
 
 ## 4. Classification par âge
@@ -227,7 +227,7 @@ Identifiants de connexion : **aucun** (pas de compte). Le contact (nom, téléph
 <!-- en:notes:4000 -->
 
 ```
-Mediamwa catalogues a personal collection of physical media (records, books, comics, movies, video games, board games) and works out where each item goes on the user's own shelves. No account, no ads, no in-app purchase, no external payment.
+MediaMwa catalogues a personal collection of physical media (records, books, comics, movies, video games, board games) and works out where each item goes on the user's own shelves. No account, no ads, no in-app purchase, no external payment.
 
 HOW TO TEST (about 3 minutes)
 1. On the welcome screen, tap "Commencer ma collection" / "Start my collection".

@@ -6,7 +6,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 // Le site (notysarkh.github.io) reste une PWA, sans changement.
 const config: CapacitorConfig = {
   appId: 'io.github.notysarkh.mediamwa',
-  appName: 'Mediamwa',
+  appName: 'MediaMwa',
   webDir: 'dist',
   server: {
     // L'appli se présente sous l'adresse du site : les liens « Ma collection » envoyés restent bons, et le relais des

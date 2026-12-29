@@ -102,7 +102,7 @@ const unreadable = () => failed(t('Ce tableur ne se lit pas : enregistre-le en .
 async function workbook(read: () => ListTable | Promise<ListTable>): Promise<ListFile> {
   try {
     const table = await read()
-    // L'export de Mediamwa ouvert dans un tableur puis enregistré en classeur : il met à jour les fiches, comme en CSV.
+    // L'export de MediaMwa ouvert dans un tableur puis enregistré en classeur : il met à jour les fiches, comme en CSV.
     const text = toCsv([table.headers, ...table.rows])
     return isOwnExport(text) ? { kind: 'mediamwa', text } : tableOrError(table)
   } catch (e) {

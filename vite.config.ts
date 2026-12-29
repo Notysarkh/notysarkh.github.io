@@ -64,8 +64,8 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       manifest: {
-        name: 'Mediamwa',
-        short_name: 'Mediamwa',
+        name: 'MediaMwa',
+        short_name: 'MediaMwa',
         // Une seule description possible pour l'appli installée : en anglais et en français (diffusion publique).
         description:
           'Scan, identify and shelve your music, books, movies and games. Scanne, identifie et range tes disques, livres, films et jeux.',
@@ -76,7 +76,7 @@ export default defineConfig(({ mode }) => ({
         display: 'standalone',
         start_url: '.',
         scope: '.',
-        // « Partager > Mediamwa » depuis WhatsApp, Fichiers… : la collection d'un proche (fichier .json) arrive
+        // « Partager > MediaMwa » depuis WhatsApp, Fichiers… : la collection d'un proche (fichier .json) arrive
         // dans l'appli installée, sur la page « Collection partagée » (voir runtimeCaching plus bas).
         share_target: {
           action: 'recevoir-partage',
@@ -125,7 +125,7 @@ export default defineConfig(({ mode }) => ({
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         runtimeCaching: [
           {
-            // Fichier reçu par « Partager > Mediamwa » : gardé un instant, puis ouvert par la page « Collection partagée ».
+            // Fichier reçu par « Partager > MediaMwa » : gardé un instant, puis ouvert par la page « Collection partagée ».
             urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.endsWith('/recevoir-partage'),
             method: 'POST',
             handler: async ({ request }) => {

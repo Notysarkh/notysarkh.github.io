@@ -8,7 +8,7 @@ import type { RawSeen } from './vision'
 import { recordPhotoRead, recordTokenEvent } from './perf'
 
 // Mode démo : quelques lectures de photos par Claude offertes, sans clé, pour essayer avant de créer sa clé Anthropic.
-// La photo passe par le relais de Mediamwa (dossier worker/, Cloudflare), qui garde la clé et compte les lectures.
+// La photo passe par le relais de MediaMwa (dossier worker/, Cloudflare), qui garde la clé et compte les lectures.
 // - 7 lectures par appareil (compteur côté relais ; ici, une copie pour l'affichage) ;
 // - consentement demandé avant la 1re lecture (la photo part chez Anthropic via le relais) ;
 // - Turnstile (Cloudflare) vérifie que la demande vient d'une personne, pas d'un robot ;

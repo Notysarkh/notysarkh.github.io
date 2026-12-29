@@ -6,4 +6,4 @@ import { readFileSync, writeFileSync } from 'node:fs'
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const { name, code } = JSON.parse(readFileSync('dist/app-version.json', 'utf8'))
 writeFileSync('ios/version.xcconfig', `MARKETING_VERSION = ${version}\nCURRENT_PROJECT_VERSION = ${code}\n`)
-console.log(`Appli iPhone ${version} (${code}), Mediamwa ${name}`)
+console.log(`Appli iPhone ${version} (${code}), MediaMwa ${name}`)

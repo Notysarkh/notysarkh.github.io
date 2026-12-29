@@ -1,4 +1,4 @@
-# Mediamwa (anciennement « Trieur à CD »)
+# MediaMwa (anciennement « Trieur à CD », puis « Mediamwa »)
 
 Application web installable (PWA) pour **scanner, identifier, classer et ranger** une collection, dans **5 univers** : 🎵 Musique, 📚 Livres et BD, 🎬 Films, 🎮 Jeux vidéo, 🎲 Jeux de société.
 

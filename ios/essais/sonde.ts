@@ -180,7 +180,7 @@ async function main() {
     const r = await fetch('https://mediamwa-demo.florian-bonnet.workers.dev/jeu-de-societe/3558380126133').catch(() => null)
     return [r ? r.ok : '?', r ? `réponse ${r.status}` : 'pas encore autorisé (il faut publier)']
   })
-  await check('Anti-robot, vraie clé de Mediamwa', () => turnstile('0x4AAAAAAGxe2cKtBNiqc1gP'))
+  await check('Anti-robot, vraie clé de MediaMwa', () => turnstile('0x4AAAAAAGxe2cKtBNiqc1gP'))
   console.log('SONDE FIN')
 }
 

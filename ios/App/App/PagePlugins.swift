@@ -43,7 +43,7 @@ class PagePrintPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             let info = UIPrintInfo.printInfo()
-            info.jobName = call.getString("title") ?? "Mediamwa"
+            info.jobName = call.getString("title") ?? "MediaMwa"
             info.outputType = .general
             let controller = UIPrintInteractionController.shared
             controller.printInfo = info

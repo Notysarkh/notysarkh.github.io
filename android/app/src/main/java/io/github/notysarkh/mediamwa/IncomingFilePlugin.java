@@ -15,7 +15,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
- * Fichier reçu par « Partager > Mediamwa » (ancienne version dans Chrome, WhatsApp, Fichiers…).
+ * Fichier reçu par « Partager > MediaMwa » (ancienne version dans Chrome, WhatsApp, Fichiers…).
  * Android le prête un instant : on le recopie dans le cache de l'appli, puis la page le reprend avec take().
  * Un seul fichier à la fois (le dernier reçu), effacé une fois repris.
  */
@@ -40,7 +40,7 @@ public class IncomingFilePlugin extends Plugin {
             long total = 0;
             while ((n = in.read(buf)) > 0) {
                 total += n;
-                // Garde-fou : une sauvegarde Mediamwa fait au plus quelques dizaines de Mo.
+                // Garde-fou : une sauvegarde MediaMwa fait au plus quelques dizaines de Mo.
                 if (total > 200L * 1024 * 1024) return false;
                 os.write(buf, 0, n);
             }

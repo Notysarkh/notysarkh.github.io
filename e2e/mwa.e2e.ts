@@ -34,7 +34,7 @@ test('scanner : contente pour un code ajouté, étonnée s’il y est déjà, pe
 
 for (const [path, name] of [
   ['/#/brocante', 'Aide de cet écran'],
-  ['/#/scan', 'Comment marche Mediamwa'],
+  ['/#/scan', 'Comment marche MediaMwa'],
 ]) {
   test(`aide de ${path} : la mascotte dépasse, tout le texte reste lisible`, async ({ page }) => {
     // Petit téléphone : l'aide doit défiler.

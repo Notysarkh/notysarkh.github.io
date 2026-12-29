@@ -1,6 +1,6 @@
-# Mediamwa : consignes pour Claude Code
+# MediaMwa : consignes pour Claude Code
 
-Mediamwa (ancien nom « Trieur à CD ») est une appli web installable (PWA) qui sert à scanner, identifier, classer et ranger une collection : musique, livres et BD, films, jeux vidéo, jeux de société.
+MediaMwa (anciens noms « Trieur à CD », puis « Mediamwa » jusqu’au 29/12/2026) est une appli web installable (PWA) qui sert à scanner, identifier, classer et ranger une collection : musique, livres et BD, films, jeux vidéo, jeux de société.
 Tout tourne dans le navigateur. Il n'y a ni serveur ni compte : les données restent sur l'appareil.
 
 - En ligne : https://notysarkh.github.io/. Chaque push sur `main` est publié en environ 2 minutes par `.github/workflows/deploy.yml`.

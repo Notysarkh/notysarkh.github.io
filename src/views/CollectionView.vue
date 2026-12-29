@@ -340,7 +340,7 @@ function switchView() {
       <button v-if="cds.length" type="button" class="btn tool" :aria-label="otherView.label" :title="otherView.label" @click="switchView">
         <Icon :name="otherView.icon" />
       </button>
-      <button type="button" class="btn tool ghost" :aria-label="t('Comment marche Mediamwa')" @click="openHelp?.()">
+      <button type="button" class="btn tool ghost" :aria-label="t('Comment marche MediaMwa')" @click="openHelp?.()">
         <Icon name="help" />
       </button>
     </div>

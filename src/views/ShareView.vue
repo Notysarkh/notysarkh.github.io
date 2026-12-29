@@ -74,7 +74,7 @@ async function sendHousehold() {
     const file = await buildHouseholdFile()
     const how = await sendShare(
       file,
-      t('Ma collection Mediamwa pour notre foyer. Dans Mediamwa : Accueil > Partager > « Recevoir du foyer », ou Partager > Mediamwa.'),
+      t('Ma collection MediaMwa pour notre foyer. Dans MediaMwa : Accueil > Partager > « Recevoir du foyer », ou Partager > MediaMwa.'),
     )
     if (how === 'telecharge' || how === 'partage') await markHouseholdSent()
     if (how === 'telecharge') homeStatus.value = { text: t('Fichier « {name} » téléchargé.', { name: file.name }), cls: 'notice-ok' }
@@ -108,7 +108,7 @@ async function shareListsText() {
   listsStatus.value = ''
   if (navigator.share) {
     try {
-      await navigator.share({ title: t('Mes listes Mediamwa'), text })
+      await navigator.share({ title: t('Mes listes MediaMwa'), text })
       return
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return

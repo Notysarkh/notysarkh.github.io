@@ -9,7 +9,7 @@ Même nom de paquet (`io.github.notysarkh.mediamwa`) et même clé d'envoi : c'e
 gardés 14 jours dans l'onglet **Actions** du dépôt (jamais dans le dépôt) :
 
 - `mediamwa-<version>-non-signe.aab` : le fichier pour Google Play, **pas encore signé** ;
-- `mediamwa-essai-<version>.apk` : l'appli d'essai (« Mediamwa essai »), qui s'installe à côté de l'appli Play.
+- `mediamwa-essai-<version>.apk` : l'appli d'essai (« MediaMwa essai »), qui s'installe à côté de l'appli Play.
 
 L'action « Signer l'appli Android » (`.github/workflows/android-signer.yml`) signe le premier. Elle ne part que **quand tu la lances**, et n'envoie rien à Google.
 
@@ -79,6 +79,6 @@ Le fichier est signé sur place.
 
 La nouvelle appli a son propre stockage : au premier lancement, elle est vide et propose
 **« Récupérer ma collection »**. Chrome s'ouvre sur `notysarkh.github.io/#/transfert`, on touche
-« Envoyer vers l'appli », on choisit « Mediamwa », on vérifie, on valide. Rien ne passe par un serveur.
+« Envoyer vers l'appli », on choisit « MediaMwa », on vérifie, on valide. Rien ne passe par un serveur.
 Les clés (Claude, Discogs…) ne voyagent jamais : l'appli dit lesquelles retaper.
 Secours : une sauvegarde faite avant (Réglages > Sauvegarde et export), puis « J'ai un fichier de sauvegarde ».

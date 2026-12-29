@@ -53,7 +53,7 @@ const universeOrder = useUniverseOrder()
 // 1. le fichier (.xlsx, .xls, .ods, CSV), les cellules copiées-collées ou le lien d'une feuille Google ;
 // 2. quelle colonne est quoi (deviné, modifiable) ;
 // 3. import, avec recherche en ligne de chaque titre pour l'image, l'année et les genres (facultatif).
-// Un fichier exporté par Mediamwa (Réglages → Tableur) est reconnu : il est réimporté tel quel, tous univers,
+// Un fichier exporté par MediaMwa (Réglages → Tableur) est reconnu : il est réimporté tel quel, tous univers,
 // et met à jour les fiches qui ont le même « id ».
 // L'export de collection Discogs est reconnu aussi : musique, sans réglage des colonnes, sans doublons.
 // Kindle, Calibre, Playnite, GOG Galaxy et Steam (bibliothèques numériques) : « En numérique » est choisi tout seul.
@@ -68,7 +68,7 @@ const pasted = ref('')
 const table = ref<ListTable | null>(null)
 const mapping = ref<Mapping>({})
 const error = ref('')
-/** Texte d'un export Mediamwa en attente d'import. */
+/** Texte d'un export MediaMwa en attente d'import. */
 const ownText = ref('')
 const ownReport = ref<CsvReport | null>(null)
 /** Collection Discogs en attente d'import : lue dans un export (fichier) ou sur le compte. */
@@ -117,7 +117,7 @@ function withPhotoColumn(map: Mapping): Mapping {
   const col = table.value?.imageColumn
   return col !== undefined && map.photo === undefined && !Object.values(map).includes(col) ? { ...map, photo: col } : map
 }
-/** Montre ce qui a été lu : export Discogs, export Mediamwa, tableau, archive à ouvrir ou erreur. */
+/** Montre ce qui a été lu : export Discogs, export MediaMwa, tableau, archive à ouvrir ou erreur. */
 function show(list: ListFile) {
   error.value = list.kind === 'erreur' ? list.message : ''
   ownText.value = list.kind === 'mediamwa' ? list.text : ''
@@ -351,7 +351,7 @@ async function runOwn() {
   }
 }
 // --- Discogs ---
-/** Discogs → Mediamwa : propose d'ajouter ici ce qui manque. */
+/** Discogs → MediaMwa : propose d'ajouter ici ce qui manque. */
 function receiveDiscogs(account: DiscogsAccount) {
   show({ kind: 'discogs', items: account.items })
   fromAccount.value = true
@@ -391,7 +391,7 @@ function again() {
         @stop="importRun.stop.value = true"
       />
     </section>
-    <!-- Export Mediamwa réimporté -->
+    <!-- Export MediaMwa réimporté -->
     <section v-else-if="ownReport" class="card stack">
       <p class="notice notice-ok" role="status">
         {{
@@ -409,7 +409,7 @@ function again() {
       </div>
     </section>
     <section v-else-if="ownText" class="card stack">
-      <h2>{{ t('Fichier exporté par Mediamwa') }}</h2>
+      <h2>{{ t('Fichier exporté par MediaMwa') }}</h2>
       <p v-if="error" class="notice notice-danger small">{{ error }}</p>
       <div class="row">
         <button class="btn btn-primary grow" :disabled="running" @click="runOwn">

@@ -86,7 +86,7 @@ export const EN: Record<string, string> = {
   'Vider la file de scan': 'Empty the scan queue',
   Vider: 'Empty',
   'Effacer toute la collection': 'Delete the whole collection',
-  'Mediamwa · version': 'Mediamwa · version',
+  'MediaMwa · version': 'MediaMwa · version',
   'Données : MusicBrainz, Discogs, Cover Art Archive, BnF, Open Library, Google Books, Open Products Facts, TMDB (non approuvé ni certifié par TMDB), RAWG, OMDb. Sans compte ni serveur.':
     'Data: MusicBrainz, Discogs, Cover Art Archive, BnF, Open Library, Google Books, Open Products Facts, TMDB (not endorsed or certified by TMDB), RAWG, OMDb. No account, no server.',
   'Sauvegarde prête à être partagée.': 'Backup ready to share.',
@@ -999,7 +999,7 @@ export const EN: Record<string, string> = {
   'Aucune base ne répond pour le moment.': 'No database is responding right now.',
   'Une base n’a pas répondu : scanne-le de nouveau.': 'One database did not answer: scan it again.',
   "Ce fichier n'est pas un fichier JSON lisible.": 'This file is not a readable JSON file.',
-  "Ce fichier n'est pas une sauvegarde de Mediamwa (ou du Trieur à CD).": 'This file is not a Mediamwa backup.',
+  "Ce fichier n'est pas une sauvegarde de MediaMwa (ou du Trieur à CD).": 'This file is not a MediaMwa backup.',
   "Cette sauvegarde vient d'une version plus récente de l'appli : mets l'appli à jour.":
     'This backup comes from a newer version of the app: update the app.',
   'Le service a répondu {status} ({text})': 'The service answered {status} ({text})',
@@ -1098,8 +1098,8 @@ export const EN: Record<string, string> = {
   'Sources des données': 'Data sources',
   'Musique (données CC0 ; notes sous licence CC BY-NC-SA).': 'Music (CC0 data; ratings under CC BY-NC-SA licence).',
   'Pochettes de disques.': 'Record sleeves.',
-  "Musique et prix. Données fournies par Discogs. Mediamwa n'est ni affilié à Discogs ni approuvé par Discogs.":
-    'Music and prices. Data provided by Discogs. Mediamwa is not affiliated with or endorsed by Discogs.',
+  "Musique et prix. Données fournies par Discogs. MediaMwa n'est ni affilié à Discogs ni approuvé par Discogs.":
+    'Music and prices. Data provided by Discogs. MediaMwa is not affiliated with or endorsed by Discogs.',
   "Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.":
     'This product uses the TMDB API but is not endorsed or certified by TMDB.',
   'Notes de films.': 'Movie ratings.',
@@ -1162,8 +1162,8 @@ export const EN: Record<string, string> = {
   "Où j'en suis": 'Progress',
   'À échanger / à vendre': 'To trade / for sale',
   '{price} max': '{price} max',
-  'Mes listes Mediamwa ({date})': 'My Mediamwa lists ({date})',
-  'Mes listes Mediamwa': 'My Mediamwa lists',
+  'Mes listes MediaMwa ({date})': 'My MediaMwa lists ({date})',
+  'Mes listes MediaMwa': 'My MediaMwa lists',
   'Je cherche': "I'm looking for",
   "J'échange ou je vends": 'I trade or sell',
   'Calculer un lot': 'Work out a bundle',
@@ -1336,7 +1336,7 @@ export const EN: Record<string, string> = {
   'Jeux : Metacritic · Films : Metacritic, IMDb, Rotten Tomatoes · Musique : MusicBrainz. Garde l’écran allumé.':
     'Games: Metacritic · Movies: Metacritic, IMDb, Rotten Tomatoes · Music: MusicBrainz. Keep the screen on.',
   'Aucun rangement appliqué : onglet Rangement, « Appliquer ce rangement ».': 'No shelving applied: Shelving tab, "Apply".',
-  'Mediamwa est gratuit et sans publicité.': 'Mediamwa is free and ad-free.',
+  'MediaMwa est gratuit et sans publicité.': 'MediaMwa is free and ad-free.',
   'Sans boîte : rangé à part, avec tes autres {many} en vrac.': 'No box: kept apart, with your other loose {many}.',
   'Pas encore d’emplacement : applique d’abord le rangement.': 'No spot yet: apply the shelving first.',
   'Ajouté après le rangement : place proposée sans rien décaler.': 'Added after shelving: suggested spot, nothing else moves.',
@@ -1354,8 +1354,8 @@ export const EN: Record<string, string> = {
     '{n} of them would fit lying flat: if you store them that way, choose "Lying flat" in "My furniture".',
   'Caméra refusée : autorise-la dans les réglages du navigateur, puis réessaie.':
     'Camera denied: allow it in the browser settings, then try again.',
-  'Caméra occupée par une autre appli : ferme-la, puis « Réessayer ». Sinon, ferme complètement Mediamwa et rouvre-la.':
-    'Camera busy with another app: close it, then "Retry". Otherwise, fully close Mediamwa and reopen it.',
+  'Caméra occupée par une autre appli : ferme-la, puis « Réessayer ». Sinon, ferme complètement MediaMwa et rouvre-la.':
+    'Camera busy with another app: close it, then "Retry". Otherwise, fully close MediaMwa and reopen it.',
   'Tes données et tes clés restent sur ton appareil. Pas de compte, pas de serveur, pas de statistiques, pas de publicité, pas de cookies.':
     'Your data and keys stay on your device. No account, no server, no analytics, no ads, no cookies.',
   'Une sauvegarde ne quitte l’appareil que si tu l’exportes ; tes clés n’y sont jamais.':
@@ -1419,7 +1419,7 @@ export const EN: Record<string, string> = {
     'Deletes the WHOLE collection on this device (export a backup first). Type DELETE to confirm.',
   'Réglages développeur : génère un jeton personnel (« token »).': 'Developer settings: generate a personal token.',
   'Réglages du compte : demande une clé API d’usage personnel (gratuit).': 'Account settings: request a personal-use API key (free).',
-  'Demande une clé API gratuite (nom d’appli : « Mediamwa »).': 'Request a free API key (app name: "Mediamwa").',
+  'Demande une clé API gratuite (nom d’appli : « MediaMwa »).': 'Request a free API key (app name: "MediaMwa").',
   'Formule gratuite : la clé arrive par e-mail, active-la avec son lien.':
     'Free plan: the key arrives by email, activate it with its link.',
   'Pas encore de sauvegarde notée sur cet appareil.': 'No backup recorded on this device yet.',
@@ -1435,7 +1435,7 @@ export const EN: Record<string, string> = {
     'For your friends: your wishes and your items "To trade / for sale".',
   '{n} ligne ignorée.': '{n} row skipped.',
   '{n} lignes ignorées.': '{n} rows skipped.',
-  'Fichier exporté par Mediamwa': 'File exported by Mediamwa',
+  'Fichier exporté par MediaMwa': 'File exported by MediaMwa',
   'Import…': 'Importing…',
   'Seulement les {many} sans code-barres': 'Only {many} without barcode',
   '{n} à vérifier': '{n} to check',
@@ -1499,8 +1499,8 @@ export const EN: Record<string, string> = {
   'Anthropic (payant, environ 1 centime pour 50 photos)': 'Anthropic (paid, about 1 cent for 50 photos)',
   'Reconnaissance par photo : une pile, des tranches, un objet sans code-barres.':
     'Photo recognition: a pile, spines, an item without a barcode.',
-  'Comment marche Mediamwa': 'How Mediamwa works',
-  'Mediamwa : {label}': 'Mediamwa: {label}',
+  'Comment marche MediaMwa': 'How MediaMwa works',
+  'MediaMwa : {label}': 'MediaMwa: {label}',
   'Vise le code-barres. Pas de code ? Cherche par titre, ou en photo.': 'Point at the barcode. No code? Search by title, or by photo.',
   'Tes {many} en liste ou en pochettes, et les fiches incertaines à vérifier.':
     'Your {many} as a list or covers, and uncertain items to check.',
@@ -1596,7 +1596,7 @@ export const EN: Record<string, string> = {
   '{n} fiches à reprendre plus tard : une base n’a pas répondu.': '{n} items to retry later: a database did not answer.',
   'Discogs est saturé : envoi mis en pause. Relance-le dans quelques minutes, les disques déjà envoyés ne seront pas renvoyés.':
     'Discogs is overloaded: sending paused. Start it again in a few minutes; records already sent will not be sent twice.',
-  'Installer Mediamwa': 'Install Mediamwa',
+  'Installer MediaMwa': 'Install MediaMwa',
   'Sur iPhone et iPad : Partager, puis « Sur l’écran d’accueil ». Installée, Safari ne peut plus effacer tes données.':
     'On iPhone and iPad: Share, then “Add to Home Screen”. Once installed, Safari can no longer erase your data.',
   'L’appli installée démarre vide : exporte ta collection ici, puis importe le fichier dans l’appli.':
@@ -1838,8 +1838,8 @@ export const EN: Record<string, string> = {
   'Trouvé par le code-barres (GameUPC)': 'Found by barcode (GameUPC)',
   'Choisi par toi (GameUPC)': 'Chosen by you (GameUPC)',
   'Jeux de société par leur code-barres.': 'Board games by their barcode.',
-  'Jeux de société : Wikidata ; GameUPC par le relais de Mediamwa (Cloudflare), code-barres, titre cherché et jeu choisi.':
-    "Board games: Wikidata; GameUPC through Mediamwa's relay (Cloudflare), barcode, title searched and game chosen.",
+  'Jeux de société : Wikidata ; GameUPC par le relais de MediaMwa (Cloudflare), code-barres, titre cherché et jeu choisi.':
+    "Board games: Wikidata; GameUPC through MediaMwa's relay (Cloudflare), barcode, title searched and game chosen.",
   'Trouvé par le code-barres (Wikidata)': 'Found by barcode (Wikidata)',
   'Jeux de société': 'Board games',
   'jeu de société': 'board game',
@@ -1858,15 +1858,15 @@ export const EN: Record<string, string> = {
   'Chercher un titre…': 'Search for a title…',
   'Collection de {name}': "{name}'s collection",
   'Collection partagée': 'Shared collection',
-  'Ma collection Mediamwa': 'My Mediamwa collection',
+  'Ma collection MediaMwa': 'My MediaMwa collection',
   '{name} : {count}, envoyée le {date}.': '{name}: {count}, sent on {date}.',
   'Fichier illisible.': 'Unreadable file.',
   'Quitter sans enregistrer tes modifications ?': 'Leave without saving your changes?',
   'Pas enregistré : l’appareil n’a plus de place.': 'Not saved: this device has run out of space.',
   'Pas enregistré. Ferme l’appli, rouvre-la et réessaie.': 'Not saved. Close the app, reopen it and try again.',
   'tome {n}': 'volume {n}',
-  'Quelqu’un t’a envoyé sa collection Mediamwa pour éviter les cadeaux en double ?':
-    "Has someone sent you their Mediamwa collection so you don't buy a gift they already have?",
+  'Quelqu’un t’a envoyé sa collection MediaMwa pour éviter les cadeaux en double ?':
+    "Has someone sent you their MediaMwa collection so you don't buy a gift they already have?",
   'Cherche un titre, ou scanne le code-barres en magasin.': 'Search for a title, or scan the barcode in the shop.',
   'La collection reste dans ce navigateur. Pas besoin de compte ni de l’appli.':
     'The collection stays in this browser. No account or app needed.',
@@ -1892,7 +1892,7 @@ export const EN: Record<string, string> = {
   'Pas d’idée cadeau dans ce fichier.': 'No gift ideas in this file.',
   'Ouvrir un autre fichier': 'Open another file',
   'Retirer de cet appareil': 'Remove from this device',
-  'Découvrir Mediamwa': 'Discover Mediamwa',
+  'Découvrir MediaMwa': 'Discover MediaMwa',
   '{n} résultat': '{n} result',
   '{n} résultats': '{n} results',
   'Fichier « {name} » téléchargé. Envoie-le avec ce lien : {link}': 'File "{name}" downloaded. Send it with this link: {link}',
@@ -1900,9 +1900,9 @@ export const EN: Record<string, string> = {
   'Partager ma collection': 'Share my collection',
   'Ton prénom (affiché chez eux)': 'Your first name (shown to them)',
   'Envoyer ma collection': 'Send my collection',
-  'Ce fichier n’est pas une collection partagée Mediamwa.': "This file isn't a shared Mediamwa collection.",
-  'Fichier créé par une version plus récente de Mediamwa : mets la page à jour.':
-    'This file was made by a newer version of Mediamwa: refresh the page.',
+  'Ce fichier n’est pas une collection partagée MediaMwa.': "This file isn't a shared MediaMwa collection.",
+  'Fichier créé par une version plus récente de MediaMwa : mets la page à jour.':
+    'This file was made by a newer version of MediaMwa: refresh the page.',
   'Dépense estimée : {usd} pour {n} photo, depuis le {date}.': 'Estimated spend: {usd} for {n} photo, since {date}.',
   'Dépense estimée : {usd} pour {n} photos, depuis le {date}.': 'Estimated spend: {usd} for {n} photos, since {date}.',
   'Conseil : fixe un plafond de dépense mensuel dans la console Anthropic, tu ne paieras jamais plus.':
@@ -1926,8 +1926,8 @@ export const EN: Record<string, string> = {
   Saisie: 'Typed in',
   'Sans clé : GameUPC reconnaît la plupart des boîtes par leur code-barres, Wikidata les jeux connus par leur titre. Les autres se saisissent à la main.':
     'Without a key: GameUPC recognises most boxes by their barcode, Wikidata finds well-known games by title. Enter the others by hand.',
-  'Ma collection Mediamwa, pour éviter les cadeaux en double. Ne touche pas le fichier joint : ouvre d’abord {link}, puis « Ouvrir le fichier » et choisis-le.':
-    'My Mediamwa collection, so you don\'t buy me something I already have. Don\'t tap the attached file: first open {link}, then tap "Open the file" and pick it.',
+  'Ma collection MediaMwa, pour éviter les cadeaux en double. Ne touche pas le fichier joint : ouvre d’abord {link}, puis « Ouvrir le fichier » et choisis-le.':
+    'My MediaMwa collection, so you don\'t buy me something I already have. Don\'t tap the attached file: first open {link}, then tap "Open the file" and pick it.',
   'Dans WhatsApp, ne touche pas le fichier : ton téléphone l’ouvrirait avec une autre appli.':
     "In WhatsApp, don't tap the file: your phone would open it with another app.",
   'Ici, touche « Ouvrir le fichier ».': 'Here, tap "Open the file".',
@@ -1935,8 +1935,8 @@ export const EN: Record<string, string> = {
     'Pick the "collection-mediamwa…" file: in Recent, or in the WhatsApp Documents folder.',
   'Fichier introuvable ? Dans WhatsApp, appuie longuement sur le fichier, puis Partager > Enregistrer dans Fichiers (ou Télécharger), et recommence.':
     "Can't find the file? In WhatsApp, long-press the file, then Share > Save to Files (or Download), and try again.",
-  'Tu as l’appli Mediamwa ? Appuie longuement sur le fichier dans WhatsApp, puis Partager > Mediamwa.':
-    'Got the Mediamwa app? Long-press the file in WhatsApp, then Share > Mediamwa.',
+  'Tu as l’appli MediaMwa ? Appuie longuement sur le fichier dans WhatsApp, puis Partager > MediaMwa.':
+    'Got the MediaMwa app? Long-press the file in WhatsApp, then Share > MediaMwa.',
   'Lecture sans clé, sur ton téléphone : vérifie chaque titre avant d’ajouter.':
     'Reading without a key, on your phone: check each title before adding.',
   '{n} objet supprimé sur l’autre appareil retiré.': '{n} item deleted on the other device removed.',
@@ -1944,8 +1944,8 @@ export const EN: Record<string, string> = {
   'à {name}': "{name}'s",
   'À qui (foyer, facultatif)': 'Whose (household, optional)',
   Commun: 'Shared',
-  'Ma collection Mediamwa pour notre foyer. Dans Mediamwa : Brocante > Partager > « Recevoir du foyer », ou Partager > Mediamwa.':
-    'My Mediamwa collection for our household. In Mediamwa: Flea market > Share > "Receive from household", or Share > Mediamwa.',
+  'Ma collection MediaMwa pour notre foyer. Dans MediaMwa : Brocante > Partager > « Recevoir du foyer », ou Partager > MediaMwa.':
+    'My MediaMwa collection for our household. In MediaMwa: Flea market > Share > "Receive from household", or Share > MediaMwa.',
   'Mon foyer': 'My household',
   'Envoyer au foyer': 'Send to household',
   'Recevoir du foyer': 'Receive from household',
@@ -2003,8 +2003,8 @@ export const EN: Record<string, string> = {
   'il y a {n} jours': '{n} days ago',
   'Changer d’univers, et aussi Ce soir ?, envies, historique, statistiques, partage avec tes proches, réglages.':
     'Switch universe, plus Tonight?, wishlist, history, stats, sharing with your family, settings.',
-  'Ma collection Mediamwa pour notre foyer. Dans Mediamwa : Accueil > Partager > « Recevoir du foyer », ou Partager > Mediamwa.':
-    'My Mediamwa collection for our household. In Mediamwa: Home > Share > “Receive from household”, or Share > Mediamwa.',
+  'Ma collection MediaMwa pour notre foyer. Dans MediaMwa : Accueil > Partager > « Recevoir du foyer », ou Partager > MediaMwa.':
+    'My MediaMwa collection for our household. In MediaMwa: Home > Share > “Receive from household”, or Share > MediaMwa.',
   'Étapes du rangement': 'Shelving steps',
   Ordre: 'Order',
   'Décris ton premier meuble': 'Describe your first piece of furniture',
@@ -2185,8 +2185,8 @@ export const EN: Record<string, string> = {
     'Couldn’t run the anti-bot check (internet connection?): try again.',
   'Vérification anti-robot échouée : réessaie.': 'Anti-bot check failed: try again.',
   'Lectures offertes sur cet appareil : {left} sur {n}.': 'Free reads on this device: {left} of {n}.',
-  'Exception, si tu l’acceptes : les lectures de photos offertes passent par le relais de Mediamwa (Cloudflare), puis Anthropic. Le relais ne garde pas les photos.':
-    'One exception, if you agree: free photo reads go through Mediamwa’s relay (Cloudflare), then Anthropic. The relay doesn’t keep photos.',
+  'Exception, si tu l’acceptes : les lectures de photos offertes passent par le relais de MediaMwa (Cloudflare), puis Anthropic. Le relais ne garde pas les photos.':
+    'One exception, if you agree: free photo reads go through MediaMwa’s relay (Cloudflare), then Anthropic. The relay doesn’t keep photos.',
   'Choisir un fichier (tableur ou PDF)': 'Choose a file (spreadsheet or PDF)',
   '{n} page pas lue.': '{n} page not read.',
   '{n} pages pas lues.': '{n} pages not read.',
@@ -2276,8 +2276,8 @@ export const EN: Record<string, string> = {
   'Estimer les autres': 'Value the others',
   'Enregistrer et tester': 'Save and test',
   'Tout compléter (environ {n} min)': 'Complete everything (about {n} min)',
-  'Ta photo ou ta page de PDF passe par le serveur de Mediamwa, sans y être gardée, jusqu’à Claude (Anthropic), qui l’efface sous 30 jours.':
-    'Your photo or PDF page goes through the Mediamwa server, without being kept there, to Claude (Anthropic), which deletes it within 30 days.',
+  'Ta photo ou ta page de PDF passe par le serveur de MediaMwa, sans y être gardée, jusqu’à Claude (Anthropic), qui l’efface sous 30 jours.':
+    'Your photo or PDF page goes through the MediaMwa server, without being kept there, to Claude (Anthropic), which deletes it within 30 days.',
   'Claude peut se tromper : tu vérifies avant de valider.': 'Claude can get things wrong: you check before confirming.',
   'Tu as utilisé tes {total} lectures offertes ({n} objet lu). Continue avec ta propre clé :':
     'You’ve used your {total} free reads ({n} item read). Carry on with your own key:',
@@ -2292,8 +2292,8 @@ export const EN: Record<string, string> = {
   'Récupère ta collection': 'Get your collection back',
   'Elle est restée dans Chrome. On l’ouvre, tu touches « Envoyer », c’est tout.':
     "It stayed in Chrome. We open it, you tap “Send”, that's all.",
-  'Chrome s’ouvre sur Mediamwa.': 'Chrome opens on Mediamwa.',
-  'Touche « Envoyer vers l’appli », puis choisis « Mediamwa ».': 'Tap “Send to the app”, then pick “Mediamwa”.',
+  'Chrome s’ouvre sur MediaMwa.': 'Chrome opens on MediaMwa.',
+  'Touche « Envoyer vers l’appli », puis choisis « MediaMwa ».': 'Tap “Send to the app”, then pick “MediaMwa”.',
   'Vérifie ici, puis valide.': 'Check here, then confirm.',
   'En attente du fichier envoyé par Chrome…': 'Waiting for the file sent by Chrome…',
   'Rouvrir Chrome': 'Open Chrome again',
@@ -2317,8 +2317,8 @@ export const EN: Record<string, string> = {
   'Cette page sert dans Chrome, pas dans l’appli.': 'This page is for Chrome, not the app.',
   'Recherche de ta collection…': 'Looking for your collection…',
   'Aucune collection dans ce navigateur.': 'No collection in this browser.',
-  'Ouvre notysarkh.github.io dans le navigateur où tu utilisais Mediamwa (Chrome, Samsung Internet…), puis Réglages > Sauvegarde et export.':
-    'Open notysarkh.github.io in the browser where you used Mediamwa (Chrome, Samsung Internet…), then Settings > Backup and export.',
+  'Ouvre notysarkh.github.io dans le navigateur où tu utilisais MediaMwa (Chrome, Samsung Internet…), puis Réglages > Sauvegarde et export.':
+    'Open notysarkh.github.io in the browser where you used MediaMwa (Chrome, Samsung Internet…), then Settings > Backup and export.',
   'Sur ce téléphone, ce navigateur garde :': 'On this phone, this browser holds:',
   Objet: 'Item',
   Objets: 'Items',
@@ -2328,8 +2328,8 @@ export const EN: Record<string, string> = {
     'File saved in Downloads. In the app, tap “I have a backup file”.',
   'Préparation…': 'Preparing…',
   'Envoyer vers l’appli': 'Send to the app',
-  'Dans la liste, choisis « Mediamwa ». Tes clés ne sont pas envoyées : tu les retaperas.':
-    "In the list, pick “Mediamwa”. Your keys aren't sent: you'll type them again.",
+  'Dans la liste, choisis « MediaMwa ». Tes clés ne sont pas envoyées : tu les retaperas.':
+    "In the list, pick “MediaMwa”. Your keys aren't sent: you'll type them again.",
   '{n} objet sera copié.': '{n} item will be copied.',
   '{n} objets seront copiés.': '{n} items will be copied.',
   'Clé Claude (Anthropic)': 'Claude key (Anthropic)',

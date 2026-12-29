@@ -56,7 +56,7 @@ onMounted(async () => {
   await refresh()
   await openReceived()
 })
-// Arrivée par « Partager > Mediamwa » (WhatsApp, Fichiers…) : le fichier est ouvert tout seul.
+// Arrivée par « Partager > MediaMwa » (WhatsApp, Fichiers…) : le fichier est ouvert tout seul.
 // (Appli Android native : un fichier peut aussi arriver alors que cette page est déjà ouverte ; elle est alors recréée.)
 async function openReceived() {
   if (!route.query.recu) return
@@ -80,7 +80,7 @@ async function onFile(e: Event) {
   await openText(await file.text())
 }
 
-/** Ouvre le contenu d'un fichier reçu (choisi à la main, ou arrivé par « Partager > Mediamwa »). */
+/** Ouvre le contenu d'un fichier reçu (choisi à la main, ou arrivé par « Partager > MediaMwa »). */
 async function openText(text: string) {
   message.value = ''
   error.value = ''
@@ -183,7 +183,7 @@ async function searchByTitle() {
     <p v-if="error" class="small notice notice-danger" role="alert">{{ error }}</p>
 
     <section v-if="loaded && !current" class="card stack">
-      <p>{{ t('Quelqu’un t’a envoyé sa collection Mediamwa pour éviter les cadeaux en double ?') }}</p>
+      <p>{{ t('Quelqu’un t’a envoyé sa collection MediaMwa pour éviter les cadeaux en double ?') }}</p>
       <ol class="small steps">
         <li>{{ t('Dans WhatsApp, ne touche pas le fichier : ton téléphone l’ouvrirait avec une autre appli.') }}</li>
         <li>{{ t('Ici, touche « Ouvrir le fichier ».') }}</li>
@@ -201,7 +201,7 @@ async function searchByTitle() {
         }}
       </p>
       <p class="small muted">
-        {{ t('Tu as l’appli Mediamwa ? Appuie longuement sur le fichier dans WhatsApp, puis Partager > Mediamwa.') }}
+        {{ t('Tu as l’appli MediaMwa ? Appuie longuement sur le fichier dans WhatsApp, puis Partager > MediaMwa.') }}
       </p>
       <p class="small muted">{{ t('La collection reste dans ce navigateur. Pas besoin de compte ni de l’appli.') }}</p>
     </section>
@@ -342,7 +342,7 @@ async function searchByTitle() {
       </div>
     </template>
 
-    <RouterLink to="/" class="small muted">{{ t('Découvrir Mediamwa') }}</RouterLink>
+    <RouterLink to="/" class="small muted">{{ t('Découvrir MediaMwa') }}</RouterLink>
   </main>
 </template>
 
