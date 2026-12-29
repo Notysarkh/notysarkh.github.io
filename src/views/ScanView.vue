@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa, { type MwaFace } from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
@@ -72,10 +73,10 @@ const counts = computed(() => {
 })
 
 // Message après chaque scan
-const message = ref<{ text: string; cls: string } | null>(null)
+const message = ref<{ text: string; cls: string; face: MwaFace } | null>(null)
 let messageTimer: ReturnType<typeof setTimeout> | undefined
-function show(text: string, cls: string) {
-  message.value = { text, cls }
+function show(text: string, cls: string, face: MwaFace = cls === 'notice-ok' ? 'happy' : 'puzzled') {
+  message.value = { text, cls, face }
   clearTimeout(messageTimer)
   messageTimer = setTimeout(() => (message.value = null), 4000)
 }
@@ -167,7 +168,7 @@ async function onCode(code: string) {
     if (!settings.burstMode) paused.value = true
   } else if (result === 'deja_dans_la_file') {
     signal('warn')
-    show(t('Code {code} déjà dans la file.', { code }), 'notice-warn')
+    show(t('Code {code} déjà dans la file.', { code }), 'notice-warn', 'wide')
   } else {
     signal('error')
     show(t('Le code {code} semble faux (clé de contrôle incorrecte). Vérifie-le.', { code }), 'notice-danger')
@@ -318,7 +319,9 @@ const missingKey = computed(() =>
       {{ t('Mode rafale') }}
     </label>
 
-    <p v-if="message" class="notice" :class="message.cls" role="status">{{ message.text }}</p>
+    <p v-if="message" class="notice mwa-line" :class="message.cls" role="status">
+      <Mwa :face="message.face" :size="40" /><span>{{ message.text }}</span>
+    </p>
 
     <section v-if="recent.length" class="stack">
       <div class="row">

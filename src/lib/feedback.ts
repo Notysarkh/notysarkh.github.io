@@ -1,7 +1,8 @@
 import { settings } from '../services/settings'
+import { playCry } from './voice'
 
-// Bip + vibration à chaque scan, pour pouvoir enchaîner sans regarder l'écran.
-// Aigu = ajouté ; moyen = déjà scanné / doublon ; grave = code illisible.
+// Son (bip ou voix de Mwa, au choix dans les Réglages) + vibration à chaque scan, pour enchaîner sans regarder l'écran.
+// Trois sons différents : aigu = ajouté ; moyen (ou qui monte) = déjà scanné / doublon ; grave = code illisible.
 
 let audio: AudioContext | null = null
 
@@ -19,10 +20,14 @@ export function unlockAudio(): void {
 }
 
 export function signal(kind: 'ok' | 'warn' | 'error'): void {
-  if (!settings.feedback) return
-  navigator.vibrate?.(kind === 'ok' ? 60 : [60, 60, 60])
+  if (settings.scanVibration) navigator.vibrate?.(kind === 'ok' ? 60 : [60, 60, 60])
+  if (settings.scanSound === 'aucun') return
   try {
     audio ??= new AudioContext()
+    if (settings.scanSound === 'mwa') {
+      playCry(audio, kind)
+      return
+    }
     const osc = audio.createOscillator()
     const gain = audio.createGain()
     osc.frequency.value = kind === 'ok' ? 1046 : kind === 'warn' ? 523 : 220

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
 import { currencySymbol } from '../lib/region'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
@@ -375,8 +376,8 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
       <!-- Comme « Par titre » au Scanner : la liste des objets trouvés, on touche le bon pour l'ajouter. -->
       <template v-if="results">
         <p v-if="searchError" class="notice notice-warn small">{{ searchError }}</p>
-        <p v-else-if="!results.length && !several" class="notice small">
-          {{ t('Aucun résultat. Essaie avec moins de mots, ou ajoute le titre tel quel.') }}
+        <p v-else-if="!results.length && !several" class="notice small mwa-line">
+          <Mwa face="puzzled" :size="48" /><span>{{ t('Aucun résultat. Essaie avec moins de mots, ou ajoute le titre tel quel.') }}</span>
         </p>
         <SourceCredits :keys="results.map((c) => c.key)" />
         <ul v-if="results.length" class="cd-list">
@@ -405,7 +406,9 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
 
     <div v-else id="panel-liste" role="tabpanel" aria-labelledby="tab-liste" class="stack">
       <div v-if="!wishes.length" class="card stack">
-        <p class="muted">{{ t('Aucune envie pour l’instant.') }}</p>
+        <p class="muted mwa-line">
+          <Mwa face="asleep" :size="48" /><span>{{ t('Aucune envie pour l’instant.') }}</span>
+        </p>
         <button type="button" class="btn btn-primary" @click="tab = 'ajouter'"><Icon name="plus" /> {{ t('Ajouter une envie') }}</button>
       </div>
       <UniverseChips v-if="wishes.length" v-model="filter" :options="universeOrder" :counts="counts" />

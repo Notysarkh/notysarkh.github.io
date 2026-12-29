@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
 import CoverImage from '../components/CoverImage.vue'
 import { computed } from 'vue'
@@ -58,8 +59,8 @@ async function undo(id: string) {
         {{ t('Cette année : {n} · encaissé {amount}', { n: summary.thisYear.count, amount: money(summary.thisYear.revenue) }) }}
       </p>
     </section>
-    <p v-else class="notice">
-      {{ t('Aucune vente. Sur une fiche : « Prêter ou vendre », puis « Je l’ai vendu ».') }}
+    <p v-else class="notice mwa-line">
+      <Mwa face="asleep" :size="48" /><span>{{ t('Aucune vente. Sur une fiche : « Prêter ou vendre », puis « Je l’ai vendu ».') }}</span>
     </p>
 
     <ul v-if="sales.length" class="plain sales">

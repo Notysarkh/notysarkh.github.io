@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa from '../components/Mwa.vue'
 import { digitalBadge, isDigitalOnly } from '../lib/digital'
 import { computed, onMounted, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
@@ -277,9 +278,15 @@ function reasons(cd: Cd): string[] {
           </div>
         </li>
       </ul>
-      <p v-else-if="all.length" class="notice">{{ t('Rien ne correspond à ces critères.') }}</p>
+      <p v-else-if="all.length" class="notice mwa-line">
+        <Mwa face="puzzled" :size="48" /><span>{{ t('Rien ne correspond à ces critères.') }}</span>
+      </p>
       <div v-else class="card stack">
-        <p>{{ t('Ta collection est vide : scanne quelques objets, et les idées arrivent ici.') }}</p>
+        <p class="mwa-line">
+          <Mwa face="asleep" :size="48" /><span>{{
+            t('Ta collection est vide : scanne quelques objets, et les idées arrivent ici.')
+          }}</span>
+        </p>
         <RouterLink to="/scan" class="btn btn-primary"><Icon name="scan" /> {{ t('Scanner') }}</RouterLink>
       </div>
       <button v-if="found.items.length && picks.length" class="btn" @click="another"><Icon name="dice" /> {{ t('Autre chose') }}</button>

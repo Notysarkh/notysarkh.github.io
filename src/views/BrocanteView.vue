@@ -123,8 +123,9 @@ function searchShops(item: BrocanteItem) {
         <button class="btn btn-small" @click="clearAll">{{ t('Vider la liste vérifiée') }}</button>
       </div>
       <BrocanteCard
-        v-for="item in items"
+        v-for="(item, i) in items"
         :key="item.id"
+        :latest="i === 0"
         :buying="buying === item.id"
         :item="item"
         :lot-open="lotOpen"

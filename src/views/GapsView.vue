@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
 import UniverseChips from '../components/UniverseChips.vue'
 import { computed, onMounted, ref, toRaw } from 'vue'
@@ -295,6 +296,7 @@ function setTotal(s: SeriesGaps, v: string) {
     <UniverseChips v-if="all.length" v-model="media" :options="gapUniverses" :counts="counts" />
     <!-- Recherche en cours (21/12/2026) : une barre par service, elle continue si tu changes d'écran. -->
     <div v-if="job.running" class="card stack job" role="status">
+      <Mwa face="search" :size="48" />
       <p v-if="job.resumed" class="notice small">{{ t('Repris là où il s’était arrêté.') }}</p>
       <template v-if="job.wikidata">
         <p class="small">
@@ -322,8 +324,10 @@ function setTotal(s: SeriesGaps, v: string) {
       {{ t('Recherche en ligne incomplète : {error}', { error: t(job.error) }) }}
     </p>
     <p v-else-if="!job.running && job.result" class="notice notice-ok small">{{ job.result }}</p>
-    <p v-if="!allSeries.length && !allOnline.length" class="notice">
-      {{ t('Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.') }}
+    <p v-if="!allSeries.length && !allOnline.length" class="notice mwa-line">
+      <Mwa face="asleep" :size="48" /><span>{{
+        t('Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.')
+      }}</span>
     </p>
     <p v-else-if="!series.length && !online.length" class="notice">
       {{ t('Aucune série dans cet univers.') }}
