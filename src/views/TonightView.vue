@@ -155,11 +155,6 @@ useUniverseFilter(() => ({ value: filters.media, options: universes.value, pick:
 
 <template>
   <main class="page stack tonight">
-    <Teleport defer to="#screen-tools">
-      <RouterLink to="/historique" class="screen-tool" :aria-label="t('Mon historique')" :title="t('Mon historique')"
-        ><Icon name="history"
-      /></RouterLink>
-    </Teleport>
     <!-- Filtres repliés : les 3 idées doivent tenir dans le premier écran (revue du 17/12/2026). -->
     <div class="toolbar">
       <button
@@ -173,6 +168,9 @@ useUniverseFilter(() => ({ value: filters.media, options: universes.value, pick:
         <Icon name="sliders" />
         {{ activeCount ? plural(activeCount, '{n} filtre', '{n} filtres') : t('Filtres') }}
       </button>
+      <RouterLink to="/historique" class="screen-tool" :aria-label="t('Mon historique')" :title="t('Mon historique')"
+        ><Icon name="history"
+      /></RouterLink>
       <button v-if="found.items.length" type="button" class="btn btn-small" @click="another">
         <Icon name="dice" /> {{ t('Autre chose') }}
       </button>

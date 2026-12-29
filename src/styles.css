@@ -54,7 +54,11 @@
   /* Largeur de la colonne des écrans (le bandeau du haut s'aligne dessus). */
   --page-width: 960px;
   /* « MediaMwa » sur l'accueil et le titre de tous les écrans. */
-  --title-size: clamp(1.35rem, 7.4vw, 1.8rem);
+  /* Mwa remplit le bandeau (52 px, choix du 30/12/2026), sans le rendre plus haut. */
+  --mwa-size: 52px;
+  --bar-height: 56px;
+  /* Le titre suit la largeur du téléphone : le plus long tient sans rapetisser, donc tous ont la même taille. */
+  --title-size: clamp(1.1rem, calc(18vw - 43px), 1.8rem);
   /* Largeur de la bande système de l'iPhone Duo (voir plus bas) ; 0 partout ailleurs. */
   --rail-left: 0px;
   --rail-right: 0px;
@@ -202,7 +206,7 @@ a {
     padding-top: 4px;
   }
 }
-/* Bouton qu'un écran ajoute au bandeau (<Teleport to="#screen-tools">) : 44 px de large, un peu moins sur un téléphone étroit pour laisser le titre entier. */
+/* Bouton sans fond, à côté de la recherche ou des filtres d'un écran : 44 px de large, un peu moins sur un téléphone étroit. */
 .screen-tool {
   display: inline-flex;
   align-items: center;
@@ -247,6 +251,14 @@ a {
 @media (orientation: landscape) and (max-height: 500px) {
   :root {
     --tab-height: 50px;
+  }
+}
+
+/* Téléphone plié : Mwa et les titres un peu plus petits, pour que le titre tienne. */
+@media (max-width: 340px) {
+  :root {
+    --mwa-size: 44px;
+    --title-size: 1.15rem;
   }
 }
 

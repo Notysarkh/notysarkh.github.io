@@ -6,9 +6,6 @@ import Mwa, { type MwaFace } from './Mwa.vue'
 // Mwa qui fait une pitrerie quand on la touche. Un clin d'œil caché : aucune fonction, donc rien à annoncer
 // aux lecteurs d'écran. Toucher encore pendant l'animation passe à la suivante.
 
-/** La même taille sur l'accueil et dans le bandeau (demande du 30/12/2026). */
-const SIZE = 36
-
 const box = ref<HTMLElement>()
 const face = ref<MwaFace>('calm')
 let next = 0
@@ -43,7 +40,7 @@ defineExpose({ play })
 
 <template>
   <span class="mwa-play" @click="play()">
-    <span ref="box" class="body"><Mwa :face="face" :size="SIZE" /></span>
+    <span ref="box" class="body"><Mwa :face="face" /></span>
   </span>
 </template>
 
@@ -60,5 +57,9 @@ defineExpose({ play })
 }
 .body {
   display: block;
+}
+/* La même taille sur l'accueil et dans le bandeau (demande du 30/12/2026). */
+.body :deep(.mwa) {
+  width: var(--mwa-size);
 }
 </style>

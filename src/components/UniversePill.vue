@@ -42,7 +42,7 @@ function pick(value: UniverseChoice) {
     :aria-haspopup="props.options ? 'dialog' : undefined"
     @click="open = !!props.options"
   >
-    <Icon v-if="info" :name="info.icon" /><span class="universe-text">{{ info?.label ?? t('Tous') }}</span>
+    <Icon :name="info?.icon ?? 'layers'" /><span class="universe-text">{{ info?.label ?? t('Tous') }}</span>
     <template v-if="props.options"
       ><Icon name="chevron-down" class="chevron" /><span class="sr-only">{{ t('changer d’univers') }}</span></template
     >
@@ -107,7 +107,7 @@ button.universe::after {
   padding: 0 10px;
 }
 @media (max-width: 599px) {
-  .compact:not(.all) .universe-text {
+  .compact .universe-text {
     position: absolute;
     width: 1px;
     height: 1px;

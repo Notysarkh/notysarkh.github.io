@@ -318,20 +318,6 @@ function switchView() {
       <strong class="grow">{{ plural(selected.size, '{n} sélectionné', '{n} sélectionnés') }}</strong>
       <button type="button" class="btn btn-small" @click="toggleAll">{{ allSelected ? t('Aucun') : t('Tout') }}</button>
     </div>
-    <!-- Statistiques et bascule liste / pochettes : dans le bandeau, à côté du titre. -->
-    <Teleport v-if="cds.length" defer to="#screen-tools">
-      <RouterLink
-        :to="{ path: '/statistiques', query: { univers: media.id } }"
-        class="screen-tool"
-        :aria-label="t('Stats')"
-        :title="t('Stats')"
-        ><Icon name="chart"
-      /></RouterLink>
-      <!-- Un seul bouton : il montre l'autre affichage. -->
-      <button type="button" class="screen-tool" :aria-label="otherView.label" :title="otherView.label" @click="switchView">
-        <Icon :name="otherView.icon" />
-      </button>
-    </Teleport>
     <BackupReminder />
     <p v-if="bulkNote" class="notice notice-warn" role="status">{{ bulkNote }}</p>
     <RouterLink v-if="counts.a_verifier" to="/a-verifier" class="notice notice-warn review-link">
@@ -370,6 +356,19 @@ function switchView() {
       >
         <Icon name="sliders" /><span v-if="activeCount"> {{ activeCount }}</span>
       </button>
+      <template v-if="cds.length">
+        <RouterLink
+          :to="{ path: '/statistiques', query: { univers: media.id } }"
+          class="screen-tool"
+          :aria-label="t('Stats')"
+          :title="t('Stats')"
+          ><Icon name="chart"
+        /></RouterLink>
+        <!-- Un seul bouton : il montre l'autre affichage. -->
+        <button type="button" class="screen-tool" :aria-label="otherView.label" :title="otherView.label" @click="switchView">
+          <Icon :name="otherView.icon" />
+        </button>
+      </template>
     </div>
     <p v-if="activeCount && !controlsOpen" class="small muted active-list">
       {{ activeSummary }}
@@ -647,7 +646,9 @@ function switchView() {
   color: var(--muted);
   pointer-events: none;
 }
+/* Champ court sur un téléphone : l'exemple se termine par « … ». */
 .search-row input {
+  text-overflow: ellipsis;
   min-width: 0;
   padding-left: 44px;
 }

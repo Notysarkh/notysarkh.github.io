@@ -16,7 +16,7 @@ import MwaPlay from './MwaPlay.vue'
 import UniversePill from './UniversePill.vue'
 
 // Le bandeau de tous les écrans, sauf l'accueil (choix de l'utilisateur, 29/12/2026) : Mwa, titre écrit comme
-// « MediaMwa » sur l'accueil, retour (à droite du titre, demande du 30/12/2026), boutons de l'écran (#screen-tools), univers, aide. Toujours dans cet ordre.
+// « MediaMwa » sur l'accueil, retour (à droite du titre, demande du 30/12/2026), univers, aide. Toujours dans cet ordre.
 
 defineProps<{ media: MediaInfo; back?: BackTarget; helpLabel: string }>()
 const emit = defineEmits<{ help: [] }>()
@@ -75,8 +75,6 @@ watch(title, () => nextTick(fit))
     <BackLink v-if="back" :to="back.to" class="back">
       <Icon name="arrow-left" /><span class="sr-only">{{ t('Retour :') }} {{ back.label }}</span>
     </BackLink>
-    <!-- Boutons propres à l'écran (Collection) : il les y place avec <Teleport>. -->
-    <div id="screen-tools" class="tools"></div>
     <!-- Un choix propre à l'écran (Statistiques, Mes manques…), sinon l'univers en cours. -->
     <UniversePill
       v-if="universeFilter"
@@ -107,7 +105,7 @@ watch(title, () => nextTick(fit))
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 56px;
+  min-height: var(--bar-height);
   /* Sur grand écran, le bandeau s'aligne sur la colonne de la page. */
   padding: 4px max(6px, env(safe-area-inset-right), calc((100% - var(--page-width)) / 2)) 4px
     max(16px, env(safe-area-inset-left), calc((100% - var(--page-width)) / 2));
@@ -164,13 +162,6 @@ watch(title, () => nextTick(fit))
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.tools {
-  flex: none;
-  display: flex;
-}
-.tools:empty {
-  display: none;
 }
 /* Téléphone plié : tout se resserre. */
 @media (max-width: 340px) {
