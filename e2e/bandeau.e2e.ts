@@ -57,10 +57,12 @@ test('à remplir : une seule ligne pour toutes les clés, et pas de code demand�
   await expect(page.locator('details.info', { hasText: 'Code-barres' })).toHaveCount(0)
 })
 
-test('scanner : le son se change en un appui', async ({ page }) => {
+test('scanner : le lecteur de photos et le son se règlent dans Réglages, plus sous les boutons', async ({ page }) => {
   await page.goto('/#/scan')
-  await expect(page.getByText('Son : Bip')).toBeVisible()
-  await page.getByRole('link', { name: 'Changer le son' }).click()
+  await expect(page.getByRole('link', { name: 'Importer une liste' })).toBeVisible()
+  await expect(page.getByText(/Photos lues par|Son :/)).toHaveCount(0)
+  await page.goto('/#/reglages?ouvrir=lecture')
   await expect(page.getByLabel('Son à chaque code lu')).toBeInViewport()
+  await expect(page.getByRole('radiogroup', { name: 'Qui lit les photos' })).toBeVisible()
   await expect(page.getByText('« Où le ranger » : voisins affichés')).toBeHidden()
 })

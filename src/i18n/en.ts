@@ -2099,10 +2099,7 @@ export const EN: Record<string, string> = {
   'Claude relit la photo et remplace les titres dont l’appareil n’était pas sûr.':
     'Claude re-reads the photo and replaces the titles the device wasn’t sure about.',
   'Relire avec Claude ({n} douteux)': 'Re-read with Claude ({n} unsure)',
-  'l’appareil': 'the device',
   'Lire une photo': 'Read a photo',
-  changer: 'change',
-  'Photos lues par : {who} · {link}': 'Photos read by: {who} · {link}',
   'Qui lit les titres sur tes photos ?': 'Who reads the titles on your photos?',
   'Claude lit les couvertures et les rangées de tranches, même les titres stylisés.':
     'Claude reads covers and rows of spines, even stylised titles.',
@@ -2638,8 +2635,6 @@ export const EN: Record<string, string> = {
   'Ta bibliothèque de jeux, avec ta clé.': 'Your game library, with your key.',
   Steam: 'Steam',
   'Retour :': 'Back:',
-  'Changer le son': 'Change the sound',
-  'Son : {sound} · {link}': 'Sound: {sound} · {link}',
   'Scan et photos': 'Scanning and photos',
   'Clé gratuite à ajouter : {keys}': 'Free key to add: {keys}',
   'Clés gratuites à ajouter : {keys}': 'Free keys to add: {keys}',
