@@ -191,8 +191,8 @@ describe('ce qui doit passer à l’autre téléphone', () => {
 
   it('un nouveau rangement date les objets qu’il déplace', async () => {
     await db.cds.add(item('test-r'))
-    const plan = buildPlan(await db.cds.toArray(), defaultRules())
-    const apply = (position: number) => {
+    const apply = async (position: number) => {
+      const plan = buildPlan(await db.cds.toArray(), defaultRules())
       const at = { furnitureId: 'TEST', slotId: 'TEST:1-1-1-1', position }
       return applyLayout(plan, { ...computeLayout(plan, 'cd'), placement: new Map([['test-r', at]]) }, 'cd')
     }
