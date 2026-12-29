@@ -28,6 +28,7 @@ import type { IconName } from '../lib/icons'
 import { emptyQueue, startProcessing } from '../services/scanQueue'
 import DiagnosticPanel from '../components/DiagnosticPanel.vue'
 import { useRoute } from 'vue-router'
+import { isNativeApp } from '../services/native'
 import { APP_VERSION } from '../version'
 import { fmtDate, locale, plural, t } from '../i18n'
 import type { Lang } from '../i18n/lang'
@@ -411,7 +412,8 @@ const canVibrate = 'vibrate' in navigator
           {{ t('À l’import : remplacer aussi thèmes, règles et meubles') }}
         </label>
         <p v-if="backupMessage" class="notice small" :class="backupMessage.cls">{{ backupMessage.text }}</p>
-        <p v-if="persisted === false" class="notice notice-warn small">
+        <!-- Dans l'appli, il n'y a ni navigateur ni bouton utile : la protection est la sauvegarde auto, réglée plus haut. -->
+        <p v-if="persisted === false && !isNativeApp()" class="notice notice-warn small">
           {{ t('Le navigateur pourrait effacer les données si l’appareil manque de place.') }}
           <button class="btn btn-small" @click="askPersist">{{ t('Protéger mes données') }}</button>
         </p>
