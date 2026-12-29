@@ -2,7 +2,6 @@
 import Icon from '../components/Icon.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { newId } from '../db/database'
-import ShelfIcon from '../components/ShelfIcon.vue'
 import {
   caseMediaOf,
   furnitureCapacity,
@@ -137,7 +136,6 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
 
 <template>
   <main class="page stack">
-    <h1><ShelfIcon /> {{ t('Mes meubles') }}</h1>
     <p class="small muted">
       {{ t('Capacité : ≈ {n} CD.', { n: total }) }}
     </p>

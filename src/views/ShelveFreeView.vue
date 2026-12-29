@@ -406,11 +406,10 @@ function otherLevel() {
 
 <template>
   <main class="page stack scan-page">
-    <h1>
-      <template v-if="!onLevel || !furniture">{{ t('Scanner une étagère') }}</template>
-      <template v-else-if="step === 'bilan'">{{ t('Bilan du niveau {n}', { n: level }) }}</template>
+    <h2 v-if="onLevel && furniture" class="sub">
+      <template v-if="step === 'bilan'">{{ t('Bilan du niveau {n}', { n: level }) }}</template>
       <template v-else>{{ furniture.name }} · {{ t('niveau {n}', { n: level }) }}</template>
-    </h1>
+    </h2>
 
     <!-- Aucun meuble rangé sur place : en choisir un, ou en créer un, sans quitter l'écran -->
     <section v-if="!freeList.length" class="card stack">

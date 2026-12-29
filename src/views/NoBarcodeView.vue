@@ -115,7 +115,6 @@ function next(done: Cd) {
 
 <template>
   <main class="page stack">
-    <h1>{{ t('{Many} sans code-barres', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) }) }}</h1>
     <p class="small muted">
       {{ t('{n} à ranger sur {total}.', { n: toShelve, total: noBarcode.length }) }}
       <template v-if="!layoutAppliedAtFor(media)"> {{ t('Applique d’abord le rangement pour connaître leur place.') }}</template>

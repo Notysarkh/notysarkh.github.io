@@ -127,7 +127,7 @@ export const EN: Record<string, string> = {
   Rechercher: 'Search',
   Filtre: 'Filter',
   'Tous ({n})': 'All ({n})',
-  Fiche: 'Record',
+  Fiche: 'Item',
   'Identifiés ({n})': 'Identified ({n})',
   'À vérifier ({n})': 'To check ({n})',
   'Manuels ({n})': 'Manual ({n})',
@@ -2747,4 +2747,9 @@ export const EN: Record<string, string> = {
   'Pas vu ?': 'Not seen?',
   'Un objet pas vu garde sa place, sauf si tu le retires. Un niveau validé peut être annulé pendant un jour.':
     'An item that was not seen keeps its place unless you remove it. A confirmed level can be undone for a day.',
+  'Changer d’univers': 'Change universe',
+  'écran précédent': 'previous screen',
+  Confidentialité: 'Privacy',
+  'À la main': 'By hand',
+  Places: 'Places',
 }

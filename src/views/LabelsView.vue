@@ -49,7 +49,6 @@ const MODES: Record<LabelMode, string> = {
 <template>
   <main class="page">
     <div class="no-print stack controls">
-      <h1>{{ t('Étiquettes intercalaires') }}</h1>
       <div class="form-grid">
         <label class="field">
           {{ t('Découpage') }}

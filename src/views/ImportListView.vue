@@ -379,8 +379,6 @@ function again() {
 
 <template>
   <main class="page stack">
-    <h1><Icon name="file-up" /> {{ t('Importer une liste') }}</h1>
-
     <!-- Un import lancé avant de quitter l'écran tourne encore : on le montre, au lieu d'en laisser lancer un deuxième. -->
     <section v-if="importRun && importRun === leftRunning" class="card stack">
       <h2>{{ t('Import en cours') }}</h2>

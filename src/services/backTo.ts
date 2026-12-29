@@ -1,7 +1,7 @@
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { t } from '../i18n'
 import { currentMedia, settings } from './settings'
-import { stepsBackTo } from './screenState'
+import { previousPath, stepsBackTo } from './screenState'
 
 // La flèche de retour du bandeau (revue UX du 29/12/2026, point 13) : un seul endroit, le même geste partout.
 // Avant, chaque écran secondaire avait son lien « ← Retour… » sous le bandeau, qui prenait une ligne de plus.
@@ -19,6 +19,10 @@ function parentsOf(route: RouteLocationNormalizedLoaded): BackTarget[] {
   const scan = { to: '/scan', label: t('Scanner') }
   const toFill = { to: '/completer-fiches', label: t('À remplir') }
   const stats = { to: '/statistiques', label: t('Statistiques') }
+  const home = { to: '/', label: t('Accueil') }
+  const before = previousPath()
+  /** Écran ouvert d'un peu partout : retour à celui d'où l'on vient. */
+  const cameFrom = (otherwise: BackTarget): BackTarget[] => (before ? [{ to: before, label: t('écran précédent') }] : [otherwise])
   switch (route.name) {
     case 'ranger':
     case 'meubles':
@@ -52,12 +56,23 @@ function parentsOf(route: RouteLocationNormalizedLoaded): BackTarget[] {
     case 'ventes':
       return [stats]
     case 'statistiques':
-      return route.query.univers ? [collection] : []
+      return route.query.univers ? [collection] : cameFrom(home)
     case 'a-propos':
     case 'sante':
       return [settingsScreen]
     case 'imprimer-listes':
       return [{ to: '/partager', label: t('Partager') }]
+    case 'cd':
+      return cameFrom(collection)
+    case 'ajouter':
+      return cameFrom(scan)
+    case 'reglages':
+    case 'ce-soir':
+    case 'prets':
+    case 'historique':
+    case 'partager':
+    case 'completer-fiches':
+      return cameFrom(home)
     default:
       return []
   }

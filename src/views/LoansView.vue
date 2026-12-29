@@ -41,8 +41,6 @@ function setWeeks(e: Event) {
 
 <template>
   <main class="page stack loans">
-    <h1><Icon name="lend" /> {{ t('Prêtés') }}</h1>
-
     <p v-if="!people.length" class="notice mwa-line">
       <Mwa face="asleep" :size="48" /><span>{{ t('Aucun prêt en cours.') }}</span>
     </p>
@@ -82,11 +80,6 @@ function setWeeks(e: Event) {
 </template>
 
 <style scoped>
-.loans h1 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .person {
   gap: 8px;
 }

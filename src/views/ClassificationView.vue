@@ -96,7 +96,6 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
 <template>
   <main class="page stack">
     <div class="row">
-      <h1 class="grow">{{ t('Classement') }}</h1>
       <RouterLink class="btn btn-small" to="/classement/themes"><Icon name="settings" /> {{ t('Thèmes et règles') }}</RouterLink>
     </div>
 

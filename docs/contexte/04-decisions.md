@@ -98,7 +98,7 @@
   - iPhone : `ios/App/App/AppIcon.icon` (format Icon Composer), d'où le téléphone tire clair, sombre, transparent et teinté.
   - Logo dans l'appli et à l'ouverture : `logo.svg`, sans fond (demande du 26/12/2026).
 - **Accueil** : la tuile de l'univers en cours a un contour ; les pochettes sont tirées au sort à chaque retour (`lib/pickCovers.ts`).
-- **Collection** : l'univers est le titre de l'écran (un appui ramène à l'accueil), avec le « ? » sur la même ligne ; il n'y a plus de bandeau au-dessus.
+- **Collection** : l'univers était le titre de l'écran ; remplacé le 29/12/2026 par le bandeau commun (voir plus bas).
 
 ## Explicite et réversible (26/12/2026)
 
@@ -164,10 +164,18 @@
 ## Revue UX du 29/12/2026, points 9 à 15
 
 - **Choix de l'utilisateur** : les faire tout de suite, avec les points 1 à 8.
-- **Retour** : une flèche dans le bandeau (`services/backTo.ts`), avec le nom de l'écran où elle mène. Un nouvel écran secondaire s'ajoute dans ce fichier, sans lien « ← Retour » dans la page. Si plusieurs écrans y mènent, elle revient à celui d’où l’on vient.
+- **Retour** : une flèche dans le bandeau (`services/backTo.ts`), avec le nom de l'écran où elle mène (depuis le bandeau commun, ce nom n'est plus que lu par les lecteurs d'écran). Un nouvel écran secondaire s'ajoute dans ce fichier, sans lien « ← Retour » dans la page. Si plusieurs écrans y mènent, elle revient à celui d’où l’on vient.
 - **Aide** : un écran qui couvre tous les univers a son aide courte dans `services/screenHelp.ts` ; les autres gardent le tuto de l'univers.
 - **Livres d'avant 1970** : pas de code-barres demandé (`tooOldForCode`). L'année de l'édition compte d'abord. Limite proposée par Claude, à confirmer ; on peut toujours saisir un code avec « Modifier ».
 - **Vermillon** : Scanner, logo et petites touches ; jamais un bouton répété dans une liste.
+
+## Un seul bandeau pour tous les écrans (29/12/2026)
+
+- **Choix de l'utilisateur** : option A (univers en pastille à droite), le titre écrit comme « MediaMwa » sur l'accueil, et Mwa à gauche de chaque titre. Écartées : l'univers sous le titre (B), une rangée de pastilles sur chaque écran (C).
+- **Dans l'ordre** (`components/ScreenBar.vue`) : retour, Mwa, titre, boutons de l'écran, univers, aide. L'accueil garde le sien. Aucun `<h1>` dans un écran : son titre s'ajoute dans `services/screenTitle.ts`, court pour garder la même taille partout.
+- **Univers** : son icône et sa couleur, avec son nom à partir de 600 px de large (il ne tient pas à côté d'un grand titre sur un téléphone). Un appui ouvre la liste des univers ; le même écran repart à neuf. Pas de pastille sur un écran qui couvre tous les univers ; elle se lit sans se changer là où une saisie est en cours (fiche, « Par titre », photo, consoles).
+- **Rangement** : les étapes 1 et 2 ouvrent « Mes meubles » et « Classement », leurs deux boutons ont disparu ; la carte « Rangement » s'appelle « Places ».
+- **Mwa** : elle est aussi sur les fiches, et reste dans les écrans vides ou en recherche, où son regard dit quelque chose.
 
 ## Couleurs de l'écran Scanner (29/12/2026)
 

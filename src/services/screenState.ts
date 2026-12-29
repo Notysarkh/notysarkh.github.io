@@ -66,6 +66,19 @@ export function enterScreen(pos: number, path: string, fullPath: string, back: b
   if (known?.media && known.media !== currentMedia()) void saveSetting('lastMedia', known.media)
 }
 
+let renewals = 0
+/** Le même écran, à neuf : après un changement d'univers dans le bandeau (ni les filtres ni le défilement ne suivent). */
+export function renewScreen(): void {
+  if (!current) return
+  current = { path: current.path, fullPath: current.fullPath, values: {} }
+  entries.set(position, current)
+  screenKey.value = `${position}:${current.path}:${++renewals}`
+  if (typeof window !== 'undefined') window.scrollTo(0, 0)
+}
+
+/** L'écran d'où l'on vient, s'il y en a un. */
+export const previousPath = (): string | undefined => entries.get(position - 1)?.fullPath
+
 /**
  * Garde la valeur d'un filtre, d'un tri, d'une recherche… pour le bouton Retour.
  * À appeler dans le `setup` d'un écran, autour du `ref` : `const sort = kept('sort', ref('artiste'))`.

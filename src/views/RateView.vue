@@ -77,8 +77,6 @@ function skip() {
 
 <template>
   <main class="page stack">
-    <h1><Icon name="euro" /> {{ t('À coter') }}</h1>
-
     <p v-if="done" class="notice notice-ok small" role="status">{{ plural(done, '{n} coté', '{n} cotés') }}</p>
 
     <section v-if="current" class="card stack">

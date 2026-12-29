@@ -19,6 +19,7 @@ import { hasDiscogsToken } from '../services/discogs'
 import { searchByText } from '../services/identify'
 import { pickedDetails, pickedDraft } from '../services/addPicked'
 import { keepScroll, kept } from '../services/screenState'
+import { useScreenTitle } from '../services/screenTitle'
 import { removeScan } from '../services/scanQueue'
 import { currentMedia, settings } from '../services/settings'
 import { isIsbn, searchBooks } from '../services/books'
@@ -259,18 +260,12 @@ async function store(d: CdDraft) {
     await router.push({ name: 'cd', params: { id } })
   }
 }
+// Le titre du bandeau dit ce qu'on fait : chercher (« Par titre »), saisir ou corriger.
+useScreenTitle(() => (draft.value?.digital?.only ? t('Ajouter en numérique') : cdId ? t('Corriger') : barcode ? t('À la main') : undefined))
 </script>
 
 <template>
   <main class="page stack">
-    <h1 v-if="draft?.digital?.only">{{ t('Ajouter en numérique') }}</h1>
-    <h1 v-else-if="isBoard">{{ cdId ? t('Corriger un jeu') : t('Ajouter un jeu de société') }}</h1>
-    <h1 v-else-if="isGame">{{ cdId ? t('Corriger un jeu') : t('Ajouter un jeu par son titre') }}</h1>
-    <h1 v-else-if="isVideo">{{ cdId ? t('Corriger un film') : t('Ajouter un film par son titre') }}</h1>
-    <h1 v-else-if="isBook">
-      {{ cdId ? t('Corriger un livre') : barcode ? t('Ajouter un livre à la main') : t('Ajouter un livre par son titre') }}
-    </h1>
-    <h1 v-else>{{ cdId ? t('Corriger un CD') : barcode ? t('Ajouter un CD à la main') : t('Ajouter un CD par son titre') }}</h1>
     <p v-if="barcode" class="muted small">{{ t('{label} : {code}', { label: isBook ? 'ISBN' : t('Code-barres'), code: barcode }) }}</p>
 
     <BoxSetBuilder v-if="boxBuilder && !draft" @done="fromBoxSet" @cancel="boxBuilder = false" />

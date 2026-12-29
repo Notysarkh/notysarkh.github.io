@@ -1,4 +1,4 @@
-import { expect, fill, item, test } from './app.ts'
+import { expect, fill, item, setSetting, test, titles } from './app.ts'
 
 // Le bandeau du haut : la flèche de retour des écrans secondaires, et l'aide propre à chaque écran.
 
@@ -65,4 +65,58 @@ test('scanner : le lecteur de photos et le son se règlent dans Réglages, plus 
   await expect(page.getByLabel('Son à chaque code lu')).toBeInViewport()
   await expect(page.getByRole('radiogroup', { name: 'Qui lit les photos' })).toBeVisible()
   await expect(page.getByText('« Où le ranger » : voisins affichés')).toBeHidden()
+})
+
+test('changer d’univers dans le bandeau : même écran, à neuf, et Retour ferme d’abord la liste', async ({ page }) => {
+  await fill(page, [item('a', 'TEST Disque'), item('b', 'TEST Livre', { media: 'livre' })])
+  await page.goto('/#/collection')
+  await expect(titles(page)).toHaveText(['TEST Disque'])
+  await page.getByRole('searchbox', { name: 'Rechercher' }).fill('Disque')
+  const pill = page.getByRole('button', { name: /changer d’univers/ })
+  const menu = page.getByRole('dialog', { name: 'Changer d’univers' })
+  await pill.click()
+  await expect(menu).toBeVisible()
+  await page.goBack()
+  await expect(menu).toBeHidden()
+  await expect(page).toHaveURL(/#\/collection$/)
+  await pill.click()
+  await menu.getByRole('button', { name: /Livres & BD/ }).click()
+  await expect(titles(page)).toHaveText(['TEST Livre'])
+  await expect(page.getByRole('searchbox', { name: 'Rechercher' })).toHaveValue('')
+  // Une fiche montre son univers, sans proposer d'en changer.
+  await page.goto('/#/cd/a')
+  await expect(page.locator('.universe-bar .universe')).toHaveText(/Musique/)
+  await expect(pill).toHaveCount(0)
+})
+
+test('changer pour les jeux vidéo la première fois : le choix des consoles d’abord', async ({ page }) => {
+  await page.goto('/#/rangement')
+  await page.getByRole('button', { name: /changer d’univers/ }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Jeux vidéo/ })
+    .click()
+  await expect(page).toHaveURL(/consoles/)
+})
+
+test('le bandeau : même hauteur partout, rien ne dépasse, titre entier sur un téléphone', async ({ page }) => {
+  await fill(page, [item('a', 'TEST Disque')])
+  await setSetting(page, 'platformsSetupDone', true)
+  const SCREENS =
+    'collection scan rangement reglages brocante envies a-completer classement classement/themes rangement/meubles rangement/ranger ' +
+    'rangement/sur-place sans-code photo ajouter importer statistiques ce-soir prets historique partager completer-fiches codes-barres ' +
+    'sante a-coter ventes a-verifier pochettes a-propos imprimer/plan imprimer/etiquettes imprimer/listes cd/a'
+  for (const width of [390, 320])
+    for (const path of SCREENS.split(' ')) {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto(`/#/${path}`)
+      const name = page.locator('.universe-bar .screen-name')
+      await expect(name).not.toBeEmpty()
+      await expect(page.locator('.universe-bar .mwa')).toBeVisible()
+      // Le titre se cale juste après l'affichage.
+      const cut = () => name.evaluate((el) => el.scrollWidth - el.clientWidth)
+      if (width === 390) await expect.poll(cut, { message: path }).toBeLessThanOrEqual(0)
+      expect(Math.round((await page.locator('.universe-bar').boundingBox())!.height), path).toBe(56)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBe(0)
+    }
 })

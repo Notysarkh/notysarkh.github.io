@@ -154,11 +154,11 @@ function reasons(cd: Cd): string[] {
 
 <template>
   <main class="page stack tonight">
-    <div class="head">
-      <h1><Icon name="moon" /> {{ t('Ce soir ?') }}</h1>
-      <RouterLink to="/historique" class="small"><Icon name="history" /> {{ t('Mon historique') }}</RouterLink>
-    </div>
-
+    <Teleport defer to="#screen-tools">
+      <RouterLink to="/historique" class="screen-tool" :aria-label="t('Mon historique')" :title="t('Mon historique')"
+        ><Icon name="history"
+      /></RouterLink>
+    </Teleport>
     <UniverseChips v-model="filters.media" :options="universes" />
 
     <!-- Filtres repliés : les 3 idées doivent tenir dans le premier écran (revue du 17/12/2026). -->
@@ -295,26 +295,9 @@ function reasons(cd: Cd): string[] {
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.head h1 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-}
-.head a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
 }

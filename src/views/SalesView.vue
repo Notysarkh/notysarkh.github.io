@@ -34,8 +34,6 @@ async function undo(id: string) {
 
 <template>
   <main class="page stack">
-    <h1><Icon name="euro" /> {{ t('Mes ventes') }}</h1>
-
     <p v-if="justSold" class="notice notice-ok row" role="status">
       <span class="grow">{{ t('« {title} » est vendu : il a quitté ta collection.', { title: justSold.item.title }) }}</span>
       <button class="btn btn-small" @click="undo(justSold.item.id)">{{ t('Annuler') }}</button>

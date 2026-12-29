@@ -36,8 +36,6 @@ function yearSummary(byMedia: Map<MediaKind, number>): string {
 
 <template>
   <main class="page stack history">
-    <h1><Icon name="history" /> {{ t('Mon historique') }}</h1>
-
     <div v-if="universes.length > 1" class="chips" role="radiogroup" :aria-label="t('Univers')">
       <button class="chip" :class="{ active: media === 'any' }" role="radio" :aria-checked="media === 'any'" @click="media = 'any'">
         {{ t('Tous') }}
@@ -84,11 +82,6 @@ function yearSummary(byMedia: Map<MediaKind, number>): string {
 </template>
 
 <style scoped>
-.history h1 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .chips {
   display: flex;
   flex-wrap: wrap;

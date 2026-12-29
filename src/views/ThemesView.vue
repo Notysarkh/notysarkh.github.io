@@ -239,9 +239,6 @@ const SORTS: Record<ThemeSort, string> =
 
 <template>
   <main class="page stack">
-    <h1>
-      {{ t('Thèmes et règles') }} <span class="muted small">· <Icon :name="info.icon" /> {{ info.label }}</span>
-    </h1>
     <p v-if="media === 'jeu'" class="notice small row">
       <RouterLink class="btn btn-small" to="/consoles"><Icon name="game" /> {{ t('Mes consoles') }}</RouterLink>
     </p>
