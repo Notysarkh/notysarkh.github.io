@@ -453,6 +453,36 @@ textarea:focus {
   border-color: var(--text);
   background: var(--bg);
 }
+/* Boutons posés en haut de l'image d'une caméra (photo et code-barres) : lampe, taille, arrêt. */
+.cam-tools {
+  position: absolute;
+  inset: 8px 8px auto;
+  display: flex;
+  gap: 8px;
+}
+.cam-tool {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: rgb(0 0 0 / 65%);
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.cam-tool.on {
+  background: #fff;
+  color: #000;
+}
+.cam-tool.stop {
+  margin-left: auto;
+  background: #8c1d18;
+}
+.cam-tool:disabled {
+  color: rgb(255 255 255 / 55%);
+}
 /* Scanner et Brocante : le code tapé se voit comme un champ (contour), pas comme les boutons gris autour. */
 .code-field {
   background: var(--bg);

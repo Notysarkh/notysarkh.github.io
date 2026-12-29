@@ -157,6 +157,12 @@ async function readBoxImage(dataUrl: string) {
 // Hors mode rafale, on met la caméra en pause après chaque code.
 const paused = ref(false)
 
+/** Rafale allumée pendant une pause : le scan reprend tout de suite. */
+async function toggleBurst() {
+  await saveSetting('burstMode', !settings.burstMode)
+  if (settings.burstMode) paused.value = false
+}
+
 async function onCode(code: string) {
   const result = await addScan(code)
   if (result === 'ajoute') {
@@ -257,6 +263,18 @@ const missingKey = computed(() =>
     </label>
 
     <BarcodeScanner ref="scanner" :paused="paused" :boards="media.id === 'societe'" @detected="onCode" @resume="paused = false">
+      <template #tools>
+        <button
+          class="cam-tool"
+          :class="{ on: settings.burstMode }"
+          type="button"
+          :aria-pressed="settings.burstMode"
+          :aria-label="t('Mode rafale')"
+          @click="toggleBurst"
+        >
+          {{ t('Rafale') }}
+        </button>
+      </template>
       <template #answer><ScanAnswer v-if="message && onCamera" :face="message.face" :text="message.text" /></template>
     </BarcodeScanner>
     <p class="sr-only" role="status">{{ onCamera ? message?.text : '' }}</p>
@@ -315,15 +333,6 @@ const missingKey = computed(() =>
         ></T
       >
     </p>
-    <label class="row small">
-      <input
-        type="checkbox"
-        :checked="settings.burstMode"
-        @change="saveSetting('burstMode', ($event.target as HTMLInputElement).checked)"
-      />
-      {{ t('Mode rafale') }}
-    </label>
-
     <p v-if="message && !onCamera" class="notice mwa-line" :class="message.cls" role="status">
       <Mwa :face="message.face" :size="40" /><span>{{ message.text }}</span>
     </p>

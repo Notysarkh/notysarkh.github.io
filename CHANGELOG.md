@@ -4,6 +4,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 
 ## À venir
 
+- **Caméra des codes-barres** : la lampe, le mode rafale et l'arrêt sont posés sur l'image, comme pour les photos, et le texte sous l'image a disparu.
 - **Photos à lire** : un bouton allume la lampe, et un choix 1080p / 2160p donne une image plus fine, avec ta clé Claude ou la lecture par le téléphone. Les lectures offertes restent en 1080p.
 - **Importer une liste** : les films, jeux vidéo et jeux de société se cherchent aussi par leur code-barres, plus sûr que le titre.
 - **Sauvegarde auto protégée** : si la collection a perdu plus de la moitié de ses objets, l'appli demande avant de remplacer la sauvegarde. Un bouton fait revenir les objets.
