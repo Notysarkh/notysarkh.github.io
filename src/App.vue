@@ -112,7 +112,7 @@ const FROM_HOME = [
 const statsFromCollection = computed(() => route.name === 'statistiques' && !!route.query.univers)
 const onHomeTab = computed(() => (FROM_HOME.includes(String(route.name)) && !statsFromCollection.value) || hubFromHome.value)
 /** Écrans qui couvrent tous les univers : le bandeau dit « Accueil » au lieu de l'univers en cours (revue UX du 19/12/2026). */
-const allUniverses = computed(() => onHomeTab.value && route.name !== 'accueil')
+const allUniverses = computed(() => (onHomeTab.value && route.name !== 'accueil') || route.name === 'sur-place')
 /** Barre du bas principale : partout, accueil compris (revue UX du 13/12/2026), sauf Brocante, collection reçue et transfert. */
 const NO_BAR = ['partage', 'transfert', 'bienvenue-appli']
 const mainBar = computed(() => !onHub.value && !NO_BAR.includes(String(route.name)))

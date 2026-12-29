@@ -303,6 +303,10 @@ const missingKey = computed(() =>
       <Icon name="file-up" />
       <strong>{{ t('Importer une liste') }}</strong>
     </RouterLink>
+    <RouterLink to="/rangement/sur-place" class="btn door">
+      <Icon name="layers" />
+      <strong>{{ t('Scanner une étagère') }}</strong>
+    </RouterLink>
     <!-- Astuce de clé : après les boutons, pour ne pas repousser la caméra. -->
     <p v-if="missingKey" class="small muted">
       <T k="Astuce : clé {key} dans les {link} pour mieux reconnaître." :params="{ key: missingKey }"

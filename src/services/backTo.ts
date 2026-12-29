@@ -29,7 +29,9 @@ function parentsOf(route: RouteLocationNormalizedLoaded): BackTarget[] {
     case 'imprimer-plan':
       return route.query.sansCode === '1' ? [{ to: '/sans-code', label: t('Sans code-barres') }] : [shelving]
     case 'sur-place':
-      return [{ to: '/rangement/meubles', label: t('Mes meubles') }]
+      return route.query.niveau
+        ? [{ to: '/rangement/sur-place', label: t('Scanner une étagère') }]
+        : [shelving, scan, { to: '/rangement/meubles', label: t('Mes meubles') }]
     case 'themes':
       return [{ to: '/classement', label: t('Classement') }]
     case 'consoles':

@@ -2,7 +2,7 @@ import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { isDigitalOnly } from '../lib/digital'
-import type { MediaKind } from '../lib/media'
+import { mediaOf, type MediaKind } from '../lib/media'
 import { buildSlots, thicknessOf, type Furniture, type Slot } from '../layout/furniture'
 import { findByBarcode } from './collection'
 import { locationLabel } from './layout'
@@ -13,7 +13,8 @@ import { openGaps } from './shelfGaps'
 // de gauche à droite. Chaque objet scanné reçoit la place suivante ; rien n'est calculé, rien n'est déplacé.
 // - Recommencer un niveau : ce qui y était noté passe « sans place » (pas supprimé), puis se replace au scan.
 // - Objet noté ailleurs : il est déplacé ici (on dit d'où il vient).
-// - Code inconnu de la collection : il part dans la file du Scanner avec sa place gardée (voir scanQueue.ts).
+// - Code inconnu de la collection : il part dans la file du Scanner avec sa place gardée, et n'entre dans la
+//   collection qu'une fois validé (voir scanQueue.ts).
 
 type Place = NonNullable<Cd['location']>
 
@@ -37,8 +38,8 @@ export function levelItems(all: Cd[], slots: Slot[]): Cd[] {
 // Avant de recommencer un niveau, on photographie les places de TOUTE la collection (et de la file du Scanner).
 // « Annuler » remet tout comme sur cette photo : le niveau retrouve son contenu, les objets déplacés ici
 // retournent d'où ils venaient, leurs anciens voisins reprennent leur numéro. Les objets ajoutés depuis restent
-// dans la collection, simplement sans place. Une seule photo (le dernier niveau recommencé), gardée jusqu'à la
-// fermeture de l'appli (sessionStorage), pour qu'un retour en arrière ou un rechargement ne la perde pas.
+// dans la collection, simplement sans place. Une seule photo (le dernier niveau recommencé), gardée un
+// jour, même si l'appli est fermée entre-temps (localStorage).
 
 export interface LevelSnapshot {
   furnitureId: string
@@ -54,23 +55,28 @@ export interface LevelSnapshot {
 }
 
 const SNAPSHOT_KEY = 'mediamwa-niveau-recommence'
+/** Au-delà, trop de choses ont pu bouger : on ne propose plus d'annuler. */
+const SNAPSHOT_LIFE = 24 * 3600 * 1000
 let memorySnapshot: LevelSnapshot | null = null
 
 export function lastSnapshot(): LevelSnapshot | null {
-  if (memorySnapshot) return memorySnapshot
-  try {
-    const raw = sessionStorage.getItem(SNAPSHOT_KEY)
-    memorySnapshot = raw ? (JSON.parse(raw) as LevelSnapshot) : null
-  } catch {
-    memorySnapshot = null
+  if (!memorySnapshot) {
+    try {
+      const raw = localStorage.getItem(SNAPSHOT_KEY)
+      memorySnapshot = raw ? (JSON.parse(raw) as LevelSnapshot) : null
+    } catch {
+      memorySnapshot = null
+    }
   }
+  if (memorySnapshot && Date.now() - memorySnapshot.at > SNAPSHOT_LIFE) keepSnapshot(null)
   return memorySnapshot
 }
 function keepSnapshot(s: LevelSnapshot | null) {
   memorySnapshot = s
   try {
-    if (s) sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify(s))
-    else sessionStorage.removeItem(SNAPSHOT_KEY)
+    // L'ancienne d'abord : si la nouvelle ne tient pas, elle ne doit pas revenir à sa place.
+    localStorage.removeItem(SNAPSHOT_KEY)
+    if (s) localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(s))
   } catch {
     // Trop gros ou stockage indisponible : la photo reste en mémoire tant que l'appli est ouverte.
   }
@@ -175,11 +181,14 @@ export interface Placed {
   position: number
   /** Où il était noté avant (il a été déplacé ici). */
   movedFrom?: string
+  /** Le remet où il était (seulement s'il a été déplacé, et s'il est encore ici). */
+  putBack?: () => Promise<void>
 }
 
 /** Pose un objet à la place suivante de la rangée. */
 export async function placeHere(cd: Cd, slot: Slot, furniture: Furniture[]): Promise<Placed> {
   const movedFrom = cd.location ? (locationLabel(cd) ?? undefined) : undefined
+  const { location: old, shelvedAt } = JSON.parse(JSON.stringify(cd)) as Cd
   const now = Date.now()
   let position = 0
   await db.transaction('rw', db.cds, db.scans, async () => {
@@ -187,7 +196,18 @@ export async function placeHere(cd: Cd, slot: Slot, furniture: Furniture[]): Pro
     position = await nextPosition(slot.id)
     await db.cds.update(cd.id, { location: { furnitureId: slot.furnitureId, slotId: slot.id, position }, shelvedAt: now, updatedAt: now })
   })
-  return { cd, position, movedFrom }
+  if (!old) return { cd, position }
+  const putBack = async () => {
+    const here = await db.cds.get(cd.id)
+    if (here?.location?.slotId !== slot.id) return
+    await db.transaction('rw', db.cds, db.scans, async () => {
+      await leave(here, furniture, Date.now())
+      await db.cds.update(cd.id, { location: undefined, shelvedAt: undefined })
+      await openGaps([old])
+      await db.cds.update(cd.id, { location: old, shelvedAt, updatedAt: Date.now() })
+    })
+  }
+  return { cd, position, movedFrom, putBack }
 }
 
 /** Retire un objet scanné par erreur : il passe « sans place ». Renvoie de quoi l'y remettre. */
@@ -202,6 +222,19 @@ export async function removeFromShelf(cd: Cd, furniture: Furniture[]): Promise<(
     await openGaps([location])
     await db.cds.update(cd.id, { location, shelvedAt, updatedAt: Date.now() })
   }
+}
+
+/**
+ * L'univers où chercher un code inconnu : celui qui domine sur ce niveau, sinon dans le meuble, sinon celui réglé
+ * pour le meuble. Pas l'univers ouvert à l'écran : un jeu scanné dans « Tiroirs jeux » partait dans Musique.
+ */
+export function likelyMedia(all: Cd[], f: Furniture, level: number): MediaKind {
+  const main = (items: Cd[]): MediaKind | undefined => {
+    const count = new Map<MediaKind, number>()
+    for (const c of items) count.set(mediaOf(c), (count.get(mediaOf(c)) ?? 0) + 1)
+    return [...count].sort((a, b) => b[1] - a[1])[0]?.[0]
+  }
+  return main(levelItems(all, levelSlots(f, level))) ?? main(all.filter((c) => c.location?.furnitureId === f.id)) ?? f.media ?? 'cd'
 }
 
 export type ScanOutcome =

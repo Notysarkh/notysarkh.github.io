@@ -99,6 +99,27 @@ const HELP: Record<string, () => ScreenHelp> = {
       },
     ],
   }),
+  'sur-place': () => ({
+    icon: 'layers',
+    title: t('Scanner une étagère : mode d’emploi'),
+    steps: [
+      {
+        icon: 'scan',
+        title: t('De gauche à droite'),
+        text: t('Choisis un niveau, puis scanne ce qui y est posé. Chaque objet prend la place suivante.'),
+      },
+      {
+        icon: 'plus',
+        title: t('Les nouveaux'),
+        text: t('Un objet absent de ta collection attend ta validation. Sa place est gardée.'),
+      },
+      {
+        icon: 'repeat',
+        title: t('Tout rescanner'),
+        text: t('Vide les places du niveau pour repartir de zéro. Rien ne quitte ta collection, et tu peux l’annuler pendant un jour.'),
+      },
+    ],
+  }),
   'codes-barres': () => ({
     icon: 'barcode',
     title: t('Codes-barres : mode d’emploi'),

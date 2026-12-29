@@ -5,9 +5,19 @@ import { defaultRules } from '../classification/themes'
 import { db } from '../db/database'
 import type { Cd, ScanItem } from '../db/types'
 import type { Furniture } from '../layout/furniture'
-import { lastSnapshot, levelSlots, nextPosition, placeHere, removeFromShelf, scanOnShelf, startLevel, undoLevel } from './freeShelving'
+import {
+  lastSnapshot,
+  levelSlots,
+  likelyMedia,
+  nextPosition,
+  placeHere,
+  removeFromShelf,
+  scanOnShelf,
+  startLevel,
+  undoLevel,
+} from './freeShelving'
 import { applyLayout, computeLayout, countMoves, inFreeShelving, releasePlacement } from './layout'
-import { sendUnknownToReview, validateReady } from './scanQueue'
+import { dropScan, sendUnknownToReview, validateReady } from './scanQueue'
 import { settings } from './settings'
 
 // Rangement sur place : le calcul du rangement n'y touche jamais, le scan d'un niveau note les places.
@@ -156,6 +166,42 @@ describe('scan d’un niveau', () => {
   })
 })
 
+describe('un seul objet déplacé par erreur', () => {
+  it('« Annuler » le remet où il était, et chacun reprend son numéro', async () => {
+    const x = item({ location: at(FREE, 1, 1, 1), shelvedAt: 7 })
+    const y = item({ location: at(FREE, 1, 1, 2) })
+    const z = item({ location: at(THEMED, 1, 1, 4) })
+    await db.cds.bulkAdd([x, y, z])
+    const slot = levelSlots(FREE, 3)[0]
+    const mx = await placeHere(await get(x.id), slot, settings.furniture)
+    const mz = await placeHere(await get(z.id), slot, settings.furniture)
+    await mx.putBack!()
+    expect(await get(x.id)).toMatchObject({ location: x.location, shelvedAt: 7 })
+    expect((await get(y.id)).location?.position).toBe(2)
+    expect((await get(z.id)).location?.position).toBe(1)
+    await mz.putBack!()
+    expect((await get(z.id)).location).toEqual(z.location)
+    // Plus ici : un 2e appui ne change rien.
+    await mz.putBack!()
+    expect((await get(z.id)).location).toEqual(z.location)
+  })
+})
+
+describe('univers d’un code inconnu', () => {
+  it('celui du niveau, sinon du meuble, sinon le réglage du meuble', () => {
+    const items = [
+      item({ media: 'jeu', location: at(FREE, 1, 1, 1) }),
+      item({ media: 'jeu', location: at(FREE, 1, 1, 2) }),
+      item({ location: at(FREE, 1, 2, 1) }),
+      item({ media: 'livre', location: at(FREE, 2, 1, 1) }),
+    ]
+    expect(likelyMedia(items, FREE, 1)).toBe('jeu')
+    expect(likelyMedia(items, FREE, 2)).toBe('livre')
+    expect(likelyMedia(items, FREE, 3)).toBe('jeu')
+    expect(likelyMedia([], { ...FREE, media: 'video' }, 1)).toBe('video')
+  })
+})
+
 describe('annuler un niveau recommencé', () => {
   it('tout revient comme avant : contenu du niveau, objets déplacés et leurs voisins, file du Scanner', async () => {
     const kept = item({ barcode: '0000000000017', location: at(FREE, 2, 1, 1), shelvedAt: 3 })
@@ -212,6 +258,24 @@ describe('la place gardée est respectée à l’ajout', () => {
     const [cd] = await db.cds.toArray()
     expect(cd.location).toEqual(at(FREE, 1, 2, 3))
     expect(cd.shelvedAt).toBeTruthy()
+  })
+  it('rien n’entre sans validation, et on peut ne valider que ce niveau', async () => {
+    const { id: _id, createdAt: _c, updatedAt: _u, ...draft } = item()
+    const found = { state: 'trouve' as const, chosenKey: 'k', candidates: [{ key: 'k', draft, enriched: true }] }
+    const here = scan(found)
+    await db.scans.bulkAdd([here, scan({ ...found, placeAt: undefined }), scan({})])
+    expect(await db.cds.count()).toBe(0)
+    expect(await validateReady(new Set([here.id]))).toHaveLength(1)
+    expect((await db.cds.toArray())[0].location).toEqual(at(FREE, 1, 2, 3))
+    expect(await db.scans.count()).toBe(2)
+  })
+  it('retiré de la file : ses voisins de droite se resserrent', async () => {
+    const right = item({ location: at(FREE, 1, 2, 4) })
+    const s = scan({})
+    await db.cds.add(right)
+    await db.scans.add(s)
+    await dropScan(s.id)
+    expect((await get(right.id)).location?.position).toBe(3)
   })
   it('validation groupée', async () => {
     const { id: _id, createdAt: _c, updatedAt: _u, ...draft } = item()

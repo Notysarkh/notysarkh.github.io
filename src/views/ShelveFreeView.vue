@@ -11,10 +11,10 @@ import type { ScanOutcome as Outcome } from '../services/freeShelving'
 const session = reactive({
   furnitureId: '',
   level: 1,
-  phase: 'choix' as 'choix' | 'scan' | 'fin',
+  phase: 'niveau' as 'niveau' | 'scan' | 'fin',
   slotIndex: 0,
   removedAtStart: [] as CdItem[],
-  moved: [] as { cd: CdItem; from: string }[],
+  moved: [] as { cd: CdItem; from: string; putBack?: () => Promise<void> }[],
   last: null as Outcome | null,
   unknownMedia: '' as Kind | '',
 })
@@ -24,7 +24,7 @@ const session = reactive({
 import { isDigitalOnly } from '../lib/digital'
 import { fuzzyFilter } from '../lib/fuzzy'
 import { computed, ref, toRefs, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
@@ -39,6 +39,7 @@ import { normalizeText } from '../lib/text'
 import {
   levelItems,
   levelSlots,
+  likelyMedia,
   placeHere,
   removeFromShelf,
   scanOnShelf,
@@ -50,13 +51,17 @@ import {
 } from '../services/freeShelving'
 import { currentMedia, settings } from '../services/settings'
 import { fmtTime, shown as shownName, t, plural } from '../i18n'
+import { stepsBackTo } from '../services/screenState'
 import { offerUndo } from '../services/undo'
+import { dropScan, finalDraft, isReady, validateReady } from '../services/scanQueue'
+import { noteRecentAdds } from '../services/recentAdds'
 
 /** Les univers, du plus rempli au moins rempli. */
 const universeOrder = useUniverseOrder()
 
-// Rangement sur place : choisir un niveau d'un meuble « sur place », puis scanner ce qui y est posé,
+// « Scanner une étagère » : choisir un niveau d'un meuble rangé « sur place », puis scanner ce qui y est posé,
 // de gauche à droite. Voir services/freeShelving.ts.
+// Deux adresses : la liste des niveaux, puis un niveau (?meuble=…&niveau=…), pour que Retour revienne à la liste.
 
 const route = useRoute()
 const all = useAllItems()
@@ -64,12 +69,15 @@ const scans = useLiveQuery(() => db.scans.toArray(), [] as ScanItem[])
 
 const freeList = computed(() => settings.furniture.filter((f) => f.freeShelving))
 const { furnitureId, level, phase, slotIndex, removedAtStart, moved, last } = toRefs(session)
-// Arrivée depuis un meuble (« Scanner un niveau ») : ce meuble, sauf si un niveau est en cours.
-if (session.phase === 'choix' && route.query.meuble) {
-  if (session.furnitureId !== String(route.query.meuble)) session.level = 1
-  session.furnitureId = String(route.query.meuble)
+const router = useRouter()
+/** Arrivée depuis un meuble, une fiche ou la liste des niveaux. */
+if (route.query.meuble) {
+  const id = String(route.query.meuble)
+  const n = Number(route.query.niveau) || 1
+  // Un autre niveau que celui en cours : on repart de zéro.
+  if (session.furnitureId !== id || (route.query.niveau && session.level !== n))
+    Object.assign(session, { furnitureId: id, level: n, phase: 'niveau', slotIndex: 0, removedAtStart: [], moved: [], last: null })
 }
-if (!session.unknownMedia) session.unknownMedia = currentMedia()
 watch(
   freeList,
   (l) => {
@@ -78,10 +86,19 @@ watch(
   { immediate: true },
 )
 const furniture = computed(() => freeList.value.find((f) => f.id === furnitureId.value))
-watch(furnitureId, () => (level.value = 1))
+/** Un niveau est ouvert (sinon : la liste des niveaux). */
+const onLevel = computed(() => !!route.query.niveau && !!furniture.value && level.value <= furniture.value.levels)
 const slots = computed(() => (furniture.value ? levelSlots(furniture.value, level.value) : []))
-/** Objets déjà notés sur chaque niveau du meuble (pour le choix du niveau). */
-const countOnLevel = (n: number) => (furniture.value ? levelItems(all.value, levelSlots(furniture.value, n)).length : 0)
+/** Les niveaux du meuble, avec ce qui y est noté. */
+const levels = computed(() => {
+  const f = furniture.value
+  if (!f) return []
+  const here = all.value.filter((c) => c.location?.furnitureId === f.id)
+  return Array.from({ length: f.levels }, (_, i) => ({ n: i + 1, items: levelItems(here, levelSlots(f, i + 1)) })).filter(
+    // Un niveau tout entier réservé à autre chose n'a rien à scanner.
+    (l) => levelSlots(f, l.n).length,
+  )
+})
 
 // --- Scan d'un niveau ---
 const slot = computed(() => slots.value[slotIndex.value])
@@ -103,6 +120,7 @@ const unknownMedia = computed({
 
 async function start() {
   if (!furniture.value) return
+  guessUniverse()
   removedAtStart.value = await startLevel(slots.value, level.value)
   snapshot.value = lastSnapshot()
   undone.value = ''
@@ -111,8 +129,13 @@ async function start() {
   slotIndex.value = 0
   phase.value = 'scan'
 }
+/** Où chercher les codes inconnus : d'après ce qui est déjà sur le niveau (modifiable pendant le scan). */
+function guessUniverse() {
+  if (furniture.value) session.unknownMedia = likelyMedia(all.value, furniture.value, level.value)
+}
 /** Reprendre un niveau sans rien effacer : les nouveaux scans se posent après ce qui y est déjà noté. */
 function continueLevel() {
+  guessUniverse()
   removedAtStart.value = []
   moved.value = []
   last.value = null
@@ -133,6 +156,8 @@ const snapshotName = computed(() => {
     time: fmtTime(s.at),
   })
 })
+/** Le niveau affiché est celui qu'on peut remettre comme avant. */
+const canUndoHere = computed(() => snapshot.value?.furnitureId === furnitureId.value && snapshot.value.level === level.value)
 const undone = ref('')
 async function undo() {
   const s = snapshot.value
@@ -152,8 +177,10 @@ async function undo() {
   removedAtStart.value = []
   last.value = null
   undone.value = t('Annulé ({what}) : {n} objet(s) remis à leur place d’avant.', { what: name, n })
-  phase.value = 'choix'
+  phase.value = 'niveau'
 }
+
+const STUCK: ScanItem['state'][] = ['a_choisir', 'introuvable', 'erreur']
 
 const busy = ref(false)
 /**
@@ -179,7 +206,7 @@ function onCode(raw: string) {
   return oneAtATime(async () => {
     if (!slot.value) return
     const r = await scanOnShelf(code, slot.value, slots.value, settings.furniture, unknownMedia.value)
-    if (r.kind === 'pose' && r.movedFrom) moved.value.push({ cd: r.cd, from: r.movedFrom })
+    if (r.kind === 'pose' && r.movedFrom) moved.value.push({ cd: r.cd, from: r.movedFrom, putBack: r.putBack })
     last.value = r
     navigator.vibrate?.(r.kind === 'invalide' ? [60, 60, 60] : 40)
   })
@@ -224,9 +251,25 @@ function placeFound(picked: Cd) {
       return
     }
     const r = await placeHere(cd, slot.value, settings.furniture)
-    if (r.movedFrom) moved.value.push({ cd: r.cd, from: r.movedFrom })
+    if (r.movedFrom) moved.value.push({ cd: r.cd, from: r.movedFrom, putBack: r.putBack })
     last.value = { kind: 'pose', ...r }
   })
+}
+
+/** « Annuler » sur un objet déplacé ici : il retourne où il était. */
+function putBack(m: (typeof session.moved)[number]) {
+  return oneAtATime(async () => {
+    await m.putBack?.()
+    moved.value = moved.value.filter((x) => x !== m)
+  })
+}
+
+/** Retour à la liste des niveaux (celle qu'on a quittée, si elle est juste derrière). */
+function otherLevel() {
+  phase.value = 'niveau'
+  const steps = stepsBackTo('/rangement/sur-place')
+  if (steps) router.go(steps)
+  else void router.push('/rangement/sur-place')
 }
 
 async function remove(cd: Cd) {
@@ -249,7 +292,26 @@ const rows = computed(() =>
   }),
 )
 const placedCount = computed(() => levelItems(all.value, slots.value).length)
-const waitingCount = computed(() => rows.value.reduce((n, r) => n + r.lines.filter((l) => l.scan).length, 0))
+/** Pas encore dans la collection : ils attendent d'être validés. */
+const pending = computed(() =>
+  rows.value
+    .flatMap((r) => r.lines)
+    .filter((l) => l.scan)
+    .map((l) => ({ position: l.position, scan: l.scan! })),
+)
+const ready = computed(() => pending.value.filter(({ scan }) => scan.include && isReady(scan)))
+/** À régler dans le Scanner : plusieurs réponses, aucune, ou une panne. */
+const toChoose = computed(() => pending.value.filter(({ scan }) => STUCK.includes(scan.state)))
+const adding = ref(false)
+function validate() {
+  if (adding.value) return
+  adding.value = true
+  const ids = new Set(ready.value.map(({ scan }) => scan.id))
+  return oneAtATime(async () => {
+    noteRecentAdds(await validateReady(ids))
+  }).finally(() => (adding.value = false))
+}
+const titleOf = (s: ScanItem) => (isReady(s) ? finalDraft(s)?.title : undefined) ?? s.barcode
 /** Retirés au début et pas rescannés : ils sont maintenant sans place. */
 const leftOut = computed(() => {
   const ids = new Set(slots.value.map((s) => s.id))
@@ -258,7 +320,7 @@ const leftOut = computed(() => {
     .filter((c) => !c.location || !ids.has(c.location.slotId))
 })
 const scanWaitingLabel = (s: ScanItem) =>
-  s.state === 'a_choisir' || s.state === 'erreur' ? t('à choisir dans le Scanner') : t('identification en cours…')
+  isReady(s) ? shownName(finalDraft(s)?.artist ?? '') : STUCK.includes(s.state) ? t('à choisir') : t('identification en cours…')
 
 const lastText = computed(() => {
   const r = last.value
@@ -268,15 +330,16 @@ const lastText = computed(() => {
       ? t('✓ {title} : n° {n}, déplacé depuis {from}', { title: r.cd.title, n: r.position, from: r.movedFrom })
       : t('✓ {title} : n° {n}', { title: r.cd.title, n: r.position })
   if (r.kind === 'deja') return t('{title} est déjà noté sur ce niveau (n° {n}).', { title: r.cd.title, n: r.position })
-  if (r.kind === 'file')
-    return t('Pas encore dans ta collection : identification en cours, il sera ajouté à la place n° {n}.', { n: r.position })
+  if (r.kind === 'file') return t('Pas encore dans ta collection : à valider, place n° {n} gardée.', { n: r.position })
   return t('Code « {code} » non reconnu.', { code: r.code })
 })
 </script>
 
 <template>
-  <main class="page stack">
-    <h1><Icon name="layers" /> {{ t('Rangement sur place') }}</h1>
+  <main class="page stack scan-page">
+    <h1>
+      {{ onLevel && furniture ? `${furniture.name} · ${t('niveau {n}', { n: level })}` : t('Scanner une étagère') }}
+    </h1>
 
     <!-- Aucun meuble rangé sur place -->
     <section v-if="!freeList.length" class="card stack">
@@ -292,10 +355,10 @@ const lastText = computed(() => {
     </section>
 
     <!-- 1. Choix du niveau -->
-    <section v-else-if="phase === 'choix'" class="card stack">
+    <template v-else-if="!onLevel">
       <p v-if="undone" class="notice notice-ok small" role="status">{{ undone }}</p>
       <div v-if="snapshot" class="notice small undo-box">
-        <span>{{ t('Dernier niveau commencé : {what}.', { what: snapshotName }) }}</span>
+        <span>{{ t('Dernier niveau rescanné : {what}.', { what: snapshotName }) }}</span>
         <button class="btn btn-small" @click="undo"><Icon name="undo" /> {{ t('Annuler ce niveau') }}</button>
       </div>
       <label class="field">
@@ -304,28 +367,32 @@ const lastText = computed(() => {
           <option v-for="f in freeList" :key="f.id" :value="f.id">{{ f.name }}</option>
         </select>
       </label>
-      <label v-if="furniture" class="field">
-        {{ t('Niveau (de haut en bas)') }}
-        <select v-model.number="level">
-          <option v-for="n in furniture.levels" :key="n" :value="n">
-            {{ t('Niveau {n}', { n })
-            }}<template v-if="countOnLevel(n)"> · {{ t('{count} noté(s)', { count: countOnLevel(n) }) }}</template>
-          </option>
-        </select>
-      </label>
-      <button class="btn btn-primary" :disabled="!slots.length" @click="start"><Icon name="scan" /> {{ t('Scanner ce niveau') }}</button>
-      <button v-if="countOnLevel(level)" class="btn" @click="continueLevel">
-        <Icon name="plus" /> {{ t('Compléter ce niveau sans rien effacer') }}
-      </button>
-    </section>
+      <RouterLink
+        v-for="l in levels"
+        :key="l.n"
+        :to="{ name: 'sur-place', query: { meuble: furnitureId, niveau: l.n } }"
+        class="card level"
+      >
+        <span class="grow">
+          <strong>{{ t('Niveau {n}', { n: l.n }) }}</strong>
+          <span class="muted small">{{ l.items.length ? plural(l.items.length, '{n} objet', '{n} objets') : t('vide') }}</span>
+        </span>
+        <CoverImage v-for="c in l.items.slice(0, 4)" :key="c.id" :urls="c.coverUrls" :photo="c.coverPhoto" :label="c.title" :size="40" />
+        <Icon name="chevron-right" class="muted" />
+      </RouterLink>
+    </template>
 
-    <!-- 2. Scan -->
-    <template v-else-if="phase === 'scan' && furniture">
+    <!-- 2. Un niveau : ce qui y est noté -->
+    <template v-else-if="phase === 'niveau'">
+      <p v-if="undone" class="notice notice-ok small" role="status">{{ undone }}</p>
+      <button class="btn btn-big door" :class="{ 'btn-primary': !ready.length }" :disabled="!slots.length" @click="continueLevel">
+        <Icon name="scan" /> {{ placedCount || pending.length ? t('Ajouter à la suite') : t('Scanner ce niveau') }}
+      </button>
+    </template>
+
+    <!-- 3. Scan -->
+    <template v-else-if="phase === 'scan'">
       <section class="card stack">
-        <p class="where">
-          <strong>{{ furniture.name }} · {{ t('niveau {n}', { n: level }) }}</strong>
-          <template v-if="slots.length === 1 && slotName(0)"> · {{ slotName(0) }}</template>
-        </p>
         <div v-if="slots.length > 1" class="row">
           <label class="field grow">
             {{ t('Rangée en cours') }}
@@ -339,9 +406,9 @@ const lastText = computed(() => {
         <form class="row" @submit.prevent="submitTyped">
           <input
             v-model="typed"
-            class="grow"
+            class="grow code-field"
             inputmode="numeric"
-            :placeholder="t('…ou tape le code-barres')"
+            :placeholder="t('Code-barres')"
             :aria-label="t('Code-barres')"
           />
           <button class="btn" type="submit" :disabled="busy">{{ t('Noter sur ce niveau') }}</button>
@@ -370,6 +437,67 @@ const lastText = computed(() => {
           </select>
         </label>
       </section>
+    </template>
+
+    <!-- Bilan -->
+    <template v-else>
+      <section v-if="moved.length" class="card stack" role="status">
+        <h2 class="sub">
+          {{ t('Déplacés ici') }} <span class="muted small">· {{ plural(moved.length, '{n} objet', '{n} objets') }}</span>
+        </h2>
+        <ul class="lines">
+          <li v-for="m in moved" :key="m.cd.id">
+            <CoverImage :urls="m.cd.coverUrls" :photo="m.cd.coverPhoto" :label="m.cd.title" :size="36" />
+            <span class="grow name">
+              {{ m.cd.title }} <span class="muted small below">{{ t('était : {from}', { from: m.from }) }}</span>
+            </span>
+            <button
+              v-if="m.putBack"
+              class="btn btn-small"
+              :aria-label="t('Remettre {title} où il était', { title: m.cd.title })"
+              @click="putBack(m)"
+            >
+              {{ t('Annuler') }}
+            </button>
+          </li>
+        </ul>
+      </section>
+      <section v-if="leftOut.length" class="card stack">
+        <p class="small">{{ t('Notés ici avant, pas rescannés : maintenant sans place.') }}</p>
+        <ul class="small">
+          <li v-for="c in leftOut" :key="c.id">
+            <RouterLink :to="{ name: 'cd', params: { id: c.id } }">{{ c.title }}</RouterLink>
+          </li>
+        </ul>
+      </section>
+    </template>
+
+    <template v-if="onLevel">
+      <!-- Pas encore dans la collection : rien n'y entre sans ce bouton. -->
+      <section v-if="pending.length && phase !== 'scan'" class="card stack">
+        <h2 class="sub">
+          {{ t('Nouveaux') }} <span class="muted small">· {{ t('{n} à valider', { n: pending.length }) }}</span>
+        </h2>
+        <ul class="lines">
+          <li v-for="p in pending" :key="p.scan.id">
+            <span class="pos">{{ p.position }}</span>
+            <CoverImage :urls="(isReady(p.scan) && finalDraft(p.scan)?.coverUrls) || []" :label="titleOf(p.scan)" :size="36" />
+            <span class="grow name"
+              >{{ titleOf(p.scan) }} <span class="muted small below">{{ scanWaitingLabel(p.scan) }}</span></span
+            >
+            <span class="badge badge-info">{{ mediaInfo(p.scan.media ?? 'cd').label }}</span>
+            <button class="btn btn-small" :aria-label="t('Retirer {title}', { title: titleOf(p.scan) })" @click="dropScan(p.scan.id)">
+              <Icon name="close" />
+            </button>
+          </li>
+        </ul>
+        <RouterLink v-if="toChoose.length" to="/scan" class="btn">{{
+          t('Choisir dans le Scanner ({n})', { n: toChoose.length })
+        }}</RouterLink>
+      </section>
+      <button v-if="ready.length && phase !== 'scan'" class="btn btn-primary" :disabled="adding" @click="validate">
+        {{ t('✓ Ajouter {n} à ma collection', { n: ready.length }) }}
+      </button>
 
       <section v-for="r in rows" :key="r.index" class="card stack">
         <h2 class="sub">
@@ -397,53 +525,24 @@ const lastText = computed(() => {
               </button>
             </template>
             <template v-else>
-              <span class="grow name muted">{{ l.scan!.barcode }} · {{ scanWaitingLabel(l.scan!) }}</span>
+              <span class="grow name muted">{{ titleOf(l.scan!) }} · {{ scanWaitingLabel(l.scan!) }}</span>
+              <span class="badge badge-info">{{ t('Nouveau') }}</span>
             </template>
           </li>
         </ol>
         <p v-else class="small muted">{{ t('Rien de scanné ici pour l’instant.') }}</p>
       </section>
 
-      <button class="btn btn-primary" @click="phase = 'fin'"><Icon name="check" /> {{ t('Terminer ce niveau') }}</button>
-      <button v-if="snapshot" class="btn" @click="undo"><Icon name="undo" /> {{ t('Annuler : remettre comme avant') }}</button>
+      <template v-if="phase === 'niveau'">
+        <button v-if="placedCount" class="btn door" @click="start"><Icon name="repeat" /> {{ t('Tout rescanner') }}</button>
+      </template>
+      <button v-else-if="phase === 'scan'" class="btn" @click="phase = 'fin'"><Icon name="check" /> {{ t('Terminer ce niveau') }}</button>
+      <div v-else class="row">
+        <button class="btn grow" @click="phase = 'scan'">{{ t('Reprendre ce niveau') }}</button>
+        <button class="btn grow" @click="otherLevel">{{ t('Un autre niveau') }}</button>
+      </div>
+      <button v-if="canUndoHere" class="btn" @click="undo"><Icon name="undo" /> {{ t('Annuler : remettre comme avant') }}</button>
     </template>
-
-    <!-- 3. Bilan -->
-    <section v-else-if="phase === 'fin' && furniture" class="card stack" role="status">
-      <h2 class="sub">{{ furniture.name }} · {{ t('niveau {n}', { n: level }) }}</h2>
-      <p>{{ t('{n} objet(s) noté(s) sur ce niveau.', { n: placedCount }) }}</p>
-      <div v-if="moved.length">
-        <p class="small">{{ t('Déplacés ici :') }}</p>
-        <ul class="small">
-          <li v-for="m in moved" :key="m.cd.id">
-            {{ m.cd.title }} <span class="muted">({{ t('était : {from}', { from: m.from }) }})</span>
-          </li>
-        </ul>
-      </div>
-      <div v-if="leftOut.length">
-        <p class="small">{{ t('Notés ici avant, pas rescannés : maintenant sans place.') }}</p>
-        <ul class="small">
-          <li v-for="c in leftOut" :key="c.id">
-            <RouterLink :to="{ name: 'cd', params: { id: c.id } }">{{ c.title }}</RouterLink>
-          </li>
-        </ul>
-      </div>
-      <p v-if="waitingCount" class="notice small">
-        {{
-          t('{n} objet(s) attendent ton choix ou leur identification dans le Scanner ; ils seront posés à leur place dès leur ajout.', {
-            n: waitingCount,
-          })
-        }}
-        <RouterLink to="/scan">{{ t('Ouvrir le Scanner') }}</RouterLink>
-      </p>
-      <div class="row">
-        <button class="btn" @click="phase = 'scan'">{{ t('Reprendre ce niveau') }}</button>
-        <button class="btn btn-primary" @click="phase = 'choix'">{{ t('Un autre niveau') }}</button>
-      </div>
-      <button v-if="snapshot" class="btn btn-small undo-end" @click="undo">
-        <Icon name="undo" /> {{ t('Annuler : remettre comme avant') }}
-      </button>
-    </section>
   </main>
 </template>
 
@@ -455,11 +554,32 @@ const lastText = computed(() => {
   justify-content: space-between;
   gap: 8px;
 }
-.undo-end {
-  align-self: flex-start;
+.level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 14px 16px;
+  color: inherit;
+  text-decoration: none;
 }
-.where {
-  margin: 0;
+.level .grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.door {
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 12px 20px;
+  border-radius: 18px;
+}
+.below {
+  display: block;
+  white-space: normal;
+}
+.lines .badge {
+  flex-shrink: 0;
 }
 .found .result {
   justify-content: flex-start;
