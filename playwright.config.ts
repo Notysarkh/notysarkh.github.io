@@ -6,6 +6,9 @@ export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.ts',
   timeout: 20_000,
+  // Chaque test a son propre navigateur : 4 à la fois, dans n'importe quel ordre.
+  fullyParallel: true,
+  workers: 4,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {

@@ -40,6 +40,13 @@
 - Base vide à chaque test, internet coupé (`e2e/app.ts`) : les réponses des sites sont simulées. Un fichier de test se nomme `*.e2e.ts`, pour que Vitest ne le prenne pas.
 - Si la version de `@playwright/test` ne trouve pas son navigateur : `npx playwright install chromium`.
 
+### Quand écrire un test
+
+- Un nouveau test protège **une donnée**, **un geste courant** ou **un bug déjà vu**. Sinon, il ne s'ajoute pas : le nombre de tests n'est pas un objectif.
+- Pour vérifier qu'il sert : casser exprès la ligne qu'il protège. S'il ne devient pas rouge, le corriger.
+- Il n'attend jamais pour de vrai : `useFastClock()` (`src/test-clock.ts`) simule l'horloge. Un délai se vérifie avec elle, jamais avec un chronomètre.
+- Tests à l'écran : 4 à la fois, chacun avec son navigateur ; aucun ne compte sur un autre.
+
 ### Tests qui protègent la collection
 
 - `backupMerge.test.ts`, `autoBackupWrite.test.ts` et `db/upgrade.test.ts` (29/12/2026) : contenu du fichier, fusion, sauvegarde automatique, ouverture d'une vieille base.

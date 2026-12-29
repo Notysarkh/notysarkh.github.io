@@ -8,6 +8,9 @@ import { estimatedValue, money, totalValue } from './prices'
 import { titleFromProductName } from './products'
 import { settings } from './settings'
 import type { Cd } from '../db/types'
+import { useFastClock } from '../test-clock'
+
+useFastClock()
 
 // Version internationale, étape 1 : pays et monnaie, sources américaines et britanniques, liens de vente.
 

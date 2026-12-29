@@ -2,6 +2,9 @@ import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bookDraftFromBnf, parseSru, withoutAuthorNote } from './books'
 import { draftForPhotoItem, otherEdition, resolveSeenItem } from './photoItems'
+import { useFastClock } from '../test-clock'
+
+useFastClock()
 
 // Livres anciens lus sur une photo : la bonne édition parmi celles de la BnF (réponses simulées, d'après de vraies notices).
 

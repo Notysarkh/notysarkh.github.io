@@ -7,6 +7,10 @@ import { deleteCd, ownersOf, restoreCd, setOwner } from './collection'
 import { offerUndo, runUndo, undoOffer } from './undo'
 import { householdFileName, householdStatus, importHousehold, isHouseholdText, lastArranged, syncAge } from './household'
 import { saveSetting, settings } from './settings'
+import { buildPlan } from '../classification/engine'
+import { defaultRules } from '../classification/themes'
+import { defaultFurniture } from '../layout/furniture'
+import { applyLayout, computeLayout, releasePlacement } from './layout'
 
 // Synchro du foyer : fusion des collections de deux téléphones, suppressions comprises. Données marquées TEST.
 
@@ -164,5 +168,50 @@ describe('état de la synchro du foyer', () => {
     await importHousehold(JSON.stringify({ format: 'trieur-cd', version: 1, cds: [] }))
     expect(settings.householdReceivedAt).toBeGreaterThan(0)
     await saveSetting('householdReceivedAt', before)
+  })
+})
+
+describe('ce qui doit passer à l’autre téléphone', () => {
+  const RULES = ['classification', 'classificationAppliedAt', 'layoutAppliedAt', 'furniture', 'layout'] as const
+  const before = JSON.parse(JSON.stringify(settings)) as typeof settings
+  afterEach(async () => {
+    for (const k of RULES) await saveSetting(k, before[k])
+  })
+  const updatedAt = async (id: string) => (await db.cds.get(id))!.updatedAt
+
+  it('« À qui » et un objet à replacer sont datés', async () => {
+    const place = { furnitureId: 'TEST', slotId: 'TEST:1-1-1-1', position: 1 }
+    await db.cds.bulkAdd([item('test-o'), item('test-p', { location: place })])
+    await setOwner('test-o', 'Julie')
+    await releasePlacement((await db.cds.get('test-p'))!, false)
+    expect((await db.cds.get('test-p'))?.location).toBeUndefined()
+    expect(await updatedAt('test-o')).toBeGreaterThan(1)
+    expect(await updatedAt('test-p')).toBeGreaterThan(1)
+  })
+
+  it('un nouveau rangement date les objets qu’il déplace', async () => {
+    await db.cds.add(item('test-r'))
+    const plan = buildPlan(await db.cds.toArray(), defaultRules())
+    const apply = (position: number) => {
+      const at = { furnitureId: 'TEST', slotId: 'TEST:1-1-1-1', position }
+      return applyLayout(plan, { ...computeLayout(plan, 'cd'), placement: new Map([['test-r', at]]) }, 'cd')
+    }
+    await apply(1)
+    // Déjà classé : cette fois, seule sa place change.
+    await db.cds.update('test-r', { updatedAt: 1 })
+    await apply(2)
+    expect((await db.cds.get('test-r'))?.location?.position).toBe(2)
+    expect(await updatedAt('test-r')).toBeGreaterThan(1)
+  })
+
+  it('le dernier rangement l’emporte : repris s’il est plus récent, ignoré s’il est plus ancien', async () => {
+    const mine = settings.furniture
+    const theirs = [{ ...defaultFurniture()[0], id: 'meuble-cd', name: 'Meuble TEST' }]
+    const names = () => settings.furniture.map((f) => f.name)
+    await saveSetting('layoutAppliedAt', 50)
+    await importHousehold(fileOf([], { furniture: theirs, layoutAppliedAt: 40 }))
+    expect(settings.furniture).toEqual(mine)
+    await importHousehold(fileOf([], { furniture: theirs, layoutAppliedAt: 60 }))
+    expect(names()).toContain('Meuble TEST')
   })
 })

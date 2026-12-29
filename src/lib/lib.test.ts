@@ -4,6 +4,7 @@ import { formatFromDiscogs, formatFromMusicBrainz } from './formats'
 import { cleanDiscogsArtist, guessSortName } from './sortName'
 import { similarity, yearFrom } from './text'
 import { Throttle } from './throttle'
+import { useFastClock } from '../test-clock'
 
 // Tests automatiques des petits outils (lancer avec : npm test).
 
@@ -75,12 +76,14 @@ describe('textes', () => {
 })
 
 describe('file d’attente espacée', () => {
+  useFastClock()
+
   it('respecte le délai minimum entre deux appels', async () => {
     const throttle = new Throttle(50)
     const times: number[] = []
     await Promise.all([1, 2, 3].map(() => throttle.run(async () => times.push(Date.now()))))
-    expect(times[1] - times[0]).toBeGreaterThanOrEqual(45)
-    expect(times[2] - times[1]).toBeGreaterThanOrEqual(45)
+    expect(times[1] - times[0]).toBe(50)
+    expect(times[2] - times[1]).toBe(50)
   })
 
   it('fait passer tes demandes avant le travail de fond', async () => {

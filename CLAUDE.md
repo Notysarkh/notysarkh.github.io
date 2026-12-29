@@ -43,6 +43,7 @@ npm run build && npm run e2e
 
 - `vue-tsc` vérifie aussi les types des fichiers de test, et la CI échoue sinon.
 - Ensuite : `git push`, puis `gh run watch <id> --exit-status` pour suivre la mise en ligne.
+- Un nouveau test protège une donnée, un geste courant ou un bug déjà vu, et il devient rouge quand on casse ce qu'il protège ([docs/contexte/03-methode.md](docs/contexte/03-methode.md)).
 - Vérifie à l'écran ce qui se voit : serveur de dev `trieur-cd` (port 5173, `.claude/launch.json`), ou Playwright (voir [docs/contexte/03-methode.md](docs/contexte/03-methode.md)).
 - Navigateur : **Chromium seulement**. WebKit et Firefox uniquement si l'utilisateur le demande.
 

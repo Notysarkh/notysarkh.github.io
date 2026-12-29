@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import mbRubberSoul from './__fixtures__/mb-barcode-077774644020.json'
 import { catnoKey, identifyBarcode, identifyByCatalog } from './identify'
 import { settings } from './settings'
+import { useFastClock } from '../test-clock'
+
+useFastClock()
 
 // Tests de l'identification, sans réseau : on simule les réponses de MusicBrainz et Discogs.
 // La réponse MusicBrainz est une vraie réponse enregistrée (Rubber Soul des Beatles, 17 éditions).
