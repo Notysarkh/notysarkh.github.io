@@ -331,7 +331,7 @@ const READ_TIMEOUT_MS = 60_000
 const PHOTO_NEEDS_INTERNET = 'La lecture de photos a besoin d’internet : vérifie ta connexion, puis réessaie.'
 
 export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint?: Platform): Promise<SeenItem[]> {
-  // Sans clé : lecture offerte (mode démo), par le relais de Mediamwa. Le compteur de dépense n'est pas touché.
+  // Sans clé : lecture offerte (mode démo), par le relais de MediaMwa. Le compteur de dépense n'est pas touché.
   if (!hasAnthropicKey()) {
     if (!demoReady()) throw new Error(t('Clé Anthropic à saisir pour lire avec Claude.'))
     return toSeenItems(await readWithDemo(dataUrl, media, hint), media, hint)

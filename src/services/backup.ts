@@ -129,14 +129,14 @@ export async function buildBackup(): Promise<File> {
  */
 export async function shareOrDownload(file: File): Promise<'partage' | 'telecharge' | 'annule'> {
   // Appli Android native : menu « Partager » d'Android (la page seule ne sait pas enregistrer le fichier).
-  const native = await shareFileNatively(file, 'Sauvegarde Mediamwa')
+  const native = await shareFileNatively(file, 'Sauvegarde MediaMwa')
   if (native) return native
   // Sur PC et Mac (souris), Windows et macOS proposent aussi « Partager » : on y préfère le téléchargement.
   const touch =
     (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod/.test(navigator.userAgent)
   if (touch && navigator.canShare?.({ files: [file] })) {
     // (Refus faute de toucher récent, sur iPhone : bouton « Envoyer le fichier », voir services/webShare.ts.)
-    const shared = await webShare({ files: [file], title: 'Sauvegarde Mediamwa' })
+    const shared = await webShare({ files: [file], title: 'Sauvegarde MediaMwa' })
     if (shared) return shared
   }
   const url = URL.createObjectURL(file)
@@ -199,7 +199,7 @@ export async function importBackup(file: File, replaceRules = false, restore = f
     throw new Error("Ce fichier n'est pas un fichier JSON lisible.")
   }
   if (data?.format !== FORMAT || !Array.isArray(data.cds)) {
-    throw new Error("Ce fichier n'est pas une sauvegarde de Mediamwa (ou du Trieur à CD).")
+    throw new Error("Ce fichier n'est pas une sauvegarde de MediaMwa (ou du Trieur à CD).")
   }
   if (data.version > VERSION) {
     throw new Error("Cette sauvegarde vient d'une version plus récente de l'appli : mets l'appli à jour.")

@@ -2,7 +2,7 @@ import type { Cd } from '../db/types'
 import { mediaOf } from '../lib/media'
 import { albumKey, type DiscogsItem } from './discogsImport'
 
-// Envoyer vers Discogs (sens Mediamwa → Discogs) : on ajoute dans ta collection Discogs les disques
+// Envoyer vers Discogs (sens MediaMwa → Discogs) : on ajoute dans ta collection Discogs les disques
 // qui n'y sont pas encore. Rien n'est jamais retiré de Discogs.
 //
 // Discogs range une édition précise (pas un album) : il faut son numéro. Les fiches qui l'ont partent
@@ -56,7 +56,7 @@ export function cdsToSend(cds: Cd[], onDiscogs: Pick<DiscogsItem, 'releaseId' | 
   return plan
 }
 
-/** Ta note Mediamwa (sur 100) en étoiles Discogs (1 à 5) ; 0 = pas de note. */
+/** Ta note MediaMwa (sur 100) en étoiles Discogs (1 à 5) ; 0 = pas de note. */
 export function discogsRating(rating?: number): number {
   return rating ? Math.min(5, Math.max(1, Math.round(rating / 20))) : 0
 }

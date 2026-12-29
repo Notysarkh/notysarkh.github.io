@@ -19,7 +19,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
   {
     name: 'Discogs',
     url: 'https://www.discogs.com',
-    note: 'Musique et prix. Données fournies par Discogs. Mediamwa n’est ni affilié à Discogs ni approuvé par Discogs.',
+    note: 'Musique et prix. Données fournies par Discogs. MediaMwa n’est ni affilié à Discogs ni approuvé par Discogs.',
   },
   {
     name: 'TMDB',
@@ -64,7 +64,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
       <p v-if="demoConfigured()" class="small">
         {{
           t(
-            'Exception, si tu l’acceptes : les lectures de photos offertes passent par le relais de Mediamwa (Cloudflare), puis Anthropic. Le relais ne garde pas les photos.',
+            'Exception, si tu l’acceptes : les lectures de photos offertes passent par le relais de MediaMwa (Cloudflare), puis Anthropic. Le relais ne garde pas les photos.',
           )
         }}
       </p>
@@ -85,7 +85,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
         <li>{{ t('Films : BnF et Wikidata ; TMDB et OMDb avec tes clés.') }}</li>
         <li>{{ t('Jeux : BnF et Wikidata ; RAWG avec ta clé.') }}</li>
         <li>
-          {{ t('Jeux de société : Wikidata ; GameUPC par le relais de Mediamwa (Cloudflare), code-barres, titre cherché et jeu choisi.') }}
+          {{ t('Jeux de société : Wikidata ; GameUPC par le relais de MediaMwa (Cloudflare), code-barres, titre cherché et jeu choisi.') }}
         </li>
         <li>{{ t('Code-barres inconnu (film ou jeu) : Open Products Facts.') }}</li>
         <li>{{ t('Google Sheets : contacté seulement si tu colles le lien d’une feuille à importer.') }}</li>
@@ -120,7 +120,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
 
     <SupportCard />
 
-    <p class="small muted center">{{ t('Mediamwa · version') }} {{ APP_VERSION }}</p>
+    <p class="small muted center">{{ t('MediaMwa · version') }} {{ APP_VERSION }}</p>
   </main>
 </template>
 

@@ -195,7 +195,7 @@ describe('import de liste : export MyLudo (jeux de société)', () => {
   it('reconnaît l’export et devine les colonnes', () => {
     const { headers, rows } = readTable(MYLUDO)
     expect(looksLikeBoardGameExport(headers)).toBe(true)
-    // « ID » et « Univers » ne doivent pas le faire passer pour une sauvegarde Mediamwa.
+    // « ID » et « Univers » ne doivent pas le faire passer pour une sauvegarde MediaMwa.
     expect(isOwnExport(MYLUDO)).toBe(false)
     const map = guessMapping(headers, 'societe')
     expect(headers[map.title!]).toBe('Titre')

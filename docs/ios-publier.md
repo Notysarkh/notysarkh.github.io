@@ -1,11 +1,11 @@
 # Publier l'appli iPhone et iPad
 
-L'appli iPhone et iPad (une seule appli) est la même que l'appli Android : le code de Mediamwa, dans une appli Capacitor (`ios/`). Elle est publiée sur le
+L'appli iPhone et iPad (une seule appli) est la même que l'appli Android : le code de MediaMwa, dans une appli Capacitor (`ios/`). Elle est publiée sur le
 compte développeur Apple d'un ami (« le titulaire »). Ce guide sépare ce que fait chacun, sans échanger de mot de passe.
 
 **Jamais dans ce dépôt, qui est public** : le nom du titulaire, son numéro d'équipe, ses certificats, ses clés.
 
-|                       | Le titulaire du compte        | L'auteur de Mediamwa                         |
+|                       | Le titulaire du compte        | L'auteur de MediaMwa                         |
 | --------------------- | ----------------------------- | -------------------------------------------- |
 | Une fois              | crée l'appli, invite l'auteur | remplit la fiche, les textes et les captures |
 | À chaque version      | rien                          | lance l'envoi sur GitHub, teste (TestFlight) |
@@ -19,20 +19,20 @@ compte développeur Apple d'un ami (« le titulaire »). Ce guide sépare ce que
    - aucune « capability » à cocher.
 3. [App Store Connect → Apps](https://appstoreconnect.apple.com/apps) → **+** → Nouvelle app : valeurs dans
    [FICHE-APP-STORE.md](app-store/FICHE-APP-STORE.md), partie 1.
-   Si le nom « Mediamwa » est déjà pris, essayer `Mediamwa : ma collection`.
-4. [Utilisateurs et accès](https://appstoreconnect.apple.com/access/users) → **+** → l'adresse de l'auteur, rôle **Gestionnaire d'app**, accès limité à **Mediamwa**.
+   Si le nom « MediaMwa » est déjà pris, essayer `MediaMwa : ma collection`.
+4. [Utilisateurs et accès](https://appstoreconnect.apple.com/access/users) → **+** → l'adresse de l'auteur, rôle **Gestionnaire d'app**, accès limité à **MediaMwa**.
    Laisser décochés l'accès aux certificats et les rapports : ils annuleraient cette limite. Laisser coché « Générer des clés API individuelles ».
    L'auteur se connecte avec son propre compte Apple. Il ne voit ni les autres applis, ni les certificats.
-5. Mediamwa → Informations sur l'app → **Règlement sur les services numériques** : déclarer son statut (professionnel ou non).
+5. MediaMwa → Informations sur l'app → **Règlement sur les services numériques** : déclarer son statut (professionnel ou non).
 
 ## 2. Signer et envoyer une version
 
 GitHub prête un Mac, construit l'appli, la signe et l'envoie à TestFlight (`.github/workflows/ios-testflight.yml`). Le titulaire prête un certificat
-et un profil : le profil ne marche **que pour Mediamwa**. Il ne donne ni son mot de passe, ni une clé de son équipe, ni l'accès à son portail développeur.
+et un profil : le profil ne marche **que pour MediaMwa**. Il ne donne ni son mot de passe, ni une clé de son équipe, ni l'accès à son portail développeur.
 
 ### Le titulaire prépare la signature (une fois par an)
 
-1. **Certificat**, un nouveau rien que pour Mediamwa. Sur un ordinateur avec OpenSSL :
+1. **Certificat**, un nouveau rien que pour MediaMwa. Sur un ordinateur avec OpenSSL :
 
    ```
    openssl genrsa -out mediamwa.key 2048
@@ -125,7 +125,7 @@ Pour les versions suivantes : `git pull`, `npm ci`, `npm run ios:prepare`, puis 
 
 ## 3. TestFlight d'abord
 
-1. La version apparaît dans App Store Connect → Mediamwa → **TestFlight**, en général en moins d'une heure.
+1. La version apparaît dans App Store Connect → MediaMwa → **TestFlight**, en général en moins d'une heure.
 2. **Test interne** : créer un groupe, y mettre l'auteur. Pas de contrôle d'Apple. Installer l'appli **TestFlight** sur l'iPhone.
 3. Dérouler la liste ci-dessous.
 4. **Test externe** (facultatif, amis) : Apple contrôle la première version, puis un lien public suffit.
@@ -139,7 +139,7 @@ Le simulateur n'a pas de caméra : ces points n'ont **jamais** été essayés su
 - [ ] Photo d'une rangée de tranches, lue par le **Téléphone**
 - [ ] La même, lue par **Claude** : l'accord est demandé, puis la lecture offerte marche
 - [ ] Réglages → Sauvegarde : choisir un fichier dans **iCloud Drive**, ajouter un objet, quitter l'appli, vérifier la date du fichier
-- [ ] Envoyer sa collection par WhatsApp ou Messages, puis l'ouvrir avec Mediamwa depuis un autre téléphone
+- [ ] Envoyer sa collection par WhatsApp ou Messages, puis l'ouvrir avec MediaMwa depuis un autre téléphone
 - [ ] Imprimer une étiquette (ou l'enregistrer en PDF)
 - [ ] Appui long sur l'icône : Scanner, Brocante, Chercher
 - [ ] Lancer « À remplir », verrouiller l'iPhone, revenir : la recherche reprend
@@ -161,7 +161,7 @@ Différence avec Android : iOS **met en pause** une appli réduite après quelqu
 Apple demande que l'appli soit envoyée par la personne qui en a les droits. Un message écrit suffit pour des amis. Modèle, à relire par vous deux
 (ce n'est pas un document juridique vérifié) :
 
-> Moi, [auteur], auteur de Mediamwa, j'autorise [titulaire] à publier l'appli Mediamwa sur l'App Store avec son compte développeur Apple,
+> Moi, [auteur], auteur de MediaMwa, j'autorise [titulaire] à publier l'appli MediaMwa sur l'App Store avec son compte développeur Apple,
 > gratuitement, sans exclusivité, et à utiliser son nom, son icône et ses captures pour cela.
 > Je reste propriétaire de l'appli et de son code. Je suis responsable de son contenu, de sa politique de confidentialité et des réponses aux utilisateurs.
 > [Titulaire] peut retirer l'appli quand il ou elle le souhaite, en me prévenant [30] jours avant, sauf urgence ou demande d'Apple.

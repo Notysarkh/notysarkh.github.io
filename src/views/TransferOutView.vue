@@ -10,7 +10,7 @@ import { isNativeApp } from '../services/native'
 import { fmtDate, plural, t } from '../i18n'
 
 // Page du SITE, ouverte dans Chrome par la nouvelle appli Android (2.0) : Chrome garde la collection de l'ancienne
-// appli Play. Un bouton l'envoie à l'appli par « Partager > Mediamwa ». Rien ne passe par un serveur.
+// appli Play. Un bouton l'envoie à l'appli par « Partager > MediaMwa ». Rien ne passe par un serveur.
 
 const count = ref<number>()
 const lastAdded = ref(0)
@@ -56,7 +56,7 @@ async function send() {
       <p class="small">
         {{
           t(
-            'Ouvre notysarkh.github.io dans le navigateur où tu utilisais Mediamwa (Chrome, Samsung Internet…), puis Réglages > Sauvegarde et export.',
+            'Ouvre notysarkh.github.io dans le navigateur où tu utilisais MediaMwa (Chrome, Samsung Internet…), puis Réglages > Sauvegarde et export.',
           )
         }}
       </p>
@@ -88,7 +88,7 @@ async function send() {
         <Icon name="share" /> {{ sending ? t('Préparation…') : t('Envoyer vers l’appli') }}
       </button>
       <p class="small muted">
-        {{ t('Dans la liste, choisis « Mediamwa ». Tes clés ne sont pas envoyées : tu les retaperas.') }}
+        {{ t('Dans la liste, choisis « MediaMwa ». Tes clés ne sont pas envoyées : tu les retaperas.') }}
       </p>
       <p class="small muted">{{ plural(count, '{n} objet sera copié.', '{n} objets seront copiés.') }}</p>
     </template>

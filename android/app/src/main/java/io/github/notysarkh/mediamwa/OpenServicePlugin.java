@@ -79,7 +79,7 @@ public class OpenServicePlugin extends Plugin {
 
     private void copy(String text) {
         ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-        if (clipboard != null && text != null && !text.isEmpty()) clipboard.setPrimaryClip(ClipData.newPlainText("Mediamwa", text));
+        if (clipboard != null && text != null && !text.isEmpty()) clipboard.setPrimaryClip(ClipData.newPlainText("MediaMwa", text));
     }
 
     private static void done(PluginCall call, String how) {

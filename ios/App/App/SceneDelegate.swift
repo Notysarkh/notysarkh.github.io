@@ -14,7 +14,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.rootViewController = MainViewController()
         window?.makeKeyAndVisible()
 
-        // Appli ouverte par un fichier (« Partager > Mediamwa ») : gardé avant que la page ne le demande.
+        // Appli ouverte par un fichier (« Partager > MediaMwa ») : gardé avant que la page ne le demande.
         keepFile(connectionOptions.urlContexts)
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
 

@@ -11,7 +11,7 @@ import Icon from '../Icon.vue'
 import RunProgress from './RunProgress.vue'
 import { beginCountedWork } from '../../services/longWork'
 
-// Envoyer vers Discogs (Mediamwa → Discogs) : ce qui manque là-bas, l'envoi, puis le résultat.
+// Envoyer vers Discogs (MediaMwa → Discogs) : ce qui manque là-bas, l'envoi, puis le résultat.
 
 const props = defineProps<{ account: DiscogsAccount; all: Cd[] }>()
 const emit = defineEmits<{ close: [] }>()

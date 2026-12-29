@@ -9,7 +9,7 @@ const visible = showSupport()
 
 <template>
   <section v-if="visible" class="card stack support">
-    <p>{{ t('Mediamwa est gratuit et sans publicité.') }}</p>
+    <p>{{ t('MediaMwa est gratuit et sans publicité.') }}</p>
     <a :href="SUPPORT_URL" target="_blank" rel="noopener" class="btn btn-accent"
       ><Icon name="coffee" /> {{ t('Offrir un café au développeur') }}</a
     >

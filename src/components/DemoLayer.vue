@@ -62,7 +62,7 @@ function hideNotice() {
       <p v-else class="small">
         {{
           t(
-            'Ta photo ou ta page de PDF passe par le serveur de Mediamwa, sans y être gardée, jusqu’à Claude (Anthropic), qui l’efface sous 30 jours.',
+            'Ta photo ou ta page de PDF passe par le serveur de MediaMwa, sans y être gardée, jusqu’à Claude (Anthropic), qui l’efface sous 30 jours.',
           )
         }}
       </p>

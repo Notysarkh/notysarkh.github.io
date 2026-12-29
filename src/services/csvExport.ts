@@ -480,7 +480,7 @@ export interface CsvReport {
 }
 
 /**
- * Fichier exporté par Mediamwa (colonne « id » + colonne « Univers », ou « Artiste » et « Titre ») :
+ * Fichier exporté par MediaMwa (colonne « id » + colonne « Univers », ou « Artiste » et « Titre ») :
  * l'écran « Importer une liste » le réimporte tel quel, en mettant à jour les fiches existantes.
  */
 export function isOwnExport(text: string): boolean {

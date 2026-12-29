@@ -87,12 +87,12 @@ defineExpose({ open })
 </script>
 
 <template>
-  <dialog ref="dialog" class="help" :aria-label="t('Comment marche Mediamwa')" @click="onBackdrop">
+  <dialog ref="dialog" class="help" :aria-label="t('Comment marche MediaMwa')" @click="onBackdrop">
     <!-- La mascotte regarde par-dessus le bord : elle ne prend pas de place au texte. -->
     <div class="peek"><Mwa :size="76" /></div>
     <div class="stack inner">
       <div class="row head">
-        <h2 class="grow"><Icon :name="media.icon" /> {{ t('Mediamwa : {label}', { label: media.label }) }}</h2>
+        <h2 class="grow"><Icon :name="media.icon" /> {{ t('MediaMwa : {label}', { label: media.label }) }}</h2>
         <button type="button" class="btn btn-small close" :aria-label="t('Fermer')" @click="close"><Icon name="close" /></button>
       </div>
 

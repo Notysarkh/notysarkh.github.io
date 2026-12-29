@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
         <span class="sr-only">{{ t('changer d’univers') }}</span>
       </template>
     </RouterLink>
-    <button type="button" class="help-btn" :aria-label="t('Comment marche Mediamwa')" @click="help?.open()">
+    <button type="button" class="help-btn" :aria-label="t('Comment marche MediaMwa')" @click="help?.open()">
       <Icon name="help" />
     </button>
   </header>

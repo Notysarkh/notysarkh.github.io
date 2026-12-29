@@ -1,6 +1,6 @@
 import Capacitor
 
-/// Fichier reçu par « Partager > Mediamwa » (WhatsApp, Mail, Fichiers…) : gardé dans le cache de l'appli, puis repris
+/// Fichier reçu par « Partager > MediaMwa » (WhatsApp, Mail, Fichiers…) : gardé dans le cache de l'appli, puis repris
 /// par la page avec take(). Un seul à la fois (le dernier reçu). Même contrat que sur Android (IncomingFilePlugin.java).
 @objc(IncomingFilePlugin)
 class IncomingFilePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -12,7 +12,7 @@ class IncomingFilePlugin: CAPPlugin, CAPBridgedPlugin {
 
     private static weak var current: IncomingFilePlugin?
     private static var pending: (url: URL, name: String)?
-    /// Garde-fou : une sauvegarde Mediamwa fait au plus quelques dizaines de Mo.
+    /// Garde-fou : une sauvegarde MediaMwa fait au plus quelques dizaines de Mo.
     private static let maxBytes = 200 * 1024 * 1024
 
     override func load() {

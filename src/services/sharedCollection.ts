@@ -154,7 +154,7 @@ function compact<T extends object>(o: T): T {
  * et rien d'inattendu n'est gardé.
  */
 export function parseShare(text: string): SharedCollection {
-  const notShare = new Error('Ce fichier n’est pas une collection partagée Mediamwa.')
+  const notShare = new Error('Ce fichier n’est pas une collection partagée MediaMwa.')
   let raw: unknown
   try {
     raw = JSON.parse(text)
@@ -164,7 +164,7 @@ export function parseShare(text: string): SharedCollection {
   const o = raw as Partial<Record<keyof SharedCollection, unknown>>
   if (!o || typeof o !== 'object' || o.app !== SHARE_APP || !Array.isArray(o.items)) throw notShare
   if (typeof o.v !== 'number' || o.v > SHARE_VERSION)
-    throw new Error('Fichier créé par une version plus récente de Mediamwa : mets la page à jour.')
+    throw new Error('Fichier créé par une version plus récente de MediaMwa : mets la page à jour.')
   const items: SharedItem[] = []
   for (const x of o.items as Record<string, unknown>[]) {
     if (!x || typeof x !== 'object' || !MEDIA_IDS.has(x.m as string)) continue
@@ -275,7 +275,7 @@ export function shareLink(loc: Pick<Location, 'origin' | 'pathname'> = location)
 /** Le petit message qui accompagne le fichier. */
 export function shareMessage(link: string): string {
   return t(
-    'Ma collection Mediamwa, pour éviter les cadeaux en double. Ne touche pas le fichier joint : ouvre d’abord {link}, puis « Ouvrir le fichier » et choisis-le.',
+    'Ma collection MediaMwa, pour éviter les cadeaux en double. Ne touche pas le fichier joint : ouvre d’abord {link}, puis « Ouvrir le fichier » et choisis-le.',
     { link },
   )
 }
@@ -286,13 +286,13 @@ export function shareMessage(link: string): string {
  */
 export async function sendShare(file: File, text: string): Promise<'partage' | 'telecharge' | 'annule'> {
   // Appli Android native : menu « Partager » d'Android (la page seule ne sait pas envoyer le fichier).
-  const native = await shareFileNatively(file, t('Ma collection Mediamwa'), text)
+  const native = await shareFileNatively(file, t('Ma collection MediaMwa'), text)
   if (native) return native
   const touch =
     (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || /Android|iPhone|iPad|iPod/.test(navigator.userAgent)
   if (touch && navigator.canShare?.({ files: [file] })) {
     // (Refus faute de toucher récent, sur iPhone : bouton « Envoyer le fichier », voir services/webShare.ts.)
-    const shared = await webShare({ files: [file], text, title: t('Ma collection Mediamwa') })
+    const shared = await webShare({ files: [file], text, title: t('Ma collection MediaMwa') })
     if (shared) return shared
   }
   const url = URL.createObjectURL(file)
@@ -305,13 +305,13 @@ export async function sendShare(file: File, text: string): Promise<'partage' | '
 }
 
 let nativeShared: string | null = null
-/** Appli Android native : garde le texte d'un fichier reçu par « Partager > Mediamwa » pour la page « Collection partagée ». */
+/** Appli Android native : garde le texte d'un fichier reçu par « Partager > MediaMwa » pour la page « Collection partagée ». */
 export function keepSharedText(text: string): void {
   nativeShared = text
 }
 
 /**
- * Fichier arrivé par « Partager > Mediamwa » (appli installée) : le service worker l'a mis de côté.
+ * Fichier arrivé par « Partager > MediaMwa » (appli installée) : le service worker l'a mis de côté.
  * Rend son texte une seule fois (il est effacé ensuite), ou null s'il n'y en a pas.
  */
 export async function takeSharedFile(): Promise<string | null> {

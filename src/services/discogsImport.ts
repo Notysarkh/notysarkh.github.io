@@ -13,7 +13,7 @@ import { dateCell, readTable } from './listImport'
 // Chaque ligne est un exemplaire. Comme le numéro d'édition Discogs est connu, la fiche est sûre ;
 // avec le jeton Discogs, elle est complétée (genres, styles, code-barres, pochette) par la fiche de l'édition.
 // Synchroniser (jeton requis) : la collection est lue directement sur Discogs, sans fichier ; seuls les disques
-// absents de Mediamwa sont ajoutés (un disque retiré de Discogs reste dans Mediamwa).
+// absents de MediaMwa sont ajoutés (un disque retiré de Discogs reste dans MediaMwa).
 
 export interface DiscogsItem {
   releaseId: number

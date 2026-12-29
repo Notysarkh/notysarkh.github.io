@@ -1,7 +1,7 @@
 import { t, tEn } from '../i18n'
 import type { IconName } from './icons'
 
-// Les « univers » de Mediamwa : chaque type de média a sa propre collection, ses écrans et ses règles.
+// Les « univers » de MediaMwa : chaque type de média a sa propre collection, ses écrans et ses règles.
 // Une fiche sans univers (créée avant la v2) est de la musique (identifiant « cd », gardé pour la compatibilité).
 
 export type MediaKind = 'cd' | 'video' | 'livre' | 'jeu' | 'societe'

@@ -70,7 +70,7 @@ export function shareText(lists: { wanted: ShareGroup[]; trade: ShareGroup[] }, 
         ].join('\n')
       : ''
   return [
-    t('Mes listes Mediamwa ({date})', { date: fmtDate(now) }),
+    t('Mes listes MediaMwa ({date})', { date: fmtDate(now) }),
     block(t('Je cherche'), lists.wanted),
     block(t('J’échange ou je vends'), lists.trade),
   ]

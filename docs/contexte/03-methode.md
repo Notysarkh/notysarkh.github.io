@@ -72,7 +72,7 @@
 - **Clé d'envoi** : `android/android.keystore` sur le PC de l'utilisateur, alias `android`. Elle est hors git. Copie dans les secrets de l'environnement GitHub `google-play` (décidé le 27/12/2026).
 - **`public/.well-known/assetlinks.json`** contient 3 empreintes : la clé d'import 34:B4:27…, DE:8A:3F…, et la vraie clé de signature Play C4:7E:12:27…, lue dans l'APK distribué. (Ne sert plus à l'appli native ; gardé tant que d'anciens téléphones ont la TWA.)
 - **Adresse dans l'appli** : `server.hostname` = `notysarkh.github.io` (capacitor.config.ts) : les liens « Ma collection » restent bons et le relais des lectures offertes reconnaît l'appli.
-- **Fichiers reçus** (« Partager > Mediamwa ») : module maison `IncomingFilePlugin.java`, puis `services/native.ts`.
+- **Fichiers reçus** (« Partager > MediaMwa ») : module maison `IncomingFilePlugin.java`, puis `services/native.ts`.
 - **Transfert depuis l'ancienne appli** : `#/bienvenue-appli` (appli) ouvre Chrome sur `#/transfert` (site).
 - **Pas de service worker dans l'appli** (`vite build --mode native`) : chaque correctif passe par un nouveau .aab.
 - **Fiche Play** (textes, captures, formulaires) : [docs/google-play/FICHE-PLAY.md](../google-play/FICHE-PLAY.md).

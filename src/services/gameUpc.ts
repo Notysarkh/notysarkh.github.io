@@ -1,7 +1,7 @@
 import { Throttle, type Priority } from '../lib/throttle'
 import { RELAY_URL } from './demo'
 
-// GameUPC (23/12/2026) : le jeu de société d'un code-barres, demandé au relais de Mediamwa (worker/src/gameupc.ts),
+// GameUPC (23/12/2026) : le jeu de société d'un code-barres, demandé au relais de MediaMwa (worker/src/gameupc.ts),
 // qui garde la clé. Ici, jamais d'erreur : si GameUPC est coupé, saturé ou en panne, la réponse est « rien »
 // et la recherche continue avec les autres bases (boardSearch.ts).
 

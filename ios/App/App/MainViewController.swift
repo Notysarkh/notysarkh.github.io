@@ -9,7 +9,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(PhoneOcrPlugin())
         // Sauvegarde automatique dans un fichier choisi une fois (iCloud Drive…).
         bridge?.registerPluginInstance(BackupFilePlugin())
-        // Fichiers reçus par « Partager > Mediamwa » (foyer, collection d'un proche, sauvegarde).
+        // Fichiers reçus par « Partager > MediaMwa » (foyer, collection d'un proche, sauvegarde).
         bridge?.registerPluginInstance(IncomingFilePlugin())
         // Recherches longues : l'écran reste allumé, et iOS laisse quelques secondes pour finir en quittant l'appli.
         bridge?.registerPluginInstance(BackgroundWorkPlugin())

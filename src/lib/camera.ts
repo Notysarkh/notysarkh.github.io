@@ -165,7 +165,7 @@ export function cameraErrorMessage(e: unknown): string {
   if (name === 'NotAllowedError') return t('Caméra refusée : autorise-la dans les réglages du navigateur, puis réessaie.')
   if (name === 'NotFoundError') return t('Aucune caméra trouvée sur cet appareil.')
   if (isBusyError(e)) {
-    return t('Caméra occupée par une autre appli : ferme-la, puis « Réessayer ». Sinon, ferme complètement Mediamwa et rouvre-la.')
+    return t('Caméra occupée par une autre appli : ferme-la, puis « Réessayer ». Sinon, ferme complètement MediaMwa et rouvre-la.')
   }
   return e instanceof Error ? t(e.message) : t('Impossible de démarrer la caméra.')
 }

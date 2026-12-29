@@ -12,7 +12,7 @@ import { importTransfer, keyLabel, summarizeTransfer, type TransferSummary } fro
 import { fmtDateTime, plural, t } from '../i18n'
 
 // Premier lancement de l'appli Android native (2.0) : la collection est restée dans Chrome (ancienne appli Play).
-// 1. « Récupérer ma collection » ouvre Chrome sur #/transfert ; 2. « Envoyer vers l'appli », puis « Mediamwa » ;
+// 1. « Récupérer ma collection » ouvre Chrome sur #/transfert ; 2. « Envoyer vers l'appli », puis « MediaMwa » ;
 // 3. l'appli montre ce qui arrive ; rien n'est ajouté avant « Valider » ; 4. il reste à retaper les clés.
 // Secours : « J'ai un fichier de sauvegarde » (fichier choisi à la main).
 // Nouveau téléphone (2.0, lot B) : la sauvegarde Google du téléphone a remis la copie de la collection : on la propose d'abord.
@@ -40,7 +40,7 @@ function show(received: string) {
   }
 }
 
-// Fichier arrivé par « Partager > Mediamwa » (depuis Chrome) : montré tout de suite.
+// Fichier arrivé par « Partager > MediaMwa » (depuis Chrome) : montré tout de suite.
 watch(
   pendingTransfer,
   (received) => {
@@ -108,7 +108,7 @@ const keys = computed(() => summary.value?.keys ?? [])
 
 <template>
   <main class="page stack">
-    <h1 class="brand"><AppLogo class="logo" />Mediamwa</h1>
+    <h1 class="brand"><AppLogo class="logo" />MediaMwa</h1>
 
     <template v-if="step === 'debut' || step === 'attente'">
       <section v-if="found && step === 'debut'" class="card stack-tight">
@@ -138,8 +138,8 @@ const keys = computed(() => summary.value?.keys ?? [])
         <h2>{{ t('Récupère ta collection') }}</h2>
         <p>{{ t('Elle est restée dans Chrome. On l’ouvre, tu touches « Envoyer », c’est tout.') }}</p>
         <ol class="card steps">
-          <li>{{ t('Chrome s’ouvre sur Mediamwa.') }}</li>
-          <li>{{ t('Touche « Envoyer vers l’appli », puis choisis « Mediamwa ».') }}</li>
+          <li>{{ t('Chrome s’ouvre sur MediaMwa.') }}</li>
+          <li>{{ t('Touche « Envoyer vers l’appli », puis choisis « MediaMwa ».') }}</li>
           <li>{{ t('Vérifie ici, puis valide.') }}</li>
         </ol>
         <template v-if="step === 'attente'">

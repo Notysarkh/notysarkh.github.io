@@ -8,7 +8,7 @@ import { saveSetting, settings, type Settings } from './settings'
 
 // Passage de l'ancienne appli Play (TWA, collection gardée dans Chrome) à l'appli Android native (2.0).
 // L'appli native a son propre stockage : au premier lancement, elle ouvre Chrome sur #/transfert ; cette page
-// envoie toute la collection (comme une sauvegarde) par « Partager > Mediamwa ». Rien ne passe par un serveur.
+// envoie toute la collection (comme une sauvegarde) par « Partager > MediaMwa ». Rien ne passe par un serveur.
 // Les clés ne voyagent jamais : le fichier dit seulement LESQUELLES étaient remplies, pour les faire retaper.
 
 /** Les clés et jetons personnels (Réglages), dans l'ordre d'affichage. */
@@ -58,7 +58,7 @@ export interface TransferSummary {
 
 /** Ce que contient un fichier reçu (sauvegarde, envoi au foyer ou transfert), pour le montrer avant d'importer. */
 export function summarizeTransfer(text: string): TransferSummary {
-  if (!isHouseholdText(text)) throw new Error("Ce fichier n'est pas une sauvegarde de Mediamwa (ou du Trieur à CD).")
+  if (!isHouseholdText(text)) throw new Error("Ce fichier n'est pas une sauvegarde de MediaMwa (ou du Trieur à CD).")
   const data = JSON.parse(text) as {
     cds: Cd[]
     wishlist?: unknown[]

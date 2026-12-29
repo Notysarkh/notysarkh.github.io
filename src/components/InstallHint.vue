@@ -5,7 +5,7 @@ import { canPrompt, installLater, installPostponed, isAppleMobile, isInstalled, 
 import { exportBackupNow } from '../services/backup'
 import { t } from '../i18n'
 
-// Invitation à installer Mediamwa, sur l'accueil, tant que l'appli est ouverte dans le navigateur.
+// Invitation à installer MediaMwa, sur l'accueil, tant que l'appli est ouverte dans le navigateur.
 // iPhone / iPad (audit iOS du 18/12/2026) : l'appli installée a son propre stockage, elle ne reprend pas ce qui a
 // été scanné dans Safari. Si la collection n'est pas vide, on propose donc d'exporter avant d'installer.
 
@@ -31,9 +31,9 @@ function later() {
 </script>
 
 <template>
-  <section v-if="show" class="card stack install" role="region" :aria-label="t('Installer Mediamwa')">
+  <section v-if="show" class="card stack install" role="region" :aria-label="t('Installer MediaMwa')">
     <p class="head">
-      <Icon name="download" /> <strong>{{ t('Installer Mediamwa') }}</strong>
+      <Icon name="download" /> <strong>{{ t('Installer MediaMwa') }}</strong>
     </p>
     <p v-if="!canPrompt" class="small">
       {{ t('Sur iPhone et iPad : Partager, puis « Sur l’écran d’accueil ». Installée, Safari ne peut plus effacer tes données.') }}

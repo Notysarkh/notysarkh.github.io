@@ -35,7 +35,7 @@ import { importBackup } from '../services/backup'
 import type { IconName } from '../lib/icons'
 import { isOne, plural, shown, t } from '../i18n'
 
-// Accueil de Mediamwa, premier onglet de la barre du bas (revue UX du 13/12/2026, option B) :
+// Accueil de MediaMwa, premier onglet de la barre du bas (revue UX du 13/12/2026, option B) :
 // on y choisit l'univers, et on y trouve tout ce qui n'a pas son onglet (Ce soir, Envies, Historique,
 // Mes manques, Partager, Statistiques). Les Réglages sont en haut à droite.
 
@@ -188,7 +188,7 @@ async function open(media: MediaKind) {
   <main class="page stack home">
     <header class="row top">
       <div class="grow">
-        <h1 class="brand"><AppLogo class="logo" />Mediamwa</h1>
+        <h1 class="brand"><AppLogo class="logo" />MediaMwa</h1>
       </div>
       <RouterLink to="/reglages" class="gear" :aria-label="t('Réglages')"><Icon name="settings" /></RouterLink>
     </header>

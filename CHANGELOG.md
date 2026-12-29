@@ -1,4 +1,4 @@
-# Nouveautés de Mediamwa
+# Nouveautés de MediaMwa
 
 Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de Paris de la mise en ligne ; 1.… avant le 19/12/2026). Le site installé se met à jour tout seul à la prochaine ouverture ; les applis Android et iPhone, par leur magasin.
 

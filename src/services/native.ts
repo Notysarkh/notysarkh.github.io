@@ -36,7 +36,7 @@ async function closeBrowser(): Promise<void> {
   }
 }
 
-/** Module maison (IncomingFilePlugin.java sur Android, IncomingFilePlugin.swift sur iPhone) : le fichier reçu par « Partager > Mediamwa ». */
+/** Module maison (IncomingFilePlugin.java sur Android, IncomingFilePlugin.swift sur iPhone) : le fichier reçu par « Partager > MediaMwa ». */
 interface IncomingFilePlugin {
   take(): Promise<{ path?: string; name?: string }>
   addListener(event: 'received', cb: () => void): Promise<PluginListenerHandle>

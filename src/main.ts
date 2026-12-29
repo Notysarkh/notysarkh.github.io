@@ -65,7 +65,7 @@ async function start() {
     const { needsNativeWelcome } = await import('./services/transfer')
     // Premier lancement de l'appli native (2.0) : la collection est restée dans Chrome, on propose de la récupérer.
     if (await needsNativeWelcome()) await router.replace('/bienvenue-appli')
-    // Fichiers reçus par « Partager > Mediamwa » (transfert, foyer, collection d'un proche).
+    // Fichiers reçus par « Partager > MediaMwa » (transfert, foyer, collection d'un proche).
     startIncomingFiles(router)
     // Raccourcis de l'icône (appui long) : Scanner, Brocante, Chercher.
     void startShortcuts(router)
@@ -111,7 +111,7 @@ async function start() {
 
 declare global {
   interface Window {
-    /** Écran « Mediamwa ne démarre pas » (index.html). */
+    /** Écran « MediaMwa ne démarre pas » (index.html). */
     __mmStartFailed?: (err: unknown) => void
   }
 }

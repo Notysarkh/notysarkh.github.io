@@ -1,4 +1,4 @@
-# Fiche Google Play de Mediamwa
+# Fiche Google Play de MediaMwa
 
 Tout ce qu'il faut pour remplir la console Google Play, à copier-coller.
 Les images sont dans ce dossier ; le paquet à envoyer se fabrique et se signe comme expliqué dans [android-publier.md](../android-publier.md).
@@ -11,7 +11,7 @@ L'appli existe déjà dans la console : pour une nouvelle version, la partie 2 (
 | Champ | Réponse |
 |---|---|
 | Type de compte | **Personnel** (25 $ une fois, pièce d'identité et vérification d'un appareil Android demandées par Google) |
-| Nom de l'application | **Mediamwa** |
+| Nom de l'application | **MediaMwa** |
 | Langue par défaut | **Français – fr-FR** |
 | Application ou jeu | **Application** |
 | Sans frais ou payante | **Sans frais** (définitif : une appli gratuite ne peut plus devenir payante) |
@@ -26,7 +26,7 @@ L'appli existe déjà dans la console : pour une nouvelle version, la partie 2 (
 **Nom de l'application** (30 caractères max)
 
 ```
-Mediamwa
+MediaMwa
 ```
 
 **Description courte** (80 caractères max)
@@ -38,7 +38,7 @@ Scanne et range tes CD, livres, BD, films et jeux. Sans compte, sans pub.
 **Description complète** (4 000 caractères max)
 
 ```
-Mediamwa range toute ta collection : disques, livres, BD, films, jeux vidéo et jeux de société. Sans compte, sans publicité, et tes données restent sur ton téléphone.
+MediaMwa range toute ta collection : disques, livres, BD, films, jeux vidéo et jeux de société. Sans compte, sans publicité, et tes données restent sur ton téléphone.
 
 SCANNE, C'EST IDENTIFIÉ
 • Vise le code-barres : artiste ou auteur, titre, année et pochette sont retrouvés dans de grandes bases publiques (MusicBrainz, BnF, Open Library, Wikidata…).
@@ -94,7 +94,7 @@ Certaines sources facultatives (Discogs, TMDB, OMDb, RAWG, Claude) demandent une
 **Nom**
 
 ```
-Mediamwa
+MediaMwa
 ```
 
 **Description courte**
@@ -106,7 +106,7 @@ Scan and shelve your CDs, books, comics, movies and games. No account, no ads.
 **Description complète**
 
 ```
-Mediamwa organises your whole collection: records, books, comics, movies, video games and board games. No account, no ads, and your data stays on your phone.
+MediaMwa organises your whole collection: records, books, comics, movies, video games and board games. No account, no ads, and your data stays on your phone.
 
 SCAN IT, IT'S IDENTIFIED
 • Point the camera at the barcode: artist or author, title, year and cover are found in large public databases (MusicBrainz, BnF, Open Library, Wikidata…).
@@ -233,12 +233,12 @@ Résultat attendu : **PEGI 3 / Tout public**.
 
 ## 5. Sécurité des données (Contenu de l'application → Sécurité des données)
 
-C'est mon interprétation des règles de Google pour Mediamwa. Relis-la : c'est toi qui la déclares.
+C'est mon interprétation des règles de Google pour MediaMwa. Relis-la : c'est toi qui la déclares.
 
 **Collecte et partage**
 
 - Votre application collecte-t-elle ou partage-t-elle des types de données utilisateur requis ? **Oui**
-  (Pour Google, « collecter » veut dire « faire sortir du téléphone », même vers un service public. Le code-barres ou le titre recherché sort du téléphone, et la photo à lire aussi, avec ta clé Anthropic ou avec une lecture offerte (mode démo, via le relais Cloudflare de Mediamwa). La mise à jour des prix et des avis, « À remplir », « Mes manques » et les nouveautés des séries envoient de même le code ou le titre de chaque objet, un par un : c'est toujours de l'« historique des recherches ».)
+  (Pour Google, « collecter » veut dire « faire sortir du téléphone », même vers un service public. Le code-barres ou le titre recherché sort du téléphone, et la photo à lire aussi, avec ta clé Anthropic ou avec une lecture offerte (mode démo, via le relais Cloudflare de MediaMwa). La mise à jour des prix et des avis, « À remplir », « Mes manques » et les nouveautés des séries envoient de même le code ou le titre de chaque objet, un par un : c'est toujours de l'« historique des recherches ».)
 - Toutes les données collectées sont-elles chiffrées pendant leur transfert ? **Oui** (tout passe en HTTPS)
 - Comment les utilisateurs peuvent-ils demander la suppression de leurs données ? Coche **« Les utilisateurs peuvent demander la suppression de leurs données »** : tout est sur le téléphone. Réglages → « Effacer toute la collection », ou désinstaller l'appli.
 - Lien pour demander la suppression des données :
@@ -300,10 +300,10 @@ Avec un compte **personnel**, Google impose un **test fermé** avant la publicat
 
 ```
 <fr-FR>
-Première version de Mediamwa sur Google Play.
+Première version de MediaMwa sur Google Play.
 </fr-FR>
 <en-US>
-First release of Mediamwa on Google Play.
+First release of MediaMwa on Google Play.
 </en-US>
 ```
 
@@ -315,11 +315,11 @@ First release of Mediamwa on Google Play.
 Une fois le test approuvé, copie le **lien d'inscription** (onglet Testeurs, « Rejoindre sur Android ») et envoie-le avec un message comme celui-ci :
 
 ```
-Salut ! J'ai créé Mediamwa, une appli gratuite pour scanner et ranger ses CD, livres, films et jeux.
+Salut ! J'ai créé MediaMwa, une appli gratuite pour scanner et ranger ses CD, livres, films et jeux.
 Avant de la publier, Google me demande 12 testeurs pendant 14 jours. Tu veux bien m'aider ?
 
 1. Ouvre ce lien sur ton téléphone Android (avec le compte Google que tu m'as donné) : [LIEN]
-2. Touche « Devenir testeur », puis « Télécharger sur Google Play » et installe Mediamwa.
+2. Touche « Devenir testeur », puis « Télécharger sur Google Play » et installe MediaMwa.
 3. Garde l'appli installée au moins 14 jours (pas besoin de t'en servir tous les jours, l'ouvrir de temps en temps suffit).
 
 Pas de compte à créer, pas de pub, tes données restent sur ton téléphone. Merci !
