@@ -52,11 +52,7 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
     <section class="card stack">
       <h2>{{ t('Tes données') }}</h2>
       <p>
-        {{
-          t(
-            'Tes données et tes clés restent sur ton appareil. Pas de compte, pas de serveur, pas de statistiques, pas de publicité, pas de cookies.',
-          )
-        }}
+        {{ t('Tes données et tes clés restent sur ton appareil. Pas de compte, pas de statistiques, pas de publicité, pas de cookies.') }}
       </p>
       <p>{{ t('Une sauvegarde ne quitte l’appareil que si tu l’exportes ; tes clés n’y sont jamais.') }}</p>
       <p v-if="demoConfigured()" class="small">

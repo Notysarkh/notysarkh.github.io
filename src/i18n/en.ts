@@ -86,8 +86,6 @@ export const EN: Record<string, string> = {
   Vider: 'Empty',
   'Effacer toute la collection': 'Delete the whole collection',
   'MediaMwa · version': 'MediaMwa · version',
-  'Données : MusicBrainz, Discogs, Cover Art Archive, BnF, Open Library, Google Books, Open Products Facts, TMDB (non approuvé ni certifié par TMDB), RAWG, OMDb. Sans compte ni serveur.':
-    'Data: MusicBrainz, Discogs, Cover Art Archive, BnF, Open Library, Google Books, Open Products Facts, TMDB (not endorsed or certified by TMDB), RAWG, OMDb. No account, no server.',
   'Sauvegarde prête à être partagée.': 'Backup ready to share.',
   'Fichier « {name} » téléchargé.': 'File "{name}" downloaded.',
   'Import terminé : {added} ajouté(s), {updated} mis à jour, {unchanged} inchangé(s).':
@@ -1335,8 +1333,8 @@ export const EN: Record<string, string> = {
     'Camera denied: allow it in the browser settings, then try again.',
   'Caméra occupée par une autre appli : ferme-la, puis « Réessayer ». Sinon, ferme complètement MediaMwa et rouvre-la.':
     'Camera busy with another app: close it, then "Retry". Otherwise, fully close MediaMwa and reopen it.',
-  'Tes données et tes clés restent sur ton appareil. Pas de compte, pas de serveur, pas de statistiques, pas de publicité, pas de cookies.':
-    'Your data and keys stay on your device. No account, no server, no analytics, no ads, no cookies.',
+  'Tes données et tes clés restent sur ton appareil. Pas de compte, pas de statistiques, pas de publicité, pas de cookies.':
+    'Your data and keys stay on your device. No account, no analytics, no ads, no cookies.',
   'Une sauvegarde ne quitte l’appareil que si tu l’exportes ; tes clés n’y sont jamais.':
     'A backup only leaves the device if you export it; your keys are never in it.',
   'Pour reconnaître un objet, l’appli envoie seulement son code-barres ou le titre tapé aux bases ci-dessous, objet par objet. Jamais ta liste entière, jamais ton nom.':
@@ -1986,7 +1984,7 @@ export const EN: Record<string, string> = {
     'Describe your furniture, work out places: the app tells you where each {one} goes, slot by slot.',
   Bienvenue: 'Welcome',
   'Bienvenue !': 'Welcome!',
-  'Sans compte ni serveur : ta collection reste sur cet appareil.': 'No account, no server: your collection stays on this device.',
+  'Sans compte : ta collection reste sur cet appareil.': 'No account: your collection stays on this device.',
   'Choisis un univers ci-dessous.': 'Choose a universe below.',
   'Scanne tes objets : code-barres, titre ou photo.': 'Scan your items: barcode, title or photo.',
   'Décris tes meubles : l’appli dit où va chacun.': 'Describe your furniture: the app tells you where each item goes.',
@@ -2349,6 +2347,12 @@ export const EN: Record<string, string> = {
   'Sauvegarde trouvée': 'Backup found',
   'appli Android': 'Android app',
   'Sauvegarde auto : appli Android': 'Auto backup: Android app',
+  'Ta sauvegarde auto est en attente': 'Your auto backup is on hold',
+  'Objets sauvegardés : {saved}. Dans ta collection : {count}.': 'Items backed up: {saved}. In your collection: {count}.',
+  'Reprendre les {n} objets': 'Bring back the {n} items',
+  'Remplacer la sauvegarde': 'Replace the backup',
+  'Sauvegarde illisible.': 'Backup unreadable.',
+  'en attente': 'on hold',
   'Où : {place}': 'Where: {place}',
   'Le fichier choisi n’est plus accessible : choisis à nouveau l’emplacement.':
     'The chosen file can no longer be reached: choose the location again.',

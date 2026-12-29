@@ -2,7 +2,7 @@
 
 Application web installable (PWA) pour **scanner, identifier, classer et ranger** une collection, dans **5 univers** : 🎵 Musique, 📚 Livres et BD, 🎬 Films, 🎮 Jeux vidéo, 🎲 Jeux de société.
 
-Tout fonctionne **dans le navigateur** : pas de serveur, pas de compte, données stockées sur l'appareil.
+Tout fonctionne **dans le navigateur** : pas de compte, données stockées sur l'appareil.
 
 **Adresse de l'appli : https://notysarkh.github.io/**
 

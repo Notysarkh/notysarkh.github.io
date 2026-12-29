@@ -6,6 +6,7 @@ const knownMissing = new Set<string>()
 </script>
 
 <script setup lang="ts">
+import BackupHeld from '../components/BackupHeld.vue'
 import Mwa from '../components/Mwa.vue'
 import MwaPlay from '../components/MwaPlay.vue'
 import { digitalBadge } from '../lib/digital'
@@ -236,7 +237,7 @@ async function open(media: MediaKind) {
       <div class="mwa-line">
         <Mwa face="happy" :size="48" /><strong class="welcome-title">{{ t('Bienvenue !') }}</strong>
       </div>
-      <p>{{ t('Sans compte ni serveur : ta collection reste sur cet appareil.') }}</p>
+      <p>{{ t('Sans compte : ta collection reste sur cet appareil.') }}</p>
       <ol>
         <li>{{ t('Choisis un univers ci-dessous.') }}</li>
         <li>{{ t('Scanne tes objets : code-barres, titre ou photo.') }}</li>
@@ -252,6 +253,7 @@ async function open(media: MediaKind) {
       <p v-if="restoreError" role="alert">{{ restoreError }}</p>
     </section>
     <template v-if="!searching">
+      <BackupHeld />
       <InstallHint v-if="apple" :item-count="itemCount" />
       <LoanReminder :all="all" />
 
