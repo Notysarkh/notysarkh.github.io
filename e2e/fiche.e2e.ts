@@ -127,3 +127,17 @@ test('coffret de série : changer de série ne garde pas les saisons de la premi
   await page.getByRole('button', { name: 'TEST Courte' }).click()
   await expect(page.getByRole('button', { name: /2 saisons/ })).toBeVisible()
 })
+
+test('fiche : l’onglet Collection reste allumé, et « Modifier » donne le formulaire tout de suite', async ({ page }) => {
+  await fill(page, [item('a', 'TEST Fiche', { rating: 80 })])
+  await page.goto('/#/cd/a')
+  const tab = page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: /Collection/ })
+  await expect(tab).toHaveClass(/\bactive\b/)
+  await page.getByRole('button', { name: 'Modifier' }).click()
+  // Une seule note à l'écran (celle du formulaire), et le premier champ visible sans défiler.
+  await expect(page.getByText('Ma note', { exact: true })).toHaveCount(0)
+  await expect(page.getByLabel('Ma note sur 100')).toHaveCount(1)
+  await expect(page.getByLabel(/^Titre de l.album/)).toBeInViewport()
+  await page.getByRole('button', { name: 'Annuler' }).click()
+  await expect(page.getByText('Ma note', { exact: true })).toHaveCount(1)
+})

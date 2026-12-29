@@ -95,6 +95,9 @@ describe('mode Brocante', () => {
     expect(
       findSameWork(all, { ...cd({}), media: 'jeu', title: 'Ōkami HD', artist: 'X', platform: 'switch' } as CdDraft).map((c) => c.id),
     ).toEqual(['j1'])
+    // Un autre tome de la même série n'est pas cette œuvre.
+    const tome = (volume: number) => cd({ id: `t${volume}`, media: 'livre', title: 'One Piece', volume })
+    expect(findSameWork([tome(1), tome(2)], tome(2)).map((c) => c.id)).toEqual(['t2'])
     expect(ownedAs(all[1])).toBe('en Vinyle 33 tours')
     expect(ownedAs(all[2])).toBe('sur PlayStation 2')
   })

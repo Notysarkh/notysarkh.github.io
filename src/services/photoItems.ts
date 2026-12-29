@@ -10,6 +10,7 @@ import { searchByText } from './identify'
 import { withSupport } from './scanQueue'
 import { settings } from './settings'
 import type { SeenItem } from './vision'
+import { numbersOf } from './gaps'
 import { t } from '../i18n'
 import { boardDraft } from '../lib/boardGames'
 import { searchBoardGames } from './boardSearch'
@@ -36,6 +37,22 @@ export const key = (title: string): string => bareKey(title) || normalizeText(ti
 
 const sameCreator = (a?: string, b?: string) => !a || !b || similarity(normalizeText(a), normalizeText(b)) >= 0.6
 
+/** Numéro de tome d'une fiche, ou écrit dans son titre (« One Piece T03 », liste importée). */
+export function volumeOf(c: { title: string; volume?: number }): number | undefined {
+  const written = normalizeText(c.title).match(/\b(?:t|tome|vol|volume|n)\s?0*(\d{1,3})\b/)?.[1]
+  return c.volume ?? (written ? Number(written) : undefined)
+}
+
+type Numbered = Pick<Cd, 'volume' | 'seasons'>
+/** Deux numéros différents d'une même série (tome 2 et tome 3) : jamais le même objet. Un numéro inconnu n'exclut rien. */
+export function otherVolume(a: Numbered, b: Numbered): boolean {
+  const [x, y] = [numbersOf(a), numbersOf(b)]
+  return x.length > 0 && y.length > 0 && !x.some((n) => y.includes(n))
+}
+
+/** Livre ancien : la notice décrit souvent l'ensemble des volumes, le tome lu n'y est pas. */
+const isOld = (seen: Pick<SeenItem, 'year'>) => (seen.year ?? 9999) < 1900
+
 /** Le titre du catalogue est-il celui qui a été lu, au besoin allongé (« De l'esprit. [Par C.-A. Helvétius.] ») ? */
 function sameWork(read: string, found: string, close = 0.8): boolean {
   const [t, k] = [key(plainLetters(read)), key(plainLetters(found))]
@@ -46,9 +63,25 @@ function sameWork(read: string, found: string, close = 0.8): boolean {
  * Le résultat le plus proche de ce qui a été lu : titre identique (et, à égalité, auteur / artiste le plus proche),
  * sinon le plus ressemblant s'il l'est assez.
  */
-export function bestCandidate(cands: Candidate[], seen: Pick<SeenItem, 'title' | 'creator' | 'year' | 'publisher'>): Candidate | undefined {
+export function bestCandidate(
+  cands: Candidate[],
+  seen: Pick<SeenItem, 'title' | 'creator' | 'year' | 'publisher' | 'volume'>,
+): Candidate | undefined {
   const t = key(plainLetters(seen.title))
   const creatorScore = (c: Candidate) => (seen.creator ? similarity(normalizeText(c.draft.artist), normalizeText(seen.creator)) : 0)
+  // Tome lu (« One Piece 12 ») : ce tome de cette série d'abord, sous son propre titre ; jamais un autre tome.
+  if (seen.volume && !isOld(seen)) {
+    const right = cands.filter(
+      (c) =>
+        volumeOf(c.draft) === seen.volume &&
+        (key(c.draft.series ?? '') === t || sameWork(seen.title, c.draft.title)) &&
+        (sameCreator(c.draft.artist, seen.creator) || normalizeText(c.draft.artist).includes(normalizeText(seen.creator!))),
+    )
+    // La première base qui l'a (celle du pays de la collection) ; chez elle, une notice avec code-barres de préférence.
+    const source = (c: Candidate) => c.key.split(':')[0]
+    if (right.length) return right.find((c) => c.draft.barcode && source(c) === source(right[0])) ?? right[0]
+    cands = cands.filter((c) => (volumeOf(c.draft) ?? seen.volume) === seen.volume)
+  }
   const maker = (c: Candidate) => publisherMatch(seen.publisher, c.draft.label) ?? 0
   // Livre dont l'année est lue : une notice de cette année passe avant un titre identique d'une autre édition. Les
   // catalogues allongent les titres anciens (« Dictionnaire de cas de conscience, ou Décisions… ») : le début suffit.
@@ -72,18 +105,19 @@ export function bestCandidate(cands: Candidate[], seen: Pick<SeenItem, 'title' |
   return scored[0] && scored[0].title >= 0.6 ? scored[0].c : undefined
 }
 
-/** Deux objets lus sont-ils le même (même titre ; même console, ou même auteur / artiste s'ils sont connus) ? */
+/** Deux objets lus sont-ils le même (même titre, et pas un autre tome ; même console, ou même auteur / artiste s'ils sont connus) ? */
 export function sameItem(
-  a: { title: string; platform?: Platform; creator?: string },
-  b: { title: string; platform?: Platform; creator?: string },
+  a: { title: string; platform?: Platform; creator?: string; volume?: number },
+  b: { title: string; platform?: Platform; creator?: string; volume?: number },
 ): boolean {
+  if (otherVolume(a, b)) return false
   return key(a.title) === key(b.title) && (!a.platform || !b.platform || a.platform === b.platform) && sameCreator(a.creator, b.creator)
 }
 
-type Owned = { title: string; platform?: Platform; creator?: string }
+type Owned = { title: string; platform?: Platform; creator?: string; volume?: number }
 
 /**
- * Prépare la recherche d'un objet dans la collection : même univers, même titre, même console ou même auteur.
+ * Prépare la recherche d'un objet dans la collection : même univers, même titre (et pas un autre tome), même console ou même auteur.
  * Les titres sont préparés une fois, pour chercher toute une liste de résultats.
  */
 export function ownedFinder(all: readonly Cd[], media: MediaKind): (item: Owned) => Cd | undefined {
@@ -100,6 +134,7 @@ export function ownedFinder(all: readonly Cd[], media: MediaKind): (item: Owned)
       .get(key(item.title))
       ?.find(
         (c) =>
+          !otherVolume(item, c) &&
           (media !== 'jeu' || !item.platform || !c.platform || c.platform === item.platform) &&
           (media === 'jeu' || sameCreator(item.creator, c.artist)),
       )
@@ -126,6 +161,12 @@ export async function searchItems(seen: SeenItem, media: MediaKind, code?: strin
   if (media === 'societe') return searchBoardGames(seen.title, seen.creator, seen.board, 'high', code)
   if (media === 'livre') {
     const title = plainLetters(seen.title)
+    // Tome lu : la BnF le trouve avec son numéro (« One Piece 12 »), sinon elle donne d'autres tomes de la série.
+    if (seen.volume && !isOld(seen)) {
+      const numbered = await searchBooks(`${title} ${seen.volume}`, seen.creator ?? '', seen)
+      const right = bestCandidate(numbered, seen)
+      if (right && volumeOf(right.draft) === seen.volume) return [right, ...numbered.filter((c) => c !== right)]
+    }
     const found = await searchBooks(title, seen.creator ?? '', seen)
     // L'auteur lu a pu être mal écrit : on réessaie avec le titre seul.
     return found.length || !seen.creator ? found : searchBooks(title, '', seen)
@@ -255,6 +296,23 @@ export function otherEdition({ seen, chosen }: PhotoItem): boolean {
 }
 
 /**
+ * Le numéro lu (tome, saison), porté sur le résultat trouvé. Notice d'un livre sans numéro : elle peut être celle d'un
+ * autre tome ; son code-barres, ses pages et sa couverture ne sont pas repris, et `doubt` le dit.
+ */
+export function withReadVolume(
+  draft: CdDraft,
+  seen: Pick<SeenItem, 'title' | 'volume' | 'year'>,
+  media: MediaKind,
+): { draft: CdDraft; doubt: boolean } {
+  if (!seen.volume || (media !== 'livre' && media !== 'video') || draft.volume != null) return { draft, doubt: false }
+  if (media === 'livre' && isOld(seen)) return { draft: { ...draft, volume: seen.volume }, doubt: false }
+  const numbered = { ...draft, series: draft.series ?? seen.title, volume: seen.volume }
+  if (media === 'video' || volumeOf(draft) === seen.volume) return { draft: numbered, doubt: false }
+  const { barcode: _barcode, pages: _pages, ...rest } = numbered
+  return { draft: { ...rest, coverUrls: [] }, doubt: true }
+}
+
+/**
  * La fiche à ajouter : le résultat retenu (ou le titre lu seul), avec la console (jeux) ou le support (films,
  * musique) choisis. Identifiée si la lecture est sûre et un résultat trouvé ; sinon « à vérifier ».
  */
@@ -273,10 +331,9 @@ export function draftForPhotoItem(
     const support = choice.support ?? item.seen.support
     if (support) base = withSupport(base, support)
   }
-  // Un tome lu sur un livre ancien est gardé même sans série : la notice décrit l'ensemble des volumes.
-  if (media === 'livre' && item.seen.volume && base.volume == null && (base.series || (item.seen.year ?? 9999) < 1900)) {
-    base.volume = item.seen.volume
-  }
+  const numbered = withReadVolume(base, item.seen, media)
+  base = numbered.draft
+  if (numbered.doubt) missing = 'Tome à vérifier'
   if (otherEdition(item)) missing = 'Édition à vérifier'
   const sure = !!item.chosen && item.seen.confidence !== 'basse' && !missing
   return {

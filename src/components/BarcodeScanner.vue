@@ -118,6 +118,12 @@ async function start() {
   }
 }
 
+/** « Scanner un code-barres » : la pause d'un code d'avant (tapé, ou lu avant l'arrêt) ne vaut plus. */
+function open() {
+  emit('resume')
+  void start()
+}
+
 function stop() {
   generation++
   clearTimeout(timer)
@@ -299,7 +305,7 @@ defineExpose({ start, stop, snapshot, running })
       <div v-if="status === 'starting'" class="starting">{{ t('Démarrage de la caméra…') }}</div>
     </div>
 
-    <button v-if="status === 'idle' || status === 'error'" class="btn btn-primary btn-big" @click="start">
+    <button v-if="status === 'idle' || status === 'error'" class="btn btn-primary btn-big" @click="open">
       <Icon name="camera" /> {{ status === 'error' ? t('Relancer la caméra') : t('Scanner un code-barres') }}
     </button>
     <p v-if="status === 'error'" class="notice notice-danger">{{ errorMessage }}</p>

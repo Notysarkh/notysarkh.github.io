@@ -73,4 +73,22 @@ describe('photo : musique, livres, films', () => {
     )
     expect(d).toMatchObject({ media: 'livre', title: 'Les Vieux Fourneaux', artist: 'Lupano', volume: 4, status: 'a_verifier' })
   })
+
+  it('série : le tome lu, jamais un autre', () => {
+    const op = (volume: number | undefined, d: Partial<CdDraft> = {}) =>
+      cand(`v${volume}`, { media: 'livre', title: 'One piece', artist: 'Eiichiro Oda', volume, barcode: `97800000000${volume ?? 0}`, ...d })
+    const seen = { title: 'One Piece', creator: 'Eiichiro Oda', volume: 12, confidence: 'haute' as const }
+    // Le tome a son propre titre au catalogue, la série est à part.
+    const right = op(12, { title: 'La légende est en marche', series: 'One piece' })
+    expect(bestCandidate([op(undefined), op(2), right], seen)).toBe(right)
+    expect(bestCandidate([op(2), op(3)], seen)).toBeUndefined()
+    // Notice sans numéro : le tome lu est gardé, pas le code-barres d'on ne sait quel tome.
+    const d = draftForPhotoItem({ seen, candidates: [], chosen: op(undefined, { coverUrls: ['x'] }) }, 'livre')
+    expect(d).toMatchObject({ series: 'One Piece', volume: 12, coverUrls: [], status: 'a_verifier' })
+    expect(d.barcode).toBeUndefined()
+    expect(sameItem(seen, { ...seen, volume: 13 })).toBe(false)
+    const mine = [{ media: 'livre', title: 'One Piece', artist: 'Eiichiro Oda', volume: 1 }] as Cd[]
+    expect(alreadyOwnedItem(mine, 'livre', seen)).toBeUndefined()
+    expect(alreadyOwnedItem(mine, 'livre', { ...seen, volume: 1 })).toBeTruthy()
+  })
 })

@@ -25,8 +25,9 @@ import PhotoCapture from '../components/PhotoCapture.vue'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
 import ScanAnswer from '../components/ScanAnswer.vue'
 import ShelfIcon from '../components/ShelfIcon.vue'
+import ShelfModels from '../components/ShelfModels.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
-import { db } from '../db/database'
+import { db, newId } from '../db/database'
 import type { Cd, ScanItem } from '../db/types'
 import { fmtDate, fmtTime, plural, shown as shownName, t } from '../i18n'
 import { signal } from '../lib/feedback'
@@ -35,6 +36,7 @@ import { fuzzyFilter } from '../lib/fuzzy'
 import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { normalizeText } from '../lib/text'
+import { newFurniture, type Furniture, type FurnitureModel } from '../layout/furniture'
 import { useAllItems } from '../services/allItems'
 import { demoStepLabel } from '../services/demo'
 import {
@@ -52,7 +54,7 @@ import { photoSize, readerReady, readPhoto } from '../services/photoReader'
 import { noteRecentAdds } from '../services/recentAdds'
 import { finalDraft, isReady } from '../services/scanQueue'
 import { stepsBackTo } from '../services/screenState'
-import { settings } from '../services/settings'
+import { currentMedia, saveSetting, settings } from '../services/settings'
 import {
   addOwned,
   addReads,
@@ -87,6 +89,22 @@ const universeOrder = useUniverseOrder()
 
 const freeList = computed(() => settings.furniture.filter((f) => f.freeShelving))
 const { furnitureId, level, step, way, slotIndex } = toRefs(session)
+
+const plain = (list: Furniture[]) => JSON.parse(JSON.stringify(list)) as Furniture[]
+/** Ce meuble se range désormais sur place : l'appli n'y calcule plus rien, les places déjà notées restent. */
+async function useFurniture(f: Furniture) {
+  const set = (free: true | undefined) =>
+    saveSetting(
+      'furniture',
+      plain(settings.furniture).map((x) => (x.id === f.id ? { ...x, freeShelving: free } : x)),
+    )
+  await set(true)
+  offerUndo(t('« {name} » : rangé sur place', { name: f.name }), () => set(undefined))
+}
+async function addFurniture(model: FurnitureModel) {
+  const f = { ...newFurniture(model, newId(), settings.furniture, currentMedia()), freeShelving: true }
+  await saveSetting('furniture', [...plain(settings.furniture), f])
+}
 /** Arrivée depuis un meuble, une fiche ou la liste des niveaux. */
 if (route.query.meuble) {
   const id = String(route.query.meuble)
@@ -134,7 +152,8 @@ const lines = computed(() => (draft.value ? linesOf(draft.value, all.value, scan
 const started = computed(() => lines.value.length > 0)
 /** L'univers des tranches de la photo, et des codes inconnus : d'après ce qui est déjà sur le niveau. */
 const media = computed({
-  get: () => (session.media || (furniture.value ? likelyMedia(all.value, furniture.value, level.value) : 'cd')) as MediaKind,
+  get: () =>
+    (session.media || (furniture.value ? likelyMedia(all.value, furniture.value, level.value, currentMedia()) : 'cd')) as MediaKind,
   set: (m: MediaKind) => (session.media = m),
 })
 const capture = ref<InstanceType<typeof PhotoCapture>>()
@@ -393,17 +412,13 @@ function otherLevel() {
       <template v-else>{{ furniture.name }} · {{ t('niveau {n}', { n: level }) }}</template>
     </h1>
 
-    <!-- Aucun meuble rangé sur place -->
+    <!-- Aucun meuble rangé sur place : en choisir un, ou en créer un, sans quitter l'écran -->
     <section v-if="!freeList.length" class="card stack">
-      <p>{{ t('Aucun meuble n’est rangé sur place.') }}</p>
-      <p class="small muted">
-        {{
-          t(
-            'Dans Mes meubles, ouvre un meuble et choisis « Rangement : Sur place ». L’appli n’y calculera rien : tu scannes ce qui y est déjà.',
-          )
-        }}
-      </p>
-      <RouterLink to="/rangement/meubles" class="btn"><ShelfIcon /> {{ t('Mes meubles') }}</RouterLink>
+      <h2 class="sub">{{ t('Quel meuble scanner ?') }}</h2>
+      <button v-for="f in settings.furniture" :key="f.id" class="btn door" @click="useFurniture(f)"><ShelfIcon /> {{ f.name }}</button>
+      <h3 v-if="settings.furniture.length" class="sub">{{ t('Un nouveau meuble') }}</h3>
+      <ShelfModels @pick="addFurniture" />
+      <RouterLink to="/rangement/meubles" class="small">{{ t('Autres modèles et dimensions sur mesure') }}</RouterLink>
     </section>
 
     <!-- 1. Choix du niveau -->

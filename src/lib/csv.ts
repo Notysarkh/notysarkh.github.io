@@ -35,8 +35,11 @@ export function parseCsv(input: string): string[][] {
         i++
       } else if (ch === '"') inQuotes = false
       else cell += ch
-    } else if (ch === '"') inQuotes = true
-    else if (ch === sep) {
+    } else if (ch === '"' && !cell.trim()) {
+      // Un guillemet au milieu d'une cellule n'en ouvre pas : « 12" » est la taille d'un vinyle.
+      cell = ''
+      inQuotes = true
+    } else if (ch === sep) {
       row.push(cell)
       cell = ''
     } else if (ch === '\n' || ch === '\r') {

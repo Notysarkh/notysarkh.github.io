@@ -1655,9 +1655,6 @@ export const EN: Record<string, string> = {
   '✓ {title} : n° {n}': '✓ {title}: no. {n}',
   '{title} est déjà noté sur ce niveau (n° {n}).': '{title} is already noted on this shelf (no. {n}).',
   'Code « {code} » non reconnu.': 'Code “{code}” not recognised.',
-  'Aucun meuble n’est rangé sur place.': 'No furniture is shelved on the spot.',
-  'Dans Mes meubles, ouvre un meuble et choisis « Rangement : Sur place ». L’appli n’y calculera rien : tu scannes ce qui y est déjà.':
-    "In My furniture, open a piece and choose “Shelving: On the spot”. The app won't work anything out there: you scan what's already on it.",
   Meuble: 'Furniture',
   'Niveau {n}': 'Shelf {n}',
   'Scanner ce niveau': 'Scan this shelf',
@@ -2741,6 +2738,12 @@ export const EN: Record<string, string> = {
   'Le bilan': 'The summary',
   'Avant tout changement, tu vois les nouveaux, ceux qui viennent d’ailleurs et ceux qui n’ont pas été vus. Rien ne bouge avant « Valider ».':
     'Before anything changes, you see the new items, those from elsewhere and those not seen. Nothing moves until you confirm.',
+  'Tome à vérifier': 'Check the volume',
+  'Aucun code-barres ne manque.': 'No barcode is missing.',
+  'Vider la liste': 'Clear the list',
+  'Quel meuble scanner ?': 'Which furniture to scan?',
+  'Un nouveau meuble': 'A new one',
+  '« {name} » : rangé sur place': '“{name}”: shelved on the spot',
   'Pas vu ?': 'Not seen?',
   'Un objet pas vu garde sa place, sauf si tu le retires. Un niveau validé peut être annulé pendant un jour.':
     'An item that was not seen keeps its place unless you remove it. A confirmed level can be undone for a day.',

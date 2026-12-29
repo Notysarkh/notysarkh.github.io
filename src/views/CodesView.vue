@@ -123,7 +123,7 @@ async function none() {
 
     <template v-else-if="done">
       <p class="notice notice-ok" role="status">
-        {{ plural(added, '{n} code-barres ajouté.', '{n} codes-barres ajoutés.') }}
+        {{ order.length ? plural(added, '{n} code-barres ajouté.', '{n} codes-barres ajoutés.') : t('Aucun code-barres ne manque.') }}
       </p>
       <button v-if="left" class="btn btn-primary" @click="start">
         {{ plural(left, 'Reprendre la fiche passée', 'Reprendre les {n} fiches passées') }}

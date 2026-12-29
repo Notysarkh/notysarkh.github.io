@@ -322,8 +322,9 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
           <StatusBadge :status="edited.status" />
           <span v-if="live?.digital" class="badge badge-info digital-badge"><Icon name="cloud" /> {{ digitalBadge(live) }}</span>
         </div>
+        <!-- En modification, le formulaire suit le titre : ce qui se règle en lecture (pile, note, place) attend. -->
         <!-- Où j'en suis (À lire / À voir…) : juste sous la photo, sur toute la largeur pour ne pas serrer le titre. -->
-        <PileSwitch v-if="live" :cd="live" class="head-pile" />
+        <PileSwitch v-if="live && !editing" :cd="live" class="head-pile" />
         <!-- Lecture d'abord : le formulaire ne s'ouvre qu'avec « Modifier ». -->
         <div v-if="!editing" class="row read-actions head-more">
           <EnjoyButton v-if="live" :cd="live" part="mark" class="grow" />
@@ -339,7 +340,7 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
           </button>
           <button class="btn act del" :aria-label="t('Supprimer')" :title="t('Supprimer')" @click="remove"><Icon name="trash" /></button>
         </div>
-        <ItemFacts v-if="live" :live="live" :shown-cd="edited" class="head-more" />
+        <ItemFacts v-if="live && !editing" :live="live" :shown-cd="edited" class="head-more" />
       </div>
 
       <section v-if="photoOpen" class="card stack">
@@ -350,7 +351,7 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
 
       <StreamSheet ref="streamSheet" />
 
-      <ItemPlace v-if="live" :key="live.id" :cd="live" />
+      <ItemPlace v-if="live && !editing" :key="live.id" :cd="live" />
 
       <CompleteOnline
         v-if="live && completing"
