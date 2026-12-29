@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import type { CdDraft } from '../db/types'
 import { barcodeCell } from '../lib/barcode'
+import { parseCsv } from '../lib/csv'
 import { isOwnExport } from './csvExport'
 import { settings } from './settings'
 import {
@@ -519,6 +520,19 @@ describe('déjà dans la collection', () => {
     expect(owned(cd('Best of', 'ABBA'))).toBe(false)
     expect(owned(cd('Harry Potter', 'Rowling, J. K.', { media: 'livre' }))).toBe(true)
     expect(owned(cd('Harry Potter', 'Auteur inconnu', { media: 'livre' }))).toBe(true)
+  })
+  it('un autre tome de la série n’est pas déjà là', () => {
+    const tome = (volume?: number) => cd('One Piece', 'Eiichiro Oda', { media: 'livre', series: 'One Piece', volume })
+    const owned = ownedIn([tome(1)])
+    expect([owned(tome(1)), owned(tome(2)), owned(tome())]).toEqual([true, false, true])
+  })
+  it('« 12" » (vinyle) dans une cellule collée n’avale pas les lignes suivantes', () => {
+    const rows = parseCsv('Artiste\tTitre\tFormat\nA\tUn\t12" LP\nB\tDeux\t"CD, ""Ltd""\tpromo"\nC\tTrois\tCD')
+    expect(rows.slice(1)).toEqual([
+      ['A', 'Un', '12" LP'],
+      ['B', 'Deux', 'CD, "Ltd"\tpromo'],
+      ['C', 'Trois', 'CD'],
+    ])
   })
   it('jeux : même console, quel que soit l’éditeur', () => {
     const owned = ownedIn([cd('Okami', 'Capcom', { media: 'jeu', platform: 'ps2' })])

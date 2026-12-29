@@ -41,7 +41,7 @@ async function addUnknown(code: string) {
     <form class="row" @submit.prevent="submitTyped">
       <input
         v-model="typed"
-        class="grow"
+        class="grow code-field"
         inputmode="numeric"
         autocomplete="off"
         :placeholder="t('…ou tape le code-barres')"

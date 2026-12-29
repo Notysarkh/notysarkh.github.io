@@ -49,7 +49,7 @@ const owned = computed(
   () =>
     new Set(
       props.results
-        .filter((c) => isOwned.value({ title: c.draft.title, platform: c.draft.platform, creator: c.draft.artist }))
+        .filter((c) => isOwned.value({ title: c.draft.title, platform: c.draft.platform, creator: c.draft.artist, volume: c.draft.volume }))
         .map((c) => c.key),
     ),
 )

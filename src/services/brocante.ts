@@ -14,7 +14,7 @@ import { identifyFilm } from './films'
 import { identifyGame } from './games'
 import { enrichCandidate, identifyBarcode } from './identify'
 import { addCd } from './collection'
-import { draftForPhotoItem } from './photoItems'
+import { draftForPhotoItem, otherVolume } from './photoItems'
 import { pickSuggestion, SUGGESTED_RULE } from './prices'
 import { matchWish, removeWish, sameCreator, workKey, type Wish } from './wishlist'
 import { gapForItem, type ItemGap } from './gaps'
@@ -123,7 +123,7 @@ function ownedObject(cd: Cd): string {
 /**
  * Les objets de la collection qui sont la même œuvre : même album MusicBrainz, sinon même titre (sans les mentions
  * d'édition) et même artiste / auteur / réalisateur ; pour un jeu, même titre sur n'importe quelle console.
- * L'objet exact (même code-barres) n'en fait pas partie.
+ * L'objet exact (même code-barres) n'en fait pas partie, ni un autre tome de la même série.
  */
 export function findSameWork(all: Cd[], draft: CdDraft, exclude: Cd[] = []): Cd[] {
   const media = mediaOf(draft)
@@ -131,7 +131,7 @@ export function findSameWork(all: Cd[], draft: CdDraft, exclude: Cd[] = []): Cd[
   if (!t) return []
   const skip = new Set(exclude.map((c) => c.id))
   return all.filter((c) => {
-    if (skip.has(c.id) || mediaOf(c) !== media) return false
+    if (skip.has(c.id) || mediaOf(c) !== media || otherVolume(c, draft)) return false
     if (draft.mbReleaseGroupId && c.mbReleaseGroupId) return draft.mbReleaseGroupId === c.mbReleaseGroupId
     if (workKey(c.title) !== t) return false
     return media === 'jeu' || sameCreator(draft.artist, c.artist)

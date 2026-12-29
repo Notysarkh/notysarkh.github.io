@@ -308,7 +308,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
       <form class="row" @submit.prevent="onCode(typedCode)">
         <input
           v-model="typedCode"
-          class="grow"
+          class="grow code-field"
           inputmode="numeric"
           autocomplete="off"
           :placeholder="t('Code-barres')"

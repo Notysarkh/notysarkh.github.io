@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Icon from '../components/Icon.vue'
+import Mwa from '../components/Mwa.vue'
 import EnrichPanel from '../components/EnrichPanel.vue'
 import UniverseChips from '../components/UniverseChips.vue'
 import { useAllItems } from '../services/allItems'
@@ -55,7 +56,13 @@ const SHOWN = 30
     <h1><Icon name="wrench" /> {{ t('À remplir') }}</h1>
     <UniverseChips v-if="universes.length > 1" v-model="filter" :options="universes" :counts="counts" />
 
-    <section class="card stack">
+    <section v-if="!all.length" class="card stack">
+      <p class="mwa-line">
+        <Mwa face="asleep" :size="48" /><span>{{ t('Ta collection est vide.') }}</span>
+      </p>
+      <RouterLink to="/scan" class="btn btn-primary"><Icon name="scan" /> {{ t('Scanner') }}</RouterLink>
+    </section>
+    <section v-else class="card stack">
       <div class="score">
         <span class="grow"
           ><strong>{{ plural(summary.complete, '{n} fiche complète', '{n} fiches complètes') }}</strong>

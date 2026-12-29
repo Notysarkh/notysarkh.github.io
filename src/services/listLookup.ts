@@ -12,7 +12,7 @@ import { identifyGame } from './games'
 import { enrichCandidate, identifyBarcode, identifyByCatalog } from './identify'
 import type { ListRow } from './listImport'
 import { sameCodeMatches } from './missingSearch'
-import { resolveSeenItem } from './photoItems'
+import { resolveSeenItem, withReadVolume } from './photoItems'
 
 // Recherche en ligne d'une ligne de tableur importée, de la plus sûre à la moins sûre :
 // - musique : code-barres, puis numéro de catalogue (MusicBrainz sans clé ; Discogs avec le jeton), puis titre ;
@@ -46,8 +46,10 @@ export async function lookupListRow(row: ListRow, media: MediaKind): Promise<CdD
     const c = sameCodeMatches(cands, d as Cd).find((x) => !d.platform || !x.draft.platform || x.draft.platform === d.platform)
     if (c) return (c.enriched ? c : await enrichCandidate(c).catch(() => c)).draft
   }
-  const found = await resolveSeenItem({ title: d.title, platform: d.platform, creator, confidence: 'haute' }, media)
-  return found.chosen?.draft
+  const seen = { title: d.title, platform: d.platform, creator, volume: d.volume, confidence: 'haute' as const }
+  const found = await resolveSeenItem(seen, media)
+  // Tome de la liste : jamais le code-barres ni la couverture d'un autre tome.
+  return found.chosen && withReadVolume(found.chosen.draft, seen, media).draft
 }
 
 async function byCode(code: string, media: MediaKind, d: CdDraft): Promise<Candidate[]> {

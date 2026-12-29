@@ -158,15 +158,15 @@ export async function removeFromShelf(cd: Cd, furniture: Furniture[]): Promise<(
 
 /**
  * L'univers où chercher un code inconnu : celui qui domine sur ce niveau, sinon dans le meuble, sinon celui réglé
- * pour le meuble. Pas l'univers ouvert à l'écran : un jeu scanné dans « Tiroirs jeux » partait dans Musique.
+ * pour le meuble. L'univers ouvert à l'écran (`current`) ne sert que pour un meuble encore vide et sans univers : un jeu scanné dans « Tiroirs jeux » partait dans Musique.
  */
-export function likelyMedia(all: Cd[], f: Furniture, level: number): MediaKind {
+export function likelyMedia(all: Cd[], f: Furniture, level: number, current: MediaKind = 'cd'): MediaKind {
   const main = (items: Cd[]): MediaKind | undefined => {
     const count = new Map<MediaKind, number>()
     for (const c of items) count.set(mediaOf(c), (count.get(mediaOf(c)) ?? 0) + 1)
     return [...count].sort((a, b) => b[1] - a[1])[0]?.[0]
   }
-  return main(levelItems(all, levelSlots(f, level))) ?? main(all.filter((c) => c.location?.furnitureId === f.id)) ?? f.media ?? 'cd'
+  return main(levelItems(all, levelSlots(f, level))) ?? main(all.filter((c) => c.location?.furnitureId === f.id)) ?? f.media ?? current
 }
 
 /** Place prise dans la rangée (mm) et largeur de la rangée : un simple avertissement si elle déborde. */

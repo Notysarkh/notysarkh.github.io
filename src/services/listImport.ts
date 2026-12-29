@@ -13,7 +13,7 @@ import { guessSortName } from '../lib/sortName'
 import { videoSize } from './films'
 import { gameSize } from './games'
 import { pileCell, pileStatusesFor } from './pile'
-import { key as titleKey } from './photoItems'
+import { key as titleKey, otherVolume } from './photoItems'
 import { settings } from './settings'
 import { sameCreator } from './wishlist'
 import { t } from '../i18n'
@@ -973,7 +973,7 @@ export function digitalRows(rows: ListRow[], store: string, all: Cd[]): { rows: 
   let known = 0
   for (const raw of rows) {
     const row = asDigital(raw, store)
-    const k = `${sameKey(row.draft)}|${row.draft.media === 'jeu' ? '' : wordsOf(row.draft.artist)}`
+    const k = `${sameKey(row.draft)}|${row.draft.media === 'jeu' ? '' : wordsOf(row.draft.artist)}|${row.draft.volume ?? ''}`
     if (seen.has(k)) continue
     seen.add(k)
     const matches = find(row.draft)
@@ -998,15 +998,16 @@ const wordsOf = (name: string) => normalizeText(name).split(' ').sort().join(' '
 
 /**
  * Repère ce qui est déjà dans la collection. Musique, livres et films : l'artiste ou l'auteur compte aussi (deux groupes
- * ont chacun leur « Greatest Hits »). Jeux : la console suffit, l'éditeur change d'un pays à l'autre.
+ * ont chacun leur « Greatest Hits »). Un autre tome de la même série
+ * n'est pas le même objet. Jeux : la console suffit, l'éditeur change d'un pays à l'autre.
  */
-export function ownedIn(all: Pick<Cd, 'title' | 'platform' | 'media' | 'artist'>[]): (d: CdDraft) => boolean {
+export function ownedIn(all: Pick<Cd, 'title' | 'platform' | 'media' | 'artist' | 'volume' | 'seasons'>[]): (d: CdDraft) => boolean {
   const find = ownedFinder(all)
   return (d) => find(d).length > 0
 }
 
 /** Les fiches trouvées. Auteur inconnu dans la liste (Kindle ne le donne pas) : le titre seul compte. */
-function ownedFinder<T extends Pick<Cd, 'title' | 'platform' | 'media' | 'artist'>>(all: T[]): (d: CdDraft) => T[] {
+function ownedFinder<T extends Pick<Cd, 'title' | 'platform' | 'media' | 'artist' | 'volume' | 'seasons'>>(all: T[]): (d: CdDraft) => T[] {
   const byKey = new Map<string, T[]>()
   for (const c of all) {
     const k = sameKey(c)
@@ -1015,7 +1016,7 @@ function ownedFinder<T extends Pick<Cd, 'title' | 'platform' | 'media' | 'artist
     else byKey.set(k, [c])
   }
   return (d) => {
-    const mine = byKey.get(sameKey(d)) ?? []
+    const mine = (byKey.get(sameKey(d)) ?? []).filter((c) => !otherVolume(c, d))
     if (d.media === 'jeu' || d.media === 'societe' || (d.digital && /inconnu/i.test(d.artist))) return mine
     return mine.filter((c) => sameCreator(c.artist, d.artist) || sameCreator(wordsOf(c.artist), wordsOf(d.artist)))
   }

@@ -34,7 +34,9 @@
 - **Mes envies** : une liste de propositions avant l'ajout, comme le scan manuel.
 - **Thème** (28/12/2026) : c'est une valeur de la fiche, pas du rangement. Il est calculé à la lecture (`useThemes`, `placementOf`) d'après la console, les genres, le type ou le thème choisi ; `cd.themeId` ne garde que le thème du dernier rangement appliqué.
 - **Rangement par thème** : l'insertion d'un nouvel objet part des places déjà appliquées, sans tout recalculer.
+- **Tome lu sur une photo ou dans une liste** (29/12/2026) : il compte dans l'identité du livre. Deux tomes d'une série ne se confondent jamais, et un tome lu mais introuvable donne une fiche « à vérifier ».
 - **Scanner une étagère** (meubles rangés « sur place » ; nom unique depuis le 29/12/2026) :
+  - on choisit le meuble dans l'écran même : un meuble existant, ou un nouveau créé sur place ;
   - on choisit un niveau, puis on photographie la rangée de tranches ou on scanne les codes-barres, de gauche à droite (les deux se mélangent) ;
   - rien ne change avant « Valider » : un bilan montre les doutes de lecture, les nouveaux, ceux qui viennent d'ailleurs et ceux qui n'ont pas été vus (`services/shelfCheck.ts`) ;
   - un objet pas vu garde sa place, sauf si on le retire dans le bilan (avant : « Tout rescanner » le passait sans place) ;

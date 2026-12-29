@@ -1,43 +1,9 @@
-<script setup lang="ts">
-import Mwa from '../components/Mwa.vue'
-import { beginLongWork, LONG_ENOUGH } from '../services/longWork'
-import KeyPrompt from '../components/KeyPrompt.vue'
-import ReaderSwitch from '../components/ReaderSwitch.vue'
-import Icon from '../components/Icon.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
-import { takePendingPhoto } from '../services/pendingPhoto'
-import CoverImage from '../components/CoverImage.vue'
-import PhotoCapture from '../components/PhotoCapture.vue'
-import PlatformSelect from '../components/PlatformSelect.vue'
-import { useLiveQuery } from '../composables/useLiveQuery'
-import { useMedia } from '../composables/useMedia'
-import { itemsOf } from '../db/database'
-import type { Candidate, Cd, MusicFormat, Platform, VideoFormat } from '../db/types'
-import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
-import { shrinkPhoto } from '../lib/image'
-import { platformLabel } from '../lib/platforms'
-import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
-import { addCd } from '../services/collection'
-import { alreadyOwnedItem, draftForPhotoItem, otherEdition, resolveSeenItems, sameItem, type PhotoItem } from '../services/photoItems'
-import { saveSetting, settings } from '../services/settings'
-import { canReadWithClaude, type SeenItem } from '../services/vision'
-import { demoStepLabel } from '../services/demo'
-import {
-  askDemoConsentEarly,
-  isDoubtful,
-  mergeReread,
-  photoSize,
-  readPhoto,
-  readerReady,
-  currentReader,
-  type PhotoReader,
-} from '../services/photoReader'
-import { lastOcrText } from '../services/mlkitOcr'
-import { isOne, plural, t } from '../i18n'
-
-// Identification par photo, dans tous les univers : une couverture / jaquette / pochette, ou une rangée vue par la
-// tranche. Claude lit les titres (et l'auteur, l'artiste, la console ou le support), l'appli cherche chaque objet
-// dans les bases de l'univers, tu vérifies puis tu ajoutes.
+<script lang="ts">
+import { reactive } from 'vue'
+import type { Cd, MusicFormat, Platform, VideoFormat } from '../db/types'
+import type { MediaKind } from '../lib/media'
+import type { PhotoItem } from '../services/photoItems'
+import type { PhotoReader } from '../services/photoReader'
 
 interface Row extends PhotoItem {
   id: number
@@ -51,6 +17,53 @@ interface Row extends PhotoItem {
   /** Numéro de la photo qui l'a lu (pour relire cette photo avec Claude). */
   shot: number
 }
+
+const newSession = () => ({
+  rows: [] as Row[],
+  photo: undefined as string | undefined,
+  /** Numéro de la dernière photo, et le lecteur qui l'a lue. */
+  shot: 0,
+  lastReader: undefined as PhotoReader | undefined,
+  reading: false,
+  error: '',
+})
+/** Une liste par univers, gardée tant que l'appli est ouverte : changer d'écran ne perd pas une lecture (parfois payée). */
+const sessions = reactive<Partial<Record<MediaKind, ReturnType<typeof newSession>>>>({})
+let nextId = 1
+</script>
+
+<script setup lang="ts">
+import Mwa from '../components/Mwa.vue'
+import { beginLongWork, LONG_ENOUGH } from '../services/longWork'
+import KeyPrompt from '../components/KeyPrompt.vue'
+import ReaderSwitch from '../components/ReaderSwitch.vue'
+import Icon from '../components/Icon.vue'
+import { computed, onMounted, ref, toRefs } from 'vue'
+import { takePendingPhoto } from '../services/pendingPhoto'
+import CoverImage from '../components/CoverImage.vue'
+import PhotoCapture from '../components/PhotoCapture.vue'
+import PlatformSelect from '../components/PlatformSelect.vue'
+import { useLiveQuery } from '../composables/useLiveQuery'
+import { useMedia } from '../composables/useMedia'
+import { itemsOf } from '../db/database'
+import type { Candidate } from '../db/types'
+import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
+import { shrinkPhoto } from '../lib/image'
+import { platformLabel } from '../lib/platforms'
+import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
+import { addCd } from '../services/collection'
+import { alreadyOwnedItem, draftForPhotoItem, otherEdition, resolveSeenItems, sameItem, volumeOf } from '../services/photoItems'
+import { saveSetting, settings } from '../services/settings'
+import { canReadWithClaude, type SeenItem } from '../services/vision'
+import { demoStepLabel } from '../services/demo'
+import { offerUndo } from '../services/undo'
+import { askDemoConsentEarly, isDoubtful, mergeReread, photoSize, readPhoto, readerReady, currentReader } from '../services/photoReader'
+import { lastOcrText } from '../services/mlkitOcr'
+import { isOne, plural, t } from '../i18n'
+
+// Identification par photo, dans tous les univers : une couverture / jaquette / pochette, ou une rangée vue par la
+// tranche. Claude lit les titres (et l'auteur, l'artiste, la console ou le support), l'appli cherche chaque objet
+// dans les bases de l'univers, tu vérifies puis tu ajoutes.
 
 const { media, w } = useMedia()
 const isGame = computed(() => media.value === 'jeu')
@@ -71,19 +84,21 @@ const advice = computed(
 
 const titleOf = (r: Row) => r.chosen?.draft.title ?? r.seen.title
 const creatorOf = (r: Row) => r.chosen?.draft.artist ?? r.seen.creator
-const keyOf = (r: Row) => ({ title: titleOf(r), platform: r.platform, creator: creatorOf(r) })
+const keyOf = (r: Row) => ({
+  title: titleOf(r),
+  platform: r.platform,
+  creator: creatorOf(r),
+  volume: (r.chosen && volumeOf(r.chosen.draft)) ?? r.seen.volume,
+})
 
 const all = useLiveQuery(() => itemsOf(media.value), [] as Cd[])
-const rows = reactive<Row[]>([])
-const reading = ref(false)
-const error = ref('')
-const photo = ref<string>()
+sessions[media.value] ??= newSession()
+// Relue dans `sessions` : c'est la version réactive.
+const session = sessions[media.value]!
+const { rows: list, reading, error, photo, shot, lastReader } = toRefs(session)
+const rows = list.value
 const added = ref(0)
-let nextId = 1
 
-/** Numéro de la dernière photo, et le lecteur qui l'a lue. */
-let shot = 0
-const lastReader = ref<PhotoReader>()
 const hint = () => (isGame.value ? settings.scanPlatform || undefined : undefined)
 
 async function onPhoto(dataUrl: string) {
@@ -96,7 +111,7 @@ async function onPhoto(dataUrl: string) {
   const reader = currentReader()
   try {
     const seen = await readPhoto(dataUrl, m, hint(), reader)
-    shot++
+    shot.value++
     lastReader.value = reader
     if (!seen.length) error.value = t('Aucun {one} reconnu : rapproche-toi, évite les reflets, cadre droit.', { one: w.value.one })
     await addRows(seen, m)
@@ -118,7 +133,7 @@ async function addRows(seen: SeenItem[], m: typeof media.value) {
       support: s.support,
       add: false,
       resolving: true,
-      shot,
+      shot: shot.value,
     })
     rows.push(row)
     return row
@@ -153,7 +168,7 @@ async function addRows(seen: SeenItem[], m: typeof media.value) {
 }
 
 // --- « Relire avec Claude » : après une lecture par le téléphone, seules les lectures douteuses sont remplacées. ---
-const doubtfulCount = computed(() => rows.filter((r) => r.shot === shot && isDoubtful(r.seen)).length)
+const doubtfulCount = computed(() => rows.filter((r) => r.shot === shot.value && isDoubtful(r.seen)).length)
 const canReread = computed(() => lastReader.value === 'telephone' && !!photo.value && doubtfulCount.value > 0)
 const rereadKeyAsked = ref(false)
 
@@ -168,14 +183,14 @@ async function rereadWithClaude() {
   const m = media.value
   try {
     const fromClaude = await readPhoto(await shrinkPhoto(photo.value, photoSize('claude')), m, hint(), 'claude')
-    const mine = rows.filter((r) => r.shot === shot)
+    const mine = rows.filter((r) => r.shot === shot.value)
     const { kept, added: fresh } = mergeReread(
       mine.map((r) => r.seen),
       fromClaude,
       (a, b) => sameItem(a, b),
     )
     // Les lectures douteuses de cette photo partent ; Claude ajoute ce que le téléphone n'avait pas lu sûrement.
-    for (let i = rows.length - 1; i >= 0; i--) if (rows[i].shot === shot && !kept.includes(rows[i].seen)) rows.splice(i, 1)
+    for (let i = rows.length - 1; i >= 0; i--) if (rows[i].shot === shot.value && !kept.includes(rows[i].seen)) rows.splice(i, 1)
     lastReader.value = 'claude'
     await addRows(fresh, m)
   } catch (e) {
@@ -188,10 +203,33 @@ async function rereadWithClaude() {
 // Image venue du Scanner (« Lire la boîte ») : lue tout de suite.
 // Sinon, en lecture offerte, l'accord est demandé dès l'ouverture : la vérification anti-robot se prépare pendant le cadrage.
 onMounted(() => {
+  void recheckOwned()
   const pending = takePendingPhoto()
   if (pending && readerReady()) void onPhoto(pending)
   else void askDemoConsentEarly()
 })
+
+/** Liste retrouvée : ce qui a été ajouté ailleurs entre-temps est décoché. */
+async function recheckOwned() {
+  if (!rows.length) return
+  const now = await itemsOf(media.value)
+  for (const row of rows) {
+    if (row.resolving || row.owned) continue
+    row.owned = alreadyOwnedItem(now, media.value, keyOf(row))
+    if (row.owned) row.add = false
+  }
+}
+
+function clearList() {
+  const before = rows.splice(0)
+  const shown = photo.value
+  photo.value = undefined
+  error.value = ''
+  offerUndo(t('Liste effacée'), () => {
+    rows.unshift(...before)
+    photo.value ??= shown
+  })
+}
 
 function choose(row: Row, key: string) {
   row.chosen = row.candidates.find((c: Candidate) => c.key === key)
@@ -351,6 +389,9 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
         </div>
       </li>
     </ul>
+    <button v-if="rows.length" class="btn" type="button" :disabled="busy || adding" @click="clearList">
+      <Icon name="trash" /> {{ t('Vider la liste') }}
+    </button>
     <button v-if="rows.length" class="btn btn-primary btn-big add-bar" :disabled="busy || adding || !toAdd.length" @click="addAll">
       {{ busy ? t('Recherche en cours…') : t('✓ Ajouter {what}', { what: count(toAdd.length) }) }}
     </button>

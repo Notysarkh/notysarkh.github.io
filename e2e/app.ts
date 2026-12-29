@@ -56,6 +56,39 @@ export const fill = (page: Page, items: object[]) => write(page, 'cds', items)
 /** Change un réglage (jamais une vraie clé : `local-test-placeholder`). */
 export const setSetting = (page: Page, key: string, value: unknown) => write(page, 'settings', [{ key, value }])
 
+/** Claude simulé : les titres lus sur la photo, de gauche à droite. */
+export async function fakeClaude(page: Page, titles: (string | { title: string; volume: string })[]) {
+  await setSetting(page, 'anthropicKey', 'local-test-placeholder')
+  page.on('dialog', (d) => void d.accept())
+  await page.route('https://api.anthropic.com/**', (r) =>
+    r.fulfill({
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      json: {
+        id: 'msg_test',
+        type: 'message',
+        role: 'assistant',
+        model: 'claude-haiku-5-5',
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              items: titles.map((x) => ({
+                creator: '',
+                format: '',
+                volume: '',
+                confidence: 'haute',
+                ...(typeof x === 'string' ? { title: x } : x),
+              })),
+            }),
+          },
+        ],
+        stop_reason: 'end_turn',
+        usage: { input_tokens: 1, output_tokens: 1 },
+      },
+    }),
+  )
+}
+
 /** Titres affichés dans la Collection, de haut en bas. */
 export const titles = (page: Page) => page.locator('.cd-list .work')
 

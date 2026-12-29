@@ -8,7 +8,7 @@ import { useUniverseOrder } from '../../services/universeOrder'
 import { checkFound } from '../../services/brocante'
 import { brocante, putItem } from '../../services/brocanteStore'
 import { demoStepLabel } from '../../services/demo'
-import { resolveSeenItem, resolveSeenItems } from '../../services/photoItems'
+import { resolveSeenItem, resolveSeenItems, withReadVolume } from '../../services/photoItems'
 import { readPhoto, readerReady } from '../../services/photoReader'
 import { currentMedia } from '../../services/settings'
 import Icon from '../Icon.vue'
@@ -92,7 +92,7 @@ async function onPhoto(dataUrl: string) {
     for (const [i, found] of resolveSeenItems(seen, m).entries()) {
       const r = await found
       const s = seen[i]
-      const draft = r.chosen?.draft ?? typedDraft(s.title, s.creator, m, s.platform)
+      const { draft } = withReadVolume(r.chosen?.draft ?? typedDraft(s.title, s.creator, m, s.platform), s, m)
       putItem(await checkFound(draft, m, brocante.nextId++))
       progress.done++
     }

@@ -80,6 +80,8 @@ export function matchWish(target: WishTarget, list: Wish[] = activeWishes()): Wi
     if (w.mbReleaseGroupId && target.mbReleaseGroupId) return w.mbReleaseGroupId === target.mbReleaseGroupId
     if (w.series && w.volume && target.series && numbersOf(target).includes(w.volume) && sameSeries(w.series, target.series)) return true
     if (!t || workKey(w.title) !== t) return false
+    // Un autre tome de la série n'est pas celui que je cherche.
+    if (w.volume && target.volume && !numbersOf(target).includes(w.volume)) return false
     if (media === 'jeu') return !w.platform || !target.platform || w.platform === target.platform
     return sameCreator(w.creator, target.artist)
   })

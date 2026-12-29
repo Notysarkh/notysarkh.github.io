@@ -92,7 +92,7 @@ const subtitle = computed(() =>
     <form v-if="!doubt" class="row entry" @submit.prevent="onCode(typed)">
       <input
         v-model="typed"
-        class="grow"
+        class="grow code-field"
         :inputmode="isBook ? 'text' : 'numeric'"
         autocomplete="off"
         enterkeyhint="done"

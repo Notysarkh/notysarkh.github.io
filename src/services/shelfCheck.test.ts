@@ -212,6 +212,12 @@ describe('photo des tranches', () => {
     await read(d, spine('One Piece', { volume: 2 }), spine('One Piece', { volume: 3 }))
     expect(linesOf(d, await db.cds.toArray(), []).map((l) => l.cd?.title)).toEqual(['One Piece T2', undefined])
   })
+  it('une série que je n’ai pas encore : chaque tome lu a sa ligne, la 2e photo n’en rajoute pas', async () => {
+    const d = openDraft('libre', 1)
+    const [one, two, three] = [1, 2, 3].map((volume) => spine('One Piece', { volume }))
+    expect(await read(d, one, two, three)).toBe(3)
+    expect(await read(d, two, three)).toBe(0)
+  })
   it('un doute ne compte pas avant « C’est lui » ; « Autre » relance une recherche', async () => {
     const x = item({ title: 'Assassin’s Creed Brotherhood', location: at(FREE, 2, 1) })
     await db.cds.add(x)

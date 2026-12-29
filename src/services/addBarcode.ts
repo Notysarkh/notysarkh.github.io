@@ -1,12 +1,12 @@
 import type { Candidate, Cd } from '../db/types'
 import { db } from '../db/database'
 import { mediaOf } from '../lib/media'
-import { normalizeText } from '../lib/text'
 import { searchBoardsByCode } from './boardSearch'
 import { findByBarcode, putBack } from './collection'
 import { searchByCode } from './completeItem'
 import type { Loader } from './covers'
 import { fillInfo, sameCodeMatches } from './missingSearch'
+import { volumeOf } from './photoItems'
 
 // Ajouter le code-barres d'une fiche qui n'en a pas (26/12/2026) : depuis la fiche, « Compléter en ligne », ou les fiches
 // l'une après l'autre depuis « À remplir ». Le code est vérifié avant d'être écrit : celui d'un autre livre, ou d'un
@@ -22,12 +22,6 @@ export interface CodeCheck {
   verdict: 'same' | 'other' | 'unknown' | 'failed'
   /** Ce que les bases donnent pour ce code (les plus ressemblants d'abord). */
   candidates: Candidate[]
-}
-
-/** Numéro de tome d'une fiche, ou écrit dans son titre (« One Piece T03 », liste importée). */
-function volumeOf(c: { title: string; volume?: number }): number | undefined {
-  const written = normalizeText(c.title).match(/\b(?:t|tome|vol|volume|n)\s?0*(\d{1,3})\b/)?.[1]
-  return c.volume ?? (written ? Number(written) : undefined)
 }
 
 /** Les résultats qui sont bien cette fiche : titre ressemblant, et pas un autre tome. */

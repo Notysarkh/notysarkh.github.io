@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, fill, item, setSetting, test } from './app.ts'
+import { expect, fakeClaude, fill, item, setSetting, test } from './app.ts'
 
 // « Scanner une étagère » (29/12/2026) : rien n'est effacé ni ajouté à la collection sans un geste clair.
 
@@ -29,30 +29,6 @@ test.beforeEach(async ({ page }) => {
   ])
 })
 
-/** Claude simulé : les titres lus sur la photo, de gauche à droite. */
-async function fakeClaude(page: Page, titles: string[]) {
-  await setSetting(page, 'anthropicKey', 'local-test-placeholder')
-  page.on('dialog', (d) => void d.accept())
-  await page.route('https://api.anthropic.com/**', (r) =>
-    r.fulfill({
-      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
-      json: {
-        id: 'msg_test',
-        type: 'message',
-        role: 'assistant',
-        model: 'claude-haiku-5-5',
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify({ items: titles.map((title) => ({ title, creator: '', format: '', volume: '', confidence: 'haute' })) }),
-          },
-        ],
-        stop_reason: 'end_turn',
-        usage: { input_tokens: 1, output_tokens: 1 },
-      },
-    }),
-  )
-}
 const typeCode = async (page: Page, code: string) => {
   await page.getByRole('textbox', { name: 'Code-barres' }).fill(code)
   await page.getByRole('button', { name: 'Noter sur ce niveau' }).click()
@@ -117,4 +93,15 @@ test('la fiche ouvre le bon niveau', async ({ page }) => {
   await page.goto('/#/cd/c')
   await page.getByRole('link', { name: 'Voir ce niveau' }).click()
   await expect(page.getByRole('heading', { name: 'Tiroirs TEST · niveau 2' })).toBeVisible()
+})
+
+test('sans meuble rangé sur place : on le choisit ici, et la photo part dans l’univers ouvert', async ({ page }) => {
+  await setSetting(page, 'furniture', [{ ...SHELF, id: 'VIDE', name: 'Billy TEST', freeShelving: undefined }])
+  await setSetting(page, 'anthropicKey', 'local-test-placeholder')
+  await setSetting(page, 'lastMedia', 'livre')
+  await page.goto('/#/rangement/sur-place')
+  await page.getByRole('button', { name: 'Billy TEST' }).click()
+  await page.getByRole('link', { name: /Niveau 1/ }).click()
+  await page.getByRole('button', { name: 'Photographier la rangée' }).click()
+  await expect(page.getByLabel('Sur la photo')).toHaveValue('livre')
 })

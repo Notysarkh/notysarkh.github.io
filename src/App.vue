@@ -110,6 +110,9 @@ const FROM_HOME = [
 ]
 /** Statistiques ouvertes depuis la Collection (filtrées sur l'univers) : c'est l'onglet Collection qui reste allumé. */
 const statsFromCollection = computed(() => route.name === 'statistiques' && !!route.query.univers)
+/** Une fiche, ou sa correction : elle fait partie de la Collection, d'où qu'on l'ait ouverte. */
+const onItem = computed(() => route.name === 'cd' || (route.name === 'ajouter' && !!route.query.cd))
+const onCollection = computed(() => route.name === 'collection' || statsFromCollection.value || onItem.value)
 const onHomeTab = computed(() => (FROM_HOME.includes(String(route.name)) && !statsFromCollection.value) || hubFromHome.value)
 /** Écrans qui couvrent tous les univers : le bandeau dit « Accueil » au lieu de l'univers en cours (revue UX du 19/12/2026). */
 const allUniverses = computed(() => (onHomeTab.value && route.name !== 'accueil') || route.name === 'sur-place')
@@ -204,14 +207,8 @@ onBeforeUnmount(() => {
       <span class="icon"><Icon name="home" :filled="onHomeTab" /></span>
       <span>{{ t('Accueil') }}</span>
     </RouterLink>
-    <RouterLink
-      to="/collection"
-      class="tab"
-      exact-active-class="active"
-      :class="{ active: statsFromCollection }"
-      @click.capture="toCollection"
-    >
-      <span class="icon"><Icon name="collection" :filled="route.name === 'collection' || statsFromCollection" /></span>
+    <RouterLink to="/collection" class="tab" :class="{ active: onCollection }" @click.capture="toCollection">
+      <span class="icon"><Icon name="collection" :filled="onCollection" /></span>
       <span>{{ t('Collection') }}</span>
       <span v-if="toReview" class="count" :title="t('{n} à vérifier', { n: toReview })">{{ toReview }}</span>
     </RouterLink>
@@ -399,7 +396,8 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 4px;
   height: var(--nav-height);
-  font-size: 0.75rem;
+  /* Texte agrandi : les noms grandissent tant qu'ils tiennent côte à côte. */
+  font-size: min(0.75rem, 3.7vw);
   font-weight: 600;
   color: var(--muted);
   text-decoration: none;
@@ -428,10 +426,16 @@ onBeforeUnmount(() => {
   .universe-bar {
     position: static;
   }
+  /* Pastille sur le coin de l'icône, pas sur le nom. */
+  .tab > span:not(.icon, .count) {
+    order: 2;
+  }
   .count {
-    top: 2px;
+    position: relative;
+    order: 1;
+    top: -9px;
     left: auto;
-    right: calc(50% - 4px);
+    margin-left: -26px;
   }
 }
 /* iPhone Duo : les onglets, l'un sous l'autre, en bas de la bande du côté (l'heure et la caméra sont en haut). */

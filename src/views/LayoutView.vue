@@ -3,13 +3,14 @@ import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import FurnitureDiagram from '../components/FurnitureDiagram.vue'
 import ShelfIcon from '../components/ShelfIcon.vue'
+import ShelfModels from '../components/ShelfModels.vue'
 import T from '../components/T.vue'
 import { fmtDateTime, isOne, locale, plural, t } from '../i18n'
 import { buildPlan } from '../classification/engine'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db, itemsOf } from '../db/database'
 import type { ArtistInfo, Cd } from '../db/types'
-import { furnitureFor, furnitureWarnings, MODELS, newFurniture, type FurnitureModel } from '../layout/furniture'
+import { furnitureFor, furnitureWarnings, newFurniture, type FurnitureModel } from '../layout/furniture'
 import { newId } from '../db/database'
 import { itemLabel } from '../lib/media'
 import { useMedia } from '../composables/useMedia'
@@ -115,9 +116,6 @@ const STEPS = [
   { n: 2, label: 'Ordre', to: '/classement' },
   { n: 3, label: 'Ranger', to: '/rangement/ranger' },
 ] as const
-/** Modèles proposés pour le premier meuble (les autres sont dans « Mes meubles »). */
-const STARTERS = ['billy-80', 'kallax-4x4', 'meuble-cd', 'generique']
-const starters = computed(() => STARTERS.map((k) => MODELS.find((m) => m.key === k)!).filter(Boolean))
 const added = ref('')
 async function addFirst(model: FurnitureModel) {
   const f = newFurniture(model, newId(), settings.furniture, media.value)
@@ -159,20 +157,7 @@ async function apply() {
 
     <section v-if="!hasFurniture" class="card stack">
       <h2 class="first-title">{{ t('Décris ton premier meuble') }}</h2>
-      <div class="models">
-        <button v-for="m in starters" :key="m.key" type="button" class="model" @click="addFirst(m)">
-          <span
-            class="shelf"
-            :style="{ gridTemplateColumns: `repeat(${m.columns}, 1fr)`, gridTemplateRows: `repeat(${Math.min(m.levels, 8)}, 1fr)` }"
-          >
-            <i v-for="k in m.columns * Math.min(m.levels, 8)" :key="k" />
-          </span>
-          <strong>{{ t(m.name) }}</strong>
-          <small
-            >{{ plural(m.levels, '{n} niveau', '{n} niveaux') }}<template v-if="m.columns > 1"> × {{ m.columns }}</template></small
-          >
-        </button>
-      </div>
+      <ShelfModels @pick="addFirst" />
       <RouterLink to="/rangement/meubles" class="small">{{ t('Autres modèles et dimensions sur mesure') }}</RouterLink>
     </section>
     <p v-if="added" class="notice notice-ok small" role="status">{{ added }}</p>
@@ -434,41 +419,6 @@ async function apply() {
   margin: 0;
   font-size: 1.1rem;
 }
-.models {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.model {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.model small {
-  color: var(--muted);
-}
-.shelf {
-  display: grid;
-  gap: 3px;
-  width: 100%;
-  height: 64px;
-  margin-bottom: 6px;
-  padding: 3px;
-  border: 3px solid var(--text);
-  border-radius: 4px;
-}
-.shelf i {
-  background: var(--surface-2);
-}
 .summary {
   margin: 0;
 }
@@ -531,9 +481,6 @@ h2 {
 }
 .title {
   margin: 0;
-}
-.links {
-  flex-wrap: nowrap;
 }
 .links .btn {
   justify-content: center;
