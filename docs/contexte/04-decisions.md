@@ -186,3 +186,9 @@
 - **Demande de l'utilisateur** : bouton lampe et choix 1080p / 2160p sur la caméra des photos ; 2160p désactivé avec les lectures d'essai. 1080p par défaut.
 - Tailles lues : Claude 1568 px, 2576 en 2160p (le plus que Haiku 5.5 regarde) ; téléphone 3072 px, 3840 en 2160p (`photoSize`, `services/photoReader.ts`).
 - Import de liste : films, jeux vidéo et jeux de société par le code-barres d'abord, si le titre trouvé ressemble à celui de la liste (`services/listLookup.ts`).
+
+## Caméra des codes-barres (29/12/2026)
+
+- **Demande de l'utilisateur** : retirer « Place le code-barres dans le cadre » et poser la lampe et l'arrêt sur l'image, comme pour les photos. Vaut pour tous les écrans qui utilisent `BarcodeScanner.vue`.
+- Les deux caméras partagent le même style (`.cam-tools`, `.cam-tool` dans `styles.css`). Boutons en haut, réponse au scan en bas.
+- **Mode rafale** : jugé mal placé sous les boutons par l'utilisateur ; c'est un bouton sur l'image, au Scanner seulement, blanc quand il est actif. Place choisie par Claude.

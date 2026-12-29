@@ -141,7 +141,7 @@ const crop = document.createElement('canvas')
 let pausedUntil = 0
 function onPointerDown(e: PointerEvent) {
   lastUse = Date.now()
-  if (!(e.target instanceof Element) || !e.target.closest('.viewport')) pausedUntil = Date.now() + 600
+  if (!(e.target instanceof Element) || !e.target.closest('.viewport') || e.target.closest('.cam-tools')) pausedUntil = Date.now() + 600
 }
 
 /** La bande centrale de l'image vidéo, réduite. */
@@ -280,6 +280,22 @@ defineExpose({ start, stop, snapshot, running })
         {{ t('Touchez pour scanner le suivant') }}
       </button>
       <slot name="answer"></slot>
+      <!-- Après « Touchez pour scanner le suivant », qui couvre l'image : la lampe et l'arrêt restent touchables. -->
+      <div v-if="status === 'running'" class="cam-tools">
+        <button
+          v-if="torchAvailable"
+          class="cam-tool"
+          :class="{ on: torchOn }"
+          type="button"
+          :aria-pressed="torchOn"
+          :aria-label="t('Lampe')"
+          @click="toggleTorch"
+        >
+          <Icon name="torch" />
+        </button>
+        <slot name="tools"></slot>
+        <button class="cam-tool stop" type="button" :aria-label="t('Arrêter le scan')" @click="stop">{{ t('Arrêter') }}</button>
+      </div>
       <div v-if="status === 'starting'" class="starting">{{ t('Démarrage de la caméra…') }}</div>
     </div>
 
@@ -287,14 +303,6 @@ defineExpose({ start, stop, snapshot, running })
       <Icon name="camera" /> {{ status === 'error' ? t('Relancer la caméra') : t('Scanner un code-barres') }}
     </button>
     <p v-if="status === 'error'" class="notice notice-danger">{{ errorMessage }}</p>
-
-    <div v-if="status === 'running'" class="row controls">
-      <span class="muted small grow">{{ t('Place le code-barres dans le cadre.') }}</span>
-      <button v-if="torchAvailable" class="btn btn-small" @click="toggleTorch">
-        <Icon name="torch" /> {{ torchOn ? t('Éteindre la lampe') : t('Allumer la lampe') }}
-      </button>
-      <button class="btn btn-small btn-stop" @click="stop">{{ t('Arrêter le scan') }}</button>
-    </div>
   </div>
 </template>
 
@@ -365,8 +373,5 @@ video {
   cursor: pointer;
   padding: 16px;
   text-align: center;
-}
-.controls {
-  min-height: 34px;
 }
 </style>

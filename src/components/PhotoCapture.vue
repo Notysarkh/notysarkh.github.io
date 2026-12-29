@@ -150,10 +150,10 @@ onBeforeUnmount(() => {
     <div v-if="open" class="camera">
       <div class="view">
         <video ref="video" muted playsinline></video>
-        <div class="tools">
+        <div class="cam-tools">
           <button
             v-if="torchAvailable"
-            class="tool"
+            class="cam-tool"
             :class="{ on: torchOn }"
             type="button"
             :aria-pressed="torchOn"
@@ -164,7 +164,7 @@ onBeforeUnmount(() => {
           </button>
           <div v-if="reads" class="quality" role="radiogroup" :aria-label="t('Taille de la photo')">
             <button
-              class="tool"
+              class="cam-tool"
               :class="{ on: !wants2160() }"
               type="button"
               role="radio"
@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
               1080p
             </button>
             <button
-              class="tool"
+              class="cam-tool"
               :class="{ on: wants2160() }"
               type="button"
               role="radio"
@@ -228,15 +228,9 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 8px;
 }
-/* Lampe et taille : posées sur l'aperçu, pour ne pas prendre de hauteur. */
+/* Lampe et taille : posées sur l'aperçu (`.cam-tools`, styles.css), pour ne pas prendre de hauteur. */
 .view {
   position: relative;
-}
-.tools {
-  position: absolute;
-  inset: 8px 8px auto;
-  display: flex;
-  gap: 8px;
 }
 .quality {
   display: flex;
@@ -244,27 +238,8 @@ onBeforeUnmount(() => {
   border-radius: 22px;
   background: rgb(0 0 0 / 65%);
 }
-.tool {
-  min-width: 44px;
-  height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 22px;
-  background: rgb(0 0 0 / 65%);
-  color: #fff;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-.quality .tool {
+.quality .cam-tool:not(.on) {
   background: none;
-}
-.tools .tool.on {
-  background: #fff;
-  color: #000;
-}
-.tool:disabled {
-  color: rgb(255 255 255 / 55%);
 }
 /* L'aperçu laisse toujours la place au bouton « Prendre la photo » au-dessus de la barre du bas. */
 video {
