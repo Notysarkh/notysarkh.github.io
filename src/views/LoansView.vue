@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa from '../components/Mwa.vue'
 import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
@@ -42,7 +43,9 @@ function setWeeks(e: Event) {
   <main class="page stack loans">
     <h1><Icon name="lend" /> {{ t('Prêtés') }}</h1>
 
-    <p v-if="!people.length" class="notice">{{ t('Aucun prêt en cours.') }}</p>
+    <p v-if="!people.length" class="notice mwa-line">
+      <Mwa face="asleep" :size="48" /><span>{{ t('Aucun prêt en cours.') }}</span>
+    </p>
 
     <section v-for="b in people" :key="b.name" class="card stack person">
       <div class="row head">

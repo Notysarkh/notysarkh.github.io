@@ -535,6 +535,13 @@ input[type='checkbox'] {
   color: var(--danger);
 }
 
+/* La mascotte (components/Mwa.vue) à gauche d'un texte. */
+.mwa-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 /* Listes de CD */
 .cd-list {
   list-style: none;

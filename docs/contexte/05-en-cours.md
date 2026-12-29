@@ -16,6 +16,7 @@
 
 ## À vérifier sur un vrai téléphone
 
+- **Voix de Mwa** (Réglages, « Son à chaque code lu ») : jamais écoutée par un humain avant la publication, à essayer sur une étagère entière.
 - « Lire la boîte » avec une vraie boîte de jeu et la vraie clé Claude. Testé seulement avec une fausse caméra et une réponse simulée.
 - **Mon foyer** et **Partager ma collection** : jamais testés entre deux vrais téléphones (envoi par WhatsApp, fusion, suppressions, scan en magasin).
 - Liens « Acheter » vers les boutiques.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa from '../Mwa.vue'
 import { computed, ref } from 'vue'
 import type { GameCondition } from '../../db/types'
 import { t } from '../../i18n'
@@ -32,19 +33,25 @@ const universeOrder = useUniverseOrder()
 
 // Brocante : un objet vérifié. « Je l'ai déjà ? », manques et envies, prix, puis « Je l'achète ».
 
-const props = defineProps<{ item: BrocanteItem; lotOpen: boolean; inLot: boolean }>()
+const props = defineProps<{
+  item: BrocanteItem
+  lotOpen: boolean
+  inLot: boolean
+  /** Le dernier vérifié (en haut de la liste) : lui seul montre la mascotte. */
+  latest?: boolean
+}>()
 const emit = defineEmits<{ toggleLot: []; shops: [] }>()
 /** Le formulaire d'achat est ouvert (un seul à la fois dans la liste). */
 const buying = defineModel<boolean>('buying', { required: true })
 
 // Textes en français, traduits à l'affichage.
 const VERDICT = {
-  exact: { cls: 'exact', icon: 'check', text: "Tu l'as déjà" },
-  numerique: { cls: 'oeuvre', icon: 'layers', text: "Tu l'as en numérique" },
-  oeuvre: { cls: 'oeuvre', icon: 'layers', text: 'Tu as déjà cette œuvre' },
-  nouveau: { cls: 'nouveau', icon: 'new', text: "Tu ne l'as pas" },
+  exact: { cls: 'exact', icon: 'check', face: 'wide', text: "Tu l'as déjà" },
+  numerique: { cls: 'oeuvre', icon: 'layers', face: 'wide', text: "Tu l'as en numérique" },
+  oeuvre: { cls: 'oeuvre', icon: 'layers', face: 'wide', text: 'Tu as déjà cette œuvre' },
+  nouveau: { cls: 'nouveau', icon: 'new', face: 'happy', text: "Tu ne l'as pas" },
   // Code-barres absent de tes fiches, et pas (encore) reconnu en ligne : la réponse à « je l'ai ? » est déjà connue.
-  inconnu: { cls: 'nouveau', icon: 'new', text: 'Pas dans ta collection' },
+  inconnu: { cls: 'nouveau', icon: 'new', face: 'puzzled', text: 'Pas dans ta collection' },
 } as const
 const verdict = computed(() => VERDICT[verdictOf(props.item)])
 
@@ -136,11 +143,14 @@ async function toggleWish() {
     <label v-if="lotOpen && !item.bought" class="row small in-lot">
       <input type="checkbox" :checked="inLot" @change="emit('toggleLot')" /> {{ t('Dans le lot') }}
     </label>
-    <p v-if="item.state === 'recherche' && !item.exact.length" class="verdict small">
-      {{ t('Ce code n’est pas dans ta collection · recherche d’autres éditions…') }}
+    <p v-if="item.state === 'recherche' && !item.exact.length" class="verdict small" :class="{ 'mwa-line': latest }">
+      <Mwa v-if="latest" face="search" />
+      <span>{{ t('Ce code n’est pas dans ta collection · recherche d’autres éditions…') }}</span>
     </p>
     <template v-else>
-      <p class="verdict"><Icon :name="verdict.icon" /> {{ t(verdict.text) }}</p>
+      <p class="verdict" :class="{ 'mwa-line': latest }">
+        <Mwa v-if="latest" :face="verdict.face" /><Icon v-else :name="verdict.icon" /> <span>{{ t(verdict.text) }}</span>
+      </p>
       <p v-if="verdictOf(item) === 'inconnu' && item.state !== 'recherche'" class="small muted">
         {{ t('Aucune de tes fiches n’a ce code-barres. Titre inconnu pour l’instant.') }}
       </p>

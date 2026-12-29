@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa from './Mwa.vue'
 import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import { enrichJob, startEnrich, stopEnrich } from '../services/enrichJob'
@@ -149,6 +150,7 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
     >
 
     <template v-if="running">
+      <Mwa face="search" :size="48" />
       <p v-if="enrichJob.resumed" class="notice small">{{ t('Repris là où il s’était arrêté.') }}</p>
       <template v-if="enrichJob.info.step">
         <p class="small">

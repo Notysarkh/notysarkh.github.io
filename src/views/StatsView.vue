@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
 import StatBars from '../components/StatBars.vue'
 import ValueChart from '../components/ValueChart.vue'
@@ -144,12 +145,12 @@ const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0
     <h1><Icon name="chart" /> {{ t('Statistiques') }}</h1>
     <UniverseChips v-if="universes.length" v-model="filter" :options="universes" :counts="counts" />
 
-    <p v-if="!all.length" class="card muted">
-      {{
+    <p v-if="!all.length" class="card muted mwa-line">
+      <Mwa face="asleep" :size="48" /><span>{{
         w
           ? t('Pas encore de {many} : les statistiques apparaîtront ici.', { many: w.many })
           : t('Ta collection est vide : les statistiques apparaîtront ici.')
-      }}
+      }}</span>
     </p>
 
     <template v-else>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
 import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -345,7 +346,11 @@ async function store(d: CdDraft) {
         </p>
 
         <template v-if="results">
-          <p v-if="!results.length" class="notice">{{ t('Aucun résultat. Essaie avec moins de mots, ou passe à la saisie manuelle.') }}</p>
+          <p v-if="!results.length" class="notice mwa-line">
+            <Mwa face="puzzled" :size="48" /><span>{{
+              t('Aucun résultat. Essaie avec moins de mots, ou passe à la saisie manuelle.')
+            }}</span>
+          </p>
           <SourceCredits :keys="results.map((c) => c.key)" />
           <SearchResults
             v-model:platform="platform"

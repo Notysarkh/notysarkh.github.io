@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa from './Mwa.vue'
 import Icon from './Icon.vue'
 import { ref } from 'vue'
 import { t } from '../i18n'
@@ -24,6 +25,8 @@ defineExpose({ open })
 
 <template>
   <dialog ref="dialog" class="help" :aria-label="t('Aide de cet écran')" @click="onBackdrop">
+    <!-- La mascotte regarde par-dessus le bord : elle ne prend pas de place au texte. -->
+    <div class="peek"><Mwa :size="76" /></div>
     <div class="stack inner">
       <div class="row head">
         <h2 v-if="screen === 'brocante'" class="grow"><Icon name="bag" /> {{ t('Brocante : mode d’emploi') }}</h2>
@@ -164,9 +167,7 @@ defineExpose({ open })
 <style scoped>
 .help {
   width: min(92vw, 30rem);
-  max-height: 88vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: visible;
   padding: 0;
   border: 0;
   border-radius: var(--radius);
@@ -174,17 +175,33 @@ defineExpose({ open })
   color: var(--text);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
 }
+.inner {
+  max-height: 78vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 18px 16px;
+}
+.peek {
+  position: absolute;
+  bottom: 100%;
+  right: 24px;
+  height: 46px;
+  overflow: hidden;
+  pointer-events: none;
+}
 @media (orientation: landscape) and (max-height: 500px) {
   .help {
-    max-height: 94vh;
     width: min(92vw, 36rem);
+  }
+  .inner {
+    max-height: 94vh;
+  }
+  .peek {
+    display: none;
   }
 }
 .help::backdrop {
   background: rgba(10, 14, 24, 0.55);
-}
-.inner {
-  padding: 18px 18px 16px;
 }
 .head {
   flex-wrap: nowrap;

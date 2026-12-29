@@ -136,3 +136,12 @@
 - **« Par titre »** (`SearchResults.vue`, `addPicked.ts`) : une case par résultat, comme « Lire une photo ». Toucher la ligne ouvre toujours la fiche d'un seul objet. Support et « Objet / Numérique / Les deux » valent pour toute la sélection. Pas de cases quand on cherche un seul objet (fiche à corriger, code-barres scanné).
 - **Édition** : la fiche créée est celle de l'album, sans édition précise, comme pour un ajout seul par titre. Seul un code-barres donne l'édition.
 - **Retour** depuis la fiche enregistrée rend la recherche et ses résultats.
+
+## Mwa, la mascotte (29/12/2026)
+
+- **Choix de l'utilisateur** : option B, « réactive » : la mascotte montre un regard là où un message existe déjà. Pas de bulles ni de texte en plus. La mascotte toujours présente sur l'accueil n'a pas été retenue. Le nom « Mwa » vient de lui (il l'a proposé, pas encore confirmé).
+- **Dessin** (`components/Mwa.vue`) : le gardien du logo, seuls les yeux changent. Jamais de clin d'œil (un M à un œil évoque Monsters, Inc.), jamais sans yeux (contour de MEGOGO).
+- **Où** : bienvenue, aide, écrans vides, rien trouvé, message après un scan, verdict de la Brocante (le dernier vérifié seulement), recherches longues. Pas sur une sauvegarde ratée, une suppression, une fiche ou une liste.
+- **Son au scan** (`lib/voice.ts`) : Bip (par défaut), Mwa ou Aucun, et la vibration à part. La voix est fabriquée par l'appli : aucun fichier, donc aucune licence. Trois sons différents, pour scanner sans regarder.
+- **En français**, ne pas faire de « Mwa » le sujet d'une phrase (« Mwa a trouvé » se lit « moi a trouvé »).
+- **Plus tard** : yeux qui bougent, Mwa comme son par défaut si l'essai est bon, vibration dans l'appli iPhone.

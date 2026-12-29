@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa from './Mwa.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { Candidate, Cd } from '../db/types'
 import { boardInfoText } from '../lib/boardGames'
@@ -226,8 +227,10 @@ async function apply() {
       </form>
       <AddCode v-if="askCode" :cd="cd" @saved="onCode" />
       <p v-if="error" class="notice notice-danger" role="alert">{{ error }} {{ t('Réessaie dans quelques secondes.') }}</p>
-      <p v-if="results && !results.length" class="notice" role="status">
-        {{ media === 'societe' ? t('Aucun résultat.') : t('Aucun résultat : moins de mots ?') }}
+      <p v-if="results && !results.length" class="notice mwa-line" role="status">
+        <Mwa face="puzzled" :size="48" /><span>{{
+          media === 'societe' ? t('Aucun résultat.') : t('Aucun résultat : moins de mots ?')
+        }}</span>
       </p>
       <template v-if="results?.length">
         <SourceCredits :keys="results.map((c) => c.key)" />

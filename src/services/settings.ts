@@ -29,6 +29,8 @@ import { DEFAULT_LAYOUT_OPTIONS, defaultFurniture, furnitureAtV2, type Furniture
 export type Appearance = 'auto' | 'clair' | 'sombre'
 type CollectionView = 'liste' | 'pochettes'
 
+export type ScanSound = 'bip' | 'mwa' | 'aucun'
+
 export interface Settings {
   /** Dernier univers ouvert (rouvert au démarrage) ; vide = jamais choisi, on montre l'accueil. */
   lastMedia: MediaKind | ''
@@ -61,8 +63,10 @@ export interface Settings {
   thickness: ThicknessTable
   /** Mode rafale : la caméra reste allumée et les scans s'enchaînent. */
   burstMode: boolean
-  /** Son et vibration à chaque code lu. */
-  feedback: boolean
+  /** Son à chaque code lu : bip, voix de Mwa (la mascotte), ou rien. */
+  scanSound: ScanSound
+  /** Vibration à chaque code lu (les iPhone ne savent pas vibrer depuis une page web). */
+  scanVibration: boolean
   /** Fiche « Où le ranger » : nombre de CD affichés avant et après dans la liste théorique. */
   whereWindow: number
   /** Règles de classement (thèmes, artistes forcés…). */
@@ -187,7 +191,8 @@ const DEFAULTS: Settings = {
   ...defaultRegion(typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language]), deviceTimeZone()),
   thickness: { ...DEFAULT_THICKNESS },
   burstMode: true,
-  feedback: true,
+  scanSound: 'bip',
+  scanVibration: true,
   whereWindow: 2,
   classification: defaultRules(),
   classificationAppliedAt: 0,
@@ -271,6 +276,11 @@ export function loadSettings(): Promise<void> {
     const storedKeys = new Set(rows.map((r) => r.key))
     for (const row of rows) {
       if (row.key in DEFAULTS) (settings as Record<string, unknown>)[row.key] = row.value
+    }
+    // 29/12/2026 : « Bip et vibration » devient deux réglages ; qui avait tout coupé garde le silence.
+    if (!storedKeys.has('scanSound') && rows.some((r) => r.key === 'feedback' && r.value === false)) {
+      await saveSetting('scanSound', 'aucun')
+      await saveSetting('scanVibration', false)
     }
     // Si un nouveau format a été ajouté depuis, on complète avec la valeur par défaut.
     settings.thickness = { ...DEFAULT_THICKNESS, ...settings.thickness }

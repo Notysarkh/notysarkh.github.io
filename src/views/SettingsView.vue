@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { signal, unlockAudio } from '../lib/feedback'
+import type { ScanSound } from '../services/settings'
 import Icon from '../components/Icon.vue'
 import SupportCard from '../components/SupportCard.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -150,6 +152,14 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
   { id: 'clair', label: 'Clair', icon: 'sun' },
   { id: 'sombre', label: 'Sombre', icon: 'moon' },
 ]
+
+/** Le son choisi se fait entendre tout de suite (sans vibration en plus si elle est coupée). */
+async function chooseSound(sound: ScanSound) {
+  unlockAudio()
+  await saveSetting('scanSound', sound)
+  if (sound !== 'aucun') signal('ok')
+}
+const canVibrate = 'vibrate' in navigator
 </script>
 
 <template>
@@ -213,13 +223,21 @@ const APPEARANCES: { id: Appearance; label: string; icon: IconName }[] = [
         </p>
         <ReaderSwitch no-prefetch :why="t('Claude lit les couvertures et les rangées de tranches, même les titres stylisés.')" />
         <h2 class="sub">{{ t('Scan et rangement') }}</h2>
-        <label class="row small">
+        <label class="field">
+          {{ t('Son à chaque code lu') }}
+          <select :value="settings.scanSound" @change="chooseSound(($event.target as HTMLSelectElement).value as ScanSound)">
+            <option value="bip">{{ t('Bip') }}</option>
+            <option value="mwa">{{ t('Mwa, la mascotte') }}</option>
+            <option value="aucun">{{ t('Aucun') }}</option>
+          </select>
+        </label>
+        <label v-if="canVibrate" class="row small">
           <input
             type="checkbox"
-            :checked="settings.feedback"
-            @change="saveSetting('feedback', ($event.target as HTMLInputElement).checked)"
+            :checked="settings.scanVibration"
+            @change="saveSetting('scanVibration', ($event.target as HTMLInputElement).checked)"
           />
-          {{ t('Bip et vibration à chaque code lu') }}
+          {{ t('Vibration à chaque code lu') }}
         </label>
         <label class="field">
           {{ t('« Où le ranger » : voisins affichés') }}

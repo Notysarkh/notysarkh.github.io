@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Mwa from '../components/Mwa.vue'
 import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
@@ -54,8 +55,8 @@ function yearSummary(byMedia: Map<MediaKind, number>): string {
       </button>
     </div>
 
-    <p v-if="!total" class="notice">
-      {{ t('Rien pour l’instant.') }}
+    <p v-if="!total" class="notice mwa-line">
+      <Mwa face="asleep" :size="48" /><span>{{ t('Rien pour l’instant.') }}</span>
     </p>
     <p v-else class="small muted">{{ plural(total, 'Une fois en tout', '{n} fois en tout') }}</p>
 
