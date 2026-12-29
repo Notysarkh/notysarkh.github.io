@@ -295,6 +295,10 @@ const missingKey = computed(() =>
       <Icon name="camera" />
       <strong>{{ t('Lire une photo') }}</strong>
     </RouterLink>
+    <RouterLink to="/rangement/sur-place" class="btn door">
+      <Icon name="layers" />
+      <strong>{{ t('Scanner une étagère') }}</strong>
+    </RouterLink>
     <RouterLink to="/ajouter" class="btn door">
       <Icon name="search" />
       <strong>{{ media.id === 'video' ? t('Par titre / coffret') : t('Par titre') }}</strong>
@@ -302,10 +306,6 @@ const missingKey = computed(() =>
     <RouterLink to="/importer" class="btn door">
       <Icon name="file-up" />
       <strong>{{ t('Importer une liste') }}</strong>
-    </RouterLink>
-    <RouterLink to="/rangement/sur-place" class="btn door">
-      <Icon name="layers" />
-      <strong>{{ t('Scanner une étagère') }}</strong>
     </RouterLink>
     <!-- Astuce de clé : après les boutons, pour ne pas repousser la caméra. -->
     <p v-if="missingKey" class="small muted">
