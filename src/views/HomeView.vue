@@ -189,7 +189,7 @@ async function open(media: MediaKind) {
   <main class="page stack home">
     <header class="row top">
       <div class="grow">
-        <h1 class="brand"><MwaPlay :size="42" />MediaMwa</h1>
+        <h1 class="brand"><MwaPlay />MediaMwa</h1>
       </div>
       <RouterLink to="/reglages" class="gear" :aria-label="t('Réglages')"><Icon name="settings" /></RouterLink>
     </header>
@@ -310,11 +310,13 @@ async function open(media: MediaKind) {
   max-width: 640px;
   margin: 0 auto;
   gap: 14px;
+  /* Même hauteur que le bandeau des autres écrans (ScreenBar.vue) : Mwa ne bouge pas d'un écran à l'autre. */
+  padding-top: 0;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   font-size: var(--title-size);
 }
@@ -541,7 +543,7 @@ async function open(media: MediaKind) {
 }
 /* Réglages : en haut à droite de l'accueil (ils ont quitté la barre du bas). */
 .top {
-  align-items: flex-start;
+  min-height: 56px;
   flex-wrap: nowrap;
 }
 .gear {

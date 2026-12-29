@@ -15,8 +15,8 @@ import Icon from './Icon.vue'
 import MwaPlay from './MwaPlay.vue'
 import UniversePill from './UniversePill.vue'
 
-// Le bandeau de tous les écrans, sauf l'accueil (choix de l'utilisateur, 29/12/2026) : retour, Mwa, titre écrit comme
-// « MediaMwa » sur l'accueil, boutons de l'écran (#screen-tools), univers, aide. Toujours dans cet ordre.
+// Le bandeau de tous les écrans, sauf l'accueil (choix de l'utilisateur, 29/12/2026) : Mwa, titre écrit comme
+// « MediaMwa » sur l'accueil, retour (à droite du titre, demande du 30/12/2026), boutons de l'écran (#screen-tools), univers, aide. Toujours dans cet ordre.
 
 defineProps<{ media: MediaInfo; back?: BackTarget; helpLabel: string }>()
 const emit = defineEmits<{ help: [] }>()
@@ -68,13 +68,13 @@ watch(title, () => nextTick(fit))
 
 <template>
   <header class="universe-bar" :class="{ 'over-cover': onItem }">
+    <!-- Sur une fiche, le vrai titre est celui de l'objet, sous sa pochette. -->
+    <component :is="onItem ? 'p' : 'h1'" class="screen-title">
+      <MwaPlay /><span ref="label" class="screen-name">{{ title }}</span>
+    </component>
     <BackLink v-if="back" :to="back.to" class="back">
       <Icon name="arrow-left" /><span class="sr-only">{{ t('Retour :') }} {{ back.label }}</span>
     </BackLink>
-    <!-- Sur une fiche, le vrai titre est celui de l'objet, sous sa pochette. -->
-    <component :is="onItem ? 'p' : 'h1'" class="screen-title">
-      <MwaPlay :size="36" /><span ref="label" class="screen-name">{{ title }}</span>
-    </component>
     <!-- Boutons propres à l'écran (Collection) : il les y place avec <Teleport>. -->
     <div id="screen-tools" class="tools"></div>
     <!-- Un choix propre à l'écran (Statistiques, Mes manques…), sinon l'univers en cours. -->
@@ -112,9 +112,6 @@ watch(title, () => nextTick(fit))
   padding: 4px max(6px, env(safe-area-inset-right), calc((100% - var(--page-width)) / 2)) 4px
     max(16px, env(safe-area-inset-left), calc((100% - var(--page-width)) / 2));
   background: var(--bg);
-}
-.universe-bar:has(> .back) {
-  padding-left: max(6px, env(safe-area-inset-left), calc((100% - var(--page-width)) / 2));
 }
 /* Fiche : le bandeau se pose sur la couleur de la pochette et défile avec elle. */
 .universe-bar.over-cover {
