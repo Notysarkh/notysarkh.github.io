@@ -6,6 +6,7 @@ import { serialBase } from './sonySerials'
 import {
   checkSerials,
   mergeSerials,
+  photoOrder,
   type SpineTitle,
   type KnownSerial,
   isNotTitle,
@@ -199,7 +200,10 @@ async function readLines(dataUrl: string, media: MediaKind, mode: OcrMode, hint?
   const items = mergeSerials(titles, known)
   lastOcrText.value += `\n\n= ${items.map((i) => (i.fromSerial ? `${i.title} (${i.fromSerial})` : i.title)).join('\n= ')}`
   if (known.length) lastOcrText.value += `\n\n# ${known.map((k) => `${k.code} = ${k.title}`).join('\n# ')}`
-  return items.map((item) => {
+  // De gauche à droite, comme Claude : « Scanner une étagère » en tire la place de chaque objet.
+  const boxOf = (i: (typeof items)[number]) =>
+    (i.index !== undefined ? titles[i.index].box : undefined) ?? known.find((k) => k.code === i.fromSerial)?.box
+  return photoOrder(items, boxOf).map((item) => {
     const read = item.index !== undefined ? titles[item.index] : undefined
     const platform = item.platform ?? (item.index !== undefined ? platforms[item.index] : undefined)
     return {

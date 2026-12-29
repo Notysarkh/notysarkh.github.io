@@ -29,37 +29,15 @@ import { searchBoardGames, searchBoardsByCode, type BoardCodeResult } from './bo
 
 export type AddScanResult = 'ajoute' | 'deja_dans_la_file' | 'invalide'
 
-/**
- * Ajoute un code-barres scanné ou tapé à la file.
- * `placeAt` : scanné pendant le rangement sur place, l'objet attend ta validation, puis se pose à cette place.
- */
-export async function addScan(raw: string, media: MediaKind = currentMedia(), placeAt?: ScanItem['placeAt']): Promise<AddScanResult> {
+/** Ajoute un code-barres scanné ou tapé à la file. */
+export async function addScan(raw: string, media: MediaKind = currentMedia()): Promise<AddScanResult> {
   const code = canonicalBarcode(raw)
   if (!isValidGtin(code)) return 'invalide'
   // Un ISBN est forcément un livre, même scanné depuis l'univers CD.
   if (isIsbn(code)) media = 'livre'
   // Un même code lu deux fois de suite (fréquent en rafale) n'est ajouté qu'une fois.
   const already = await db.scans.where('barcode').equals(code).first()
-  if (already) {
-    // Déjà dans la file : il reçoit quand même sa place sur l'étagère.
-    if (placeAt) {
-      let at = placeAt
-      const old = already.placeAt
-      if (old) {
-        // Il quitte son ancienne place : ses voisins de droite se resserrent (pas de trou dans la rangée).
-        await db.transaction('rw', db.cds, db.scans, async () => {
-          const right = (p?: { slotId: string; position: number }) => !!p && p.slotId === old.slotId && p.position > old.position
-          for (const c of await db.cds.filter((c) => right(c.location)).toArray())
-            await db.cds.update(c.id, { location: { ...c.location!, position: c.location!.position - 1 }, updatedAt: Date.now() })
-          for (const s of await db.scans.filter((s) => s.id !== already.id && right(s.placeAt)).toArray())
-            await db.scans.update(s.id, { placeAt: { ...s.placeAt!, position: s.placeAt!.position - 1 } })
-        })
-        if (placeAt.slotId === old.slotId && placeAt.position > old.position) at = { ...placeAt, position: placeAt.position - 1 }
-      }
-      await db.scans.update(already.id, { placeAt: at })
-    }
-    return 'deja_dans_la_file'
-  }
+  if (already) return 'deja_dans_la_file'
   const duplicates = await findByBarcode(code)
   const item: ScanItem = {
     id: newId(),
@@ -74,7 +52,6 @@ export async function addScan(raw: string, media: MediaKind = currentMedia(), pl
     // Déjà dans la collection → pas ajouté par défaut (tu peux forcer pour un 2e exemplaire).
     include: duplicates.length === 0,
     attempts: 0,
-    ...(placeAt ? { placeAt } : {}),
   }
   await db.scans.add(item)
   startProcessing()
@@ -235,13 +212,6 @@ async function addFromScan(item: ScanItem, draft: CdDraft): Promise<string | und
   if (added && draft.media === 'societe' && (item.chosenByUser || item.pickedByHand))
     void shareChoice(item.barcode, draft.bggId, item.upcOpen)
   return added
-}
-
-/** Recommencer un niveau : les objets en attente dans la file perdent la place qu'on leur gardait. */
-export async function forgetPlaces(slotIds: string[]): Promise<void> {
-  const ids = new Set(slotIds)
-  const items = await db.scans.filter((s) => !!s.placeAt && ids.has(s.placeAt.slotId)).toArray()
-  for (const s of items) await db.scans.update(s.id, { placeAt: undefined })
 }
 
 function boardResult(r: BoardCodeResult): { state: ScanItem['state']; candidates: Candidate[] } {

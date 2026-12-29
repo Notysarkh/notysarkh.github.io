@@ -112,6 +112,7 @@ onMounted(() => {
     }, 800)
   })
 })
+defineExpose({ start })
 onBeforeUnmount(() => {
   stopFold()
   clearTimeout(foldTimer)

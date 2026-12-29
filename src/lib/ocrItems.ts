@@ -688,3 +688,14 @@ export function mergeSerials(
     ...extra.map((s) => ({ title: s.title, platform: s.platform, fromSerial: s.code })),
   ]
 }
+
+/** Ordre de la photo : de gauche à droite si les tranches sont debout, sinon de haut en bas. Sans cadre : à la fin. */
+export function photoOrder<T>(items: T[], boxOf: (item: T) => OcrBox | undefined): T[] {
+  const placed = items.flatMap((item) => {
+    const box = boxOf(item)
+    return box ? [{ item, box }] : []
+  })
+  const standing = placed.filter(({ box }) => box.bottom - box.top > box.right - box.left).length > placed.length / 2
+  placed.sort((a, b) => (standing ? a.box.left - b.box.left : a.box.top - b.box.top || a.box.left - b.box.left))
+  return [...placed.map((p) => p.item), ...items.filter((i) => !boxOf(i))]
+}
