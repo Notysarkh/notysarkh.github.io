@@ -145,7 +145,9 @@
 - **Caméra allumée** (revue UX du 29/12, choix de l'utilisateur) : la réponse au scan et la mascotte sont sur l'image (`ScanAnswer.vue`), pas plus bas ; la liste n'en montre alors pas une deuxième. En Brocante, un seul regard pour « pas à toi ».
 - **Son au scan** (`lib/voice.ts`) : Bip (par défaut), Mwa ou Aucun, et la vibration à part. La voix est fabriquée par l'appli : aucun fichier, donc aucune licence. Trois sons différents, pour scanner sans regarder.
 - **En français**, ne pas faire de « Mwa » le sujet d'une phrase (« Mwa a trouvé » se lit « moi a trouvé »).
-- **Plus tard** : yeux qui bougent, Mwa comme son par défaut si l'essai est bon, vibration dans l'appli iPhone.
+- **Yeux vivants** (demande du 29/12, `lib/gaze.ts`) : les yeux ouverts clignent toutes les 2,5 à 6,5 s et suivent le doigt ; pendant une recherche ils vont d'un côté à l'autre. Le logo de l'accueil aussi. Une minuterie, pas d'animation sans fin (batterie) ; rien ne bouge avec « moins d'animations ».
+- **Voix « Pop »** (choix de l'utilisateur, 29/12) : un petit bruit de lèvres, très court, au niveau du bip. Elle remplace la première, jugée « assez agaçante » (6 à 12 dB de plus que le bip). Écartées : « Hum » (fredonné) et « Two notes » (xylophone). Le bip reste le son par défaut.
+- **Plus tard** : vibration dans l'appli iPhone.
 
 ## Le nom s'écrit MediaMwa (29/12/2026)
 

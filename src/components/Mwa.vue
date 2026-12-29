@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
+import { useGaze } from '../lib/gaze'
 
 // Mwa, la mascotte : « Le gardien » du logo (scripts/build-app-icons.mjs), avec six regards.
 // Règles : seuls les yeux changent. Toujours deux yeux visibles, jamais de clin d'œil (trop proche d'autres marques),
 // ni bouche ni pattes. Une seule par écran. Pas sur une perte de données, une sauvegarde ratée ou une suppression.
+// Les yeux ouverts clignent et suivent le doigt (lib/gaze.ts).
 // Le dessin est décoratif : le texte à côté dit tout.
 
 export type MwaFace = 'calm' | 'happy' | 'wide' | 'puzzled' | 'search' | 'asleep'
@@ -36,6 +38,20 @@ const OPEN: Partial<Record<MwaFace, { white: number; pupil: number; dx: number; 
   ],
 }
 const eyes = computed(() => OPEN[props.face]?.map((e, i) => ({ ...e, x: EYES[i] })) ?? [])
+
+const svg = ref<SVGSVGElement>()
+const { look, blinking } = useGaze(svg, () => (props.face === 'search' ? 'search' : eyes.value.length ? 'follow' : 'still'))
+watch(
+  () => props.face,
+  () => (look.value = null),
+)
+/** Pour regarder ailleurs, la pupille rapetisse un peu : elle a plus de place pour bouger, et ça se voit même en petit. */
+const LOOKING = 0.8
+function pupilMove(e: { white: number; pupil: number; dx: number; dy: number }) {
+  if (!look.value) return `translate(${e.dx}px, ${e.dy}px)`
+  const room = e.white - e.pupil * LOOKING - 2
+  return `translate(${(look.value.x * room).toFixed(1)}px, ${(look.value.y * room).toFixed(1)}px) scale(${LOOKING})`
+}
 /** Yeux fermés : arc vers le haut (content) ou vers le bas (endormi). */
 const closed = computed(() => {
   const way = props.face === 'happy' ? 1 : -1
@@ -44,7 +60,7 @@ const closed = computed(() => {
 </script>
 
 <template>
-  <svg class="mwa" :data-face="face" :width="size" viewBox="50 92 412 366" aria-hidden="true">
+  <svg ref="svg" class="mwa" :data-face="face" :width="size" viewBox="50 92 412 366" aria-hidden="true">
     <defs>
       <linearGradient :id="`${id}-body`" x2="0" y2="1">
         <stop stop-color="#ff6a35" />
@@ -59,11 +75,15 @@ const closed = computed(() => {
     <g :transform="face === 'puzzled' ? 'rotate(-9 256 274)' : undefined">
       <path :d="BODY" transform="translate(0 20)" fill="#a82803" />
       <path :d="BODY" :fill="`url(#${id}-body)`" />
-      <template v-for="e in eyes" :key="e.x">
-        <circle :cx="e.x" :cy="Y" :r="e.white" fill="#fff" />
-        <circle :cx="e.x + e.dx" :cy="Y + e.dy" :r="e.pupil" :fill="`url(#${id}-eye)`" />
-        <circle :cx="e.x + e.dx + e.pupil * 0.36" :cy="Y + e.dy - e.pupil * 0.38" :r="e.pupil * 0.34" fill="#ffc21a" />
-      </template>
+      <g class="eyes" :class="{ blinking }">
+        <template v-for="e in eyes" :key="e.x">
+          <circle :cx="e.x" :cy="Y" :r="e.white" fill="#fff" />
+          <g class="pupil" :style="{ transform: pupilMove(e), transformOrigin: `${e.x}px ${Y}px` }">
+            <circle :cx="e.x" :cy="Y" :r="e.pupil" :fill="`url(#${id}-eye)`" />
+            <circle :cx="e.x + e.pupil * 0.36" :cy="Y - e.pupil * 0.38" :r="e.pupil * 0.34" fill="#ffc21a" />
+          </g>
+        </template>
+      </g>
       <path v-for="d in closed" :key="d" :d="d" fill="none" stroke="#1b181c" stroke-width="27" stroke-linecap="round" />
     </g>
   </svg>
@@ -74,5 +94,21 @@ const closed = computed(() => {
   display: block;
   flex: none;
   height: auto;
+}
+.eyes {
+  transform-origin: 256px 300px;
+  transition: transform 0.06s linear;
+}
+.eyes.blinking {
+  transform: scaleY(0.08);
+}
+.pupil {
+  transition: transform 0.16s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .eyes,
+  .pupil {
+    transition: none;
+  }
 }
 </style>
