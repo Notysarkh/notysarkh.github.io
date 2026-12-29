@@ -16,7 +16,7 @@
 
 ## À vérifier sur un vrai téléphone
 
-- **Mwa** : la voix « Pop » sur une étagère entière (Réglages, « Son à chaque code lu ») ; ses yeux qui bougent, fluidité et batterie.
+- **Mwa** : la voix « Pop » sur une étagère entière (Réglages, « Son à chaque code lu ») ; ses yeux qui bougent, fluidité et batterie ; ses pitreries quand on la touche sur l'accueil.
 - « Lire la boîte » avec une vraie boîte de jeu et la vraie clé Claude. Testé seulement avec une fausse caméra et une réponse simulée.
 - **Mon foyer** et **Partager ma collection** : jamais testés entre deux vrais téléphones (envoi par WhatsApp, fusion, suppressions, scan en magasin).
 - Liens « Acheter » vers les boutiques.

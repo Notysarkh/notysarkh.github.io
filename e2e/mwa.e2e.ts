@@ -119,3 +119,25 @@ test('« moins d’animations » sur le téléphone : rien ne bouge', async ({ p
   await page.clock.runFor(200)
   expect(Math.abs(await pupilShift(page))).toBeLessThan(0.1)
 })
+
+test('accueil : toucher Mwa la fait jouer, chaque fois autrement, puis elle se calme', async ({ page }) => {
+  await page.goto('/#/')
+  const mwa = page.locator('h1 .mwa')
+  // Toucher pendant une animation passe à la suivante : trois appuis, trois regards.
+  for (const face of ['happy', 'wide', 'dizzy', 'happy']) {
+    await page.locator('h1 .mwa-play').click({ force: true })
+    await expect(mwa).toHaveAttribute('data-face', face)
+  }
+  await expect(mwa).toHaveAttribute('data-face', 'calm')
+  expect(await page.locator('h1 .body').evaluate((e) => e.getAnimations().length)).toBe(0)
+  await expect(page).toHaveURL(/#\/$/)
+})
+
+test('accueil, « moins d’animations » : Mwa sourit sans bouger', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#/')
+  await page.locator('h1 .mwa-play').click()
+  await expect(page.locator('h1 .mwa')).toHaveAttribute('data-face', 'happy')
+  expect(await page.locator('h1 .body').evaluate((e) => e.getAnimations().length)).toBe(0)
+  await expect(page.locator('h1 .mwa')).toHaveAttribute('data-face', 'calm')
+})

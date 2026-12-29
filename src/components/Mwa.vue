@@ -2,13 +2,13 @@
 import { computed, ref, useId, watch } from 'vue'
 import { useGaze } from '../lib/gaze'
 
-// Mwa, la mascotte : « Le gardien » du logo (scripts/build-app-icons.mjs), avec six regards.
+// Mwa, la mascotte : « Le gardien » du logo (scripts/build-app-icons.mjs), avec sept regards.
 // Règles : seuls les yeux changent. Toujours deux yeux visibles, jamais de clin d'œil (trop proche d'autres marques),
 // ni bouche ni pattes. Une seule par écran. Pas sur une perte de données, une sauvegarde ratée ou une suppression.
 // Les yeux ouverts clignent et suivent le doigt (lib/gaze.ts).
 // Le dessin est décoratif : le texte à côté dit tout.
 
-export type MwaFace = 'calm' | 'happy' | 'wide' | 'puzzled' | 'search' | 'asleep'
+export type MwaFace = 'calm' | 'happy' | 'wide' | 'puzzled' | 'search' | 'asleep' | 'dizzy'
 
 const props = withDefaults(defineProps<{ face?: MwaFace; size?: number }>(), { face: 'calm', size: 44 })
 
@@ -36,11 +36,17 @@ const OPEN: Partial<Record<MwaFace, { white: number; pupil: number; dx: number; 
     { white: 54, pupil: 36, dx: 10, dy: -14 },
     { white: 73, pupil: 44, dx: 10, dy: -16 },
   ],
+  dizzy: [
+    { white: 74, pupil: 34, dx: 34, dy: 0 },
+    { white: 74, pupil: 34, dx: -34, dy: 0 },
+  ],
 }
 const eyes = computed(() => OPEN[props.face]?.map((e, i) => ({ ...e, x: EYES[i] })) ?? [])
 
 const svg = ref<SVGSVGElement>()
-const { look, blinking } = useGaze(svg, () => (props.face === 'search' ? 'search' : eyes.value.length ? 'follow' : 'still'))
+const { look, blinking } = useGaze(svg, () =>
+  props.face === 'search' ? 'search' : eyes.value.length && props.face !== 'dizzy' ? 'follow' : 'still',
+)
 watch(
   () => props.face,
   () => (look.value = null),
@@ -78,9 +84,11 @@ const closed = computed(() => {
       <g class="eyes" :class="{ blinking }">
         <template v-for="e in eyes" :key="e.x">
           <circle :cx="e.x" :cy="Y" :r="e.white" fill="#fff" />
-          <g class="pupil" :style="{ transform: pupilMove(e), transformOrigin: `${e.x}px ${Y}px` }">
-            <circle :cx="e.x" :cy="Y" :r="e.pupil" :fill="`url(#${id}-eye)`" />
-            <circle :cx="e.x + e.pupil * 0.36" :cy="Y - e.pupil * 0.38" :r="e.pupil * 0.34" fill="#ffc21a" />
+          <g class="roll" :style="{ transformOrigin: `${e.x}px ${Y}px` }">
+            <g class="pupil" :style="{ transform: pupilMove(e), transformOrigin: `${e.x}px ${Y}px` }">
+              <circle :cx="e.x" :cy="Y" :r="e.pupil" :fill="`url(#${id}-eye)`" />
+              <circle :cx="e.x + e.pupil * 0.36" :cy="Y - e.pupil * 0.38" :r="e.pupil * 0.34" fill="#ffc21a" />
+            </g>
           </g>
         </template>
       </g>
@@ -105,7 +113,22 @@ const closed = computed(() => {
 .pupil {
   transition: transform 0.16s ease-out;
 }
+/* Tournis : chaque pupille fait le tour de son œil, en sens contraire de l'autre. */
+.mwa[data-face='dizzy'] .roll {
+  animation: roll 0.5s linear infinite;
+}
+.mwa[data-face='dizzy'] .roll:last-child {
+  animation-direction: reverse;
+}
+@keyframes roll {
+  to {
+    transform: rotate(1turn);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .mwa[data-face='dizzy'] .roll {
+    animation: none;
+  }
   .eyes,
   .pupil {
     transition: none;
