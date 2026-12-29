@@ -1,0 +1,18 @@
+name: Essai icône iPhone
+on:
+  push:
+    branches: [claude/project-thread-41x4ry]
+permissions:
+  contents: read
+jobs:
+  rendu:
+    runs-on: macos-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          T=$(ls -d /Applications/Xcode*.app/Contents/Applications/"Icon Composer.app"/Contents/Executables/ictool | sort -V | tail -1); echo "$T"
+          for r in Default Dark ClearLight ClearDark TintedLight TintedDark; do
+            "$T" ios/App/App/AppIcon.icon --export-image --output-file $r.png --platform iOS --rendition $r --width 256 --height 256 --scale 1
+            echo "IMG:$r:$(base64 -i $r.png | tr -d '\n')"
+          done
