@@ -5,10 +5,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
 import Icon from '../components/Icon.vue'
-import UniverseChips from '../components/UniverseChips.vue'
 import { allItemsNow, useAllItems } from '../services/allItems'
 import type { Cd } from '../db/types'
 import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseFilter } from '../services/universeFilter'
 import { useUniverseOrder } from '../services/universeOrder'
 import { hasPile } from '../services/pile'
 import { locationLabel } from '../services/layout'
@@ -150,6 +150,7 @@ function reasons(cd: Cd): string[] {
   const a = found.value.affinity?.get(cd.id)
   return a ? [affinityReason(cd, a), ...reasonsFor(cd)] : reasonsFor(cd)
 }
+useUniverseFilter(() => ({ value: filters.media, options: universes.value, pick: (v) => (filters.media = v) }))
 </script>
 
 <template>
@@ -159,8 +160,6 @@ function reasons(cd: Cd): string[] {
         ><Icon name="history"
       /></RouterLink>
     </Teleport>
-    <UniverseChips v-model="filters.media" :options="universes" />
-
     <!-- Filtres repliés : les 3 idées doivent tenir dans le premier écran (revue du 17/12/2026). -->
     <div class="toolbar">
       <button

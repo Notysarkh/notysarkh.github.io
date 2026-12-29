@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UniversePill from '../UniversePill.vue'
 import { reactive, ref } from 'vue'
 import { beginLongWork, LONG_ENOUGH } from '../../services/longWork'
 import type { CdDraft, Platform } from '../../db/types'
@@ -117,20 +118,7 @@ async function onPhoto(dataUrl: string) {
       </button>
     </div>
     <template v-if="mode">
-      <div class="row chips" role="radiogroup" :aria-label="t('Univers')">
-        <button
-          v-for="m in universeOrder"
-          :key="m.id"
-          type="button"
-          class="chip"
-          :class="{ active: media === m.id }"
-          role="radio"
-          :aria-checked="media === m.id"
-          @click="media = m.id"
-        >
-          <Icon :name="m.icon" /> {{ m.label }}
-        </button>
-      </div>
+      <UniversePill :model-value="media" :options="universeOrder" @update:model-value="media = $event as MediaKind" />
       <form v-if="mode === 'titre'" class="stack" @submit.prevent="searchTitle">
         <input
           v-model="title"
@@ -167,9 +155,3 @@ async function onPhoto(dataUrl: string) {
     </template>
   </section>
 </template>
-
-<style scoped>
-.chips {
-  gap: 6px;
-}
-</style>

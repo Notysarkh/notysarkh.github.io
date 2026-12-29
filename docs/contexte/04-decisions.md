@@ -172,10 +172,12 @@
 ## Un seul bandeau pour tous les écrans (29/12/2026)
 
 - **Choix de l'utilisateur** : option A (univers en pastille à droite), le titre écrit comme « MediaMwa » sur l'accueil, et Mwa à gauche de chaque titre. Écartées : l'univers sous le titre (B), une rangée de pastilles sur chaque écran (C).
-- **Dans l'ordre** (`components/ScreenBar.vue`) : retour, Mwa, titre, boutons de l'écran, univers, aide. L'accueil garde le sien. Aucun `<h1>` dans un écran : son titre s'ajoute dans `services/screenTitle.ts`, court pour garder la même taille partout.
-- **Univers** : son icône et sa couleur, avec son nom à partir de 600 px de large (il ne tient pas à côté d'un grand titre sur un téléphone). Un appui ouvre la liste des univers ; le même écran repart à neuf. Pas de pastille sur un écran qui couvre tous les univers ; elle se lit sans se changer là où une saisie est en cours (fiche, « Par titre », photo, consoles).
+- **Dans l'ordre** (`components/ScreenBar.vue`) : Mwa, titre, retour (à droite du titre, demande du 30/12/2026 : Mwa et le titre ne bougent plus d'un écran à l'autre), boutons de l'écran, univers, aide. L'accueil garde le sien, à la même hauteur. Aucun `<h1>` dans un écran : son titre s'ajoute dans `services/screenTitle.ts`, court pour garder la même taille partout.
+- **Univers** : son icône et sa couleur, avec son nom à partir de 600 px de large (il ne tient pas à côté d'un grand titre sur un téléphone). Un appui ouvre la liste des univers ; le même écran repart à neuf. Pas de pastille sur un écran qui couvre tous les univers sans filtre ; elle se lit sans se changer là où une saisie est en cours (fiche, « Par titre », photo, consoles).
+- **La même pastille partout** (demande du 30/12/2026, `components/UniversePill.vue`) : les écrans qui couvrent tous les univers et qu'on peut filtrer (Statistiques, À remplir, Mes manques, Mes envies, Ce soir, Historique) l'ont aussi, avec « Tous » ; ils appellent `useUniverseFilter` (`services/universeFilter.ts`), et leur choix ne change pas l'univers en cours. Dans un formulaire (Importer, Ajouter une envie, Brocante), elle est à sa place dans la page, avec le nom de l'univers. Plus de rangée de pastilles.
+- **Lignes d'état** (`components/StatusLines.vue`) : la ligne bleue d'une recherche en cours (demande du 30/12/2026) et « Hors connexion » sont au-dessus des onglets, pour ne plus pousser le bandeau. Leur hauteur est comprise dans `--nav-height` ; la hauteur des onglets seuls est `--tab-height`.
 - **Rangement** : les étapes 1 et 2 ouvrent « Mes meubles » et « Classement », leurs deux boutons ont disparu ; la carte « Rangement » s'appelle « Places ».
-- **Mwa** : elle est aussi sur les fiches, et reste dans les écrans vides ou en recherche, où son regard dit quelque chose.
+- **Mwa** : toujours à la même place et de la même taille (36 px), accueil compris (demande du 30/12/2026). Elle est aussi sur les fiches, et reste dans les écrans vides ou en recherche, où son regard dit quelque chose.
 
 ## Couleurs de l'écran Scanner (29/12/2026)
 

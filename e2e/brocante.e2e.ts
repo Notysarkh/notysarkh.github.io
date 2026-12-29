@@ -1,4 +1,4 @@
-import { expect, fill, item, test, titles } from './app.ts'
+import { expect, fill, item, pickUniverse, test, titles } from './app.ts'
 
 // Brocante : « je l'ai déjà ? », achat d'un objet, puis d'un lot dont le prix est réparti.
 
@@ -21,7 +21,7 @@ test('acheter un objet, puis un lot', async ({ page }) => {
   test.setTimeout(40_000)
   await page.goto('/#/brocante')
   await page.getByRole('button', { name: 'Chercher par titre' }).click()
-  await page.getByRole('radio', { name: 'Jeux de société' }).click()
+  await pickUniverse(page, 'Jeux de société', 'main')
   for (const [i, name] of ['TEST Un', 'TEST Deux', 'TEST Trois'].entries()) {
     await page.getByRole('searchbox', { name: 'Titre' }).fill(name)
     await page.locator('form').getByRole('button', { name: 'Je l’ai déjà ?' }).last().click()

@@ -108,3 +108,17 @@ export const test = base.extend({
   },
 })
 export { expect }
+
+/** Change d'univers avec la pastille : celle du bandeau, ou celle de `where` (formulaire). */
+export async function pickUniverse(page: Page, name: string, where: string = '.universe-bar') {
+  await page
+    .locator(where)
+    .getByRole('button', { name: /changer d’univers/ })
+    .click()
+  await page
+    .getByRole('dialog', { name: 'Changer d’univers' })
+    .getByRole('button', { name: new RegExp(`^${name}`) })
+    .click()
+}
+/** La pastille d'univers du bandeau. */
+export const universe = (page: Page, where = '.universe-bar') => page.locator(`${where} .universe`)

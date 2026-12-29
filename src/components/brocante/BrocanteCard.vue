@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UniversePill from '../UniversePill.vue'
 import Mwa from '../Mwa.vue'
 import { computed, ref } from 'vue'
 import type { GameCondition } from '../../db/types'
@@ -251,18 +252,12 @@ async function toggleWish() {
           <input v-model="brocante.place" autocomplete="off" />
         </label>
       </div>
-      <div v-if="!item.media" class="row chips" role="radiogroup" :aria-label="t('Univers')">
-        <button
-          v-for="m in universeOrder"
-          :key="m.id"
-          type="button"
-          class="chip"
-          :class="{ active: buyMedia === m.id }"
-          @click="buyMedia = m.id"
-        >
-          <Icon :name="m.icon" /> {{ m.label }}
-        </button>
-      </div>
+      <UniversePill
+        v-if="!item.media"
+        :model-value="buyMedia"
+        :options="universeOrder"
+        @update:model-value="buyMedia = $event as MediaKind"
+      />
       <p v-if="!item.draft" class="small muted">{{ t('Non identifié : ajouté « à vérifier ».') }}</p>
       <p v-if="buyError" class="small notice notice-danger">{{ buyError }}</p>
       <div class="row">
@@ -298,9 +293,6 @@ async function toggleWish() {
 <style scoped>
 .star.on :deep(svg) {
   color: var(--accent);
-}
-.chips {
-  gap: 6px;
 }
 .result {
   border-left: 8px solid var(--border);

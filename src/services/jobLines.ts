@@ -6,7 +6,7 @@ import { gapsJob } from './gapsOnline'
 import { LONG_ENOUGH } from './longWork'
 
 // Les deux longues recherches en ligne, résumées en une ligne : « À remplir : 20 / 505 », « Mes manques : 3 / 40 ».
-// Montrées en haut des autres écrans (App.vue) et dans la notification de l'appli Android (backgroundWork.ts).
+// Montrées en bas des autres écrans, au-dessus des onglets (App.vue) et dans la notification de l'appli Android (backgroundWork.ts).
 
 export interface JobLine {
   text: string

@@ -5,6 +5,7 @@ import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
 import { useAllItems } from '../services/allItems'
 import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseFilter } from '../services/universeFilter'
 import { useUniverseOrder } from '../services/universeOrder'
 import { enjoyCount, historyByYear, inYearLabel } from '../services/history'
 import { isOne, plural, shown, t } from '../i18n'
@@ -32,27 +33,13 @@ function yearSummary(byMedia: Map<MediaKind, number>): string {
     })
     .join(', ')
 }
+useUniverseFilter(() =>
+  universes.value.length > 1 ? { value: media.value, options: universes.value, pick: (v) => (media.value = v) } : undefined,
+)
 </script>
 
 <template>
   <main class="page stack history">
-    <div v-if="universes.length > 1" class="chips" role="radiogroup" :aria-label="t('Univers')">
-      <button class="chip" :class="{ active: media === 'any' }" role="radio" :aria-checked="media === 'any'" @click="media = 'any'">
-        {{ t('Tous') }}
-      </button>
-      <button
-        v-for="m in universes"
-        :key="m.id"
-        class="chip"
-        :class="{ active: media === m.id }"
-        role="radio"
-        :aria-checked="media === m.id"
-        @click="media = m.id"
-      >
-        <Icon :name="m.icon" /> {{ m.label }}
-      </button>
-    </div>
-
     <p v-if="!total" class="notice mwa-line">
       <Mwa face="asleep" :size="48" /><span>{{ t('Rien pour l’instant.') }}</span>
     </p>
@@ -82,11 +69,6 @@ function yearSummary(byMedia: Map<MediaKind, number>): string {
 </template>
 
 <style scoped>
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .year h2 {
   display: flex;
   align-items: baseline;

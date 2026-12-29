@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UniversePill from '../components/UniversePill.vue'
 import Mwa from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
 import { currencySymbol } from '../lib/region'
@@ -7,11 +8,11 @@ import BarcodeScanner from '../components/BarcodeScanner.vue'
 import CoverImage from '../components/CoverImage.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
-import UniverseChips from '../components/UniverseChips.vue'
 import PlatformSelect from '../components/PlatformSelect.vue'
 import { useAllItems } from '../services/allItems'
 import type { Candidate, Platform } from '../db/types'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseFilter } from '../services/universeFilter'
 import { useUniverseOrder } from '../services/universeOrder'
 import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { signal } from '../lib/feedback'
@@ -272,6 +273,12 @@ function keepEdition(id: string, barcode: string | undefined) {
   void updateWish(id, { barcode })
 }
 const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform)].filter(Boolean).join(' · ')
+// « Ajouter une envie » : l'univers se choisit dans le formulaire.
+useUniverseFilter(() =>
+  tab.value === 'liste' && wishes.value.length
+    ? { value: filter.value, options: universeOrder.value, counts: counts.value, pick: (v) => (filter.value = v) }
+    : undefined,
+)
 </script>
 
 <template>
@@ -314,19 +321,7 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
         />
         <button class="btn" type="submit" :disabled="busy || !typedCode.trim()">{{ t('Chercher ce code') }}</button>
       </form>
-      <div class="chips one-line" role="radiogroup" :aria-label="t('Univers')">
-        <button
-          v-for="m in universeOrder"
-          :key="m.id"
-          type="button"
-          class="chip"
-          :class="{ active: media === m.id }"
-          :disabled="busy"
-          @click="media = m.id"
-        >
-          <Icon :name="m.icon" /> {{ m.label }}
-        </button>
-      </div>
+      <UniversePill :model-value="media" :options="universeOrder" :disabled="busy" @update:model-value="media = $event as MediaKind" />
       <button type="button" class="btn" :aria-expanded="photoOpen" @click="photoOpen = !photoOpen">
         <Icon name="camera" /> {{ t('Lire une photo') }}
       </button>
@@ -409,7 +404,6 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
         </p>
         <button type="button" class="btn btn-primary" @click="tab = 'ajouter'"><Icon name="plus" /> {{ t('Ajouter une envie') }}</button>
       </div>
-      <UniverseChips v-if="wishes.length" v-model="filter" :options="universeOrder" :counts="counts" />
       <p v-if="wishes.length && !groups.length" class="notice">{{ t('Aucune envie dans cet univers.') }}</p>
       <section v-for="g in groups" :key="g.media.id" class="stack">
         <h2><Icon :name="g.media.icon" /> {{ g.media.label }} ({{ g.wishes.length }})</h2>
@@ -475,9 +469,6 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
 }
 .result .badge {
   flex-shrink: 0;
-}
-.chips {
-  gap: 6px;
 }
 .wish {
   display: flex;

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, fill, item, setSetting, test } from './app.ts'
+import { expect, fill, item, pickUniverse, setSetting, test } from './app.ts'
 
 // Mes manques avec beaucoup de séries : les cartes arrivent par paquets, rien ne doit manquer ni bouger au Retour.
 
@@ -49,7 +49,7 @@ test('toutes les cartes arrivent, et le Retour rend la même place', async ({ pa
 test('le filtre par univers est gardé au Retour', async ({ page }) => {
   const cards = page.locator('article.serie')
   await expect(cards).toHaveCount(SERIES + GAMES)
-  await page.getByRole('radio', { name: /Jeux/ }).click()
+  await pickUniverse(page, 'Jeux vidéo')
   await expect(cards).toHaveCount(GAMES)
   await leave(page)
   await expect(cards).toHaveCount(0)

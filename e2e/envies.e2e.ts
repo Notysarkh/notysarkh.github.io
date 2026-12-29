@@ -1,5 +1,5 @@
 import { type Page } from '@playwright/test'
-import { expect, fill, item, setSetting, test } from './app.ts'
+import { expect, fill, item, pickUniverse, setSetting, test } from './app.ts'
 
 // Envies et « Compléter en ligne » : par code-barres et par photo, comme au Scanner (23/12/2026). Tout est simulé.
 
@@ -86,7 +86,7 @@ test('envies par photo : plusieurs livres, on touche ceux qu’on veut, même in
   await mockClaude(page, ['TEST Alpha', 'TEST Bravo', 'TEST Zoulou'])
   await setSetting(page, 'anthropicKey', 'local-test-placeholder')
   await openWishes(page)
-  await page.getByRole('button', { name: 'Livres & BD' }).click()
+  await pickUniverse(page, 'Livres & BD', 'main')
   await photograph(page)
   await page.getByRole('button', { name: /TEST Alpha/ }).click({ timeout: 15_000 })
   await expect(page.getByRole('tab', { name: 'Ma liste (1)' })).toBeVisible()
@@ -101,7 +101,7 @@ test('envie par photo d’un seul livre : la recherche habituelle, avec le titre
   await mockClaude(page, ['TEST Alpha'])
   await setSetting(page, 'anthropicKey', 'local-test-placeholder')
   await openWishes(page)
-  await page.getByRole('button', { name: 'Livres & BD' }).click()
+  await pickUniverse(page, 'Livres & BD', 'main')
   await photograph(page)
   await expect(page.getByLabel('Titre', { exact: true })).toHaveValue('TEST Alpha')
   await expect(page.getByRole('button', { name: /TEST Alpha.*BnF/ })).toBeVisible()

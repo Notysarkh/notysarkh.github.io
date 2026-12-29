@@ -3,7 +3,6 @@ import Mwa from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
 import StatBars from '../components/StatBars.vue'
 import ValueChart from '../components/ValueChart.vue'
-import UniverseChips from '../components/UniverseChips.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { buildPlan, UNCLASSIFIED_THEME } from '../classification/engine'
@@ -13,6 +12,7 @@ import { db } from '../db/database'
 import type { ArtistInfo, Cd } from '../db/types'
 import { BOOK_KIND_LABELS } from '../lib/formats'
 import { MEDIA, mediaInfo, mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseFilter } from '../services/universeFilter'
 import { useUniverseOrder } from '../services/universeOrder'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { platformLabel } from '../lib/platforms'
@@ -135,12 +135,15 @@ const canRate = computed(() => single.value === currentMedia())
 const maxSpent = computed(() => Math.max(1, ...stats.value.months.map((m) => m.spent)))
 const yearSpent = computed(() => stats.value.months.reduce((s, m) => s + m.spent, 0))
 const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0))
+useUniverseFilter(() =>
+  universes.value.length
+    ? { value: filter.value, options: universes.value, counts: counts.value, pick: (v) => (filter.value = v) }
+    : undefined,
+)
 </script>
 
 <template>
   <main class="page stack">
-    <UniverseChips v-if="universes.length" v-model="filter" :options="universes" :counts="counts" />
-
     <p v-if="!all.length" class="card muted mwa-line">
       <Mwa face="asleep" :size="48" /><span>{{
         w

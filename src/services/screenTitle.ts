@@ -37,7 +37,7 @@ const TITLES: Record<string, () => string> = {
   prets: () => t('Prêtés'),
   'completer-fiches': () => t('À remplir'),
   'codes-barres': () => t('Codes-barres'),
-  historique: () => t('Mon historique'),
+  historique: () => t('Historique'),
   photo: () => t('Lire une photo'),
 }
 
