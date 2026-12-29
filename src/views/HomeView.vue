@@ -7,6 +7,7 @@ const knownMissing = new Set<string>()
 
 <script setup lang="ts">
 import Mwa from '../components/Mwa.vue'
+import MwaPlay from '../components/MwaPlay.vue'
 import { digitalBadge } from '../lib/digital'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -187,7 +188,7 @@ async function open(media: MediaKind) {
   <main class="page stack home">
     <header class="row top">
       <div class="grow">
-        <h1 class="brand"><Mwa :size="42" />MediaMwa</h1>
+        <h1 class="brand"><MwaPlay :size="42" />MediaMwa</h1>
       </div>
       <RouterLink to="/reglages" class="gear" :aria-label="t('Réglages')"><Icon name="settings" /></RouterLink>
     </header>

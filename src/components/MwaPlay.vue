@@ -1,0 +1,63 @@
+<script setup lang="ts">
+import { onBeforeUnmount, ref } from 'vue'
+import { ANTICS } from '../lib/antics'
+import Mwa, { type MwaFace } from './Mwa.vue'
+
+// Mwa qui fait une pitrerie quand on la touche. Un clin d'œil caché : aucune fonction, donc rien à annoncer
+// aux lecteurs d'écran. Toucher encore pendant l'animation passe à la suivante.
+
+defineProps<{ size?: number }>()
+
+const box = ref<HTMLElement>()
+const face = ref<MwaFace>('calm')
+let next = 0
+let moving: Animation | undefined
+let timers: ReturnType<typeof setTimeout>[] = []
+
+function stop() {
+  moving?.cancel()
+  timers.forEach(clearTimeout)
+  timers = []
+  face.value = 'calm'
+}
+
+function play(index = next) {
+  stop()
+  // « Moins d'animations » sur le téléphone : elle sourit des yeux, sans bouger.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    face.value = 'happy'
+    timers = [setTimeout(stop, 1000)]
+    return
+  }
+  const antic = ANTICS[index]
+  next = (index + 1) % ANTICS.length
+  moving = box.value?.animate(antic.frames, antic.duration)
+  timers = antic.faces.map((f) => setTimeout(() => (face.value = f.face), f.at))
+  timers.push(setTimeout(stop, antic.end))
+}
+
+onBeforeUnmount(stop)
+defineExpose({ play })
+</script>
+
+<template>
+  <span class="mwa-play" @click="play()">
+    <span ref="box" class="body"><Mwa :face="face" :size="size" /></span>
+  </span>
+</template>
+
+<style scoped>
+/* Zone à toucher plus large que le dessin, sans changer la mise en page. */
+.mwa-play {
+  flex: none;
+  padding: 8px;
+  margin: -8px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.body {
+  display: block;
+}
+</style>
