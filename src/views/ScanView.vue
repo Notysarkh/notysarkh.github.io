@@ -102,6 +102,7 @@ const boxInput = ref<HTMLInputElement>()
 // Lecteur pas prêt (pas de clé, ou téléphone hors de l'appli Android) : le bouton reste là et explique.
 const boxKeyAsked = ref(false)
 const readerName = computed(() => (currentReader() === 'telephone' ? t('l’appareil') : t('Claude')))
+const soundName = computed(() => ({ bip: t('Bip'), mwa: 'Mwa', aucun: t('Aucun') })[settings.scanSound])
 async function readBox() {
   if (!readerReady()) {
     boxKeyAsked.value = true
@@ -291,7 +292,7 @@ const missingKey = computed(() =>
       <button class="btn" type="submit">{{ t('Chercher ce code') }}</button>
     </form>
 
-    <!-- Les deux autres façons d'ajouter : une photo (un objet ou toute une rangée), ou le titre. -->
+    <!-- Les autres façons d'ajouter : une photo (un objet ou toute une rangée), le titre, ou une liste (Kindle, Steam, tableur…). -->
     <RouterLink to="/photo" class="btn btn-primary door">
       <Icon name="camera" />
       <strong>{{ t('Lire une photo') }}</strong>
@@ -299,6 +300,10 @@ const missingKey = computed(() =>
     <RouterLink to="/ajouter" class="btn door">
       <Icon name="search" />
       <strong>{{ media.id === 'video' ? t('Par titre / coffret') : t('Par titre') }}</strong>
+    </RouterLink>
+    <RouterLink to="/importer" class="btn door">
+      <Icon name="file-up" />
+      <strong>{{ t('Importer une liste') }}</strong>
     </RouterLink>
     <!-- Astuce de clé : après les boutons, pour ne pas repousser la caméra. -->
     <p v-if="missingKey" class="small muted">
@@ -312,6 +317,13 @@ const missingKey = computed(() =>
       <T k="Photos lues par : {who} · {link}" :params="{ who: readerName }"
         ><template #link
           ><RouterLink :to="{ path: '/reglages', query: { ouvrir: 'lecture' } }">{{ t('changer') }}</RouterLink></template
+        ></T
+      ><br />
+      <T k="Son : {sound} · {link}" :params="{ sound: soundName }"
+        ><template #link
+          ><RouterLink :to="{ path: '/reglages', query: { ouvrir: 'lecture' } }" :aria-label="t('Changer le son')">{{
+            t('changer')
+          }}</RouterLink></template
         ></T
       >
     </p>

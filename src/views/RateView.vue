@@ -77,9 +77,6 @@ function skip() {
 
 <template>
   <main class="page stack">
-    <RouterLink :to="{ path: '/statistiques', query: { univers: media } }" class="small"
-      ><Icon name="arrow-left" /> {{ t('Retour aux statistiques') }}</RouterLink
-    >
     <h1><Icon name="euro" /> {{ t('À coter') }}</h1>
 
     <p v-if="done" class="notice notice-ok small" role="status">{{ plural(done, '{n} coté', '{n} cotés') }}</p>

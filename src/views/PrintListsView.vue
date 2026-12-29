@@ -6,7 +6,6 @@ import { useAllItems } from '../services/allItems'
 import { shareLists } from '../services/shareLists'
 import { settings } from '../services/settings'
 import { fmtDate, t } from '../i18n'
-import BackLink from '../components/BackLink.vue'
 
 // Page à imprimer (ou à enregistrer en PDF) : ce que je cherche, et ce que j'échange ou vends.
 
@@ -19,7 +18,6 @@ const print = () => printPage()
 <template>
   <main class="page">
     <div class="no-print stack controls">
-      <BackLink to="/envies" class="small">{{ t('← Retour à mes envies') }}</BackLink>
       <button class="btn btn-primary" @click="print"><Icon name="printer" /> {{ t('Imprimer / enregistrer en PDF') }}</button>
     </div>
 

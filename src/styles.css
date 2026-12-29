@@ -396,7 +396,7 @@ dd {
   border-color: #8c1d18;
   color: #fff;
 }
-/* Action principale très visible (vermillon) : chercher en ligne, relancer un prêt… */
+/* Vermillon : Scanner et le logo. Jamais sur un bouton répété dans une liste (revue UX du 29/12/2026). */
 .btn-accent {
   background: var(--accent-strong);
   color: #fff;

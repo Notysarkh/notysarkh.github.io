@@ -18,7 +18,6 @@ import { withoutBarcode } from '../services/collection'
 import { useRoute } from 'vue-router'
 import { fmtDate, t, plural } from '../i18n'
 import { kept } from '../services/screenState'
-import BackLink from '../components/BackLink.vue'
 
 // Plan de rangement imprimable : meuble par meuble, rangée par rangée, la liste ordonnée des CD.
 // Il s'appuie sur les emplacements ENREGISTRÉS (dernier rangement appliqué + CD insérés depuis).
@@ -92,10 +91,6 @@ const print = () => printPage()
 <template>
   <main class="page print-plan">
     <div class="no-print stack controls">
-      <BackLink v-if="route.query.sansCode === '1'" to="/sans-code" class="small">{{
-        t('← Retour aux {many} sans code-barres', { many: w.many })
-      }}</BackLink>
-      <BackLink v-else to="/rangement" class="small">{{ t('← Retour au rangement') }}</BackLink>
       <div class="row">
         <button class="btn btn-primary" @click="print"><Icon name="printer" /> {{ t('Imprimer / enregistrer en PDF') }}</button>
         <label class="row small"><input v-model="showYears" type="checkbox" /> {{ t('Années') }}</label>

@@ -65,7 +65,7 @@ function setWeeks(e: Event) {
         </li>
       </ul>
       <div class="row actions">
-        <button type="button" class="btn btn-small btn-accent" @click="remind(b)"><Icon name="share" /> {{ t('Relancer') }}</button>
+        <button type="button" class="btn btn-small" @click="remind(b)"><Icon name="share" /> {{ t('Relancer') }}</button>
         <button v-if="b.items.length > 1" type="button" class="btn btn-small" @click="giveBack(b.items)">{{ t('Tout rendu') }}</button>
       </div>
       <p v-if="status?.name === b.name" class="small" role="status">{{ status.text }}</p>

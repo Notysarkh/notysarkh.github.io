@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import Mwa from './Mwa.vue'
 import Icon from './Icon.vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { screenHelp } from '../services/screenHelp'
 import { t } from '../i18n'
 
-// L'aide des écrans de la Brocante (Brocante, Envies, Mes manques), ouverte par le bouton « ? » du bandeau.
+// L'aide des écrans de la Brocante (Brocante, Envies, Mes manques) et de ceux qui ont une aide courte
+// (Statistiques, Prêtés, Réglages… : services/screenHelp.ts), ouverte par le bouton « ? » du bandeau.
 // Même présentation que le tuto d'un univers (HelpDialog), mais propre à l'écran affiché.
 
-defineProps<{ screen: 'brocante' | 'envies' | 'manques' }>()
+const props = defineProps<{ screen: string }>()
+/** « Mode d'emploi de MediaMwa » : le tuto général. */
+const emit = defineEmits<{ guide: [] }>()
+const short = computed(() => screenHelp(props.screen))
 
 const dialog = ref<HTMLDialogElement>()
 function open() {
@@ -15,6 +20,10 @@ function open() {
 }
 function close() {
   dialog.value?.close()
+}
+function openGuide() {
+  close()
+  emit('guide')
 }
 /** Un appui en dehors de la fenêtre (sur le fond grisé) la ferme. */
 function onBackdrop(e: MouseEvent) {
@@ -29,13 +38,23 @@ defineExpose({ open })
     <div class="peek"><Mwa :size="76" /></div>
     <div class="stack inner">
       <div class="row head">
-        <h2 v-if="screen === 'brocante'" class="grow"><Icon name="bag" /> {{ t('Brocante : mode d’emploi') }}</h2>
+        <h2 v-if="short" class="grow"><Icon :name="short.icon" /> {{ short.title }}</h2>
+        <h2 v-else-if="screen === 'brocante'" class="grow"><Icon name="bag" /> {{ t('Brocante : mode d’emploi') }}</h2>
         <h2 v-else-if="screen === 'envies'" class="grow"><Icon name="star" /> {{ t('Envies : mode d’emploi') }}</h2>
         <h2 v-else class="grow"><Icon name="puzzle" /> {{ t('Mes manques : mode d’emploi') }}</h2>
         <button type="button" class="btn btn-small close" :aria-label="t('Fermer')" @click="close"><Icon name="close" /></button>
       </div>
 
-      <ol v-if="screen === 'brocante'" class="steps">
+      <ol v-if="short" class="steps">
+        <li v-for="s in short.steps" :key="s.title">
+          <Icon :name="s.icon" />
+          <span
+            ><strong>{{ s.title }}</strong> {{ s.text }}</span
+          >
+        </li>
+      </ol>
+
+      <ol v-else-if="screen === 'brocante'" class="steps">
         <li>
           <Icon name="scan" />
           <span
@@ -156,7 +175,8 @@ defineExpose({ open })
         </li>
       </ol>
 
-      <p class="small muted">
+      <button v-if="short" type="button" class="btn" @click="openGuide"><Icon name="help" /> {{ t('Mode d’emploi de MediaMwa') }}</button>
+      <p v-else class="small muted">
         {{ t('Brocante, Envies et Mes manques couvrent tous tes univers à la fois.') }}
       </p>
       <button type="button" class="btn" @click="close">{{ t('Fermer') }}</button>

@@ -16,6 +16,9 @@ import ShareRetry from './components/ShareRetry.vue'
 import DemoLayer from './components/DemoLayer.vue'
 import { enrichProgress, gapsProgress } from './services/jobLines'
 import { clearHomeSearch } from './services/homeSearch'
+import { backTarget } from './services/backTo'
+import { hasScreenHelp } from './services/screenHelp'
+import BackLink from './components/BackLink.vue'
 import { isItemScreen, screenKey, stepsBackTo } from './services/screenState'
 import { t } from './i18n'
 
@@ -87,7 +90,10 @@ const help = ref<InstanceType<typeof HelpDialog>>()
 provide('openHelp', () => help.value?.open())
 /** Aide propre à l'écran de la Brocante affiché (Brocante, Envies, Mes manques). */
 const hubHelp = ref<InstanceType<typeof HubHelpDialog>>()
-const hubScreen = computed(() => String(route.name) as 'brocante' | 'envies' | 'manques')
+/** Écrans avec leur propre aide courte : ceux de la Brocante, Statistiques, Prêtés, Réglages… */
+const ownHelp = computed(() => HUB.includes(String(route.name)) || hasScreenHelp(route.name))
+/** Flèche de retour des écrans secondaires ; `screenKey` : à relire à chaque étape de l'historique. */
+const back = computed(() => (screenKey.value ? backTarget(route) : undefined))
 /** Écrans ouverts depuis l'accueil (raccourcis, Réglages) : l'onglet Accueil reste allumé quand on y est. */
 const FROM_HOME = [
   'accueil',
@@ -133,23 +139,32 @@ onBeforeUnmount(() => {
   <RouterLink v-if="enrichLine" to="/completer-fiches" class="enrich-line"><Icon name="search" /> {{ enrichLine }}</RouterLink>
   <RouterLink v-if="gapsLine" to="/a-completer" class="enrich-line"><Icon name="globe" /> {{ gapsLine }}</RouterLink>
 
-  <!-- Bandeau : l'univers à gauche (retour à l'accueil pour en changer), le tuto à droite. -->
+  <!-- Bandeau : l'univers à gauche (retour à l'accueil pour en changer), le tuto à droite.
+       Écran secondaire : la flèche de retour prend la gauche, l'univers se met à droite. -->
   <header
     v-if="!onHome && route.name !== 'collection' && !NO_BAR.includes(String(route.name))"
     class="universe-bar"
-    :class="{ 'over-cover': route.name === 'cd' }"
+    :class="{ 'over-cover': route.name === 'cd', 'has-back': back }"
   >
     <!-- L'univers en cours ; on en change depuis l'onglet Accueil (ce lien y mène aussi). -->
-    <RouterLink to="/" class="universe" @click="clearHomeSearch">
+    <BackLink v-if="back" :to="back.to" class="back"
+      ><Icon name="arrow-left" /><span class="sr-only">{{ t('Retour :') }}</span> {{ back.label }}</BackLink
+    >
+    <RouterLink v-if="!back || !allUniverses" to="/" class="universe" @click="clearHomeSearch">
       <span v-if="allUniverses" class="universe-name"><Icon name="home" /> {{ t('Accueil') }}</span>
       <template v-else>
         <span class="universe-name" :style="{ color: route.name === 'cd' ? undefined : `var(--uni-${media.id})` }"
-          ><Icon :name="media.icon" /> {{ media.label }}</span
+          ><Icon :name="media.icon" /> <span class="universe-text">{{ media.label }}</span></span
         >
         <span class="sr-only">{{ t('changer d’univers') }}</span>
       </template>
     </RouterLink>
-    <button type="button" class="help-btn" :aria-label="t('Comment marche MediaMwa')" @click="help?.open()">
+    <button
+      type="button"
+      class="help-btn"
+      :aria-label="ownHelp ? t('Aide de cet écran') : t('Comment marche MediaMwa')"
+      @click="ownHelp ? hubHelp?.open() : help?.open()"
+    >
       <Icon name="help" />
     </button>
   </header>
@@ -166,7 +181,7 @@ onBeforeUnmount(() => {
       <Icon name="help" />
     </button>
   </header>
-  <HubHelpDialog v-if="HUB.includes(String(route.name))" ref="hubHelp" :screen="hubScreen" />
+  <HubHelpDialog v-if="ownHelp" ref="hubHelp" :screen="String(route.name)" @guide="help?.open()" />
   <UndoToast />
   <SaveErrorToast />
   <ShareRetry />
@@ -260,6 +275,38 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 4px max(8px, env(safe-area-inset-right), calc((100% - var(--page-width)) / 2)) 4px
     max(8px, env(safe-area-inset-left), calc((100% - var(--page-width)) / 2));
+}
+.universe-bar.has-back {
+  grid-template-columns: auto 1fr auto;
+}
+.back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.has-back .help-btn {
+  grid-column: 3;
+}
+.has-back .universe {
+  justify-self: end;
+  min-width: 0;
+}
+/* Téléphone étroit : l'icône de l'univers suffit à côté de la flèche. */
+@media (max-width: 380px) {
+  .has-back .universe-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .universe {
   justify-self: start;

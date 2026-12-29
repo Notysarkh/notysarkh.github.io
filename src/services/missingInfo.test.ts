@@ -56,6 +56,16 @@ describe('missingOf', () => {
     expect(missingOf(cd)).toEqual([])
   })
 
+  it('livre d’avant les codes-barres : on n’en demande pas, sauf pour une réédition ou un autre univers', () => {
+    const asks = (over: Partial<Cd>) => missingOf(item({ barcode: undefined, ...over })).includes('barcode')
+    expect(asks({ year: 1769 })).toBe(false)
+    expect(asks({ year: 1969 })).toBe(false)
+    expect(asks({ year: 1970 })).toBe(true)
+    expect(asks({ year: undefined })).toBe(true)
+    expect(asks({ year: 1830, releaseYear: 1999 })).toBe(true)
+    expect(asks({ media: 'cd', year: 1965 })).toBe(true)
+  })
+
   it('musique reconnue sans avis : avis à chercher ; livre : jamais', () => {
     expect(missingOf(item({ media: 'cd', mbReleaseGroupId: 'rg' }))).toContain('scores')
     expect(missingOf(item({ media: 'livre' }))).not.toContain('scores')

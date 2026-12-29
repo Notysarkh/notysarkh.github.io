@@ -289,9 +289,7 @@ function setTotal(s: SeriesGaps, v: string) {
   <main class="page stack">
     <div class="row head">
       <h1 class="grow"><Icon name="puzzle" /> {{ t('Mes manques') }}</h1>
-      <button v-if="!job.running" type="button" class="btn btn-small btn-accent" @click="searchOnline">
-        <Icon name="globe" /> {{ searchLabel }}
-      </button>
+      <button v-if="!job.running" type="button" class="btn btn-small" @click="searchOnline"><Icon name="globe" /> {{ searchLabel }}</button>
     </div>
     <UniverseChips v-if="all.length" v-model="media" :options="gapUniverses" :counts="counts" />
     <!-- Recherche en cours (21/12/2026) : une barre par service, elle continue si tu changes d'écran. -->

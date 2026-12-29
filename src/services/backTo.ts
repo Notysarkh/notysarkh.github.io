@@ -1,0 +1,68 @@
+import type { RouteLocationNormalizedLoaded } from 'vue-router'
+import { t } from '../i18n'
+import { currentMedia, settings } from './settings'
+import { stepsBackTo } from './screenState'
+
+// La flèche de retour du bandeau (revue UX du 29/12/2026, point 13) : un seul endroit, le même geste partout.
+// Avant, chaque écran secondaire avait son lien « ← Retour… » sous le bandeau, qui prenait une ligne de plus.
+
+export interface BackTarget {
+  to: string
+  label: string
+}
+
+/** Écrans d'où l'on vient d'habitude, le plus courant d'abord. */
+function parentsOf(route: RouteLocationNormalizedLoaded): BackTarget[] {
+  const shelving = { to: '/rangement', label: t('Rangement') }
+  const settingsScreen = { to: '/reglages', label: t('Réglages') }
+  const collection = { to: '/collection', label: t('Collection') }
+  const scan = { to: '/scan', label: t('Scanner') }
+  const toFill = { to: '/completer-fiches', label: t('À remplir') }
+  const stats = { to: '/statistiques', label: t('Statistiques') }
+  switch (route.name) {
+    case 'ranger':
+    case 'meubles':
+    case 'sans-code':
+    case 'etiquettes':
+    case 'classement':
+      return [shelving]
+    case 'imprimer-plan':
+      return route.query.sansCode === '1' ? [{ to: '/sans-code', label: t('Sans code-barres') }] : [shelving]
+    case 'sur-place':
+      return [{ to: '/rangement/meubles', label: t('Mes meubles') }]
+    case 'themes':
+      return [{ to: '/classement', label: t('Classement') }]
+    case 'consoles':
+      // Premier passage : il faut d'abord choisir ses consoles.
+      return settings.platformsSetupDone && currentMedia() === 'jeu' ? [{ to: '/classement/themes', label: t('Thèmes') }] : []
+    case 'a-verifier':
+      return [collection]
+    case 'photo':
+      return [scan]
+    case 'importer':
+      return [scan, settingsScreen, collection]
+    case 'pochettes':
+      return [toFill, settingsScreen]
+    case 'a-coter':
+      return [{ ...stats, to: `/statistiques?univers=${currentMedia()}` }, stats, toFill]
+    case 'codes-barres':
+      return [toFill]
+    case 'ventes':
+      return [stats]
+    case 'statistiques':
+      return route.query.univers ? [collection] : []
+    case 'a-propos':
+    case 'sante':
+      return [settingsScreen]
+    case 'imprimer-listes':
+      return [{ to: '/partager', label: t('Partager') }]
+    default:
+      return []
+  }
+}
+
+/** Où mène la flèche de cet écran : celui d'où l'on vient s'il est dans la liste, sinon le premier. */
+export function backTarget(route: RouteLocationNormalizedLoaded): BackTarget | undefined {
+  const parents = parentsOf(route)
+  return parents.find((p) => stepsBackTo(p.to)) ?? parents[0]
+}

@@ -13,7 +13,6 @@ import { buildLabels, type LabelMode } from '../layout/labels'
 import { settings } from '../services/settings'
 import { t, plural } from '../i18n'
 import { kept } from '../services/screenState'
-import BackLink from '../components/BackLink.vue'
 
 // Étiquettes intercalaires imprimables : « Rock — A à D », d'après les emplacements enregistrés.
 //
@@ -50,7 +49,6 @@ const MODES: Record<LabelMode, string> = {
 <template>
   <main class="page">
     <div class="no-print stack controls">
-      <BackLink to="/rangement" class="small">{{ t('← Retour au rangement') }}</BackLink>
       <h1>{{ t('Étiquettes intercalaires') }}</h1>
       <div class="form-grid">
         <label class="field">

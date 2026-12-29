@@ -16,7 +16,6 @@ import { useMedia } from '../composables/useMedia'
 import { platformLabel } from '../lib/platforms'
 import { t } from '../i18n'
 import { kept } from '../services/screenState'
-import BackLink from '../components/BackLink.vue'
 
 // CD sans code-barres : méthode de la « pile triée ».
 // 1) L'appli affiche ces CD dans l'ordre exact du rangement final ; tu tries ta pile physique dans cet ordre.
@@ -116,7 +115,6 @@ function next(done: Cd) {
 
 <template>
   <main class="page stack">
-    <BackLink to="/rangement" class="small">{{ t('← Retour au rangement') }}</BackLink>
     <h1>{{ t('{Many} sans code-barres', { Many: w.many.charAt(0).toUpperCase() + w.many.slice(1) }) }}</h1>
     <p class="small muted">
       {{ t('{n} à ranger sur {total}.', { n: toShelve, total: noBarcode.length }) }}

@@ -152,3 +152,11 @@
 - **Choix de l'utilisateur** : « MediaMwa » au lieu de « Mediamwa », pour se lire « Media + Mwa » et faire le lien avec la mascotte.
 - **Ne change pas** : l'identifiant `io.github.notysarkh.mediamwa`, les noms de fichiers, les adresses et les clés de stockage, tous en minuscules ; les noms déjà donnés chez Cloudflare et Anthropic (« Mediamwa démo ») ; les noms de certificat et de profil Apple.
 - **À faire à la main** : le nom dans la console Play et, le moment venu, dans App Store Connect. Les captures des magasins montrent l'ancien nom jusqu'à celles du 03/01.
+
+## Revue UX du 29/12/2026, points 9 à 15
+
+- **Choix de l'utilisateur** : les faire tout de suite, avec les points 1 à 8.
+- **Retour** : une flèche dans le bandeau (`services/backTo.ts`), avec le nom de l'écran où elle mène. Un nouvel écran secondaire s'ajoute dans ce fichier, sans lien « ← Retour » dans la page. Si plusieurs écrans y mènent, elle revient à celui d’où l’on vient.
+- **Aide** : un écran qui couvre tous les univers a son aide courte dans `services/screenHelp.ts` ; les autres gardent le tuto de l'univers.
+- **Livres d'avant 1970** : pas de code-barres demandé (`tooOldForCode`). L'année de l'édition compte d'abord. Limite proposée par Claude, à confirmer ; on peut toujours saisir un code avec « Modifier ».
+- **Vermillon** : Scanner, logo et petites touches ; jamais un bouton répété dans une liste.

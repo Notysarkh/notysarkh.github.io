@@ -28,7 +28,6 @@ import { salesSummary } from '../services/sales'
 import { settings } from '../services/settings'
 import { historyFor, historyForAllMedia, recordValues } from '../services/valueHistory'
 import { kept } from '../services/screenState'
-import BackLink from '../components/BackLink.vue'
 
 /** Les univers, du plus rempli au moins rempli. */
 const universeOrder = useUniverseOrder()
@@ -39,7 +38,6 @@ const universeOrder = useUniverseOrder()
 
 const route = useRoute()
 const isMedia = (v: unknown): v is MediaKind => MEDIA.some((m) => m.id === v)
-const fromCollection = computed(() => isMedia(route.query.univers))
 const filter = kept('filter', ref<MediaKind | 'any'>(isMedia(route.query.univers) ? route.query.univers : 'any'))
 /** Univers de calcul des répartitions propres à un univers (thèmes, supports) ; 'any' = toute la collection. */
 const media = computed(() => filter.value)
@@ -141,7 +139,6 @@ const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0
 
 <template>
   <main class="page stack">
-    <BackLink v-if="fromCollection" to="/collection" class="small"><Icon name="arrow-left" /> {{ t('Retour à la collection') }}</BackLink>
     <h1><Icon name="chart" /> {{ t('Statistiques') }}</h1>
     <UniverseChips v-if="universes.length" v-model="filter" :options="universes" :counts="counts" />
 
