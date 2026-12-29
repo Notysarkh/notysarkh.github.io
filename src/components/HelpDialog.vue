@@ -58,7 +58,11 @@ const PHOTO: KeyInfo = {
 }
 
 const dialog = ref<HTMLDialogElement>()
-const media = computed(() => mediaInfo(currentMedia()))
+const props = defineProps<{
+  /** Univers expliqué (celui de la fiche ouverte) ; sinon, l'univers en cours. */
+  universe?: MediaKind
+}>()
+const media = computed(() => mediaInfo(props.universe ?? currentMedia()))
 const guide = computed(() => GUIDE[media.value.id])
 const keys = computed(() => [...guide.value.keys, PHOTO])
 const has = (k: KeyName) => settings[k].trim().length > 0
@@ -232,7 +236,8 @@ h3 {
 .sync {
   margin-top: 6px;
 }
-.close {
+/* « .row > .btn » le rétrécirait à la largeur de sa croix. */
+.head > .close {
   min-width: 40px;
   padding: 0;
 }

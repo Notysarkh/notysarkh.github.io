@@ -396,7 +396,7 @@ dd {
   border-color: #8c1d18;
   color: #fff;
 }
-/* Action principale très visible (vermillon) : chercher en ligne, relancer un prêt… */
+/* Vermillon : Scanner et le logo. Jamais sur un bouton répété dans une liste (revue UX du 29/12/2026). */
 .btn-accent {
   background: var(--accent-strong);
   color: #fff;
@@ -540,6 +540,17 @@ input[type='checkbox'] {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+/* … ou de l'avancement d'une recherche. */
+.mwa-line > .steps {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mwa-line > .steps progress {
+  width: 100%;
 }
 
 /* Listes de CD */

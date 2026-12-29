@@ -142,6 +142,7 @@
 - **Choix de l'utilisateur** : option B, « réactive » : la mascotte montre un regard là où un message existe déjà. Pas de bulles ni de texte en plus. La mascotte toujours présente sur l'accueil n'a pas été retenue. Le nom « Mwa » vient de lui (il l'a proposé, pas encore confirmé).
 - **Dessin** (`components/Mwa.vue`) : le gardien du logo, seuls les yeux changent. Jamais de clin d'œil (un M à un œil évoque Monsters, Inc.), jamais sans yeux (contour de MEGOGO).
 - **Où** : bienvenue, aide, écrans vides, rien trouvé, message après un scan, verdict de la Brocante (le dernier vérifié seulement), recherches longues. Pas sur une sauvegarde ratée, une suppression, une fiche ou une liste.
+- **Caméra allumée** (revue UX du 29/12, choix de l'utilisateur) : la réponse au scan et la mascotte sont sur l'image (`ScanAnswer.vue`), pas plus bas ; la liste n'en montre alors pas une deuxième. En Brocante, un seul regard pour « pas à toi ».
 - **Son au scan** (`lib/voice.ts`) : Bip (par défaut), Mwa ou Aucun, et la vibration à part. La voix est fabriquée par l'appli : aucun fichier, donc aucune licence. Trois sons différents, pour scanner sans regarder.
 - **En français**, ne pas faire de « Mwa » le sujet d'une phrase (« Mwa a trouvé » se lit « moi a trouvé »).
 - **Plus tard** : yeux qui bougent, Mwa comme son par défaut si l'essai est bon, vibration dans l'appli iPhone.
@@ -151,3 +152,11 @@
 - **Choix de l'utilisateur** : « MediaMwa » au lieu de « Mediamwa », pour se lire « Media + Mwa » et faire le lien avec la mascotte.
 - **Ne change pas** : l'identifiant `io.github.notysarkh.mediamwa`, les noms de fichiers, les adresses et les clés de stockage, tous en minuscules ; les noms déjà donnés chez Cloudflare et Anthropic (« Mediamwa démo ») ; les noms de certificat et de profil Apple.
 - **À faire à la main** : le nom dans la console Play et, le moment venu, dans App Store Connect. Les captures des magasins montrent l'ancien nom jusqu'à celles du 03/01.
+
+## Revue UX du 29/12/2026, points 9 à 15
+
+- **Choix de l'utilisateur** : les faire tout de suite, avec les points 1 à 8.
+- **Retour** : une flèche dans le bandeau (`services/backTo.ts`), avec le nom de l'écran où elle mène. Un nouvel écran secondaire s'ajoute dans ce fichier, sans lien « ← Retour » dans la page. Si plusieurs écrans y mènent, elle revient à celui d’où l’on vient.
+- **Aide** : un écran qui couvre tous les univers a son aide courte dans `services/screenHelp.ts` ; les autres gardent le tuto de l'univers.
+- **Livres d'avant 1970** : pas de code-barres demandé (`tooOldForCode`). L'année de l'édition compte d'abord. Limite proposée par Claude, à confirmer ; on peut toujours saisir un code avec « Modifier ».
+- **Vermillon** : Scanner, logo et petites touches ; jamais un bouton répété dans une liste.

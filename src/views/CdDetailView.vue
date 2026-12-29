@@ -33,6 +33,7 @@ import { platformLabel } from '../lib/platforms'
 import { streamMedia } from '../lib/streaming'
 import { shown, plural, t } from '../i18n'
 import { leaveItemTo } from '../services/screenState'
+import { tooOldForCode } from '../services/missingInfo'
 
 // Fiche d'un objet : lecture d'abord (« Où il est » en haut), formulaire derrière « Modifier ».
 
@@ -220,7 +221,9 @@ watch(
 )
 
 /** Fiche sans code (même notée « Sans code-barres ») : le bouton pour l'ajouter. */
-const canAddCode = computed(() => !!live.value && !live.value.barcode && !live.value.personalCompilation && !isDigitalOnly(live.value))
+const canAddCode = computed(
+  () => !!live.value && !live.value.barcode && !live.value.personalCompilation && !isDigitalOnly(live.value) && !tooOldForCode(live.value),
+)
 
 // --- « Écouter / Regarder / Lire » : l'objet dans mes services en ligne (un CD gravé n'y est pas) ---
 const streamSheet = ref<InstanceType<typeof StreamSheet>>()

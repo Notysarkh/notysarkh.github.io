@@ -12,7 +12,6 @@ import { hasRawgKey } from '../services/rawg'
 import { hasTmdbKey } from '../services/tmdb'
 import { plural, shown, t } from '../i18n'
 import { kept } from '../services/screenState'
-import BackLink from '../components/BackLink.vue'
 import { beginLongWork } from '../services/longWork'
 import { isNativeApp } from '../services/native'
 import { isIosApp } from '../lib/device'
@@ -135,7 +134,6 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="page stack">
-    <BackLink to="/reglages" class="small"><Icon name="arrow-left" /> {{ t('Retour aux réglages') }}</BackLink>
     <h1><Icon name="image" /> {{ t('Pochettes manquantes') }}</h1>
 
     <section v-if="phase === 'checking'" class="card stack" role="status">

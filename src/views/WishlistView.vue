@@ -534,8 +534,8 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
   cursor: pointer;
 }
 .shop {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--surface-2);
+  color: var(--text);
 }
 .remove:active {
   background: var(--danger-bg);

@@ -12,7 +12,7 @@ test('code-barres connu : « Tu l’as déjà », avec le lien vers la fiche', a
   await expect(page.getByRole('alert')).toContainText('semble faux')
   await page.getByLabel('Code-barres').fill(CODE)
   await page.getByRole('button', { name: 'Je l’ai déjà ?' }).click()
-  await expect(page.getByText("Tu l'as déjà")).toBeVisible()
+  await expect(page.locator('article').getByText("Tu l'as déjà")).toBeVisible()
   await page.getByRole('link', { name: 'Exactement celui-ci' }).click()
   await expect(page.getByRole('heading', { name: 'TEST Un' })).toBeVisible()
 })

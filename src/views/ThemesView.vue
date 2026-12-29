@@ -22,7 +22,6 @@ import { offerUndo } from '../services/undo'
 import { currentMedia, rulesFor } from '../services/settings'
 import { t } from '../i18n'
 import { kept } from '../services/screenState'
-import BackLink from '../components/BackLink.vue'
 
 // Écran « Thèmes et règles » : renommer, réordonner, fusionner, scinder les thèmes,
 // régler les regroupements automatiques et gérer les artistes forcés.
@@ -240,7 +239,6 @@ const SORTS: Record<ThemeSort, string> =
 
 <template>
   <main class="page stack">
-    <BackLink to="/classement" class="small">{{ t('← Retour au classement') }}</BackLink>
     <h1>
       {{ t('Thèmes et règles') }} <span class="muted small">· <Icon :name="info.icon" /> {{ info.label }}</span>
     </h1>

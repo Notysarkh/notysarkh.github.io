@@ -289,33 +289,35 @@ function setTotal(s: SeriesGaps, v: string) {
   <main class="page stack">
     <div class="row head">
       <h1 class="grow"><Icon name="puzzle" /> {{ t('Mes manques') }}</h1>
-      <button v-if="!job.running" type="button" class="btn btn-small btn-accent" @click="searchOnline">
-        <Icon name="globe" /> {{ searchLabel }}
-      </button>
+      <button v-if="!job.running" type="button" class="btn btn-small" @click="searchOnline"><Icon name="globe" /> {{ searchLabel }}</button>
     </div>
     <UniverseChips v-if="all.length" v-model="media" :options="gapUniverses" :counts="counts" />
     <!-- Recherche en cours (21/12/2026) : une barre par service, elle continue si tu changes d'écran. -->
     <div v-if="job.running" class="card stack job" role="status">
-      <Mwa face="search" :size="48" />
       <p v-if="job.resumed" class="notice small">{{ t('Repris là où il s’était arrêté.') }}</p>
-      <template v-if="job.wikidata">
-        <p class="small">
-          <strong>{{ t('BD et jeux (Wikidata)') }}</strong> · {{ laneText(job.wikidata) }}
-        </p>
-        <progress :value="job.wikidata.done" :max="job.wikidata.total || 1"></progress>
-      </template>
-      <template v-if="job.music">
-        <p class="small">
-          <strong>{{ t('Musique (MusicBrainz)') }}</strong> · {{ laneText(job.music) }}
-        </p>
-        <progress :value="job.music.done" :max="job.music.total || 1"></progress>
-      </template>
-      <template v-if="job.releases">
-        <p class="small">
-          <strong>{{ t('Nouveautés de tes séries') }}</strong>
-        </p>
-        <progress></progress>
-      </template>
+      <div class="mwa-line">
+        <Mwa face="search" :size="48" />
+        <div class="steps">
+          <template v-if="job.wikidata">
+            <p class="small">
+              <strong>{{ t('BD et jeux (Wikidata)') }}</strong> · {{ laneText(job.wikidata) }}
+            </p>
+            <progress :value="job.wikidata.done" :max="job.wikidata.total || 1"></progress>
+          </template>
+          <template v-if="job.music">
+            <p class="small">
+              <strong>{{ t('Musique (MusicBrainz)') }}</strong> · {{ laneText(job.music) }}
+            </p>
+            <progress :value="job.music.done" :max="job.music.total || 1"></progress>
+          </template>
+          <template v-if="job.releases">
+            <p class="small">
+              <strong>{{ t('Nouveautés de tes séries') }}</strong>
+            </p>
+            <progress></progress>
+          </template>
+        </div>
+      </div>
       <p v-if="job.waiting" class="notice notice-warn small">{{ t('Connexion perdue : reprise dès son retour.') }}</p>
       <button type="button" class="btn btn-small btn-stop" @click="stopOnlineGaps">{{ t('Arrêter') }}</button>
     </div>

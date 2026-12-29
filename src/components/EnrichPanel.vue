@@ -42,13 +42,6 @@ const everything = ref(enrichJob.everything)
 
 // --- Ce qui reste à faire ---
 const infos = computed(() => all.value.filter((c) => needsInfo(c, everything.value)))
-const keyNotes = computed(() => {
-  const media = new Set(infos.value.map(mediaOf))
-  return [
-    ...(media.has('video') && !hasTmdbKey() ? [t('Films : avec une clé TMDB (gratuite), bien plus d’affiches sont trouvées.')] : []),
-    ...(media.has('jeu') && !hasRawgKey() ? [t('Jeux : avec une clé RAWG (gratuite), bien plus de jaquettes sont trouvées.')] : []),
-  ]
-})
 const missingArtists = useLiveQuery(async () => (await missingArtistIds()).length, 0)
 const missingDiscogs = useLiveQuery(async () => (await cdsWithoutDiscogs()).length, 0)
 const missingDetails = useLiveQuery(async () => (await cdsWithoutReleaseDetails()).length, 0)
@@ -58,10 +51,10 @@ const genres = computed(() =>
 )
 
 // Libellés en français, traduits à l'affichage.
-const SCORE_UNIVERSES: { id: MediaKind; label: string; need: string }[] = [
-  { id: 'jeu', label: 'Jeux', need: 'clé RAWG requise' },
-  { id: 'video', label: 'Films', need: 'clé OMDb requise' },
-  { id: 'cd', label: 'Musique', need: '' },
+const SCORE_UNIVERSES: { id: MediaKind; label: string }[] = [
+  { id: 'jeu', label: 'Jeux' },
+  { id: 'video', label: 'Films' },
+  { id: 'cd', label: 'Musique' },
 ]
 const scoresToDo = computed(() =>
   universeOrder.value
@@ -76,6 +69,17 @@ const scoresToDo = computed(() =>
 const scoresCount = computed(() => scoresToDo.value.filter((u) => u.available).reduce((n, u) => n + u.count, 0))
 const durations = computed(() => all.value.filter((c) => needsDuration(c, everything.value)).length)
 const prices = computed(() => all.value.filter((c) => canPrice(c) && (everything.value || needsPrice(c))).length)
+/** Clés gratuites qui feraient trouver plus de choses : une seule ligne pour toutes (revue UX du 29/12/2026). */
+const missingKeys = computed(() => {
+  const media = new Set(infos.value.map(mediaOf))
+  const noScores = new Set(scoresToDo.value.filter((u) => !u.available).map((u) => u.id))
+  return [
+    ...(!hasTmdbKey() && media.has('video') ? ['TMDB'] : []),
+    ...(noScores.has('video') ? ['OMDb'] : []),
+    ...(!hasRawgKey() && (media.has('jeu') || noScores.has('jeu')) ? ['RAWG'] : []),
+    ...(!hasDiscogsToken() && hasMusic.value && !prices.value ? ['Discogs'] : []),
+  ]
+})
 const hasMusic = computed(() => all.value.some((c) => mediaOf(c) === 'cd'))
 const total = computed(() => infos.value.length + genres.value + scoresCount.value + durations.value + prices.value)
 /**
@@ -123,9 +127,8 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
           )
         }}
       </li>
-      <li v-for="u in scoresToDo" :key="u.id">
+      <li v-for="u in scoresToDo.filter((s) => s.available)" :key="u.id">
         {{ t('Avis à chercher : {n} ({label})', { n: u.count, label: t(u.label) }) }}
-        <span v-if="!u.available" class="muted"> · {{ t(u.need) }}</span>
       </li>
       <li v-if="durations">
         {{ plural(durations, '{n} durée à chercher (films, albums)', '{n} durées à chercher (films, albums)') }}
@@ -133,40 +136,40 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
       <li v-if="prices">
         {{ plural(prices, '{n} disque à évaluer (Discogs)', '{n} disques à évaluer (Discogs)') }}
       </li>
-      <li v-else-if="!hasDiscogsToken() && hasMusic">
-        <RouterLink :to="{ path: '/reglages', query: { ouvrir: 'cles' } }">{{
-          t('Prix de la musique : ajoute ton jeton Discogs (gratuit) →')
-        }}</RouterLink>
-      </li>
       <li v-if="!total" class="muted">{{ t('✓ Rien à compléter pour l’instant.') }}</li>
     </ul>
-    <p v-for="n in keyNotes" :key="n" class="small notice">
-      {{ n }}
-      <RouterLink :to="{ path: '/reglages', query: { ouvrir: 'cles' } }">{{ t('Ajouter la clé dans les Réglages') }}</RouterLink>
-    </p>
+    <RouterLink v-if="missingKeys.length" :to="{ path: '/reglages', query: { ouvrir: 'cles' } }" class="small">
+      {{
+        plural(missingKeys.length, 'Clé gratuite à ajouter : {keys}', 'Clés gratuites à ajouter : {keys}', { keys: missingKeys.join(', ') })
+      }}
+    </RouterLink>
     <label class="row small"
       ><input v-model="everything" type="checkbox" :disabled="running" />
       {{ t('Tout remettre à jour (notes et prix déjà connus aussi)') }}</label
     >
 
     <template v-if="running">
-      <Mwa face="search" :size="48" />
       <p v-if="enrichJob.resumed" class="notice small">{{ t('Repris là où il s’était arrêté.') }}</p>
-      <template v-if="enrichJob.info.step">
-        <p class="small">
-          <strong>{{ jobLabel }}{{ enrichJob.info.step }}</strong
-          ><template v-if="infoShown"> · {{ infoShown.done }} / {{ infoShown.total }}</template>
-        </p>
-        <progress :value="infoShown?.done ?? 0" :max="infoShown?.total || 1"></progress>
-      </template>
-      <template v-if="enrichJob.prices.step">
-        <p class="small">
-          <strong>{{ enrichJob.prices.step }}</strong><template v-if="enrichJob.prices.progress">
-            · {{ enrichJob.prices.progress.done }} / {{ enrichJob.prices.progress.total }}</template
-          >
-        </p>
-        <progress :value="enrichJob.prices.progress?.done ?? 0" :max="enrichJob.prices.progress?.total || 1"></progress>
-      </template>
+      <div class="mwa-line">
+        <Mwa face="search" :size="48" />
+        <div class="steps">
+          <template v-if="enrichJob.info.step">
+            <p class="small">
+              <strong>{{ jobLabel }}{{ enrichJob.info.step }}</strong
+              ><template v-if="infoShown"> · {{ infoShown.done }} / {{ infoShown.total }}</template>
+            </p>
+            <progress :value="infoShown?.done ?? 0" :max="infoShown?.total || 1"></progress>
+          </template>
+          <template v-if="enrichJob.prices.step">
+            <p class="small">
+              <strong>{{ enrichJob.prices.step }}</strong><template v-if="enrichJob.prices.progress">
+                · {{ enrichJob.prices.progress.done }} / {{ enrichJob.prices.progress.total }}</template
+              >
+            </p>
+            <progress :value="enrichJob.prices.progress?.done ?? 0" :max="enrichJob.prices.progress?.total || 1"></progress>
+          </template>
+        </div>
+      </div>
       <p v-if="enrichJob.pausedUntil" class="notice small">
         {{
           t('Pause d’une minute (limite de Discogs) : reprise vers {time}, plus lentement.', {

@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import BrocanteCard from '../components/brocante/BrocanteCard.vue'
 import BrocanteLot from '../components/brocante/BrocanteLot.vue'
 import BrocanteSearch from '../components/brocante/BrocanteSearch.vue'
+import { itemTitle, stillSearching, verdictLook } from '../components/brocante/verdict'
+import ScanAnswer from '../components/ScanAnswer.vue'
 import Icon from '../components/Icon.vue'
 import ShopSheet from '../components/ShopSheet.vue'
 import { plural, t } from '../i18n'
@@ -20,12 +22,37 @@ import { offerUndo } from '../services/undo'
 const items = computed(() => brocante.items)
 
 // --- Scan ---
+const scanner = ref<InstanceType<typeof BarcodeScanner>>()
+/** Dernier code vérifié : sa réponse reste sur l'image de la caméra jusqu'au suivant. */
+const answerId = ref<number>()
+const answered = computed(() => items.value.find((i) => i.id === answerId.value))
+const answer = computed(() => {
+  const item = answered.value
+  if (!item) return
+  const { face, text } = verdictLook(item)
+  const searching = stillSearching(item)
+  return { face: searching ? ('search' as const) : face, text: t(text), detail: searching ? t('Recherche…') : itemTitle(item) }
+})
+/** Pour les lecteurs d'écran : la réponse, une fois sûre. */
+const spoken = computed(() =>
+  answered.value && answer.value && !stillSearching(answered.value) ? `${answer.value.text}. ${answer.value.detail}` : '',
+)
+/** La mascotte est sur la caméra : pas une deuxième dans la liste. */
+const onCamera = computed(() => !!scanner.value?.running && !!answer.value)
+// Caméra éteinte : rallumée plus tard, elle ne remontre pas une vieille réponse.
+watch(
+  () => scanner.value?.running,
+  (now, before) => {
+    if (before && !now) answerId.value = undefined
+  },
+)
 const typed = ref('')
 /** Code tapé à la main dont la clé de contrôle est fausse (comme au Scanner, on le dit au lieu de l'ignorer). */
 const codeError = ref('')
 async function onCode(raw: string) {
   unlockAudio()
   const id = brocante.nextId++
+  answerId.value = id
   const done = await checkBarcode(raw, id, putItem)
   // Bip d'alerte si tu l'as déjà (exactement), bip normal sinon.
   signal(done.exact.length ? 'warn' : 'ok')
@@ -82,7 +109,10 @@ function searchShops(item: BrocanteItem) {
   <main class="page stack">
     <h1><Icon name="bag" /> {{ t('Brocante') }}</h1>
 
-    <BarcodeScanner :paused="false" boards @detected="onCode" />
+    <BarcodeScanner ref="scanner" :paused="false" boards @detected="onCode">
+      <template #answer><ScanAnswer v-if="onCamera" v-bind="answer!" /></template>
+    </BarcodeScanner>
+    <p class="sr-only" role="status">{{ spoken }}</p>
     <form class="row" @submit.prevent="submitTyped">
       <input
         v-model="typed"
@@ -125,7 +155,7 @@ function searchShops(item: BrocanteItem) {
       <BrocanteCard
         v-for="(item, i) in items"
         :key="item.id"
-        :latest="i === 0"
+        :latest="i === 0 && !onCamera"
         :buying="buying === item.id"
         :item="item"
         :lot-open="lotOpen"

@@ -19,7 +19,6 @@ import { currentMedia, saveSetting, settings } from '../services/settings'
 import { mediaInfo, type MediaKind } from '../lib/media'
 import { useUniverseOrder } from '../services/universeOrder'
 import { locale, t } from '../i18n'
-import BackLink from '../components/BackLink.vue'
 
 /** Les univers, du plus rempli au moins rempli. */
 const universeOrder = useUniverseOrder()
@@ -138,7 +137,6 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
 
 <template>
   <main class="page stack">
-    <BackLink to="/rangement" class="small">{{ t('← Rangement') }}</BackLink>
     <h1><ShelfIcon /> {{ t('Mes meubles') }}</h1>
     <p class="small muted">
       {{ t('Capacité : ≈ {n} CD.', { n: total }) }}

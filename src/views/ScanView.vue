@@ -3,6 +3,7 @@ import Mwa, { type MwaFace } from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
+import ScanAnswer from '../components/ScanAnswer.vue'
 import ScanQueueItem from '../components/ScanQueueItem.vue'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
@@ -83,6 +84,8 @@ function show(text: string, cls: string, face: MwaFace = cls === 'notice-ok' ? '
 
 const router = useRouter()
 const scanner = ref<InstanceType<typeof BarcodeScanner>>()
+/** Caméra allumée : le message se lit sur son image, le reste de l'écran est trop bas. */
+const onCamera = computed(() => !!scanner.value?.running)
 
 // --- Jeux : « Lire la boîte » (Claude lit la face avant, vue par la caméra du scanner) ---
 // Beaucoup de codes-barres de jeux sont inconnus des bases gratuites : le jeu est alors reconnu par sa boîte,
@@ -99,6 +102,7 @@ const boxInput = ref<HTMLInputElement>()
 // Lecteur pas prêt (pas de clé, ou téléphone hors de l'appli Android) : le bouton reste là et explique.
 const boxKeyAsked = ref(false)
 const readerName = computed(() => (currentReader() === 'telephone' ? t('l’appareil') : t('Claude')))
+const soundName = computed(() => ({ bip: t('Bip'), mwa: 'Mwa', aucun: t('Aucun') })[settings.scanSound])
 async function readBox() {
   if (!readerReady()) {
     boxKeyAsked.value = true
@@ -254,7 +258,10 @@ const missingKey = computed(() =>
       />
     </label>
 
-    <BarcodeScanner ref="scanner" :paused="paused" :boards="media.id === 'societe'" @detected="onCode" @resume="paused = false" />
+    <BarcodeScanner ref="scanner" :paused="paused" :boards="media.id === 'societe'" @detected="onCode" @resume="paused = false">
+      <template #answer><ScanAnswer v-if="message && onCamera" :face="message.face" :text="message.text" /></template>
+    </BarcodeScanner>
+    <p class="sr-only" role="status">{{ onCamera ? message?.text : '' }}</p>
 
     <!-- Code-barres inconnu (jeux, jeux de société) : la boîte est lue par le lecteur choisi, le code est gardé. -->
     <template v-if="unknownGame">
@@ -285,7 +292,7 @@ const missingKey = computed(() =>
       <button class="btn" type="submit">{{ t('Chercher ce code') }}</button>
     </form>
 
-    <!-- Les deux autres façons d'ajouter : une photo (un objet ou toute une rangée), ou le titre. -->
+    <!-- Les autres façons d'ajouter : une photo (un objet ou toute une rangée), le titre, ou une liste (Kindle, Steam, tableur…). -->
     <RouterLink to="/photo" class="btn btn-primary door">
       <Icon name="camera" />
       <strong>{{ t('Lire une photo') }}</strong>
@@ -293,6 +300,10 @@ const missingKey = computed(() =>
     <RouterLink to="/ajouter" class="btn door">
       <Icon name="search" />
       <strong>{{ media.id === 'video' ? t('Par titre / coffret') : t('Par titre') }}</strong>
+    </RouterLink>
+    <RouterLink to="/importer" class="btn door">
+      <Icon name="file-up" />
+      <strong>{{ t('Importer une liste') }}</strong>
     </RouterLink>
     <!-- Astuce de clé : après les boutons, pour ne pas repousser la caméra. -->
     <p v-if="missingKey" class="small muted">
@@ -307,6 +318,13 @@ const missingKey = computed(() =>
         ><template #link
           ><RouterLink :to="{ path: '/reglages', query: { ouvrir: 'lecture' } }">{{ t('changer') }}</RouterLink></template
         ></T
+      ><br />
+      <T k="Son : {sound} · {link}" :params="{ sound: soundName }"
+        ><template #link
+          ><RouterLink :to="{ path: '/reglages', query: { ouvrir: 'lecture' } }" :aria-label="t('Changer le son')">{{
+            t('changer')
+          }}</RouterLink></template
+        ></T
       >
     </p>
 
@@ -319,7 +337,7 @@ const missingKey = computed(() =>
       {{ t('Mode rafale') }}
     </label>
 
-    <p v-if="message" class="notice mwa-line" :class="message.cls" role="status">
+    <p v-if="message && !onCamera" class="notice mwa-line" :class="message.cls" role="status">
       <Mwa :face="message.face" :size="40" /><span>{{ message.text }}</span>
     </p>
 
@@ -391,7 +409,7 @@ const missingKey = computed(() =>
         <ScanQueueItem v-for="item in others" :key="item.id" :item="item" :owned-albums="ownedAlbums" />
       </ul>
       <!-- Collé en bas de l'écran, au-dessus de la barre de navigation : toujours sous le pouce, même avec 20 objets. -->
-      <button class="btn btn-primary btn-big validate-bar" :disabled="!counts.prets || busy" @click="validate">
+      <button v-if="counts.prets" class="btn btn-primary btn-big validate-bar" :disabled="busy" @click="validate">
         {{ t('✓ Ajouter {n} à ma collection', { n: counts.prets }) }}
       </button>
     </section>

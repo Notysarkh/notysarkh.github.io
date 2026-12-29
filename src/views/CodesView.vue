@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AddCode from '../components/AddCode.vue'
-import BackLink from '../components/BackLink.vue'
 import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
 import type { Cd } from '../db/types'
@@ -101,7 +100,6 @@ async function none() {
 
 <template>
   <main class="page stack">
-    <BackLink to="/completer-fiches" class="small">{{ t('← Retour') }}</BackLink>
     <h1><Icon name="barcode" /> {{ t('Codes-barres') }}</h1>
 
     <template v-if="current">

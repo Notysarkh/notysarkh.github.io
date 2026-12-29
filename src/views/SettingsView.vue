@@ -213,16 +213,10 @@ const canVibrate = 'vibrate' in navigator
     </details>
 
     <!-- Ordre : affichage, usage au quotidien (scan, photos, rangement), services, données, dépannage, effacement en dernier. -->
-    <!-- « Lecture des photos » fusionnée ici le 20/12/2026 ; ?ouvrir=lecture ouvre toujours cette section. -->
+    <!-- « Scan et photos » et « Rangement » séparés le 29/12/2026 (revue UX) ; ?ouvrir=lecture ouvre la première. -->
     <details class="card group" data-section="lecture" :open="route.query.ouvrir === 'lecture'">
-      <summary><Icon name="settings" /> {{ t('Scan et rangement') }}</summary>
+      <summary><Icon name="scan" /> {{ t('Scan et photos') }}</summary>
       <div class="stack body">
-        <h2 class="sub">{{ t('Lecture des photos') }}</h2>
-        <p class="small">
-          {{ t('Qui lit les titres sur tes photos ?') }}
-        </p>
-        <ReaderSwitch no-prefetch :why="t('Claude lit les couvertures et les rangées de tranches, même les titres stylisés.')" />
-        <h2 class="sub">{{ t('Scan et rangement') }}</h2>
         <label class="field">
           {{ t('Son à chaque code lu') }}
           <select :value="settings.scanSound" @change="chooseSound(($event.target as HTMLSelectElement).value as ScanSound)">
@@ -239,6 +233,14 @@ const canVibrate = 'vibrate' in navigator
           />
           {{ t('Vibration à chaque code lu') }}
         </label>
+        <h2 class="sub">{{ t('Qui lit les titres sur tes photos ?') }}</h2>
+        <ReaderSwitch no-prefetch :why="t('Claude lit les couvertures et les rangées de tranches, même les titres stylisés.')" />
+      </div>
+    </details>
+
+    <details class="card group" data-section="rangement" :open="route.query.ouvrir === 'rangement'">
+      <summary><Icon name="box" /> {{ t('Rangement') }}</summary>
+      <div class="stack body">
         <label class="field">
           {{ t('« Où le ranger » : voisins affichés') }}
           <select :value="settings.whereWindow" @change="saveSetting('whereWindow', Number(($event.target as HTMLSelectElement).value))">
