@@ -170,3 +170,13 @@ describe('raccourcis de l’icône (appli Android)', () => {
     expect(shortcutRoute(undefined)).toBeNull()
   })
 })
+
+it('« Annuler » une action groupée passe aussi à l’autre téléphone du foyer', async () => {
+  const [a] = await put(item({ updatedAt: 1 }))
+  await setOwnerMany([a], 'TEST', text)
+  await db.cds.update(a.id, { updatedAt: 1 })
+  await runUndo()
+  const back = (await get(a.id))!
+  expect(back.owner).toBeUndefined()
+  expect(back.updatedAt).toBeGreaterThan(1)
+})

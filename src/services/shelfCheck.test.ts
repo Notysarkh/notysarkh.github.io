@@ -4,6 +4,7 @@ import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import type { Furniture } from '../layout/furniture'
 import { lastSnapshot, levelSlots, undoLevel } from './freeShelving'
+import { addScan } from './scanQueue'
 import { settings } from './settings'
 import {
   addReads,
@@ -154,6 +155,17 @@ describe('codes-barres', () => {
     expect(await db.cds.count()).toBe(0)
     expect((await db.scans.toArray())[0].placeAt).toEqual(at(FREE, 1, 1))
   })
+  it('code décoché : retiré de la file, sauf s’il y était déjà avant l’étagère', async () => {
+    const d = openDraft(FREE.id, 1)
+    await addScan('0000000000031', 'jeu')
+    await readCode(d, slots[0].id, slots, '0000000000031', 'jeu')
+    await readCode(d, slots[0].id, slots, '0000000000048', 'jeu')
+    for (const e of d.entries) if (e.kind === 'code') e.skip = true
+    await applyDraft(d, slots, settings.furniture)
+    expect((await db.scans.toArray()).map((s) => s.barcode)).toEqual(['0000000000031'])
+    expect(await db.cds.count()).toBe(0)
+  })
+
   it('code identifié : ajouté à sa place, sauf s’il est décoché', async () => {
     const old = item({ title: 'Ancien', location: at(FREE, 1, 1) })
     await db.cds.add(old)

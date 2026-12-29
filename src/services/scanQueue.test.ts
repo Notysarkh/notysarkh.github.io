@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../db/database'
 import type { Candidate, CdDraft, ScanItem } from '../db/types'
-import { addScan, setInclude, setScanPlatform, startProcessing, validateReady } from './scanQueue'
+import { addScan, recoverQueue, setInclude, setScanPlatform, startProcessing, validateReady } from './scanQueue'
 
 // Ce que tu changes dans la file PENDANT qu'un code est cherché en ligne n'est pas effacé par la réponse.
 
@@ -95,5 +95,39 @@ describe('file de scan : modifications pendant une recherche', () => {
     const [first, second] = await Promise.all([validateReady(), validateReady()])
     expect([...first, ...second]).toHaveLength(1)
     expect(await db.cds.count()).toBe(1)
+  })
+})
+
+describe('file de scan : ce qui entre dans la collection', () => {
+  beforeEach(async () => {
+    await db.scans.clear()
+    await db.cds.clear()
+    net.answer = undefined
+    vi.stubGlobal('navigator', { onLine: false })
+  })
+
+  it('une case décochée n’est jamais ajoutée, et reste dans la file', async () => {
+    await db.scans.bulkAdd([found('oui', true), { ...found('non', true), include: false }])
+    expect(await validateReady()).toHaveLength(1)
+    expect(await db.cds.count()).toBe(1)
+    expect(await db.scans.toCollection().primaryKeys()).toEqual(['non'])
+  })
+
+  it('un code déjà dans la collection arrive décoché ; un code nouveau, coché', async () => {
+    await db.cds.add({ ...draft, id: 'TEST-a', barcode: '5055060923825', createdAt: 1, updatedAt: 1 })
+    await addScan('5055060923825', 'jeu')
+    await addScan('0077774644020', 'cd')
+    const byCode = async (code: string) => db.scans.where('barcode').equals(code).first()
+    expect(await byCode('5055060923825')).toMatchObject({ include: false, duplicateOfIds: ['TEST-a'] })
+    expect(await byCode('0077774644020')).toMatchObject({ include: true, duplicateOfIds: [] })
+  })
+
+  it('appli fermée pendant une recherche : elle reprend à la réouverture', async () => {
+    vi.stubGlobal('navigator', { onLine: true })
+    await db.scans.add({ ...found('s', false), state: 'recherche', candidates: [], chosenKey: undefined })
+    await recoverQueue()
+    await vi.waitUntil(() => net.answer)
+    net.answer!({ state: 'a_choisir', candidates: [candidate] })
+    await vi.waitUntil(async () => (await db.scans.get('s'))?.state === 'a_choisir')
   })
 })

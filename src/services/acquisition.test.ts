@@ -10,6 +10,9 @@ import { resolveSeenItems } from './photoItems'
 import { photoSize } from './photoReader'
 import { addScan } from './scanQueue'
 import { settings } from './settings'
+import { useFastClock } from '../test-clock'
+
+useFastClock()
 
 // Revue de l'acquisition (23/12/2026) : ordre des appels, pannes d'une seule base, codes américains. Aucune vraie demande.
 
@@ -114,8 +117,7 @@ describe('plusieurs objets à la suite', () => {
     const seen = ['Un', 'Deux', 'Trois', 'Quatre'].map((title) => ({ title, confidence: 'haute' as const }))
     const found = await Promise.all(resolveSeenItems(seen, 'livre'))
     expect(found.map((f) => f.seen.title)).toEqual(['Un', 'Deux', 'Trois', 'Quatre'])
-    // (le rythme d'Open Library, 1 s entre deux demandes, est respecté : quelques secondes)
-  }, 15_000)
+  })
 
   it('file de scan : chaque code est cherché une seule fois, et un code lent ne retient pas les autres', async () => {
     let slow!: (r: Response) => void
