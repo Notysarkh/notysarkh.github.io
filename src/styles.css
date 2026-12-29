@@ -453,6 +453,21 @@ textarea:focus {
   border-color: var(--text);
   background: var(--bg);
 }
+/* Scanner et Brocante : le code tapé se voit comme un champ (contour), pas comme les boutons gris autour. */
+.code-field {
+  background: var(--bg);
+  border-color: var(--muted);
+}
+.code-field::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+/* Leur bouton « Scanner un code-barres » : à gauche, icône et texte à l'aplomb des boutons d'en dessous. */
+.scan-page .scanner > .btn-big {
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 0 20px;
+}
 /* Menus déroulants : même aspect partout (Safari sur iPhone les dessine sinon en gris, à sa façon), avec notre flèche. */
 select,
 select:focus {

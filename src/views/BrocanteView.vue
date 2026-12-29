@@ -106,7 +106,7 @@ function searchShops(item: BrocanteItem) {
 </script>
 
 <template>
-  <main class="page stack">
+  <main class="page stack scan-page">
     <h1><Icon name="bag" /> {{ t('Brocante') }}</h1>
 
     <BarcodeScanner ref="scanner" :paused="false" boards @detected="onCode">
@@ -116,7 +116,7 @@ function searchShops(item: BrocanteItem) {
     <form class="row" @submit.prevent="submitTyped">
       <input
         v-model="typed"
-        class="grow"
+        class="grow code-field"
         inputmode="numeric"
         autocomplete="off"
         :placeholder="t('…ou tape le code-barres')"

@@ -162,3 +162,9 @@
 - **Aide** : un écran qui couvre tous les univers a son aide courte dans `services/screenHelp.ts` ; les autres gardent le tuto de l'univers.
 - **Livres d'avant 1970** : pas de code-barres demandé (`tooOldForCode`). L'année de l'édition compte d'abord. Limite proposée par Claude, à confirmer ; on peut toujours saisir un code avec « Modifier ».
 - **Vermillon** : Scanner, logo et petites touches ; jamais un bouton répété dans une liste.
+
+## Couleurs de l'écran Scanner (29/12/2026)
+
+- **Choix de l'utilisateur** : option A, un seul bouton noir (« Scanner un code-barres ») ; « Lire une photo », « Par titre » et « Importer une liste » sont gris. Écartées : la couleur de l'univers (le rouge des films évoque « Arrêter ») et le vermillon (deux à l'écran).
+- **Champ du code-barres** : fond de page et contour (`.code-field`), pour ne plus ressembler à un bouton. Repris dans Brocante, avec l'alignement à gauche.
+- **Lignes retirées** : « Photos lues par » et « Son ». Ces réglages sont dans Réglages, « Scan et photos ».

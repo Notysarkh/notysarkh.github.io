@@ -244,7 +244,7 @@ const missingKey = computed(() =>
 </script>
 
 <template>
-  <main class="page stack">
+  <main class="page stack scan-page">
     <h1 class="head">{{ t('Scanner') }}</h1>
     <label v-if="media.id === 'jeu'" class="row small console-pick">
       {{ t('Console') }}
@@ -281,7 +281,7 @@ const missingKey = computed(() =>
     <form class="row" @submit.prevent="submitTyped">
       <input
         v-model="typed"
-        class="grow"
+        class="grow code-field"
         inputmode="numeric"
         autocomplete="off"
         :placeholder="t('Code-barres')"
@@ -291,7 +291,7 @@ const missingKey = computed(() =>
     </form>
 
     <!-- Les autres façons d'ajouter : une photo (un objet ou toute une rangée), le titre, ou une liste (Kindle, Steam, tableur…). -->
-    <RouterLink to="/photo" class="btn btn-primary door">
+    <RouterLink to="/photo" class="btn door">
       <Icon name="camera" />
       <strong>{{ t('Lire une photo') }}</strong>
     </RouterLink>
