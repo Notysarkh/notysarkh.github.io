@@ -5,6 +5,7 @@ import { canonicalBarcode, isValidGtin } from '../lib/barcode'
 import { addCd, findByBarcode } from './collection'
 import { hasDiscogsToken } from './discogs'
 import { CONFIDENCE_THRESHOLD, enrichCandidate, identifyBarcode } from './identify'
+import { closeGaps, openGaps } from './shelfGaps'
 import { currentMedia, settings } from './settings'
 import { identifyBook, isIsbn } from './books'
 import { identifyFilm, searchFilms, videoSize } from './films'
@@ -30,7 +31,7 @@ export type AddScanResult = 'ajoute' | 'deja_dans_la_file' | 'invalide'
 
 /**
  * Ajoute un code-barres scanné ou tapé à la file.
- * `placeAt` : scanné pendant le rangement sur place, l'objet sera posé à cette place dès son ajout.
+ * `placeAt` : scanné pendant le rangement sur place, l'objet attend ta validation, puis se pose à cette place.
  */
 export async function addScan(raw: string, media: MediaKind = currentMedia(), placeAt?: ScanItem['placeAt']): Promise<AddScanResult> {
   const code = canonicalBarcode(raw)
@@ -56,7 +57,6 @@ export async function addScan(raw: string, media: MediaKind = currentMedia(), pl
         if (placeAt.slotId === old.slotId && placeAt.position > old.position) at = { ...placeAt, position: placeAt.position - 1 }
       }
       await db.scans.update(already.id, { placeAt: at })
-      await autoPlace(already.id)
     }
     return 'deja_dans_la_file'
   }
@@ -207,7 +207,6 @@ async function processItem(item: ScanItem): Promise<void> {
       const fresh = await db.scans.get(item.id)
       if (!fresh) return
       item = fresh
-      if (item.state === 'introuvable') await autoPlace(item.id)
     } catch (e) {
       await db.scans.update(item.id, {
         state: 'erreur',
@@ -218,7 +217,6 @@ async function processItem(item: ScanItem): Promise<void> {
     }
   }
   await enrichChosen(item)
-  await autoPlace(item.id)
 }
 
 /**
@@ -237,22 +235,6 @@ async function addFromScan(item: ScanItem, draft: CdDraft): Promise<string | und
   if (added && draft.media === 'societe' && (item.chosenByUser || item.pickedByHand))
     void shareChoice(item.barcode, draft.bggId, item.upcOpen)
   return added
-}
-
-/**
- * Rangement sur place : l'objet est sur l'étagère, on l'ajoute sans attendre la validation groupée
- * s'il est identifié avec certitude, ou s'il est introuvable (fiche « à vérifier », à compléter plus tard).
- * S'il y a plusieurs propositions, il attend ton choix dans le Scanner.
- */
-async function autoPlace(id: string): Promise<void> {
-  const item = await db.scans.get(id)
-  if (!item?.placeAt || !item.include) return
-  if (item.state === 'introuvable') {
-    await addFromScan(item, unknownDraft(item))
-    return
-  }
-  const draft = finalDraft(item)
-  if (draft && isReady(item)) await addFromScan(item, draft)
 }
 
 /** Recommencer un niveau : les objets en attente dans la file perdent la place qu'on leur gardait. */
@@ -443,8 +425,11 @@ export async function dropScan(itemId: string): Promise<void> {
   const before = await db.scans.get(itemId)
   if (!before) return
   await removeScan(itemId)
+  // Il attendait à une place sur l'étagère : ses voisins de droite se resserrent.
+  await closeGaps([before.placeAt])
   const title = finalDraft(before)?.title ?? before.barcode
   offerUndo(t('« {title} » retiré de la file', { title }), async () => {
+    await openGaps([before.placeAt])
     await db.scans.put(before)
     await recoverQueue()
   })
@@ -455,7 +440,10 @@ export async function emptyQueue(): Promise<void> {
   const before = await db.scans.toArray()
   if (!before.length) return
   await db.scans.clear()
+  const places = before.map((x) => x.placeAt)
+  await closeGaps(places)
   offerUndo(t('File de scan vidée'), async () => {
+    await openGaps(places)
     await db.scans.bulkPut(before)
     await recoverQueue()
   })
@@ -497,8 +485,8 @@ export function finalDraft(item: ScanItem): CdDraft | undefined {
 }
 
 /** Validation groupée : ajoute à la collection les éléments prêts et cochés ; renvoie les identifiants des fiches créées (pour « Ranger » ensuite). */
-export async function validateReady(): Promise<string[]> {
-  const items = await db.scans.where('state').equals('trouve').toArray()
+export async function validateReady(only?: ReadonlySet<string>): Promise<string[]> {
+  const items = (await db.scans.where('state').equals('trouve').toArray()).filter((x) => !only || only.has(x.id))
   const added: string[] = []
   for (const item of items) {
     const draft = finalDraft(item)

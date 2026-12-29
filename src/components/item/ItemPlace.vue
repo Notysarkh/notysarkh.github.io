@@ -5,7 +5,7 @@ import { t } from '../../i18n'
 import { isDigitalOnly } from '../../lib/digital'
 import { mediaOf } from '../../lib/media'
 import { shelvedDate } from '../../services/collection'
-import { inFreeShelving, locationLabel } from '../../services/layout'
+import { inFreeShelving, locationLabel, locationParts } from '../../services/layout'
 import { layoutAppliedAtFor, settings } from '../../services/settings'
 import Icon from '../Icon.vue'
 import LocationMap from '../LocationMap.vue'
@@ -33,9 +33,12 @@ const whereOpen = ref(false)
       <LocationMap v-if="furniture" :furniture="furniture" :slot-id="cd.location!.slotId" :position="cd.location!.position" small />
       <span class="small grow">{{ locationLabel(cd) }}</span>
     </div>
-    <RouterLink v-if="inFreeShelving(cd)" :to="{ name: 'sur-place', query: { meuble: cd.location!.furnitureId } }" class="small">{{
-      t('Rescanner ce niveau')
-    }}</RouterLink>
+    <RouterLink
+      v-if="inFreeShelving(cd)"
+      :to="{ name: 'sur-place', query: { meuble: cd.location!.furnitureId, niveau: locationParts(cd)?.level } }"
+      class="small"
+      >{{ t('Voir ce niveau') }}</RouterLink
+    >
     <button v-else-if="!whereOpen" class="linkish small" @click="whereOpen = true">{{ t('Voir où le ranger') }}</button>
     <WhereToShelve v-else :cd-id="cd.id" :done-label="t('Fermer')" class="embedded" @close="whereOpen = false" @done="whereOpen = false" />
   </section>

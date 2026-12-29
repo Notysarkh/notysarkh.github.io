@@ -34,12 +34,14 @@
 - **Mes envies** : une liste de propositions avant l'ajout, comme le scan manuel.
 - **Thème** (28/12/2026) : c'est une valeur de la fiche, pas du rangement. Il est calculé à la lecture (`useThemes`, `placementOf`) d'après la console, les genres, le type ou le thème choisi ; `cd.themeId` ne garde que le thème du dernier rangement appliqué.
 - **Rangement par thème** : l'insertion d'un nouvel objet part des places déjà appliquées, sans tout recalculer.
-- **Rangement sur place** :
+- **Scanner une étagère** (meubles rangés « sur place » ; nom unique depuis le 29/12/2026) :
   - on choisit un niveau, puis on scanne de gauche à droite ;
-  - re-scanner un niveau, c'est toujours recommencer ;
+  - le bouton principal, « Ajouter à la suite », n'efface rien ; « Tout rescanner » recommence le niveau ;
   - les objets qui ne sont pas re-scannés deviennent « sans place » ;
-  - les univers peuvent être mélangés ;
-  - un niveau peut être annulé.
+  - un objet absent de la collection attend « Ajouter à ma collection », avec sa place gardée (avant, il entrait tout seul) ;
+  - les univers peuvent être mélangés ; un code inconnu est cherché dans l'univers qui domine sur le niveau ;
+  - un niveau re-scanné peut être annulé pendant un jour, même appli fermée ;
+  - suite choisie par l'utilisateur (29/12) : un bilan avant tout changement, puis la photo d'une rangée de tranches.
 - **Classement musique** :
   - les personnes sont triées par nom de famille ;
   - les collaborations vont au premier artiste ;

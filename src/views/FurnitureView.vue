@@ -175,7 +175,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         </label>
         <p v-if="f.freeShelving" class="small muted">
           {{ t('Rien n’y sera déplacé. Tous les univers peuvent s’y mélanger. Scanne chaque niveau de gauche à droite.') }}
-          <RouterLink :to="{ name: 'sur-place', query: { meuble: f.id } }"><Icon name="scan" /> {{ t('Scanner un niveau') }}</RouterLink>
+          <RouterLink :to="{ name: 'sur-place', query: { meuble: f.id } }"><Icon name="scan" /> {{ t('Scanner une étagère') }}</RouterLink>
         </p>
 
         <label v-if="!f.freeShelving" class="field">

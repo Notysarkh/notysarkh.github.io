@@ -231,7 +231,7 @@ async function apply() {
             ><Icon name="scan" /> {{ t('Ranger ma pile') }}</RouterLink
           >
           <RouterLink v-if="settings.furniture.some((f) => f.freeShelving)" class="btn" to="/rangement/sur-place"
-            ><Icon name="layers" /> {{ t('Scanner mes étagères') }}</RouterLink
+            ><Icon name="layers" /> {{ t('Scanner une étagère') }}</RouterLink
           >
           <p v-if="message" class="notice notice-ok small" role="status">{{ message }}</p>
 

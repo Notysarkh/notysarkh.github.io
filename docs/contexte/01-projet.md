@@ -30,7 +30,7 @@ Une seule appli regroupe 5 **univers**, choisis à l'accueil. L'identifiant inte
 - **Meuble CD** (prioritaire) : 43 × 15 × 157 cm, 11 niveaux de 38 CD, 41 cm de largeur intérieure.
 - **Billy** (80 × 26 cm, la demie fait 40 cm) : livres et films. Les niveaux 1, 3, 5 et 6 de la Billy « CD » sont réservés à d'autres usages. Les DVD sont à l'étage 1.
 - **Tiroirs jeux** (`rangement-jeux`) : 3 tiroirs, 2 rangées côte à côte de 32 cm, jeux couchés.
-- Le **rangement sur place** est un réglage par meuble : on scanne ce qui s'y trouve, de gauche à droite, et l'appli ne calcule rien.
+- Le **rangement sur place** (écran « Scanner une étagère ») est un réglage par meuble : on scanne ce qui s'y trouve, de gauche à droite, et l'appli ne calcule rien.
 
 ## Historique des versions
 
