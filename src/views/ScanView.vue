@@ -29,7 +29,7 @@ import {
   useSearchResult,
   validateReady,
 } from '../services/scanQueue'
-import { currentReader, photoSize, prepareRead, readPhoto, readerReady } from '../services/photoReader'
+import { photoSize, prepareRead, readPhoto, readerReady } from '../services/photoReader'
 import { resolveSeenItem } from '../services/photoItems'
 import { setPendingPhoto } from '../services/pendingPhoto'
 import { demoStepLabel } from '../services/demo'
@@ -101,8 +101,6 @@ const boxInput = ref<HTMLInputElement>()
 
 // Lecteur pas prêt (pas de clé, ou téléphone hors de l'appli Android) : le bouton reste là et explique.
 const boxKeyAsked = ref(false)
-const readerName = computed(() => (currentReader() === 'telephone' ? t('l’appareil') : t('Claude')))
-const soundName = computed(() => ({ bip: t('Bip'), mwa: 'Mwa', aucun: t('Aucun') })[settings.scanSound])
 async function readBox() {
   if (!readerReady()) {
     boxKeyAsked.value = true
@@ -313,21 +311,6 @@ const missingKey = computed(() =>
         ></T
       >
     </p>
-    <p class="small muted">
-      <T k="Photos lues par : {who} · {link}" :params="{ who: readerName }"
-        ><template #link
-          ><RouterLink :to="{ path: '/reglages', query: { ouvrir: 'lecture' } }">{{ t('changer') }}</RouterLink></template
-        ></T
-      ><br />
-      <T k="Son : {sound} · {link}" :params="{ sound: soundName }"
-        ><template #link
-          ><RouterLink :to="{ path: '/reglages', query: { ouvrir: 'lecture' } }" :aria-label="t('Changer le son')">{{
-            t('changer')
-          }}</RouterLink></template
-        ></T
-      >
-    </p>
-
     <label class="row small">
       <input
         type="checkbox"
