@@ -3,9 +3,9 @@ import { computed, ref } from 'vue'
 import Icon from '../components/Icon.vue'
 import Mwa from '../components/Mwa.vue'
 import EnrichPanel from '../components/EnrichPanel.vue'
-import UniverseChips from '../components/UniverseChips.vue'
 import { useAllItems } from '../services/allItems'
 import { mediaOf, type MediaKind } from '../lib/media'
+import { useUniverseFilter } from '../services/universeFilter'
 import { useUniverseOrder } from '../services/universeOrder'
 import type { IconName } from '../lib/icons'
 import { MISSING_KEYS, summarizeMissing, type MissingKey } from '../services/missingInfo'
@@ -49,12 +49,15 @@ const rows = computed(() => MISSING_KEYS.map((k) => ({ key: k, ...INFO[k], items
 const universe = computed(() => (filter.value === 'any' ? {} : { univers: filter.value }))
 /** Fiches montrées sous une ligne ouverte (au-delà, on dit combien il en reste). */
 const SHOWN = 30
+useUniverseFilter(() =>
+  universes.value.length > 1
+    ? { value: filter.value, options: universes.value, counts: counts.value, pick: (v) => (filter.value = v) }
+    : undefined,
+)
 </script>
 
 <template>
   <main class="page stack enrich">
-    <UniverseChips v-if="universes.length > 1" v-model="filter" :options="universes" :counts="counts" />
-
     <section v-if="!all.length" class="card stack">
       <p class="mwa-line">
         <Mwa face="asleep" :size="48" /><span>{{ t('Ta collection est vide.') }}</span>

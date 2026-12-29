@@ -1,4 +1,4 @@
-import { expect, fill, item, setSetting, test } from './app.ts'
+import { expect, fill, item, setSetting, test, universe } from './app.ts'
 
 test('accueil : les univers vont du plus rempli au moins rempli, dès l’ouverture', async ({ page }) => {
   const labels = page.locator('.tiles .tile-label')
@@ -11,10 +11,14 @@ test('accueil : les univers vont du plus rempli au moins rempli, dès l’ouvert
   expect(await page.evaluate(() => localStorage.getItem('mediamwa-ordre-univers'))).toBe('cd,jeu,livre,video,societe')
   // Le même ordre sur les autres écrans.
   await page.goto('/#/statistiques')
-  const chips = page.locator('.universe-chips .chip')
-  await expect(chips).toHaveText([/^\s*Tous/, /Musique/, /Jeux vidéo/, /Livres & BD/, /Films/, /Jeux de société/])
+  const choices = page.locator('.universe-menu button')
+  await universe(page).click()
+  await expect(choices).toHaveText([/^\s*Tous/, /Musique/, /Jeux vidéo/, /Livres & BD/, /Films/, /Jeux de société/])
+  await page.keyboard.press('Escape')
   await page.goto('/#/ce-soir')
-  await expect(chips).toHaveText([/./, /Musique/, /Jeux vidéo/, /Livres & BD/, /Films/, /Jeux de société/])
+  await expect(page).toHaveURL(/ce-soir/)
+  await universe(page).click()
+  await expect(choices).toHaveText([/./, /Musique/, /Jeux vidéo/, /Livres & BD/, /Films/, /Jeux de société/])
 })
 
 test('l’accueil montre l’univers en cours, et d’autres pochettes à chaque retour', async ({ page }) => {

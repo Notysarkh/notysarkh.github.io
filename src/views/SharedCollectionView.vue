@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UniversePill from '../components/UniversePill.vue'
 import Icon from '../components/Icon.vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
@@ -295,23 +296,14 @@ async function searchByTitle() {
           :placeholder="t('Titre, auteur, artiste, série…')"
           :aria-label="t('Chercher dans sa collection')"
         />
-        <div v-if="mediaWithItems.length > 1" class="chips" role="radiogroup" :aria-label="t('Univers')">
-          <button type="button" class="chip" role="radio" :class="{ active: !media }" :aria-checked="!media" @click="media = ''">
-            {{ t('Tout') }}
-          </button>
-          <button
-            v-for="m in mediaWithItems"
-            :key="m.id"
-            type="button"
-            class="chip"
-            role="radio"
-            :class="{ active: media === m.id }"
-            :aria-checked="media === m.id"
-            @click="media = m.id"
-          >
-            <Icon :name="m.icon" /> {{ m.label }} ({{ counts[m.id] }})
-          </button>
-        </div>
+        <UniversePill
+          v-if="mediaWithItems.length > 1"
+          any
+          :model-value="media || 'any'"
+          :options="mediaWithItems"
+          :counts="counts"
+          @update:model-value="media = $event === 'any' ? '' : $event"
+        />
         <p class="small muted" role="status">{{ plural(filtered.length, '{n} résultat', '{n} résultats') }}</p>
         <p v-if="query.trim() && !filtered.length" class="notice">
           {{ t('Rien de tel dans sa collection : a priori, tu peux l’offrir.') }}

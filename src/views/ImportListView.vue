@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UniversePill from '../components/UniversePill.vue'
 import Icon from '../components/Icon.vue'
 import DiscogsReceive from '../components/importlist/DiscogsReceive.vue'
 import DiscogsSend from '../components/importlist/DiscogsSend.vue'
@@ -449,21 +450,12 @@ function again() {
       <!-- 1. Univers et fichier -->
       <section class="card stack">
         <h2>{{ t('1. La liste') }}</h2>
-        <div class="chips one-line" role="radiogroup" :aria-label="t('Univers')">
-          <button
-            v-for="m in universeOrder"
-            :key="m.id"
-            type="button"
-            class="chip"
-            role="radio"
-            :aria-checked="media === m.id"
-            :class="{ active: media === m.id }"
-            :disabled="running"
-            @click="setMedia(m.id)"
-          >
-            <Icon :name="m.icon" /> {{ m.label }}
-          </button>
-        </div>
+        <UniversePill
+          :model-value="media"
+          :options="universeOrder"
+          :disabled="running"
+          @update:model-value="setMedia($event as MediaKind)"
+        />
         <label class="btn" :aria-busy="readingFile">
           <Icon name="file-up" /> {{ readingFile ? t('Lecture…') : t('Choisir un fichier (tableur ou PDF)') }}
           <input
@@ -611,9 +603,6 @@ function again() {
 </template>
 
 <style scoped>
-.chips {
-  gap: 6px;
-}
 .map {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

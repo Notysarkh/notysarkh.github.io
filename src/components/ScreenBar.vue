@@ -1,21 +1,24 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import type { MediaInfo, MediaKind } from '../lib/media'
+import { mediaOf, type MediaInfo, type MediaKind } from '../lib/media'
+import { useAllItems } from '../services/allItems'
 import type { BackTarget } from '../services/backTo'
 import { renewScreen } from '../services/screenState'
 import { screenTitle, universeMode } from '../services/screenTitle'
 import { saveSetting, settings } from '../services/settings'
+import { universeFilter } from '../services/universeFilter'
+import { useUniverseOrder } from '../services/universeOrder'
 import { t } from '../i18n'
 import BackLink from './BackLink.vue'
 import Icon from './Icon.vue'
 import MwaPlay from './MwaPlay.vue'
-import UniverseMenu from './UniverseMenu.vue'
+import UniversePill from './UniversePill.vue'
 
 // Le bandeau de tous les écrans, sauf l'accueil (choix de l'utilisateur, 29/12/2026) : retour, Mwa, titre écrit comme
 // « MediaMwa » sur l'accueil, boutons de l'écran (#screen-tools), univers, aide. Toujours dans cet ordre.
 
-const props = defineProps<{ media: MediaInfo; back?: BackTarget; helpLabel: string }>()
+defineProps<{ media: MediaInfo; back?: BackTarget; helpLabel: string }>()
 const emit = defineEmits<{ help: [] }>()
 const route = useRoute()
 const router = useRouter()
@@ -23,16 +26,16 @@ const router = useRouter()
 const onItem = computed(() => route.name === 'cd')
 const title = computed(() => screenTitle(route.name))
 const mode = computed(() => universeMode(route.name))
-const menuOpen = ref(false)
-watch(
-  () => route.fullPath,
-  () => (menuOpen.value = false),
-)
+const order = useUniverseOrder()
+const items = useAllItems()
+const counts = computed(() => {
+  const n: Record<MediaKind, number> = { cd: 0, livre: 0, video: 0, jeu: 0, societe: 0 }
+  for (const item of items.value) n[mediaOf(item)]++
+  return n
+})
 
 /** Autre univers : le même écran, à neuf, comme si on l'ouvrait depuis l'accueil. */
 async function pick(media: MediaKind) {
-  menuOpen.value = false
-  if (media === props.media.id) return
   await saveSetting('lastMedia', media)
   // Premier passage dans les jeux vidéo : le choix des consoles d'abord (même règle que router.ts).
   if (media === 'jeu' && !settings.platformsSetupDone) {
@@ -74,26 +77,25 @@ watch(title, () => nextTick(fit))
     </component>
     <!-- Boutons propres à l'écran (Collection) : il les y place avec <Teleport>. -->
     <div id="screen-tools" class="tools"></div>
-    <button
-      v-if="mode === 'switch'"
-      type="button"
-      class="universe"
-      :style="{ '--uni': `var(--uni-${media.id})`, '--tint-uni': `var(--tint-${media.id})` }"
-      aria-haspopup="dialog"
-      @click="menuOpen = true"
-    >
-      <Icon :name="media.icon" /><span class="universe-text">{{ media.label }}</span
-      ><Icon name="chevron-down" class="chevron" />
-      <span class="sr-only">{{ t('changer d’univers') }}</span>
-    </button>
-    <span
-      v-else-if="mode === 'show'"
-      class="universe"
-      :style="{ '--uni': `var(--uni-${media.id})`, '--tint-uni': `var(--tint-${media.id})` }"
-      ><Icon :name="media.icon" /><span class="universe-text">{{ media.label }}</span></span
-    >
+    <!-- Un choix propre à l'écran (Statistiques, Mes manques…), sinon l'univers en cours. -->
+    <UniversePill
+      v-if="universeFilter"
+      compact
+      any
+      :model-value="universeFilter.value"
+      :options="universeFilter.options"
+      :counts="universeFilter.counts"
+      @update:model-value="universeFilter.pick"
+    />
+    <UniversePill
+      v-else-if="mode"
+      compact
+      :model-value="media.id"
+      :options="mode === 'switch' ? order : undefined"
+      :counts="counts"
+      @update:model-value="pick($event as MediaKind)"
+    />
     <button type="button" class="help-btn" :aria-label="helpLabel" @click="emit('help')"><Icon name="help" /></button>
-    <UniverseMenu v-if="menuOpen" :current="media.id" @pick="pick" @close="menuOpen = false" />
   </header>
 </template>
 
@@ -173,48 +175,6 @@ watch(title, () => nextTick(fit))
 .tools:empty {
   display: none;
 }
-/* L'univers : son icône et sa couleur ; son nom en plus dès qu'il y a la place. */
-.universe {
-  flex: none;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--tint-uni) var(--tint), var(--bg));
-  color: var(--uni);
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-button.universe {
-  cursor: pointer;
-}
-/* Zone à toucher de 44 px, sans grossir la pastille. */
-button.universe::after {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
-}
-.universe > .ico {
-  font-size: 1.2rem;
-}
-.universe > .chevron {
-  font-size: 0.75rem;
-}
-@media (max-width: 599px) {
-  .universe-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
 /* Téléphone plié : tout se resserre. */
 @media (max-width: 340px) {
   .universe-bar {
@@ -224,10 +184,6 @@ button.universe::after {
   .back,
   .help-btn {
     width: 34px;
-  }
-  .universe {
-    gap: 4px;
-    padding: 0 7px;
   }
 }
 /* Téléphone tenu en largeur : le bandeau défile avec la page au lieu de rester collé en haut. */

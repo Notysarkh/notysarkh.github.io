@@ -1,4 +1,4 @@
-import { expect, fill, item, setSetting, test, titles } from './app.ts'
+import { expect, fill, item, pickUniverse, setSetting, test, titles, universe } from './app.ts'
 
 // Le bandeau du haut : la flèche de retour des écrans secondaires, et l'aide propre à chaque écran.
 
@@ -87,6 +87,25 @@ test('changer d’univers dans le bandeau : même écran, à neuf, et Retour fer
   await page.goto('/#/cd/a')
   await expect(page.locator('.universe-bar .universe')).toHaveText(/Musique/)
   await expect(pill).toHaveCount(0)
+})
+
+test('historique : la pastille filtre l’écran, sans changer l’univers en cours, et disparaît ensuite', async ({ page }) => {
+  await fill(page, [
+    item('a', 'TEST Disque', { enjoyedPast: ['2015'] }),
+    item('b', 'TEST Livre', { media: 'livre', enjoyedPast: ['2016'] }),
+  ])
+  const main = page.locator('main')
+  await page.goto('/#/historique')
+  await expect(universe(page)).toContainText('Tous')
+  await expect(main).toContainText('TEST Disque')
+  await pickUniverse(page, 'Livres & BD')
+  await expect(main).toContainText('TEST Livre')
+  await expect(main).not.toContainText('TEST Disque')
+  await page.goto('/#/reglages')
+  await expect(page.locator('.universe-bar')).toContainText('Réglages')
+  await expect(universe(page)).toHaveCount(0)
+  await page.goto('/#/collection')
+  await expect(titles(page)).toHaveText(['TEST Disque'])
 })
 
 test('changer pour les jeux vidéo la première fois : le choix des consoles d’abord', async ({ page }) => {

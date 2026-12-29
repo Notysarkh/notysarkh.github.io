@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import Mwa from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
-import UniverseChips from '../components/UniverseChips.vue'
 import { computed, onMounted, ref, toRaw } from 'vue'
 import { useDrawn } from '../composables/useDrawn'
 import { allItemsNow, useAllItems } from '../services/allItems'
 import { mediaInfo, type MediaKind } from '../lib/media'
+import { useUniverseFilter } from '../services/universeFilter'
 import { useUniverseOrder } from '../services/universeOrder'
 import { seasonsText } from '../lib/seasons'
 import { collectSeries, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
@@ -283,6 +283,9 @@ function setTotal(s: SeriesGaps, v: string) {
   const n = Number(v)
   void setSeriesTotal(s.key, v.trim() && n > 0 ? n : undefined)
 }
+useUniverseFilter(() =>
+  all.value.length ? { value: media.value, options: gapUniverses.value, counts: counts.value, pick: (v) => (media.value = v) } : undefined,
+)
 </script>
 
 <template>
@@ -290,7 +293,6 @@ function setTotal(s: SeriesGaps, v: string) {
     <div v-if="!job.running" class="row">
       <button type="button" class="btn btn-small" @click="searchOnline"><Icon name="globe" /> {{ searchLabel }}</button>
     </div>
-    <UniverseChips v-if="all.length" v-model="media" :options="gapUniverses" :counts="counts" />
     <!-- Recherche en cours (21/12/2026) : une barre par service, elle continue si tu changes d'écran. -->
     <div v-if="job.running" class="card stack job" role="status">
       <p v-if="job.resumed" class="notice small">{{ t('Repris là où il s’était arrêté.') }}</p>

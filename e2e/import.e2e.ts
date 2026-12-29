@@ -1,11 +1,11 @@
-import { expect, fill, item, setSetting, test, titles } from './app.ts'
+import { expect, fill, item, pickUniverse, setSetting, test, titles, universe } from './app.ts'
 
 // Importer : liste collée, étagères vers les envies, collection Discogs (fichier et compte, réponses simulées).
 
 test('liste collée : les objets déjà là sont laissés, les autres ajoutés', async ({ page }) => {
   await fill(page, [item('a', 'TEST Alien', { media: 'video', artist: 'Ridley Scott' })])
   await page.goto('/#/importer')
-  await page.getByRole('radio', { name: 'Films' }).click()
+  await pickUniverse(page, 'Films', 'main')
   await page
     .getByLabel('Cellules collées')
     .fill('Titre\tRéalisateur\tAnnée\nTEST Alien\tRidley Scott\t1979\nTEST Heat\tMichael Mann\t1995\nTEST Brazil\tTerry Gilliam\t1985')
@@ -32,11 +32,11 @@ test('import en cours : l’écran quitté puis rouvert le montre, au lieu d’e
     await route.abort()
   })
   await page.goto('/#/importer')
-  await page.getByRole('radio', { name: 'Livres & BD' }).click()
+  await pickUniverse(page, 'Livres & BD', 'main')
   await page.getByLabel('Cellules collées').fill('Titre\tAuteur\nTEST Un\tAuteur TEST\nTEST Deux\tAuteur TEST')
   await page.getByRole('button', { name: 'Lire le texte collé' }).click()
   await page.getByRole('button', { name: 'Ajouter 2 fiches' }).click()
-  await expect(page.getByRole('radio', { name: 'Films' })).toBeDisabled()
+  await expect(universe(page, 'main')).toBeDisabled()
   await page.getByRole('link', { name: 'Accueil' }).click()
   await page.goto('/#/importer')
   await expect(page.getByRole('heading', { name: 'Import en cours' })).toBeVisible()
@@ -54,7 +54,7 @@ test('fichier Goodreads : « à lire » va dans les envies', async ({ page }) =>
     mimeType: 'text/csv',
     buffer: Buffer.from('Book Id,Title,Author,Exclusive Shelf\n1,TEST Lu,Auteur TEST,read\n2,TEST À lire,Auteur TEST,to-read\n'),
   })
-  await expect(page.getByRole('radio', { name: 'Livres & BD' })).toBeChecked()
+  await expect(universe(page, 'main')).toContainText('Livres & BD')
   await page.getByLabel(/Compléter images/).uncheck()
   await page.getByRole('button', { name: 'Ajouter 1 fiche · 1 envie' }).click()
   await expect(page.getByText('1 fiche ajoutée. 1 envie ajoutée.')).toBeVisible()
@@ -81,7 +81,7 @@ test('fichier PDF : lu sur l’appareil, sans rien envoyer ; un scan est refusé
     if (!/^(http:\/\/localhost|blob:|data:)/.test(r.url())) outside.push(r.url())
   })
   await page.goto('/#/importer')
-  await page.getByRole('radio', { name: 'Jeux vidéo' }).click()
+  await pickUniverse(page, 'Jeux vidéo', 'main')
   await page.locator('input[type=file]').setInputFiles(scan)
   await expect(page.getByText(/ne contient que des images/)).toBeVisible()
   // Sans clé : rien ne part sans accord.
@@ -136,7 +136,7 @@ test('PDF scanné : lu par Claude page par page, ce qui est lu est gardé si une
   const buffer = await other.pdf({ format: 'A4' })
   await other.close()
   await page.goto('/#/importer')
-  await page.getByRole('radio', { name: 'Jeux vidéo' }).click()
+  await pickUniverse(page, 'Jeux vidéo', 'main')
   await page.locator('input[type=file]').setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer })
   await expect(page.getByText(/2 pages.*Pages envoyées à Anthropic/)).toBeVisible()
   expect(calls).toBe(0)
