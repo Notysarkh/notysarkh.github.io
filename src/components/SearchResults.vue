@@ -93,7 +93,7 @@ async function add() {
 </script>
 
 <template>
-  <ul class="cd-list">
+  <ul v-if="results.length" class="cd-list">
     <li v-for="c in results" :key="c.key" class="line">
       <label v-if="several" class="tick">
         <input
