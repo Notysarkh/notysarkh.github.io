@@ -543,7 +543,7 @@ async function open(media: MediaKind) {
 }
 /* Réglages : en haut à droite de l'accueil (ils ont quitté la barre du bas). */
 .top {
-  min-height: 56px;
+  min-height: var(--bar-height);
   flex-wrap: nowrap;
 }
 .gear {

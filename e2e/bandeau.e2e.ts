@@ -147,19 +147,19 @@ test('les lignes d’état se posent au-dessus des onglets, sans pousser le band
   await expect(line).toHaveCount(0)
 })
 
-test('le bandeau : même hauteur partout, rien ne dépasse, titre entier sur un téléphone', async ({ page }) => {
+test('le bandeau : même hauteur partout, rien ne dépasse, titres de la même taille', async ({ page }) => {
   await fill(page, [item('a', 'TEST Disque')])
   await setSetting(page, 'platformsSetupDone', true)
   const SCREENS =
     'collection scan rangement reglages brocante envies a-completer classement classement/themes rangement/meubles rangement/ranger ' +
-    'rangement/sur-place sans-code photo ajouter importer statistiques ce-soir prets historique partager completer-fiches codes-barres ' +
+    'rangement/sur-place sans-code consoles photo ajouter importer statistiques ce-soir prets historique partager completer-fiches codes-barres ' +
     'sante a-coter ventes a-verifier pochettes a-propos imprimer/plan imprimer/etiquettes imprimer/listes cd/a'
   // Mwa : même place et même taille partout, accueil compris (demande du 30/12/2026).
   const mwaBox = async () => {
     const { x, y, width, height } = (await page.locator('.mwa-play .mwa').first().boundingBox())!
     return [x, y, width, height].map(Math.round)
   }
-  for (const width of [390, 320]) {
+  for (const width of [390, 360, 320]) {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('/#/')
     await expect(page.locator('.brand .mwa')).toBeVisible()
@@ -171,8 +171,8 @@ test('le bandeau : même hauteur partout, rien ne dépasse, titre entier sur un 
       await expect(name).not.toBeEmpty()
       await expect(page.locator('.universe-bar .mwa')).toBeVisible()
       // Le titre se cale juste après l'affichage.
-      const cut = () => name.evaluate((el) => el.scrollWidth - el.clientWidth)
-      if (width === 390) await expect.poll(cut, { message: path }).toBeLessThanOrEqual(0)
+      const cut = () => name.evaluate((el) => (el.style.fontSize ? 'rapetissé' : el.scrollWidth > el.clientWidth ? 'coupé' : 'entier'))
+      await expect.poll(cut, { message: `${path} à ${width} px` }).toBe('entier')
       expect(Math.round((await page.locator('.universe-bar').boundingBox())!.height), path).toBe(56)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBe(0)
       expect(await mwaBox(), path).toEqual(home)
