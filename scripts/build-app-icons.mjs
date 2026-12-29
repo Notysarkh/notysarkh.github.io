@@ -55,21 +55,23 @@ const mono = (zoom) =>
 
 // --- iPhone : un fichier Icon Composer (iOS 26 et suivants). Le téléphone en tire lui-même les six aspects : clair, sombre,
 //     transparent clair ou sombre, teinté clair ou sombre. Pour les iPhone plus anciens, Xcode en fait des images.
-//     Le relief et l'ombre viennent du verre : les calques sont en aplat. ---
+//     Le verre ne donne presque pas de relief au corps : une tranche et des dégradés l'ajoutent, comme sur les autres icônes. ---
 const rgb = (hex) => `srgb:${[1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(5)).join(',')},1.00000`
+/** Une couleur, ou un dégradé [haut, bas]. */
+const fill = (c) => (Array.isArray(c) ? { 'linear-gradient': c.map(rgb) } : { solid: rgb(c) })
 function writeGlassIcon(dir) {
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(`${dir}/Assets`, { recursive: true })
-  const layer = (name, d, { light, dark = light, glass = false, onlyMono = false }) => {
+  const layer = (name, d, { light, dark = light, glass = false, onlyMono = false, down = 0 }) => {
     writeFileSync(
       `${dir}/Assets/${name}.svg`,
-      `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512"><g transform="translate(256 256) scale(0.88) translate(-256 -${(TOP + BOTTOM) / 2})"><path fill="#fff" fill-rule="evenodd" d="${d}"/></g></svg>\n`,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512"><g transform="translate(256 256) scale(0.88) translate(-256 -${(TOP + BOTTOM + 20) / 2 - down})"><path fill="#fff" fill-rule="evenodd" d="${d}"/></g></svg>\n`,
     )
     return {
       'fill-specializations': [
-        { value: { solid: rgb(light) } },
-        { appearance: 'dark', value: { solid: rgb(dark) } },
-        { appearance: 'tinted', value: { solid: rgb(light) } },
+        { value: fill(light) },
+        { appearance: 'dark', value: fill(dark) },
+        { appearance: 'tinted', value: fill(light) },
       ],
       glass,
       'hidden-specializations': [{ value: onlyMono }, { appearance: 'tinted', value: !onlyMono }],
@@ -88,12 +90,13 @@ function writeGlassIcon(dir) {
     JSON.stringify(
       {
         // En sombre : fond presque noir et corps vermillon, comme le logo dans l'appli.
-        'fill-specializations': [{ value: { solid: rgb('#ff4a1c') } }, { appearance: 'dark', value: { solid: rgb('#161412') } }],
+        'fill-specializations': [{ value: fill(['#ff7a3d', '#e23200']) }, { appearance: 'dark', value: fill('#161412') }],
         // Le premier groupe est au-dessus. En transparent et en teinté, le corps percé remplace le corps et les yeux.
         groups: [
           group('yeux', [layer('reflets', glints, { light: YELLOW }), layer('yeux', eyes(), { light: INK })], 0),
-          group('corps', [layer('corps', BODY, { light: '#ffffff', dark: '#ff5a2b', glass: true })], 0),
-          group('une-couleur', [layer('perce', PIERCED, { light: '#ffffff', glass: true, onlyMono: true })], 0.4),
+          group('corps', [layer('corps', BODY, { light: WHITE.slice(0, 2), dark: RED.slice(0, 2), glass: true })], 0),
+          group('tranche', [layer('tranche', BODY, { light: WHITE[2], dark: RED[2], down: 20 })], 0),
+          group('une-couleur', [layer('perce', PIERCED, { light: '#ffffff', glass: true, onlyMono: true, down: 10 })], 0.4),
         ],
         'supported-platforms': { squares: ['iOS'] },
       },
