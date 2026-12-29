@@ -27,7 +27,6 @@ import { currentMedia, saveSetting, settings } from '../services/settings'
 import { activeWishes } from '../services/wishlist'
 import { householdStatus, syncAge } from '../services/household'
 import Icon from '../components/Icon.vue'
-import AppLogo from '../components/AppLogo.vue'
 import InstallHint from '../components/InstallHint.vue'
 import LoanReminder from '../components/LoanReminder.vue'
 import { isAppleMobile, isInstalled } from '../services/install'
@@ -188,7 +187,7 @@ async function open(media: MediaKind) {
   <main class="page stack home">
     <header class="row top">
       <div class="grow">
-        <h1 class="brand"><AppLogo class="logo" />MediaMwa</h1>
+        <h1 class="brand"><Mwa :size="42" />MediaMwa</h1>
       </div>
       <RouterLink to="/reglages" class="gear" :aria-label="t('Réglages')"><Icon name="settings" /></RouterLink>
     </header>
@@ -315,11 +314,6 @@ async function open(media: MediaKind) {
   gap: 10px;
   margin: 0;
   font-size: 1.8rem;
-}
-.logo {
-  width: 40px;
-  height: 40px;
-  flex: none;
 }
 /* Univers : 2 grandes tuiles (les deux plus remplis) puis 3 petites sur une ligne, sans case vide. */
 .tiles {

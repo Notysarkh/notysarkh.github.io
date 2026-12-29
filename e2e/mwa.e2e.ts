@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { expect, fill, item, setSetting, test } from './app.ts'
 
 // Mwa, la mascotte : le bon regard au bon moment, une seule à la fois, et le réglage du son.
@@ -68,4 +69,53 @@ test('réglages : qui avait coupé « Bip et vibration » garde le silence', asy
   await page.goto('/#/reglages?ouvrir=lecture')
   await expect(page.getByLabel('Son à chaque code lu')).toHaveValue('aucun')
   await expect(page.getByLabel('Vibration à chaque code lu')).not.toBeChecked()
+})
+
+/** Décalage horizontal de la pupille gauche dans son œil (en pixels). */
+const pupilShift = (page: Page) =>
+  page.locator('h1 .mwa').evaluate((svg) => {
+    const middle = (e: Element) => {
+      const r = e.getBoundingClientRect()
+      return r.left + r.width / 2
+    }
+    return middle(svg.querySelector('.pupil circle')!) - middle(svg.querySelector('.eyes > circle')!)
+  })
+
+test('les yeux suivent le doigt, puis reviennent', async ({ page }) => {
+  await page.goto('/#/')
+  await page.mouse.move(400, 60)
+  await expect.poll(() => pupilShift(page)).toBeGreaterThan(1)
+  await page.mouse.move(0, 60)
+  await expect.poll(() => pupilShift(page)).toBeLessThan(-0.2)
+  await expect.poll(async () => Math.abs(await pupilShift(page))).toBeLessThan(0.1)
+})
+
+/** Nombre de clignements vus en 15 secondes (horloge avancée). */
+async function blinks(page: Page): Promise<number> {
+  await page.clock.install()
+  await page.goto('/#/')
+  await expect(page.locator('h1 .mwa')).toBeVisible()
+  await page.evaluate(() => {
+    const w = window as unknown as { blinks: number }
+    w.blinks = 0
+    new MutationObserver((all) => {
+      for (const m of all) if ((m.target as Element).classList.contains('blinking')) w.blinks++
+    }).observe(document.querySelector('h1 .eyes')!, { attributeFilter: ['class'] })
+  })
+  for (let i = 0; i < 150; i++) await page.clock.runFor(100)
+  return page.evaluate(() => (window as unknown as { blinks: number }).blinks)
+}
+
+test('les yeux clignent de temps en temps', async ({ page }) => {
+  const n = await blinks(page)
+  expect(n).toBeGreaterThanOrEqual(2)
+  expect(n).toBeLessThanOrEqual(6)
+})
+
+test('« moins d’animations » sur le téléphone : rien ne bouge', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await blinks(page)).toBe(0)
+  await page.mouse.move(400, 60)
+  await page.clock.runFor(200)
+  expect(Math.abs(await pupilShift(page))).toBeLessThan(0.1)
 })
