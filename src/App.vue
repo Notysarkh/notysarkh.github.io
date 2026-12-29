@@ -19,6 +19,7 @@ import { clearHomeSearch } from './services/homeSearch'
 import { backTarget } from './services/backTo'
 import { hasScreenHelp } from './services/screenHelp'
 import ScreenBar from './components/ScreenBar.vue'
+import StatusLines from './components/StatusLines.vue'
 import { hasScreenTitle } from './services/screenTitle'
 import { isItemScreen, screenKey, stepsBackTo } from './services/screenState'
 import { t } from './i18n'
@@ -27,7 +28,7 @@ import { t } from './i18n'
 
 const route = useRoute()
 const router = useRouter()
-/** « À remplir » en cours, vu d'un autre écran que les Réglages : une ligne discrète en haut. */
+/** « À remplir » en cours, vu d'un autre écran que les Réglages : une ligne discrète en bas. */
 const enrichLine = computed(() => (route.name === 'completer-fiches' ? '' : enrichProgress.value?.text))
 /** « Chercher en ligne » de Mes manques en cours, vu d'un autre écran : la même ligne discrète (21/12/2026). */
 const gapsLine = computed(() => (route.name === 'manques' ? '' : gapsProgress.value?.text))
@@ -132,13 +133,6 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="!online" class="offline">
-    {{ t('Hors connexion : les identifications reprendront avec le réseau.') }}
-  </div>
-
-  <RouterLink v-if="enrichLine" to="/completer-fiches" class="enrich-line"><Icon name="search" /> {{ enrichLine }}</RouterLink>
-  <RouterLink v-if="gapsLine" to="/a-completer" class="enrich-line"><Icon name="globe" /> {{ gapsLine }}</RouterLink>
-
   <!-- Bandeau : le même sur tous les écrans, sauf l'accueil et les pages autonomes. -->
   <ScreenBar
     v-if="hasScreenTitle(route.name)"
@@ -164,6 +158,15 @@ onBeforeUnmount(() => {
   </main>
   <!-- Un écran neuf à chaque étape de l'historique ; le bouton Retour rend sa mémoire (services/screenState.ts). -->
   <RouterView v-else v-slot="{ Component }"><component :is="Component" v-if="Component" :key="screenKey" /></RouterView>
+
+  <!-- Au-dessus des onglets : rien ne pousse le bandeau du haut. -->
+  <StatusLines v-if="!online || enrichLine || gapsLine" :alone="!mainBar && !onHub">
+    <div v-if="!online" class="offline">
+      {{ t('Hors connexion : les identifications reprendront avec le réseau.') }}
+    </div>
+    <RouterLink v-if="enrichLine" to="/completer-fiches" class="enrich-line"><Icon name="search" /> {{ enrichLine }}</RouterLink>
+    <RouterLink v-if="gapsLine" to="/a-completer" class="enrich-line"><Icon name="globe" /> {{ gapsLine }}</RouterLink>
+  </StatusLines>
 
   <nav v-if="mainBar" class="tabbar" :aria-label="t('Navigation principale')">
     <RouterLink to="/" class="tab" :class="{ active: onHomeTab }" @click="clearHomeSearch">
@@ -225,6 +228,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-height: 36px;
   background: var(--info-bg, var(--surface-2));
   color: var(--text);
   padding: 6px 16px;
@@ -262,7 +266,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: var(--nav-height);
+  height: var(--tab-height);
   /* Texte agrandi : les noms grandissent tant qu'ils tiennent côte à côte. */
   font-size: min(0.75rem, 3.7vw);
   font-weight: 600;

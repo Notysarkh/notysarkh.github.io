@@ -123,6 +123,30 @@ test('changer pour les jeux vidéo la première fois : le choix des consoles d�
   await expect(page).toHaveURL(/consoles/)
 })
 
+test('les lignes d’état se posent au-dessus des onglets, sans pousser le bandeau ni cacher la page', async ({ page, context }) => {
+  await fill(
+    page,
+    Array.from({ length: 30 }, (_, i) => item(`a${i}`, `TEST Disque ${i}`)),
+  )
+  await page.goto('/#/reglages')
+  const box = async (selector: string) => (await page.locator(selector).last().boundingBox())!
+  await expect(page.locator('.universe-bar')).toContainText('Réglages')
+  const top = (await box('.universe-bar')).y
+  await context.setOffline(true)
+  const line = page.locator('.status-lines')
+  await expect(line).toContainText('Hors connexion')
+  expect((await box('.universe-bar')).y).toBe(top)
+  const l = await box('.status-lines')
+  // À 1 px près : le trait en haut des onglets passe par-dessus.
+  expect(Math.abs(l.y + l.height - (await box('.tabbar')).y)).toBeLessThanOrEqual(1)
+  // En bas de la page, la fin du contenu reste au-dessus de la ligne.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const last = await box('main > :last-child')
+  expect(last.y + last.height).toBeLessThanOrEqual(l.y)
+  await context.setOffline(false)
+  await expect(line).toHaveCount(0)
+})
+
 test('le bandeau : même hauteur partout, rien ne dépasse, titre entier sur un téléphone', async ({ page }) => {
   await fill(page, [item('a', 'TEST Disque')])
   await setSetting(page, 'platformsSetupDone', true)

@@ -48,7 +48,9 @@
   /* Aplats : pas d'ombre sous les cartes. --shadow ne sert qu'à ce qui flotte. */
   --shadow: none;
   --shadow-strong: 0 8px 24px rgba(19, 19, 23, 0.2);
-  --nav-height: 68px;
+  --tab-height: 68px;
+  /* Tout ce qui occupe le bas de l'écran : les onglets et, parfois, les lignes posées dessus (StatusLines.vue). */
+  --nav-height: calc(var(--tab-height) + var(--status-height, 0px));
   /* Largeur de la colonne des écrans (le bandeau du haut s'aligne dessus). */
   --page-width: 960px;
   /* « MediaMwa » sur l'accueil et le titre de tous les écrans. */
@@ -244,7 +246,7 @@ a {
 /* Téléphone tenu en largeur : peu de hauteur, la barre du bas est plus basse pour laisser la place au contenu. */
 @media (orientation: landscape) and (max-height: 500px) {
   :root {
-    --nav-height: 50px;
+    --tab-height: 50px;
   }
 }
 
@@ -252,7 +254,7 @@ a {
    (App.vue), comme dans les applis d'Apple : l'écran fermé, court, garde toute sa hauteur pour le contenu.
    L'attribut data-rail vient de services/foldable.ts. */
 :root[data-rail] {
-  --nav-height: 0px;
+  --tab-height: 0px;
 }
 :root[data-rail='right'] {
   --rail-right: env(safe-area-inset-right, 0px);
