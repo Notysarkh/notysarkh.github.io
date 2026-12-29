@@ -142,6 +142,7 @@
 - **Choix de l'utilisateur** : option B, « réactive » : la mascotte montre un regard là où un message existe déjà. Pas de bulles ni de texte en plus. La mascotte toujours présente sur l'accueil n'a pas été retenue. Le nom « Mwa » vient de lui (il l'a proposé, pas encore confirmé).
 - **Dessin** (`components/Mwa.vue`) : le gardien du logo, seuls les yeux changent. Jamais de clin d'œil (un M à un œil évoque Monsters, Inc.), jamais sans yeux (contour de MEGOGO).
 - **Où** : bienvenue, aide, écrans vides, rien trouvé, message après un scan, verdict de la Brocante (le dernier vérifié seulement), recherches longues. Pas sur une sauvegarde ratée, une suppression, une fiche ou une liste.
+- **Caméra allumée** (revue UX du 29/12, choix de l'utilisateur) : la réponse au scan et la mascotte sont sur l'image (`ScanAnswer.vue`), pas plus bas ; la liste n'en montre alors pas une deuxième. En Brocante, un seul regard pour « pas à toi ».
 - **Son au scan** (`lib/voice.ts`) : Bip (par défaut), Mwa ou Aucun, et la vibration à part. La voix est fabriquée par l'appli : aucun fichier, donc aucune licence. Trois sons différents, pour scanner sans regarder.
 - **En français**, ne pas faire de « Mwa » le sujet d'une phrase (« Mwa a trouvé » se lit « moi a trouvé »).
 - **Plus tard** : yeux qui bougent, Mwa comme son par défaut si l'essai est bon, vibration dans l'appli iPhone.

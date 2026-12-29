@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import CoverImage from './CoverImage.vue'
+import Mwa from './Mwa.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
@@ -23,7 +24,9 @@ async function confirm(cd: Cd) {
 </script>
 
 <template>
-  <p v-if="!items.length" class="notice notice-ok">{{ t('Rien à vérifier, tout est en ordre !') }}</p>
+  <p v-if="!items.length" class="notice notice-ok mwa-line">
+    <Mwa face="happy" :size="48" /><span>{{ t('Rien à vérifier, tout est en ordre !') }}</span>
+  </p>
   <template v-else>
     <ul class="cd-list">
       <li v-for="cd in items" :key="cd.id">

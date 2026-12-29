@@ -27,7 +27,13 @@ const router = useRouter()
 const enrichLine = computed(() => (route.name === 'completer-fiches' ? '' : enrichProgress.value?.text))
 /** « Chercher en ligne » de Mes manques en cours, vu d'un autre écran : la même ligne discrète (21/12/2026). */
 const gapsLine = computed(() => (route.name === 'manques' ? '' : gapsProgress.value?.text))
-const media = computed(() => mediaInfo(currentMedia()))
+/** Fiche ouverte : elle peut venir d'un autre univers que celui en cours (Prêtés, Ce soir, recherche de l'accueil…). */
+const openItem = useLiveQuery(
+  () => (route.name === 'cd' ? db.cds.get(String(route.params.id)) : undefined),
+  undefined as Cd | undefined,
+  () => (route.name === 'cd' ? route.params.id : undefined),
+)
+const media = computed(() => mediaInfo(openItem.value ? mediaOf(openItem.value) : currentMedia()))
 /** Écrans sans bandeau d'univers ni barre du bas : l'accueil, le mode Brocante (tous univers) et la collection partagée. */
 /** Écrans de la Brocante (barre du bas commune). */
 // Partager a quitté la Brocante pour l'onglet « Plus » (revue UX du 13/12/2026).
@@ -105,6 +111,9 @@ const allUniverses = computed(() => onHomeTab.value && route.name !== 'accueil')
 const NO_BAR = ['partage', 'transfert', 'bienvenue-appli']
 const mainBar = computed(() => !onHub.value && !NO_BAR.includes(String(route.name)))
 
+/** Rangement et les écrans qu'il ouvre : son onglet reste allumé. */
+const onShelving = computed(() => /^\/(rangement|classement|sans-code|imprimer\/(plan|etiquettes))/.test(route.path))
+
 // Bandeau « hors connexion »
 const online = ref(navigator.onLine)
 const updateOnline = () => (online.value = navigator.onLine)
@@ -144,7 +153,7 @@ onBeforeUnmount(() => {
       <Icon name="help" />
     </button>
   </header>
-  <HelpDialog v-if="!onHome" ref="help" />
+  <HelpDialog v-if="!onHome" ref="help" :universe="media.id" />
   <!-- Brocante, Envies, Mes manques : pas d'univers (ils les couvrent tous), mais le même bouton « ? » à droite. -->
   <header v-if="HUB.includes(String(route.name))" class="universe-bar">
     <RouterLink v-if="hubFromHome" to="/" class="universe" @click="clearHomeSearch"
@@ -197,8 +206,8 @@ onBeforeUnmount(() => {
       <span v-if="inQueue" class="count" :title="t('{n} dans la file', { n: inQueue })">{{ inQueue }}</span>
     </RouterLink>
     <!-- Rangement réunit le classement (thèmes) et la répartition dans les meubles. -->
-    <RouterLink to="/rangement" class="tab" active-class="active" :class="{ active: route.path.startsWith('/classement') }">
-      <span class="icon"><Icon name="box" :filled="/^\/(rangement|classement)/.test(route.path)" /></span>
+    <RouterLink to="/rangement" class="tab" :class="{ active: onShelving }">
+      <span class="icon"><Icon name="box" :filled="onShelving" /></span>
       <span>{{ t('Rangement') }}</span>
     </RouterLink>
     <!-- Brocante en 5e onglet, après Rangement (demande du 13/12/2026). -->

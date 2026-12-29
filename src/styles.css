@@ -541,6 +541,17 @@ input[type='checkbox'] {
   align-items: center;
   gap: 12px;
 }
+/* … ou de l'avancement d'une recherche. */
+.mwa-line > .steps {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mwa-line > .steps progress {
+  width: 100%;
+}
 
 /* Listes de CD */
 .cd-list {

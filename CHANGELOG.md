@@ -4,6 +4,8 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 
 ## À venir
 
+- **Réponse au scan sur la caméra** : en Brocante, « Tu l'as déjà » s'affiche sur l'image, avec Mwa et le titre, sans faire défiler. Au Scanner aussi. Les lecteurs d'écran l'annoncent.
+- **Retouches** : une fiche ouverte depuis Prêtés ou une recherche porte le nom de son univers, la croix des aides est plus large, « Ajouter 0 » a disparu, l'onglet Rangement reste allumé sur ses écrans, et Mwa se tient à côté de l'avancement des recherches.
 - **Nouveau logo** : « Le gardien », un M avec deux yeux, en relief. Il remplace les tranches de livres sur le téléphone, à l'ouverture et dans l'appli.
 - **Thème** : un objet ajouté a tout de suite son thème (d'après ses genres ou son type), sans attendre le prochain rangement. Il se lit aussi sur la fiche.
 - **Jeux vidéo** : la console remplace le thème dans la Collection et sur la fiche. Le filtre propose chaque console que tu possèdes.

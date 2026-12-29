@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { isAppHidden, onAppVisibility } from '../lib/appVisible'
 import Icon from './Icon.vue'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { createScanFilter, type Detection } from '../lib/scanFilter'
 import { unlockAudio } from '../lib/feedback'
 import { perf, recordScanFrame } from '../services/perf'
@@ -271,7 +271,10 @@ function snapshot(): string | null {
   return c.toDataURL('image/jpeg', 0.85)
 }
 
-defineExpose({ start, stop, snapshot })
+/** L'image est à l'écran : une réponse posée dessus se voit. */
+const running = computed(() => status.value === 'running')
+
+defineExpose({ start, stop, snapshot, running })
 </script>
 
 <template>
@@ -279,10 +282,12 @@ defineExpose({ start, stop, snapshot })
     <div class="viewport" :class="{ hidden: status !== 'running' && status !== 'starting', compact }">
       <video ref="video" muted playsinline></video>
       <div class="guide" :class="{ ok: !!flash }"></div>
-      <div v-if="flash" class="flash">✓ {{ flash }}</div>
+      <!-- L'écran qui donne sa réponse sur l'image (`answer`) n'a pas besoin du code lu : un ✓ ferait croire à un oui. -->
+      <div v-if="flash && !$slots.answer" class="flash">✓ {{ flash }}</div>
       <button v-if="paused && status === 'running'" class="paused" @click="emit('resume')">
         {{ t('Touchez pour scanner le suivant') }}
       </button>
+      <slot name="answer"></slot>
       <div v-if="status === 'starting'" class="starting">{{ t('Démarrage de la caméra…') }}</div>
     </div>
 

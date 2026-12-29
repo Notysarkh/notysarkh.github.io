@@ -150,23 +150,27 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
     >
 
     <template v-if="running">
-      <Mwa face="search" :size="48" />
       <p v-if="enrichJob.resumed" class="notice small">{{ t('Repris là où il s’était arrêté.') }}</p>
-      <template v-if="enrichJob.info.step">
-        <p class="small">
-          <strong>{{ jobLabel }}{{ enrichJob.info.step }}</strong
-          ><template v-if="infoShown"> · {{ infoShown.done }} / {{ infoShown.total }}</template>
-        </p>
-        <progress :value="infoShown?.done ?? 0" :max="infoShown?.total || 1"></progress>
-      </template>
-      <template v-if="enrichJob.prices.step">
-        <p class="small">
-          <strong>{{ enrichJob.prices.step }}</strong><template v-if="enrichJob.prices.progress">
-            · {{ enrichJob.prices.progress.done }} / {{ enrichJob.prices.progress.total }}</template
-          >
-        </p>
-        <progress :value="enrichJob.prices.progress?.done ?? 0" :max="enrichJob.prices.progress?.total || 1"></progress>
-      </template>
+      <div class="mwa-line">
+        <Mwa face="search" :size="48" />
+        <div class="steps">
+          <template v-if="enrichJob.info.step">
+            <p class="small">
+              <strong>{{ jobLabel }}{{ enrichJob.info.step }}</strong
+              ><template v-if="infoShown"> · {{ infoShown.done }} / {{ infoShown.total }}</template>
+            </p>
+            <progress :value="infoShown?.done ?? 0" :max="infoShown?.total || 1"></progress>
+          </template>
+          <template v-if="enrichJob.prices.step">
+            <p class="small">
+              <strong>{{ enrichJob.prices.step }}</strong><template v-if="enrichJob.prices.progress">
+                · {{ enrichJob.prices.progress.done }} / {{ enrichJob.prices.progress.total }}</template
+              >
+            </p>
+            <progress :value="enrichJob.prices.progress?.done ?? 0" :max="enrichJob.prices.progress?.total || 1"></progress>
+          </template>
+        </div>
+      </div>
       <p v-if="enrichJob.pausedUntil" class="notice small">
         {{
           t('Pause d’une minute (limite de Discogs) : reprise vers {time}, plus lentement.', {

@@ -13,7 +13,7 @@ test('Brocante : seul le dernier objet vérifié porte la mascotte', async ({ pa
     await page.getByRole('button', { name: 'Je l’ai déjà ?' }).click()
   }
   await expect(page.locator('article')).toHaveCount(2)
-  await expect(page.getByText("Tu l'as déjà")).toHaveCount(2)
+  await expect(page.locator('article').getByText("Tu l'as déjà")).toHaveCount(2)
   await expect(page.locator('article .mwa')).toHaveCount(1)
   await expect(page.locator('article').first().locator('.mwa')).toHaveAttribute('data-face', 'wide')
 })

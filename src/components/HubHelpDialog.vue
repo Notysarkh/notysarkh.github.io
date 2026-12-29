@@ -214,7 +214,8 @@ h2 {
   align-items: center;
   gap: 8px;
 }
-.close {
+/* « .row > .btn » le rétrécirait à la largeur de sa croix. */
+.head > .close {
   min-width: 40px;
   padding: 0;
 }

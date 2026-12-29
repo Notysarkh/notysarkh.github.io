@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import type { GameCondition } from '../../db/types'
 import { t } from '../../i18n'
 import { CONDITION_RANK, CONDITION_SHORT } from '../../lib/gameInfo'
-import { itemLabel, mediaInfo, type MediaKind } from '../../lib/media'
+import { mediaInfo, type MediaKind } from '../../lib/media'
 import { useUniverseOrder } from '../../services/universeOrder'
 import { platformLabel } from '../../lib/platforms'
 import { currencySymbol } from '../../lib/region'
@@ -27,6 +27,7 @@ import { currentMedia, settings } from '../../services/settings'
 import { activeWishes, removeWish, starWish, wishFromDraft } from '../../services/wishlist'
 import CoverImage from '../CoverImage.vue'
 import Icon from '../Icon.vue'
+import { itemTitle, stillSearching, verdictLook } from './verdict'
 
 /** Les univers, du plus rempli au moins rempli. */
 const universeOrder = useUniverseOrder()
@@ -37,29 +38,15 @@ const props = defineProps<{
   item: BrocanteItem
   lotOpen: boolean
   inLot: boolean
-  /** Le dernier vérifié (en haut de la liste) : lui seul montre la mascotte. */
+  /** Le dernier vérifié (en haut de la liste) : lui seul montre la mascotte, sauf quand elle est déjà sur la caméra. */
   latest?: boolean
 }>()
 const emit = defineEmits<{ toggleLot: []; shops: [] }>()
 /** Le formulaire d'achat est ouvert (un seul à la fois dans la liste). */
 const buying = defineModel<boolean>('buying', { required: true })
 
-// Textes en français, traduits à l'affichage.
-const VERDICT = {
-  exact: { cls: 'exact', icon: 'check', face: 'wide', text: "Tu l'as déjà" },
-  numerique: { cls: 'oeuvre', icon: 'layers', face: 'wide', text: "Tu l'as en numérique" },
-  oeuvre: { cls: 'oeuvre', icon: 'layers', face: 'wide', text: 'Tu as déjà cette œuvre' },
-  nouveau: { cls: 'nouveau', icon: 'new', face: 'happy', text: "Tu ne l'as pas" },
-  // Code-barres absent de tes fiches, et pas (encore) reconnu en ligne : la réponse à « je l'ai ? » est déjà connue.
-  inconnu: { cls: 'nouveau', icon: 'new', face: 'puzzled', text: 'Pas dans ta collection' },
-} as const
-const verdict = computed(() => VERDICT[verdictOf(props.item)])
-
-const titleLine = computed(() => {
-  const { draft: d, code, media } = props.item
-  if (!d) return code ? t('Code {code}', { code }) : t('Objet inconnu')
-  return itemLabel({ media, artist: d.artist || '?', title: d.title, isCompilation: d.isCompilation })
-})
+const verdict = computed(() => verdictLook(props.item))
+const titleLine = computed(() => itemTitle(props.item))
 /** Ta propre valeur pour cet objet (ou la même œuvre), si tu en as une. */
 const myValue = computed(() => {
   const e = [...props.item.exact, ...props.item.sameWork].map((c) => estimatedValue(c)).find(Boolean)
@@ -143,7 +130,7 @@ async function toggleWish() {
     <label v-if="lotOpen && !item.bought" class="row small in-lot">
       <input type="checkbox" :checked="inLot" @change="emit('toggleLot')" /> {{ t('Dans le lot') }}
     </label>
-    <p v-if="item.state === 'recherche' && !item.exact.length" class="verdict small" :class="{ 'mwa-line': latest }">
+    <p v-if="stillSearching(item)" class="verdict small" :class="{ 'mwa-line': latest }">
       <Mwa v-if="latest" face="search" />
       <span>{{ t('Ce code n’est pas dans ta collection · recherche d’autres éditions…') }}</span>
     </p>

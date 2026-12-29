@@ -36,7 +36,7 @@
 
 ### Tests à l'écran automatiques (`e2e/`)
 
-- `e2e/` rejoue les gestes essentiels sur l'appli construite, un fichier par sujet : `accueil`, `brocante`, `ce-soir`, `codes` (codes-barres manquants), `collection`, `envies`, `fiche`, `import`, `manques`, `manques-auto`, `pliant`, `reversible`, `scanner`, `tablette`, `vignettes`.
+- `e2e/` rejoue les gestes essentiels sur l'appli construite, un fichier par sujet : `accueil`, `brocante`, `ce-soir`, `codes` (codes-barres manquants), `collection`, `envies`, `fiche`, `import`, `manques`, `manques-auto`, `pliant`, `reponse-scan`, `reversible`, `scanner`, `tablette`, `vignettes`.
 - Base vide à chaque test, internet coupé (`e2e/app.ts`) : les réponses des sites sont simulées. Un fichier de test se nomme `*.e2e.ts`, pour que Vitest ne le prenne pas.
 - Si la version de `@playwright/test` ne trouve pas son navigateur : `npx playwright install chromium`.
 

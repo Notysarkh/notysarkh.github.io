@@ -4,6 +4,7 @@ import Icon from '../components/Icon.vue'
 import { computed, inject, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CoverImage from '../components/CoverImage.vue'
+import Mwa from '../components/Mwa.vue'
 import BulkActions from '../components/BulkActions.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import BackupReminder from '../components/BackupReminder.vue'
@@ -535,7 +536,9 @@ function switchView() {
     <SourceCredits :keys="cds.some((c) => c.rawgId) ? ['rawg:'] : []" />
 
     <div v-if="!cds.length" class="card stack">
-      <p>{{ t('Ta collection est vide pour l’instant.') }}</p>
+      <p class="mwa-line">
+        <Mwa face="asleep" :size="48" /><span>{{ t('Ta collection est vide pour l’instant.') }}</span>
+      </p>
       <RouterLink to="/scan" class="btn btn-primary btn-big"
         ><Icon name="scan" /> {{ t('Scanner mes premiers {many}', { many: media.many }) }}</RouterLink
       >

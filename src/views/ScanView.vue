@@ -3,6 +3,7 @@ import Mwa, { type MwaFace } from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
+import ScanAnswer from '../components/ScanAnswer.vue'
 import ScanQueueItem from '../components/ScanQueueItem.vue'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
@@ -83,6 +84,8 @@ function show(text: string, cls: string, face: MwaFace = cls === 'notice-ok' ? '
 
 const router = useRouter()
 const scanner = ref<InstanceType<typeof BarcodeScanner>>()
+/** Caméra allumée : le message se lit sur son image, le reste de l'écran est trop bas. */
+const onCamera = computed(() => !!scanner.value?.running)
 
 // --- Jeux : « Lire la boîte » (Claude lit la face avant, vue par la caméra du scanner) ---
 // Beaucoup de codes-barres de jeux sont inconnus des bases gratuites : le jeu est alors reconnu par sa boîte,
@@ -254,7 +257,10 @@ const missingKey = computed(() =>
       />
     </label>
 
-    <BarcodeScanner ref="scanner" :paused="paused" :boards="media.id === 'societe'" @detected="onCode" @resume="paused = false" />
+    <BarcodeScanner ref="scanner" :paused="paused" :boards="media.id === 'societe'" @detected="onCode" @resume="paused = false">
+      <template #answer><ScanAnswer v-if="message && onCamera" :face="message.face" :text="message.text" /></template>
+    </BarcodeScanner>
+    <p class="sr-only" role="status">{{ onCamera ? message?.text : '' }}</p>
 
     <!-- Code-barres inconnu (jeux, jeux de société) : la boîte est lue par le lecteur choisi, le code est gardé. -->
     <template v-if="unknownGame">
@@ -319,7 +325,7 @@ const missingKey = computed(() =>
       {{ t('Mode rafale') }}
     </label>
 
-    <p v-if="message" class="notice mwa-line" :class="message.cls" role="status">
+    <p v-if="message && !onCamera" class="notice mwa-line" :class="message.cls" role="status">
       <Mwa :face="message.face" :size="40" /><span>{{ message.text }}</span>
     </p>
 
@@ -391,7 +397,7 @@ const missingKey = computed(() =>
         <ScanQueueItem v-for="item in others" :key="item.id" :item="item" :owned-albums="ownedAlbums" />
       </ul>
       <!-- Collé en bas de l'écran, au-dessus de la barre de navigation : toujours sous le pouce, même avec 20 objets. -->
-      <button class="btn btn-primary btn-big validate-bar" :disabled="!counts.prets || busy" @click="validate">
+      <button v-if="counts.prets" class="btn btn-primary btn-big validate-bar" :disabled="busy" @click="validate">
         {{ t('✓ Ajouter {n} à ma collection', { n: counts.prets }) }}
       </button>
     </section>
