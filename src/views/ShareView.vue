@@ -125,8 +125,6 @@ async function shareListsText() {
 
 <template>
   <main class="page stack">
-    <h1><Icon name="share" /> {{ t('Partager') }}</h1>
-
     <details class="card group share-group">
       <summary>
         <Icon name="gift" /> {{ t('Ma collection, pour les cadeaux') }}

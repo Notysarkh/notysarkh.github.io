@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { demo, demoConfigured, withdrawConsent } from '../services/demo'
 import { isNativeApp, PRIVACY_URL } from '../services/native'
-import Icon from '../components/Icon.vue'
 import SupportCard from '../components/SupportCard.vue'
 import { t } from '../i18n'
 import { APP_VERSION } from '../version'
@@ -47,8 +46,6 @@ const SOURCES: { name: string; url: string; note: string; logo?: string; light?:
 
 <template>
   <main class="page stack">
-    <h1><Icon name="lock" /> {{ t('Confidentialité et sources') }}</h1>
-
     <section class="card stack">
       <h2>{{ t('Tes données') }}</h2>
       <p>

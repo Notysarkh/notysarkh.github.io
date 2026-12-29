@@ -4,6 +4,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 
 ## À venir
 
+- **Même bandeau partout** : retour, Mwa, titre, univers et aide, toujours à la même place, sur une seule ligne. Un appui sur l'univers en change sans repasser par l'accueil. Dans Rangement, les étapes « Meubles » et « Ordre » s'ouvrent à tout moment et remplacent deux boutons.
 - **Caméra des codes-barres** : la lampe, le mode rafale et l'arrêt sont posés sur l'image, comme pour les photos, et le texte sous l'image a disparu.
 - **Photos à lire** : un bouton allume la lampe, et un choix 1080p / 2160p donne une image plus fine, avec ta clé Claude ou la lecture par le téléphone. Les lectures offertes restent en 1080p.
 - **Importer une liste** : les films, jeux vidéo et jeux de société se cherchent aussi par leur code-barres, plus sûr que le titre.
@@ -11,7 +12,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 - **Ajouter par titre** : le titre se tape tout de suite, sans étapes numérotées. La photo s'ajoute ensuite, sur la fiche. Un jeu introuvable sur la console choisie se cherche sur toutes les consoles d'un appui.
 - **Réponse au scan sur la caméra** : en Brocante, « Tu l'as déjà » s'affiche sur l'image, avec Mwa et le titre, sans faire défiler. Au Scanner aussi. Les lecteurs d'écran l'annoncent.
 - **Retouches** : une fiche ouverte depuis Prêtés ou une recherche porte le nom de son univers, la croix des aides est plus large, « Ajouter 0 » a disparu, l'onglet Rangement reste allumé sur ses écrans, et Mwa se tient à côté de l'avancement des recherches.
-- **Flèche de retour en haut** : sur les écrans secondaires, elle remplace le lien « ← Retour » et dit où elle mène. L'univers passe à droite.
+- **Flèche de retour en haut** : sur les écrans secondaires, elle remplace le lien « ← Retour ».
 - **Aide de chaque écran** : Statistiques, Prêtés, Partager, Réglages, À remplir, Codes-barres, Ce soir et Santé ont leur propre aide, courte. Le mode d'emploi général reste derrière un bouton.
 - **Importer une liste** (Kindle, Steam, tableur…) est aussi sur le Scanner, avec un lien pour changer le son.
 - **Réglages** : « Scan et photos » et « Rangement » sont deux sections.

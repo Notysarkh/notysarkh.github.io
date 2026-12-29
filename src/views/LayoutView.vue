@@ -139,7 +139,6 @@ async function apply() {
 
 <template>
   <main class="page stack">
-    <h1 class="title">{{ t('Rangement') }}</h1>
     <!-- Les 3 étapes, toujours visibles : où on en est, et ce qui vient ensuite. -->
     <ol class="steps" :aria-label="t('Étapes du rangement')">
       <li
@@ -148,7 +147,7 @@ async function apply() {
         :class="{ done: s.n < step, current: s.n === step }"
         :aria-current="s.n === step ? 'step' : undefined"
       >
-        <RouterLink v-if="s.n < step || (s.n === 3 && step === 3)" :to="s.to"
+        <RouterLink v-if="s.n < 3 || step === 3" :to="s.to"
           ><template v-if="s.n < step">✓ </template>{{ s.n }}. {{ t(s.label) }}</RouterLink
         >
         <span v-else>{{ s.n }}. {{ t(s.label) }}</span>
@@ -161,10 +160,6 @@ async function apply() {
       <RouterLink to="/rangement/meubles" class="small">{{ t('Autres modèles et dimensions sur mesure') }}</RouterLink>
     </section>
     <p v-if="added" class="notice notice-ok small" role="status">{{ added }}</p>
-    <div class="row links">
-      <RouterLink class="btn grow" to="/classement"><Icon name="themes" /> {{ t('Classement') }}</RouterLink>
-      <RouterLink class="btn grow" to="/rangement/meubles"><ShelfIcon /> {{ t('Mes meubles') }}</RouterLink>
-    </div>
 
     <div v-if="!cds.length" class="card stack">
       <p>{{ t('Scanne d’abord des {many} : l’appli calculera ensuite la place de chacun dans tes meubles.', { many: w.many }) }}</p>
@@ -175,7 +170,7 @@ async function apply() {
       <!-- 1. Rangement : état, application, nouveaux à glisser, alertes -->
       <details class="card group" open>
         <summary>
-          <Icon name="ruler" /> {{ t('Rangement') }}
+          <Icon name="ruler" /> {{ t('Places') }}
           <span class="muted small">
             <template v-if="!appliedAt">· {{ t('places pas encore calculées') }}</template>
             <template v-else-if="pending">· {{ plural(pending, '{n} changement', '{n} changements') }}</template>
@@ -478,12 +473,6 @@ async function apply() {
 }
 h2 {
   margin-bottom: 0;
-}
-.title {
-  margin: 0;
-}
-.links .btn {
-  justify-content: center;
 }
 h2.sub {
   margin: 0;

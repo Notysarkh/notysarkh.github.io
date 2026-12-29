@@ -251,7 +251,6 @@ const missingKey = computed(() =>
 
 <template>
   <main class="page stack scan-page">
-    <h1 class="head">{{ t('Scanner') }}</h1>
     <label v-if="media.id === 'jeu'" class="row small console-pick">
       {{ t('Console') }}
       <PlatformSelect
@@ -446,9 +445,6 @@ section:has(.camera) .validate-bar {
 }
 .console-pick {
   gap: 4px;
-}
-.head {
-  margin: 0;
 }
 .recent {
   gap: 8px;

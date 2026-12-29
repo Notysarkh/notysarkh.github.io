@@ -139,7 +139,6 @@ const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0
 
 <template>
   <main class="page stack">
-    <h1><Icon name="chart" /> {{ t('Statistiques') }}</h1>
     <UniverseChips v-if="universes.length" v-model="filter" :options="universes" :counts="counts" />
 
     <p v-if="!all.length" class="card muted mwa-line">

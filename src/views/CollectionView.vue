@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { boardInfoText } from '../lib/boardGames'
 import Icon from '../components/Icon.vue'
-import { computed, inject, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CoverImage from '../components/CoverImage.vue'
 import Mwa from '../components/Mwa.vue'
@@ -37,7 +37,6 @@ import type { PileStatus, PlayStatus } from '../db/types'
 import { inPile, pileLabel, pileOf, pileStatusesFor } from '../services/pile'
 import { shown, plural, t } from '../i18n'
 import { kept } from '../services/screenState'
-import { clearHomeSearch } from '../services/homeSearch'
 
 // Liste de la collection, avec recherche, filtre, tri et thème.
 // (« À vérifier » est désormais un mode du Scanner.)
@@ -298,8 +297,6 @@ function onItemClick(e: MouseEvent, id: string) {
   else toggleItem(id)
 }
 
-/** Ouvre l'aide de l'univers (la fenêtre est dans App.vue). */
-const openHelp = inject<() => void>('openHelp')
 /** L'autre affichage que celui en cours : liste ou pochettes. */
 const otherView = computed(() =>
   settings.collectionView === 'liste'
@@ -321,30 +318,20 @@ function switchView() {
       <strong class="grow">{{ plural(selected.size, '{n} sélectionné', '{n} sélectionnés') }}</strong>
       <button type="button" class="btn btn-small" @click="toggleAll">{{ allSelected ? t('Aucun') : t('Tout') }}</button>
     </div>
-    <!-- Titre, avec les statistiques et la bascule liste / pochettes sur la même ligne. -->
-    <div v-else class="title-row">
-      <!-- Le titre est l'univers : un appui ramène à l'accueil pour en changer. -->
-      <h1 class="grow">
-        <RouterLink to="/" class="universe-title" @click="clearHomeSearch"
-          >{{ media.label }}<Icon name="chevron-down" /><span class="sr-only">{{ t('changer d’univers') }}</span></RouterLink
-        >
-      </h1>
+    <!-- Statistiques et bascule liste / pochettes : dans le bandeau, à côté du titre. -->
+    <Teleport v-if="cds.length" defer to="#screen-tools">
       <RouterLink
-        v-if="cds.length"
         :to="{ path: '/statistiques', query: { univers: media.id } }"
-        class="btn tool"
+        class="screen-tool"
         :aria-label="t('Stats')"
         :title="t('Stats')"
         ><Icon name="chart"
       /></RouterLink>
       <!-- Un seul bouton : il montre l'autre affichage. -->
-      <button v-if="cds.length" type="button" class="btn tool" :aria-label="otherView.label" :title="otherView.label" @click="switchView">
+      <button type="button" class="screen-tool" :aria-label="otherView.label" :title="otherView.label" @click="switchView">
         <Icon :name="otherView.icon" />
       </button>
-      <button type="button" class="btn tool ghost" :aria-label="t('Comment marche MediaMwa')" @click="openHelp?.()">
-        <Icon name="help" />
-      </button>
-    </div>
+    </Teleport>
     <BackupReminder />
     <p v-if="bulkNote" class="notice notice-warn" role="status">{{ bulkNote }}</p>
     <RouterLink v-if="counts.a_verifier" to="/a-verifier" class="notice notice-warn review-link">
@@ -739,44 +726,6 @@ function switchView() {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.title-row h1 {
-  margin: 0;
-  min-width: 0;
-}
-.universe-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  text-decoration: none;
-}
-.universe-title .ico {
-  width: 0.6em;
-  height: 0.6em;
-  color: var(--muted);
-}
-@media (max-width: 340px) {
-  .title-row {
-    gap: 4px;
-  }
-  .title-row h1 {
-    font-size: 1.3rem;
-  }
-}
-.tool {
-  flex: none;
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  background: var(--surface);
-  font-size: 1.15rem;
-}
-.tool.ghost {
-  width: 34px;
-  margin-right: -6px;
-  background: none;
-  color: var(--muted);
 }
 /* Pochettes : 3 par ligne sur téléphone, plus sur grand écran. */
 .cover-grid {

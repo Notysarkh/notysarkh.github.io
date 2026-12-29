@@ -107,8 +107,6 @@ function searchShops(item: BrocanteItem) {
 
 <template>
   <main class="page stack scan-page">
-    <h1><Icon name="bag" /> {{ t('Brocante') }}</h1>
-
     <BarcodeScanner ref="scanner" :paused="false" boards @detected="onCode">
       <template #answer><ScanAnswer v-if="onCamera" v-bind="answer!" /></template>
     </BarcodeScanner>

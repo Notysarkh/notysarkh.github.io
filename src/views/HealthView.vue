@@ -69,8 +69,6 @@ async function saveNow() {
 
 <template>
   <main class="page stack">
-    <h1><Icon name="health" /> {{ t('Santé') }}</h1>
-
     <BackupHeld />
     <section class="card stack-tight">
       <div class="kv">

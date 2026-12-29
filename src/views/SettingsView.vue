@@ -166,8 +166,6 @@ const canVibrate = 'vibrate' in navigator
 
 <template>
   <main class="page stack">
-    <h1>{{ t('Réglages') }}</h1>
-
     <section class="card stack appearance">
       <div class="row">
         <strong class="grow">{{ t('Apparence') }}</strong>

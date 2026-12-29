@@ -316,7 +316,7 @@ async function open(media: MediaKind) {
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 1.8rem;
+  font-size: var(--title-size);
 }
 /* Univers : 2 grandes tuiles (les deux plus remplis) puis 3 petites sur une ligne, sans case vide. */
 .tiles {

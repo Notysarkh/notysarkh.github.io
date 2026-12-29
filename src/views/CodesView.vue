@@ -100,8 +100,6 @@ async function none() {
 
 <template>
   <main class="page stack">
-    <h1><Icon name="barcode" /> {{ t('Codes-barres') }}</h1>
-
     <template v-if="current">
       <section class="card stack">
         <div class="row item">
@@ -133,11 +131,6 @@ async function none() {
 </template>
 
 <style scoped>
-h1 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .item,
 .nav {
   flex-wrap: nowrap;

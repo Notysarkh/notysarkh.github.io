@@ -276,8 +276,6 @@ const subtitle = (w: Wish) => [w.creator, w.platform && platformLabel(w.platform
 
 <template>
   <main class="page stack">
-    <h1><Icon name="star" /> {{ t('Mes envies') }}</h1>
-
     <div class="segmented tabs" role="tablist" :aria-label="t('Mes envies')">
       <button
         id="tab-liste"

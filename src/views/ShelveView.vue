@@ -36,7 +36,6 @@ async function addUnknown(code: string) {
 
 <template>
   <main class="page stack">
-    <h1 class="head">{{ t('Ranger ma pile') }}</h1>
     <BarcodeScanner :paused="paused" compact @detected="onCode" @resume="paused = false" />
     <form class="row" @submit.prevent="submitTyped">
       <input
@@ -52,9 +51,3 @@ async function addUnknown(code: string) {
     <ShelvingPanel ref="shelving" @add="addUnknown" @open="paused = $event" />
   </main>
 </template>
-
-<style scoped>
-.head {
-  margin: 0;
-}
-</style>

@@ -128,7 +128,6 @@ async function save() {
 
 <template>
   <main class="page stack">
-    <h1><Icon name="game" /> {{ t('Mes consoles') }}</h1>
     <p v-if="firstTime" class="notice">
       {{ t('Bienvenue ! Choisis tes consoles, dans l’ordre voulu : chacune aura sa place dans tes meubles.') }}
     </p>

@@ -53,7 +53,6 @@ const SHOWN = 30
 
 <template>
   <main class="page stack enrich">
-    <h1><Icon name="wrench" /> {{ t('À remplir') }}</h1>
     <UniverseChips v-if="universes.length > 1" v-model="filter" :options="universes" :counts="counts" />
 
     <section v-if="!all.length" class="card stack">
@@ -113,11 +112,6 @@ const SHOWN = 30
 </template>
 
 <style scoped>
-.enrich h1 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .score {
   display: flex;
   align-items: baseline;

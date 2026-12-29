@@ -287,9 +287,8 @@ function setTotal(s: SeriesGaps, v: string) {
 
 <template>
   <main class="page stack">
-    <div class="row head">
-      <h1 class="grow"><Icon name="puzzle" /> {{ t('Mes manques') }}</h1>
-      <button v-if="!job.running" type="button" class="btn btn-small" @click="searchOnline"><Icon name="globe" /> {{ searchLabel }}</button>
+    <div v-if="!job.running" class="row">
+      <button type="button" class="btn btn-small" @click="searchOnline"><Icon name="globe" /> {{ searchLabel }}</button>
     </div>
     <UniverseChips v-if="all.length" v-model="media" :options="gapUniverses" :counts="counts" />
     <!-- Recherche en cours (21/12/2026) : une barre par service, elle continue si tu changes d'écran. -->
@@ -530,9 +529,6 @@ function setTotal(s: SeriesGaps, v: string) {
 </template>
 
 <style scoped>
-.head {
-  flex-wrap: wrap;
-}
 .job {
   padding: 10px 14px;
   gap: 4px;
@@ -542,12 +538,6 @@ function setTotal(s: SeriesGaps, v: string) {
 }
 .job progress {
   width: 100%;
-}
-/* Titre sur une ligne ; s'il n'y a pas la place, c'est le bouton qui passe dessous. */
-.head h1 {
-  margin: 0;
-  white-space: nowrap;
-  flex: 1 0 auto;
 }
 .source {
   font-size: 0.78rem;

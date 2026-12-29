@@ -134,8 +134,6 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="page stack">
-    <h1><Icon name="image" /> {{ t('Pochettes manquantes') }}</h1>
-
     <section v-if="phase === 'checking'" class="card stack" role="status">
       <p>{{ t('Vérification des pochettes…') }}</p>
       <progress :value="checked" :max="toCheck || 1"></progress>

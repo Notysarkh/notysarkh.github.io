@@ -29,7 +29,7 @@ test('l’accueil montre l’univers en cours, et d’autres pochettes à chaque
   const before = await shown()
   await page.getByRole('button', { name: /^Films/ }).click()
   // La Collection est ouverte avant de revenir : sinon l'appui sur Accueil arrive pendant qu'on y est encore.
-  await expect(page.getByRole('heading', { name: 'Films' })).toBeVisible()
+  await expect(page.locator('.universe-bar .universe')).toContainText('Films')
   await page.getByRole('link', { name: 'Accueil' }).last().click()
   await expect(page.locator('.tile[aria-current]')).toHaveText(/Films/)
   await expect(page.locator('.tile .art img')).toHaveCount(2)

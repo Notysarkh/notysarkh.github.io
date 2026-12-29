@@ -51,6 +51,8 @@
   --nav-height: 68px;
   /* Largeur de la colonne des écrans (le bandeau du haut s'aligne dessus). */
   --page-width: 960px;
+  /* « MediaMwa » sur l'accueil et le titre de tous les écrans. */
+  --title-size: clamp(1.35rem, 7.4vw, 1.8rem);
   /* Largeur de la bande système de l'iPhone Duo (voir plus bas) ; 0 partout ailleurs. */
   --rail-left: 0px;
   --rail-right: 0px;
@@ -191,6 +193,41 @@ a {
   /* Côtés : la marge, ou plus si l'encoche du téléphone tenu en largeur l'exige. */
   padding: 16px max(16px, env(safe-area-inset-right)) calc(var(--nav-height) + 32px + env(safe-area-inset-bottom))
     max(16px, env(safe-area-inset-left));
+}
+/* Sous le bandeau, qui a déjà sa marge. */
+@media screen {
+  .universe-bar ~ .page {
+    padding-top: 4px;
+  }
+}
+/* Bouton qu'un écran ajoute au bandeau (<Teleport to="#screen-tools">) : 44 px de large, un peu moins sur un téléphone étroit pour laisser le titre entier. */
+.screen-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.screen-tool:hover,
+.screen-tool:focus-visible {
+  background: var(--surface-2);
+}
+@media (max-width: 420px) {
+  .screen-tool {
+    width: 36px;
+  }
+}
+@media (max-width: 340px) {
+  .screen-tool {
+    width: 30px;
+  }
 }
 /* Écrans de collection : toute la largeur de l'écran sur PC, pour voir plus de pochettes à la fois. */
 :root:has(.page-wide) {

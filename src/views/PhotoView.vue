@@ -274,7 +274,6 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
 
 <template>
   <main class="page stack">
-    <h1 class="head"><Icon name="camera" /> {{ t('{label} par photo', { label: w.label }) }}</h1>
     <!-- Qui lit : le téléphone ou Claude. Sans clé ou hors de l'appli Android, l'écran reste là et explique. -->
     <ReaderSwitch compact :why="WHY" />
     <!-- Total des objets détectés (toutes les photos de la série), en haut de la page. -->
@@ -399,10 +398,6 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
 </template>
 
 <style scoped>
-.head {
-  margin: 0;
-  font-size: 1.35rem;
-}
 .tip {
   margin: 0;
 }
