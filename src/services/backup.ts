@@ -11,6 +11,7 @@ import { openGaps } from './shelfGaps'
 import { saveSetting, settings } from './settings'
 import type { Country, Currency } from '../lib/region'
 import { addV2Furniture } from '../layout/furniture'
+import { DEFAULT_THICKNESS, type ThicknessTable } from '../lib/formats'
 import { mergeWishlists, type Wish } from './wishlist'
 import { webShare } from './webShare'
 
@@ -74,6 +75,8 @@ interface BackupFile {
   /** Mes manques : titres trouvés en ligne que tu as écartés. */
   gapsIgnored?: string[]
   releasesIgnored?: string[]
+  /** Épaisseurs des boîtiers réglées à la main (absentes d'un fichier d'avant le 29/12/2026). */
+  thickness?: ThicknessTable
   /** Pays et monnaie de la collection (les montants saisis sont dans cette monnaie). */
   country?: Country
   currency?: Currency
@@ -116,6 +119,7 @@ export async function buildBackup(): Promise<File> {
     seriesTotals: { ...settings.seriesTotals },
     gapsIgnored: [...settings.gapsIgnored],
     releasesIgnored: [...settings.releasesIgnored],
+    thickness: { ...settings.thickness },
     country: settings.country,
     currency: settings.currency,
   }
@@ -177,6 +181,15 @@ export function mergeDeleted(a: { id: string; at: number }[], b: { id: string; a
     map.set(d.id, Math.max(map.get(d.id) ?? 0, d.at))
   }
   return [...map].map(([id, at]) => ({ id, at }))
+}
+
+const FORMATS = Object.keys(DEFAULT_THICKNESS) as (keyof ThicknessTable)[]
+
+/** Les épaisseurs lisibles d'un fichier (les autres : celles de cet appareil). */
+function thicknessFrom(file: unknown): ThicknessTable {
+  const given = (file ?? {}) as Partial<Record<string, unknown>>
+  const usable = FORMATS.filter((f) => typeof given[f] === 'number' && given[f] > 0)
+  return { ...settings.thickness, ...Object.fromEntries(usable.map((f) => [f, given[f]])) }
 }
 
 /**
@@ -307,6 +320,10 @@ export async function importBackup(file: File, replaceRules = false, restore = f
   if (replaceRules || adoptLayout) {
     if (data.country && ['FR', 'US', 'GB'].includes(data.country)) await saveSetting('country', data.country)
     if (data.currency && ['EUR', 'USD', 'GBP'].includes(data.currency)) await saveSetting('currency', data.currency)
+  }
+  // Épaisseurs des boîtiers : reprises avec les règles, ou si elles n'ont jamais été changées ici. Sinon les miennes restent.
+  if (data.thickness && (replaceRules || FORMATS.every((f) => settings.thickness[f] === DEFAULT_THICKNESS[f]))) {
+    await saveSetting('thickness', thicknessFrom(data.thickness))
   }
   if ((replaceRules || adoptLayout) && data.classification?.themes?.length) {
     await saveSetting('classification', data.classification)

@@ -105,6 +105,7 @@ async function importData(event: Event) {
   if (!file) return
   try {
     const r = await importBackup(file, replaceRules.value, true)
+    thickness.value = { ...settings.thickness }
     backupMessage.value = {
       text: importSummary(r),
       cls: 'notice-ok',

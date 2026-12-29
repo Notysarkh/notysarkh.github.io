@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
+import { DEFAULT_THICKNESS } from '../lib/formats'
 import { buildBackup, importBackup } from './backup'
 import { saveSetting, settings, type Settings } from './settings'
 
@@ -41,7 +42,7 @@ const NOT_SAVED: (keyof Settings)[] = [
   // Clés et comptes : jamais dans un fichier.
   ...(['discogsToken', 'tmdbKey', 'rawgKey', 'omdbKey', 'steamKey', 'steamId', 'anthropicKey', 'googleBooksKey', 'visionSpend'] as const),
   // Façon de se servir de cet appareil.
-  ...(['lastMedia', 'language', 'appearance', 'collectionView', 'thickness', 'burstMode', 'scanSound', 'scanVibration'] as const),
+  ...(['lastMedia', 'language', 'appearance', 'collectionView', 'burstMode', 'scanSound', 'scanVibration'] as const),
   ...(['whereWindow', 'scanPlatform', 'photoReader', 'streamServices', 'loanRemindWeeks', 'shareName', 'shareId'] as const),
   // Dates et état propres à cet appareil.
   ...(['lastBackupAt', 'autoBackupOn', 'autoBackupUri', 'autoBackupName', 'autoBackupProvider', 'autoBackupAt'] as const),
@@ -133,5 +134,38 @@ describe('restaurer ou recevoir un fichier', () => {
     expect(settings.valueHistory.map((p) => p.month).sort()).toEqual(['2026-11', '2026-12'])
     expect(settings.gapsIgnored).toEqual(['TEST-g1', 'TEST-g2'])
     expect(settings.releasesIgnored).toEqual(['TEST-r1', 'TEST-r2'])
+  })
+})
+
+describe('épaisseurs des boîtiers', () => {
+  const mine = { ...DEFAULT_THICKNESS, double: 21, slim: 6 }
+  beforeEach(() => saveSetting('thickness', { ...DEFAULT_THICKNESS }))
+
+  it('réglées à la main, elles reviennent sur un appareil neuf', async () => {
+    await saveSetting('thickness', mine)
+    const file = await buildBackup()
+    await saveSetting('thickness', { ...DEFAULT_THICKNESS })
+    await importBackup(file, false, true)
+    expect(settings.thickness).toEqual(mine)
+  })
+
+  it('celles de ce téléphone restent, sauf si je reprends les règles du fichier', async () => {
+    await saveSetting('thickness', mine)
+    const file = () => fileOf({ thickness: { ...DEFAULT_THICKNESS, slim: 8 } })
+    await importBackup(file(), false, true)
+    expect(settings.thickness).toEqual(mine)
+    await importBackup(file(), true, true)
+    expect(settings.thickness).toEqual({ ...DEFAULT_THICKNESS, slim: 8 })
+  })
+
+  it.each([false, true])('une ancienne sauvegarde sans épaisseurs se restaure et n’y touche pas (règles reprises : %s)', async (rules) => {
+    await saveSetting('thickness', mine)
+    expect((await importBackup(fileOf({ cds: [item('TEST-a')] }), rules, true)).added).toBe(1)
+    expect(settings.thickness).toEqual(mine)
+  })
+
+  it('une valeur illisible est laissée de côté', async () => {
+    await importBackup(fileOf({ thickness: { slim: 'x', double: 0, coffret: 40, inconnu: 3 } }), true, true)
+    expect(settings.thickness).toEqual({ ...DEFAULT_THICKNESS, coffret: 40 })
   })
 })
