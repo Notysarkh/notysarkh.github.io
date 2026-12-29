@@ -4,6 +4,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 
 ## À venir
 
+- **Sauvegarde auto protégée** : si la collection a perdu plus de la moitié de ses objets, l'appli demande avant de remplacer la sauvegarde. Un bouton fait revenir les objets.
 - **Ajouter par titre** : le titre se tape tout de suite, sans étapes numérotées. La photo s'ajoute ensuite, sur la fiche. Un jeu introuvable sur la console choisie se cherche sur toutes les consoles d'un appui.
 - **Réponse au scan sur la caméra** : en Brocante, « Tu l'as déjà » s'affiche sur l'image, avec Mwa et le titre, sans faire défiler. Au Scanner aussi. Les lecteurs d'écran l'annoncent.
 - **Retouches** : une fiche ouverte depuis Prêtés ou une recherche porte le nom de son univers, la croix des aides est plus large, « Ajouter 0 » a disparu, l'onglet Rangement reste allumé sur ses écrans, et Mwa se tient à côté de l'avancement des recherches.

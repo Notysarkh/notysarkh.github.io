@@ -107,6 +107,10 @@ export interface Settings {
   /** Dernière copie écrite dans l'appli pour la sauvegarde Google du téléphone (0 = jamais). */
   localBackupAt: number
   localBackupHash: string
+  /** Nombre d'objets dans la dernière sauvegarde auto (0 = pas encore noté). Propre à l'appareil. */
+  backupCount: number
+  /** Sauvegarde auto en attente d'un accord : elle garde ce nombre d'objets, la collection en a bien moins (0 = rien en attente). */
+  backupHeld: number
   /** Appli Android native (2.0) : écran « Récupère ta collection » passé (collection transférée, ou départ à vide). */
   nativeWelcomeDone: boolean
   /** « Partager ma collection » : prénom affiché chez le proche, et identifiant de l'envoyeur (créé au premier envoi). */
@@ -217,6 +221,8 @@ const DEFAULTS: Settings = {
   autoBackupHash: '',
   localBackupAt: 0,
   localBackupHash: '',
+  backupCount: 0,
+  backupHeld: 0,
   nativeWelcomeDone: false,
   shareName: '',
   shareId: '',

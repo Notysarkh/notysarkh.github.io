@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackupHeld from '../components/BackupHeld.vue'
 import Icon from '../components/Icon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { isIosApp } from '../lib/device'
@@ -36,6 +37,7 @@ const when = (at: number) => fmtDateTime(at)
 const autoState = computed<{ text: string; cls: string }>(() => {
   if (!native) return { text: t('appli Android'), cls: 'muted' }
   if (!settings.autoBackupOn || !settings.autoBackupUri) return { text: t('désactivée'), cls: 'warn' }
+  if (settings.backupHeld) return { text: t('en attente'), cls: 'warn' }
   if (settings.autoBackupError) return { text: t('en erreur'), cls: 'danger' }
   if (!settings.autoBackupAt) return { text: t('pas encore faite'), cls: 'warn' }
   return { text: `✓ ${when(settings.autoBackupAt)}`, cls: 'ok' }
@@ -57,7 +59,7 @@ async function saveNow() {
   message.value = ''
   if (native && settings.autoBackupOn && settings.autoBackupUri) {
     await runAutoBackup('manual')
-    if (!settings.autoBackupError) message.value = t('Sauvegarde faite.')
+    if (!settings.autoBackupError && !settings.backupHeld) message.value = t('Sauvegarde faite.')
     return
   }
   const { how } = await exportBackupNow()
@@ -69,6 +71,7 @@ async function saveNow() {
   <main class="page stack">
     <h1><Icon name="health" /> {{ t('Santé') }}</h1>
 
+    <BackupHeld />
     <section class="card stack-tight">
       <div class="kv">
         <span>{{ t('Sauvegarde auto') }}</span><b :class="autoState.cls">{{ autoState.text }}</b>

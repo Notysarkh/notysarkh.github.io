@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { db } from '../db/database'
-import { buildBackup } from './backup'
+import { buildBackup, importBackup } from './backup'
 import { saveSetting, settings } from './settings'
 import { isIosApp } from '../lib/device'
 import { t } from '../i18n'
@@ -13,7 +13,8 @@ import Dexie from 'dexie'
 // C. Une copie dans l'appli (files/backup/mediamwa.json), que la sauvegarde Google du téléphone emporte
 //    (android/…/res/xml/data_extraction_rules.xml). Sur un nouveau téléphone, « Bienvenue » propose de la reprendre.
 // iPhone : pareil, avec Fichiers (iCloud Drive) pour A, et la sauvegarde iCloud de l'iPhone pour C (dossier Documents de l'appli).
-// Rien n'est réécrit si la collection n'a pas changé ; jamais une collection vide par-dessus une sauvegarde.
+// Rien n'est réécrit si la collection n'a pas changé ; jamais une collection vide par-dessus une sauvegarde, ni une collection
+// qui a perdu plus de la moitié de ses objets sans ton accord (backupHeld, components/BackupHeld.vue ; 29/12/2026).
 
 /** Nom proposé dans « Enregistrer dans ». */
 const BACKUP_FILE_NAME = 'mediamwa-sauvegarde.json'
@@ -35,6 +36,9 @@ interface BackupFilePlugin {
 const BackupFile = registerPlugin<BackupFilePlugin>('BackupFile')
 
 export type Trigger = 'start' | 'pause' | 'settled' | 'timer' | 'manual'
+
+/** En dessous, une sauvegarde est trop petite pour que l'appli pose la question. */
+const HOLD_FROM = 10
 
 /** Sauvegarde en cours (bouton « Sauvegarder maintenant »). */
 export const autoBackupRunning = ref(false)
@@ -96,6 +100,11 @@ export function withoutPhotos(text: string): string {
   return JSON.stringify(data)
 }
 
+/** La collection a-t-elle perdu plus de la moitié de ce que garde la sauvegarde ? */
+export function shrankTooMuch(count: number, saved: number): boolean {
+  return saved >= HOLD_FROM && count < saved / 2
+}
+
 export function isAutoBackupAvailable(): boolean {
   return Capacitor.isNativePlatform()
 }
@@ -143,6 +152,52 @@ export async function readLocalBackup(): Promise<string | null> {
   }
 }
 
+/** Nombre d'objets de la copie du téléphone (0 : pas de copie, ou illisible). */
+export async function localBackupCount(): Promise<number> {
+  try {
+    const cds = (JSON.parse((await readLocalBackup()) ?? '{}') as { cds?: unknown }).cds
+    return Array.isArray(cds) ? cds.length : 0
+  } catch {
+    return 0
+  }
+}
+
+/**
+ * Faut-il attendre un accord avant d'écrire ? Une fois posée, la question reste jusqu'à la réponse, ou jusqu'à ce que
+ * la collection ait retrouvé sa taille : scanner quelques objets de plus ne vaut pas un accord.
+ */
+async function mustHold(count: number): Promise<boolean> {
+  if (settings.backupHeld) {
+    if (count < settings.backupHeld) return true
+    await saveSetting('backupHeld', 0)
+    return false
+  }
+  // Pas encore noté : nouveau téléphone (copie rendue par Google ou iCloud), ou sauvegarde d'une version d'avant.
+  const saved = settings.backupCount || (await localBackupCount())
+  if (!shrankTooMuch(count, saved)) return false
+  await saveSetting('backupHeld', saved)
+  return true
+}
+
+/** « Remplacer la sauvegarde » : la collection d'aujourd'hui, plus petite, devient la sauvegarde. */
+export async function replaceHeldBackup(): Promise<void> {
+  await running
+  // Collection vide : rien à écrire maintenant, mais l'accord vaut pour le prochain ajout (jamais 0, qui veut dire « pas noté »).
+  await saveSetting('backupCount', Math.max(1, await db.cds.count()))
+  await saveSetting('backupHeld', 0)
+  await runAutoBackup('manual')
+}
+
+/** « Reprendre » : les objets de la copie du téléphone reviennent, à côté de ceux ajoutés depuis. */
+export async function restoreHeldBackup(): Promise<void> {
+  await running
+  const text = await readLocalBackup()
+  if (!text) throw new Error(t('Sauvegarde illisible.'))
+  await importBackup(new File([text], BACKUP_FILE_NAME), false, true)
+  await saveSetting('backupHeld', 0)
+  await runAutoBackup('manual')
+}
+
 let running: Promise<void> | null = null
 
 /** Écrit la sauvegarde (fichier choisi + copie pour Google) si besoin. Sans effet hors de l'appli Android. */
@@ -181,7 +236,12 @@ async function doRun(trigger: Trigger): Promise<void> {
   if (trigger !== 'manual' && checked === changes) return
   const seen = changes
   // Collection vide (nouveau téléphone, « Commencer une collection vide ») : on n'écrase pas la sauvegarde.
-  if ((await db.cds.count()) === 0) return
+  const count = await db.cds.count()
+  if (count === 0) return
+  if (await mustHold(count)) {
+    checked = seen
+    return
+  }
   autoBackupRunning.value = trigger === 'manual'
   const text = await (await buildBackup()).text()
   const hash = hashText(contentOf(text))
@@ -202,6 +262,7 @@ async function doRun(trigger: Trigger): Promise<void> {
       await writeLocalCopy(text)
       await saveSetting('localBackupAt', now)
       await saveSetting('localBackupHash', hash)
+      await saveSetting('backupCount', count)
     } catch (e) {
       left = true
       console.error(e)
@@ -216,6 +277,7 @@ async function doRun(trigger: Trigger): Promise<void> {
     if (uri) await saveSetting('autoBackupUri', uri)
     await saveSetting('autoBackupAt', now)
     await saveSetting('autoBackupHash', hash)
+    await saveSetting('backupCount', count)
     await saveSetting('autoBackupError', '')
     // Le rappel « Pense à sauvegarder » se tait.
     await saveSetting('lastBackupAt', now)
