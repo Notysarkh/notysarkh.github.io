@@ -38,9 +38,9 @@ import { shareChoice } from '../services/gameUpc'
 import { searchBoardsByTitle } from '../services/boardSearch'
 
 // Plan B quand le code-barres ne suffit pas :
-// 1) photo de la pochette (facultatif, aide-mémoire) ;
-// 2) recherche par artiste + titre (livres : titre + auteur dans le catalogue de la BnF), avec choix ;
-// 3) en dernier recours, saisie manuelle.
+// 1) recherche par artiste + titre (livres : titre + auteur dans le catalogue de la BnF), avec choix ;
+// 2) en dernier recours, saisie manuelle.
+// Ta photo (facultative) s'ajoute sur la fiche trouvée ou saisie, avant ou après l'enregistrement.
 //
 // Paramètres possibles dans l'adresse :
 //   code = code-barres déjà connu ; scan = élément de la file à retirer une fois enregistré ;
@@ -64,7 +64,14 @@ const platform = kept('platform', ref<Platform | undefined>(settings.scanPlatfor
 
 /** Code de la boîte : celui de la file, sinon celui de la fiche à corriger. */
 const boardCode = ref(barcode)
+/** Ta photo : gardée si tu reviens à la liste pour choisir un autre résultat. */
 const photo = ref<string>()
+const photoOpen = ref(false)
+function setPhoto(p: string | undefined) {
+  photo.value = p
+  if (draft.value) draft.value.coverPhoto = p
+  photoOpen.value = false
+}
 // La recherche et ses résultats restent quand on revient d'une fiche avec Retour.
 const artist = kept('artist', ref(''))
 const title = kept('title', ref(''))
@@ -95,6 +102,8 @@ if (cdId) {
 
 async function search() {
   if (!artist.value.trim() && !title.value.trim()) return
+  // Le clavier du téléphone se ferme : il cacherait les résultats.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   searching.value = true
   searchError.value = ''
   searchWarnings.value = []
@@ -121,6 +130,12 @@ async function search() {
   }
 }
 
+/** Rien sur la console choisie (celle du Scanner, souvent) : la même recherche sans elle. */
+async function searchAllPlatforms() {
+  platform.value = undefined
+  await search()
+}
+
 // Fiche en cours d'édition (après un choix ou pour la saisie manuelle)
 const draft = ref<CdDraft | null>(null)
 const picking = ref<string>()
@@ -137,6 +152,7 @@ async function pick(c: Candidate) {
 /** « ← Retour » du formulaire : la liste des résultats, là où on l'avait laissée. */
 async function closeDraft() {
   draft.value = null
+  photoOpen.value = false
   await nextTick()
   window.scrollTo(0, listTop.value)
 }
@@ -252,126 +268,115 @@ async function store(d: CdDraft) {
     <h1 v-else-if="isGame">{{ cdId ? t('Corriger un jeu') : t('Ajouter un jeu par son titre') }}</h1>
     <h1 v-else-if="isVideo">{{ cdId ? t('Corriger un film') : t('Ajouter un film par son titre') }}</h1>
     <h1 v-else-if="isBook">
-      {{ cdId ? t('Corriger un livre') : barcode ? t('Ajouter un livre à la main') : t('Ajouter un livre sans ISBN') }}
+      {{ cdId ? t('Corriger un livre') : barcode ? t('Ajouter un livre à la main') : t('Ajouter un livre par son titre') }}
     </h1>
-    <h1 v-else>{{ cdId ? t('Corriger un CD') : barcode ? t('Ajouter un CD à la main') : t('Ajouter un CD sans code-barres') }}</h1>
+    <h1 v-else>{{ cdId ? t('Corriger un CD') : barcode ? t('Ajouter un CD à la main') : t('Ajouter un CD par son titre') }}</h1>
     <p v-if="barcode" class="muted small">{{ t('{label} : {code}', { label: isBook ? 'ISBN' : t('Code-barres'), code: barcode }) }}</p>
 
     <BoxSetBuilder v-if="boxBuilder && !draft" @done="fromBoxSet" @cancel="boxBuilder = false" />
 
     <template v-if="!draft && !boxBuilder">
-      <section v-if="isVideo && !cdId" class="card stack">
-        <h2><Icon name="box" /> {{ t('Un coffret ?') }}</h2>
-        <button class="btn" @click="boxBuilder = true"><Icon name="box" /> {{ t('Créer un coffret') }}</button>
-      </section>
-      <section class="card stack">
-        <h2>
-          {{
-            isBook
-              ? t('1. Photo de la couverture (facultatif)')
-              : isVideo
-                ? t('1. Photo de la jaquette (facultatif)')
-                : isGame || isBoard
-                  ? t('1. Photo de la boîte (facultatif)')
-                  : t('1. Photo de la pochette (facultatif)')
-          }}
-        </h2>
-        <CoverImage v-if="photo" :photo="photo" :size="96" :label="t('Photo')" />
-        <PhotoCapture :has-photo="!!photo" @photo="photo = $event" />
-      </section>
-
-      <section class="card stack">
-        <h2>
-          {{
-            isBoard
-              ? t('2. Rechercher par titre (français ou anglais)')
-              : isBook
-                ? t('2. Rechercher par titre et auteur')
-                : isVideo
-                  ? t('2. Rechercher par titre')
-                  : isGame
-                    ? t('2. Rechercher par titre et console')
-                    : t('2. Rechercher par artiste et titre')
-          }}
-        </h2>
-        <p v-if="isVideo && !hasTmdbKey()" class="muted small">
-          <T k="Catalogue de la BnF. Ajoute ta clé TMDB dans les {link} pour chercher aussi sur TMDB."
-            ><template #link
-              ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
-            ></T
-          >
-        </p>
-        <p v-if="isGame && !hasRawgKey()" class="muted small">
-          <T k="Catalogue de la BnF (jeux édités en France). Ajoute ta clé RAWG dans les {link} pour les jeux importés."
-            ><template #link
-              ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
-            ></T
-          >
-        </p>
-        <form class="stack" @submit.prevent="search">
-          <template v-if="isBoard">
-            <label class="field">{{ t('Titre du jeu') }} <input v-model="title" autocomplete="off" /></label>
-            <label class="field">{{ t('Éditeur (facultatif)') }} <input v-model="artist" autocomplete="off" /></label>
-          </template>
-          <template v-else-if="isGame">
-            <label class="field">{{ t('Titre du jeu') }} <input v-model="title" autocomplete="off" /></label>
-            <label class="field">{{ t('Console') }} <PlatformSelect v-model="platform" :empty-label="t('Toutes les consoles')" /></label>
-          </template>
-          <template v-else-if="isVideo">
-            <label class="field">{{ t('Titre du film ou de la série') }} <input v-model="title" autocomplete="off" /></label>
-          </template>
-          <template v-else-if="isBook">
-            <label class="field">{{ t('Titre') }} <input v-model="title" autocomplete="off" /></label>
-            <label class="field">{{ t('Auteur (nom de famille)') }} <input v-model="artist" autocomplete="off" /></label>
-          </template>
-          <template v-else>
-            <label class="field">{{ t('Artiste') }} <input v-model="artist" autocomplete="off" /></label>
-            <label class="field">{{ t('Titre de l’album') }} <input v-model="title" autocomplete="off" /></label>
-          </template>
-          <button class="btn btn-primary" type="submit" :disabled="searching">
-            <Icon name="search" /> {{ searching ? t('Recherche…') : t('Rechercher') }}
-          </button>
-        </form>
-        <p v-if="!isBook && !isVideo && !isGame && !isBoard && !hasDiscogsToken()" class="muted small">
-          {{ t('Recherche sur MusicBrainz uniquement.') }}
-          <RouterLink :to="{ path: '/reglages', query: { ouvrir: 'cles' } }">{{
-            t('Ajoute ton jeton Discogs (gratuit) pour trouver plus de disques →')
-          }}</RouterLink>
-        </p>
-        <p v-if="searchError" class="notice notice-danger">{{ searchError }} {{ t('Réessaie dans quelques secondes.') }}</p>
-        <p v-for="w in searchWarnings" :key="w" class="notice notice-warn small">{{ t(w) }} {{ t('Résultats partiels.') }}</p>
-        <p v-if="discogsRefused" class="notice notice-warn small">
-          {{ t('Discogs refuse ton jeton. Résultats partiels.') }}
-          <RouterLink :to="{ path: '/reglages', query: { ouvrir: 'cles' } }">{{ t('Vérifier le jeton →') }}</RouterLink>
-        </p>
-
-        <template v-if="results">
-          <p v-if="!results.length" class="notice mwa-line">
-            <Mwa face="puzzled" :size="48" /><span>{{
-              t('Aucun résultat. Essaie avec moins de mots, ou passe à la saisie manuelle.')
-            }}</span>
-          </p>
-          <SourceCredits :keys="results.map((c) => c.key)" />
-          <SearchResults
-            v-model:platform="platform"
-            :results="results"
-            :media="media"
-            :several="!cdId && !barcode"
-            :picking="picking"
-            @pick="pick"
-          />
+      <form class="stack search-form" @submit.prevent="search">
+        <template v-if="isBoard">
+          <label class="field"
+            >{{ t('Titre du jeu') }}
+            <input v-model="title" autocomplete="off" enterkeyhint="search" :placeholder="t('français ou anglais')"
+          /></label>
         </template>
-      </section>
+        <template v-else-if="isGame">
+          <label class="field">{{ t('Titre du jeu') }} <input v-model="title" autocomplete="off" enterkeyhint="search" /></label>
+          <label class="field">{{ t('Console') }} <PlatformSelect v-model="platform" :empty-label="t('Toutes les consoles')" /></label>
+        </template>
+        <template v-else-if="isVideo">
+          <label class="field"
+            >{{ t('Titre du film ou de la série') }} <input v-model="title" autocomplete="off" enterkeyhint="search"
+          /></label>
+        </template>
+        <template v-else-if="isBook">
+          <label class="field">{{ t('Titre') }} <input v-model="title" autocomplete="off" enterkeyhint="search" /></label>
+          <label class="field"
+            >{{ t('Auteur (nom de famille)') }} <input v-model="artist" autocomplete="off" enterkeyhint="search"
+          /></label>
+        </template>
+        <template v-else>
+          <label class="field">{{ t('Artiste') }} <input v-model="artist" autocomplete="off" enterkeyhint="search" /></label>
+          <label class="field">{{ t('Titre de l’album') }} <input v-model="title" autocomplete="off" enterkeyhint="search" /></label>
+        </template>
+        <button class="btn btn-primary" type="submit" :disabled="searching">
+          <Icon name="search" /> {{ searching ? t('Recherche…') : t('Rechercher') }}
+        </button>
+      </form>
+      <p v-if="isVideo && !hasTmdbKey()" class="muted small">
+        <T k="Catalogue de la BnF. Ajoute ta clé TMDB dans les {link} pour chercher aussi sur TMDB."
+          ><template #link
+            ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
+          ></T
+        >
+      </p>
+      <p v-if="isGame && !hasRawgKey()" class="muted small">
+        <T k="Catalogue de la BnF (jeux édités en France). Ajoute ta clé RAWG dans les {link} pour les jeux importés."
+          ><template #link
+            ><RouterLink to="/reglages">{{ t('Réglages') }}</RouterLink></template
+          ></T
+        >
+      </p>
+      <p v-if="!isBook && !isVideo && !isGame && !isBoard && !hasDiscogsToken()" class="muted small">
+        {{ t('Recherche sur MusicBrainz uniquement.') }}
+        <RouterLink :to="{ path: '/reglages', query: { ouvrir: 'cles' } }">{{
+          t('Ajoute ton jeton Discogs (gratuit) pour trouver plus de disques →')
+        }}</RouterLink>
+      </p>
+      <p v-if="searchError" class="notice notice-danger">{{ searchError }} {{ t('Réessaie dans quelques secondes.') }}</p>
+      <p v-for="w in searchWarnings" :key="w" class="notice notice-warn small">{{ t(w) }} {{ t('Résultats partiels.') }}</p>
+      <p v-if="discogsRefused" class="notice notice-warn small">
+        {{ t('Discogs refuse ton jeton. Résultats partiels.') }}
+        <RouterLink :to="{ path: '/reglages', query: { ouvrir: 'cles' } }">{{ t('Vérifier le jeton →') }}</RouterLink>
+      </p>
 
-      <section class="card stack">
-        <h2>{{ t('3. Pas trouvé ?') }}</h2>
-        <button class="btn" @click="manual"><Icon name="pencil" /> {{ t('Saisir à la main') }}</button>
-      </section>
+      <template v-if="results">
+        <p v-if="!results.length" class="notice mwa-line">
+          <Mwa face="puzzled" :size="48" /><span>{{ t('Aucun résultat. Essaie avec moins de mots, ou passe à la saisie manuelle.') }}</span>
+        </p>
+        <button v-if="!results.length && isGame && platform" type="button" class="btn" :disabled="searching" @click="searchAllPlatforms">
+          <Icon name="search" /> {{ t('Chercher sur toutes les consoles') }}
+        </button>
+        <SourceCredits :keys="results.map((c) => c.key)" />
+        <SearchResults
+          v-model:platform="platform"
+          :results="results"
+          :media="media"
+          :several="!cdId && !barcode"
+          :picking="picking"
+          @pick="pick"
+        />
+      </template>
+      <!-- Les recours, toujours sous la recherche (et sous ses résultats). -->
+      <div class="other-ways">
+        <button v-if="isVideo && !cdId" class="btn" @click="boxBuilder = true"><Icon name="box" /> {{ t('Créer un coffret') }}</button>
+        <button class="btn" @click="manual">
+          <Icon name="pencil" /> {{ results?.length ? t('Pas dans la liste : saisir à la main') : t('Saisir à la main') }}
+        </button>
+      </div>
     </template>
 
     <template v-else-if="draft">
       <div class="row">
-        <CoverImage :urls="draft.coverUrls" :photo="draft.coverPhoto" :label="draft.title" :size="96" />
+        <!-- Ta photo : le même bouton que sur une fiche de la collection. -->
+        <CoverImage :urls="draft.coverUrls" :photo="draft.coverPhoto" :label="draft.title" :size="96">
+          <template #default="{ empty }">
+            <button
+              v-if="!photoOpen"
+              type="button"
+              class="photo-add"
+              :class="{ empty }"
+              :aria-label="draft.coverPhoto ? t('Changer ma photo') : t('Ajouter ma photo')"
+              :title="draft.coverPhoto ? t('Changer ma photo') : t('Ajouter ma photo')"
+              @click="photoOpen = true"
+            >
+              <Icon name="camera" />
+            </button>
+          </template>
+        </CoverImage>
         <p v-if="!draft.digital?.only" class="muted small grow">
           <template v-if="isBoard">{{ t('Vérifie la taille de la boîte : elle décide de la place occupée.') }}</template>
           <template v-else-if="isGame">{{ t('Vérifie la console : elle décide de la place du jeu.') }}</template>
@@ -382,6 +387,14 @@ async function store(d: CdDraft) {
           }}</template>
         </p>
       </div>
+      <section v-if="photoOpen" class="card stack">
+        <h2>{{ t('Ma photo pour cette fiche') }}</h2>
+        <PhotoCapture :has-photo="!!draft.coverPhoto" :max-size="480" @photo="setPhoto" />
+        <button class="btn btn-small" @click="photoOpen = false">{{ t('Annuler') }}</button>
+      </section>
+      <button v-else-if="draft.coverPhoto && draft.coverUrls.length" class="linkish small" @click="setPhoto(undefined)">
+        {{ t('Remettre l’image trouvée') }}
+      </button>
       <DigitalChoice v-if="asksDigital" v-model="draft.digital" :media="mediaOf(draft)" />
       <CdForm v-model="draft" />
       <div class="row">
@@ -393,3 +406,55 @@ async function store(d: CdDraft) {
     </template>
   </main>
 </template>
+
+<style scoped>
+/* Champs avec un contour, comme le code-barres du Scanner : le gris est pour les boutons. */
+.search-form :is(input, select) {
+  background-color: var(--bg);
+  border-color: var(--muted);
+}
+.search-form ::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+/* Côte à côte si la place le permet, sinon l'un sous l'autre. */
+.other-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 8px;
+}
+/* Zone à toucher de 44 px dans le coin ; tout le cadre quand il est vide. */
+.photo-add {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.photo-add:not(.empty)::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--raised);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+}
+.photo-add:not(.empty) {
+  isolation: isolate;
+}
+.photo-add.empty {
+  inset: 0;
+  width: auto;
+  height: auto;
+  color: var(--muted);
+  font-size: 2rem;
+}
+</style>

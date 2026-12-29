@@ -168,3 +168,11 @@
 - **Choix de l'utilisateur** : option A, un seul bouton noir (« Scanner un code-barres ») ; « Lire une photo », « Par titre » et « Importer une liste » sont gris. Écartées : la couleur de l'univers (le rouge des films évoque « Arrêter ») et le vermillon (deux à l'écran).
 - **Champ du code-barres** : fond de page et contour (`.code-field`), pour ne plus ressembler à un bouton. Repris dans Brocante, avec l'alignement à gauche.
 - **Lignes retirées** : « Photos lues par » et « Son ». Ces réglages sont dans Réglages, « Scan et photos ».
+
+## « Par titre » simplifié (29/12/2026)
+
+- **Demande de l'utilisateur** : le parcours lui semblait compliqué, et commencer par une étape facultative (la photo) était étrange.
+- **Écran** (`AddView.vue`, cinq univers) : le titre d'abord, sans cartes ni étapes numérotées. « Saisir à la main » (et « Créer un coffret » pour les films) reste sous la recherche, puis sous ses résultats.
+- **Photo** : elle ne sert que d'image. Elle s'ajoute sur la fiche trouvée ou saisie, avec le même bouton que sur une fiche de la collection.
+- **Console** : celle du Scanner est reprise. Si elle ne donne rien, un bouton relance la recherche sur toutes les consoles.
+- **Jeux de société** : le champ « Éditeur » est retiré d'ici, la recherche ne s'en servait pas ; il reste sur la fiche.
