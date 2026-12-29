@@ -180,3 +180,9 @@
 - **Photo** : elle ne sert que d'image. Elle s'ajoute sur la fiche trouvée ou saisie, avec le même bouton que sur une fiche de la collection.
 - **Console** : celle du Scanner est reprise. Si elle ne donne rien, un bouton relance la recherche sur toutes les consoles.
 - **Jeux de société** : le champ « Éditeur » est retiré d'ici, la recherche ne s'en servait pas ; il reste sur la fiche.
+
+## Photos en 2160p, lampe, import par code-barres (29/12/2026)
+
+- **Demande de l'utilisateur** : bouton lampe et choix 1080p / 2160p sur la caméra des photos ; 2160p désactivé avec les lectures d'essai. 1080p par défaut.
+- Tailles lues : Claude 1568 px, 2576 en 2160p (le plus que Haiku 5.5 regarde) ; téléphone 3072 px, 3840 en 2160p (`photoSize`, `services/photoReader.ts`).
+- Import de liste : films, jeux vidéo et jeux de société par le code-barres d'abord, si le titre trouvé ressemble à celui de la liste (`services/listLookup.ts`).

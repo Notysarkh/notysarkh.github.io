@@ -89,3 +89,50 @@ test('code inconnu : une image de la galerie marche toujours', async ({ page }) 
   await expect(page.getByPlaceholder('Titre du livre')).toHaveValue('TEST Titre lu')
   expect(claude.photos).toBe(1)
 })
+
+/** Lampe et caméra 4K simulées ; note la taille demandée à chaque ouverture. */
+async function fakePhoneCamera(page: Page) {
+  await page.addInitScript(() => {
+    const asked: number[] = []
+    Object.assign(window, { asked })
+    const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+    navigator.mediaDevices.getUserMedia = async (c) => {
+      const width = (c?.video as MediaTrackConstraints).width as ConstrainULongRange
+      asked.push(width.ideal!)
+      const s = await open({ video: true })
+      const track = s.getVideoTracks()[0]
+      track.getCapabilities = () => ({ torch: true, width: { max: 4000 }, height: { max: 3000 } }) as MediaTrackCapabilities
+      track.applyConstraints = async () => {}
+      return s
+    }
+  })
+}
+const lastAsked = (page: Page) => page.evaluate(() => (window as unknown as { asked: number[] }).asked.at(-1))
+
+test('photo à lire : la lampe s’allume, et 2160p rouvre la caméra en plus grand', async ({ page }) => {
+  await fakePhoneCamera(page)
+  await setSetting(page, 'anthropicKey', 'local-test-placeholder')
+  await page.goto('/#/photo')
+  await page.getByRole('button', { name: 'Prendre la photo' }).click()
+  const lamp = page.getByRole('button', { name: 'Lampe' })
+  await lamp.click()
+  await expect(lamp).toHaveAttribute('aria-pressed', 'true')
+  expect(await lastAsked(page)).toBe(1920)
+  await page.getByRole('radio', { name: '2160p' }).click()
+  await expect(page.getByRole('radio', { name: '2160p' })).toBeChecked()
+  await expect.poll(() => lastAsked(page)).toBe(3840)
+  await expect(lamp).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('lecture offerte : 2160p bloqué, même s’il était choisi avant', async ({ page }) => {
+  await fakePhoneCamera(page)
+  await page.route(/workers\.dev|challenges\.cloudflare\.com/, (r) => r.abort())
+  // Accord déjà donné : la fenêtre des lectures offertes ne s'ouvre pas.
+  await page.addInitScript(() => localStorage.setItem('mediamwa-demo', JSON.stringify({ consent: true })))
+  await setSetting(page, 'photo2160', true)
+  await page.goto('/#/photo')
+  await page.getByRole('button', { name: 'Prendre la photo' }).click()
+  await expect(page.getByRole('radio', { name: '2160p' })).toBeDisabled()
+  await expect(page.getByRole('radio', { name: '1080p' })).toBeChecked()
+  expect(await lastAsked(page)).toBe(1920)
+})

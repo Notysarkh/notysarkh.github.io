@@ -89,6 +89,8 @@ export interface Settings {
   scanPlatform: Platform | ''
   /** Qui lit les photos : le téléphone (ML Kit, appli Android), Claude (clé), ou '' = au mieux (téléphone s'il sait lire). Propre à l'appareil. */
   photoReader: '' | 'telephone' | 'claude'
+  /** Photos à lire en 2160p au lieu de 1080p (jamais en lecture offerte). Propre à l'appareil. */
+  photo2160: boolean
   /** Tes consoles, dans l'ordre de rangement (écran « Mes consoles »). */
   myPlatforms: Platform[]
   /** Dernière sauvegarde exportée depuis cet appareil (0 = jamais). Propre à l'appareil. */
@@ -210,6 +212,7 @@ const DEFAULTS: Settings = {
   boardClassificationAppliedAt: 0,
   scanPlatform: '',
   photoReader: '',
+  photo2160: false,
   myPlatforms: [],
   lastBackupAt: 0,
   autoBackupOn: false,

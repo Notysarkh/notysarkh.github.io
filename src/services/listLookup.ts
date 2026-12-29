@@ -1,18 +1,23 @@
-import type { CdDraft } from '../db/types'
+import type { Candidate, Cd, CdDraft } from '../db/types'
 import type { MediaKind } from '../lib/media'
 import { photoToThumbnail } from '../lib/image'
+import { isValidGtin } from '../lib/barcode'
 import { similarity } from '../lib/text'
 import type { SheetImage } from '../lib/sheet'
 import { imageLoads } from './covers'
+import { searchBoardsByCode } from './boardSearch'
 import { identifyBook } from './books'
+import { identifyFilm } from './films'
+import { identifyGame } from './games'
 import { enrichCandidate, identifyBarcode, identifyByCatalog } from './identify'
 import type { ListRow } from './listImport'
+import { sameCodeMatches } from './missingSearch'
 import { resolveSeenItem } from './photoItems'
 
 // Recherche en ligne d'une ligne de tableur importée, de la plus sûre à la moins sûre :
 // - musique : code-barres, puis numéro de catalogue (MusicBrainz sans clé ; Discogs avec le jeton), puis titre ;
 // - livres : ISBN, puis titre ;
-// - autres univers : titre (comme une recherche par titre).
+// - films, jeux vidéo, jeux de société : code-barres (29/12/2026), puis titre.
 // Une proposition n'est retenue que si son titre ressemble à celui de la liste.
 
 export async function lookupListRow(row: ListRow, media: MediaKind): Promise<CdDraft | undefined> {
@@ -35,8 +40,20 @@ export async function lookupListRow(row: ListRow, media: MediaKind): Promise<CdD
     const c = r?.candidates[0]
     if (c) return c.draft
   }
+  if (d.barcode && isValidGtin(d.barcode) && (media === 'video' || media === 'jeu' || media === 'societe')) {
+    const cands = await byCode(d.barcode, media, d).catch(() => [] as Candidate[])
+    // Le code d'un autre objet (erreur dans la liste) : son titre n'a rien à voir, on cherche par le titre.
+    const c = sameCodeMatches(cands, d as Cd).find((x) => !d.platform || !x.draft.platform || x.draft.platform === d.platform)
+    if (c) return (c.enriched ? c : await enrichCandidate(c).catch(() => c)).draft
+  }
   const found = await resolveSeenItem({ title: d.title, platform: d.platform, creator, confidence: 'haute' }, media)
   return found.chosen?.draft
+}
+
+async function byCode(code: string, media: MediaKind, d: CdDraft): Promise<Candidate[]> {
+  if (media === 'video') return (await identifyFilm(code)).candidates
+  if (media === 'jeu') return (await identifyGame(code, d.platform)).candidates
+  return (await searchBoardsByCode(code)).candidates
 }
 
 /**

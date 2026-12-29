@@ -43,7 +43,7 @@ const NOT_SAVED: (keyof Settings)[] = [
   ...(['discogsToken', 'tmdbKey', 'rawgKey', 'omdbKey', 'steamKey', 'steamId', 'anthropicKey', 'googleBooksKey', 'visionSpend'] as const),
   // Façon de se servir de cet appareil.
   ...(['lastMedia', 'language', 'appearance', 'collectionView', 'burstMode', 'scanSound', 'scanVibration'] as const),
-  ...(['whereWindow', 'scanPlatform', 'photoReader', 'streamServices', 'loanRemindWeeks', 'shareName', 'shareId'] as const),
+  ...(['whereWindow', 'scanPlatform', 'photoReader', 'photo2160', 'streamServices', 'loanRemindWeeks', 'shareName', 'shareId'] as const),
   // Dates et état propres à cet appareil.
   ...(['lastBackupAt', 'autoBackupOn', 'autoBackupUri', 'autoBackupName', 'autoBackupProvider', 'autoBackupAt'] as const),
   ...(['autoBackupError', 'autoBackupHash', 'localBackupAt', 'localBackupHash', 'backupCount', 'backupHeld'] as const),

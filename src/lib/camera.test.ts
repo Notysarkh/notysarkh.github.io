@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cameraErrorMessage, closeAllCameras, openCamera, pickMainBack } from './camera'
+import { cameraErrorMessage, canFilm2160, closeAllCameras, hasTorch, openCamera, pickMainBack, setTorch } from './camera'
 
 // Caméra occupée (« Could not start video source ») : on referme ce que l'appli tenait encore et on réessaie.
 
@@ -113,5 +113,22 @@ describe('bascule sur la caméra principale', () => {
     expect(await openCamera({ width: 1280, height: 720 })).toBe(main)
     expect(wide.track.stop).toHaveBeenCalled()
     expect(getUserMedia.mock.calls[1][0].video.deviceId).toEqual({ exact: 'm' })
+  })
+})
+
+describe('lampe et 2160p', () => {
+  const withCaps = (caps: object, apply = vi.fn(async () => {})) =>
+    ({ getVideoTracks: () => [{ getCapabilities: () => caps, applyConstraints: apply }] }) as unknown as MediaStream
+
+  it('2160p seulement si la caméra sait le faire ; permis quand elle ne dit rien', () => {
+    expect(canFilm2160(withCaps({ width: { max: 1920 }, height: { max: 1080 } }))).toBe(false)
+    expect(canFilm2160(withCaps({ width: { max: 3024 }, height: { max: 4032 } }))).toBe(true)
+    expect(canFilm2160(withCaps({}))).toBe(true)
+  })
+
+  it('lampe refusée par le téléphone : le bouton reste éteint', async () => {
+    expect(hasTorch(withCaps({}))).toBe(false)
+    expect(await setTorch(withCaps({ torch: true }), true)).toBe(true)
+    expect(await setTorch(withCaps({ torch: true }, vi.fn().mockRejectedValue(new Error('non'))), true)).toBe(false)
   })
 })
