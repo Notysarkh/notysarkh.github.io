@@ -25,6 +25,11 @@ export interface ThrottleOptions {
   preflightCost?: boolean
   /** Service saturé (429 / 503) : toute la file s'arrête ce temps-là avant de reprendre (fenêtre de la limite). */
   busyPauseMs?: number
+  /**
+   * Service souvent saturé pour tout le monde : attentes avant chaque nouvel essai après un refus (429 / 503),
+   * quand c'est toi qui attends (`high`) et pour le travail de fond (`normal`). Remplace le nombre d'essais habituel.
+   */
+  busyDelaysMs?: Record<Priority, readonly number[]>
   /** Délai d'attente d'une réponse (par défaut 12 s). Les requêtes Wikidata de « Mes manques » peuvent en prendre plus. */
   timeoutMs?: number
   /**
@@ -146,7 +151,7 @@ const TIMEOUT_MS = 12_000
  * Appelle une adresse en passant par la file `throttle`.
  * Si le service répond « surchargé » (503 ou 429), on patiente puis on réessaie :
  * 3 fois pour le travail de fond, 1 seule fois quand c'est toi qui attends (priorité haute),
- * pour ne pas te laisser 12 secondes devant un écran figé.
+ * pour ne pas te laisser 12 secondes devant un écran figé. (MusicBrainz a son propre réglage : `busyDelaysMs`.)
  */
 export async function throttledJson<T>(
   throttle: Throttle,
@@ -182,6 +187,10 @@ async function throttledResponse(
   const pauseMs = throttle.options.busyPauseMs
   // Avec une pause de file (Discogs), quelqu'un qui attend devant l'écran n'attend pas une minute : pas de nouvel essai.
   const maxRetries = pauseMs && priority === 'high' ? 0 : retries
+  const busyDelays =
+    throttle.options.busyDelaysMs?.[priority] ??
+    Array.from({ length: maxRetries }, (_, i) => (pauseMs ? 0 : (priority === 'high' ? 1500 : 2000) * (i + 1)))
+  let refusals = 0
   for (let attempt = 0; ; attempt++) {
     let res: Response
     try {
@@ -212,8 +221,8 @@ async function throttledResponse(
     const busy = res.status === 503 || res.status === 429
     // Service qui a sa fenêtre de limite : toute la file attend, pas seulement cette demande.
     if (busy && pauseMs) throttle.pauseFor(pauseMs)
-    if (busy && attempt < maxRetries) {
-      if (!pauseMs) await sleep((priority === 'high' ? 1500 : 2000) * (attempt + 1))
+    if (busy && refusals < busyDelays.length) {
+      await sleep(busyDelays[refusals++])
       continue
     }
     if (busy) throw new HttpError(res.status, 'Le service est surchargé pour le moment.')

@@ -2752,6 +2752,7 @@ export const EN: Record<string, string> = {
   'Choisis un service': 'Choose a service',
   'Choisis la console': 'Choose the console',
   'Ajout… {done} / {total}': 'Adding… {done} / {total}',
+  'Discogs refuse ton jeton : vérifie-le dans les Réglages.': 'Discogs rejects your token: check it in Settings.',
   'Discogs refuse ton jeton. Résultats partiels.': 'Discogs rejects your token. Partial results.',
   'Vérifier le jeton →': 'Check the token →',
   'Les deux': 'Both',
