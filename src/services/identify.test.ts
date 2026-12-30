@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import mbRubberSoul from './__fixtures__/mb-barcode-077774644020.json'
-import { catnoKey, identifyBarcode, identifyByCatalog } from './identify'
+import { catnoKey, identifyBarcode, identifyByCatalog, searchByText } from './identify'
 import { settings } from './settings'
 import { useFastClock } from '../test-clock'
 
@@ -156,5 +156,40 @@ describe('identifyByCatalog', () => {
   it('ne retient rien si le titre ou l’artiste ne correspondent pas', async () => {
     mockFetch({ mb: { releases: [release('r1', 'Autre album', 'ABC1'), release('r2', 'Album Test', 'ABC1', 'Quelqu’un')] } })
     expect(await identifyByCatalog(['ABC1'], 'Groupe Test', 'Album Test')).toBeUndefined()
+  })
+})
+
+describe('MusicBrainz saturé (503 pour tout le monde)', () => {
+  const album = {
+    'release-groups': [{ id: 'rg1', title: 'Rubber Soul', 'artist-credit': [{ name: 'The Beatles', artist: { id: 'a1' } }] }],
+  }
+  /** MusicBrainz refuse les `refusals` premières demandes ; Discogs répond `discogs`. */
+  function busyMb(refusals: number, discogs = 200) {
+    let n = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (!url.includes('musicbrainz.org')) return new Response('{}', { status: discogs })
+        return ++n <= refusals ? new Response('{}', { status: 503 }) : new Response(JSON.stringify(album))
+      }),
+    )
+  }
+
+  it('cinq refus de suite : la recherche par titre aboutit quand même, sans message', async () => {
+    busyMb(5)
+    const r = await searchByText('The Beatles', 'Rubber Soul')
+    expect(r.candidates.map((c) => c.draft.title)).toEqual(['Rubber Soul'])
+    expect(r.warnings).toEqual([])
+  })
+
+  it('sans jeton Discogs, une vraie panne se dit : ce n’est pas « aucun résultat »', async () => {
+    busyMb(Infinity)
+    await expect(searchByText('The Beatles', 'Rubber Soul')).rejects.toThrow("MusicBrainz n'a pas répondu")
+  })
+
+  it('jeton Discogs refusé en même temps : le message le dit', async () => {
+    settings.discogsToken = 'local-test-placeholder'
+    busyMb(Infinity, 401)
+    await expect(searchByText('The Beatles', 'Rubber Soul')).rejects.toThrow('Discogs refuse ton jeton')
   })
 })
