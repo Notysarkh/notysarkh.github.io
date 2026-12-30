@@ -70,15 +70,12 @@ test('elle dort sur un écran vide, et sourit à la bienvenue', async ({ page })
   await expectFace(page, 'calm')
 })
 
-for (const [path, name] of [
-  ['/#/brocante', 'Aide de cet écran'],
-  ['/#/scan', 'Comment marche MediaMwa'],
-]) {
+for (const path of ['/#/brocante', '/#/scan']) {
   test(`aide de ${path} : pas de deuxième Mwa, tout le texte reste lisible`, async ({ page }) => {
     // Petit téléphone : l'aide doit défiler.
     await page.setViewportSize({ width: 360, height: 560 })
     await page.goto(path)
-    await page.getByRole('button', { name }).click()
+    await page.getByRole('button', { name: 'Aide de cet écran' }).click()
     const dialog = page.locator('dialog[open]')
     await expect(page.locator('.mwa')).toHaveCount(1)
     const close = dialog.getByRole('button', { name: 'Fermer' }).last()

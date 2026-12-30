@@ -557,8 +557,6 @@ export const EN: Record<string, string> = {
   'Écarter {title}': 'Dismiss {title}',
   'Rétablir les titres écartés ({n})': 'Restore dismissed titles ({n})',
   'Complète ta discographie de « {name} »': 'Completes your “{name}” discography',
-  'Le bouton trouve les jeux de tes séries (sur tes consoles), les albums studio des artistes dont tu as 2 albums ou plus, et le nombre de tomes des grandes séries de BD. Choisis d’abord un univers pour ne chercher que lui. La recherche continue si tu changes d’écran, et reprend toute seule après une coupure de connexion. Après des ajouts, elle part toute seule pour leurs séries et leurs artistes, sauf sur le réseau mobile. Touche ☆ pour mettre un titre dans tes envies, ✕ pour l’écarter ; pour une série numérotée, ☆ ouvre les numéros à choisir. La ✕ en haut d’une carte arrête de suivre toute la série ou l’artiste ; tu les retrouves en bas de l’écran.':
-    'The button finds the games in your series (on your consoles), the studio albums of artists you own 2 or more albums by, and the number of volumes of major comic series. Pick a universe first to search only that one. The search keeps going if you switch screens, and resumes on its own after a connection drop. After you add items, it starts by itself for their series and artists, except on mobile data. Tap ☆ to add a title to your wishlist, ✕ to dismiss it; for a numbered series, ☆ opens the numbers to choose from. The ✕ at the top of a card unfollows the whole series or artist; you can find them again at the bottom of the screen.',
   'Nombre total de {units}': 'Total number of {units}',
   'Nombre total de {units} de {name}': 'Total number of {units} of {name}',
   'Masquer les séries sans trou ({n})': 'Hide series without gaps ({n})',
@@ -1477,16 +1475,10 @@ export const EN: Record<string, string> = {
   'RAWG (gratuit)': 'RAWG (free)',
   'Jaquettes, recherche par titre plus précise, notes Metacritic.': 'Box art, more precise title search, Metacritic ratings.',
   'Anthropic (payant, environ 1 centime pour 50 photos)': 'Anthropic (paid, about 1 cent for 50 photos)',
-  'Reconnaissance par photo : une pile, des tranches, un objet sans code-barres.':
-    'Photo recognition: a pile, spines, an item without a barcode.',
   'Comment marche MediaMwa': 'How MediaMwa works',
   'MediaMwa : {label}': 'MediaMwa: {label}',
-  'Vise le code-barres. Pas de code ? Cherche par titre, ou en photo.': 'Point at the barcode. No code? Search by title, or by photo.',
-  'Tes {many} en liste ou en pochettes, et les fiches incertaines à vérifier.':
-    'Your {many} as a list or covers, and uncertain items to check.',
   'Décris tes meubles, applique : l’appli dit où va chaque {one}, case par case.':
     'Describe your furniture, apply: the app tells you where each {one} goes, slot by slot.',
-  'Un scan suffit pour savoir si tu l’as déjà, et combien il vaut.': "One scan tells you whether you already own it, and what it's worth.",
   'Les clés : facultatives, mais utiles': 'Keys: optional, but useful',
   ajoutée: 'added',
   'Une clé se crée en quelques minutes sur le site du service ; elle reste sur ton appareil.':
@@ -1963,8 +1955,6 @@ export const EN: Record<string, string> = {
   'aujourd’hui': 'today',
   hier: 'yesterday',
   'il y a {n} jours': '{n} days ago',
-  'Changer d’univers, et aussi Ce soir ?, envies, historique, statistiques, partage avec tes proches, réglages.':
-    'Switch universe, plus Tonight?, wishlist, history, stats, sharing with your family, settings.',
   'Ma collection MediaMwa pour notre foyer. Dans MediaMwa : Accueil > Partager > « Recevoir du foyer », ou Partager > MediaMwa.':
     'My MediaMwa collection for our household. In MediaMwa: Home > Share > “Receive from household”, or Share > MediaMwa.',
   'Étapes du rangement': 'Shelving steps',
@@ -2020,50 +2010,224 @@ export const EN: Record<string, string> = {
     '“Read the box” recognises the game from a photo of its front, even when its barcode is unknown.',
   '({n} sur {total}, facultatives)': '({n} of {total}, optional)',
   'Ta collection est vide : scanne d’abord quelques objets.': 'Your collection is empty: scan a few items first.',
-  // Aide des écrans Brocante, Envies, À compléter (HubHelpDialog)
+  // Aide de chaque écran (services/screenHelp.ts) et mode d’emploi général (HelpDialog)
+  'Scanner : mode d’emploi': 'Scanner: how it works',
+  'Viser, puis valider': 'Aim, then confirm',
+  'Les objets lus attendent dans la file. Rien n’entre dans ta collection avant « Ajouter ».':
+    'Items read wait in the queue. Nothing goes into your collection before you tap “Add”.',
+  'Allumée, la caméra enchaîne les codes. Éteinte, elle s’arrête après chacun.':
+    'On, the camera reads one code after another. Off, it stops after each one.',
+  '« Lire une photo » reconnaît un objet ou toute une rangée. « Par titre » cherche ce que tu tapes.':
+    '“Read a photo” recognises one item or a whole row. “By title” searches for what you type.',
+  'Plusieurs à la fois': 'Several at once',
+  '« Scanner une étagère » note aussi la place des objets. « Importer une liste » lit un fichier.':
+    '“Scan a shelf” also records where the items are. “Import a list” reads a file.',
+  'Photo : mode d’emploi': 'Photo: how it works',
+  'Une bonne photo': 'A good photo',
+  'Un objet, une pile ou une rangée de tranches. Droit, de près, sans reflet. 2160p aide pour les petits titres.':
+    'One item, a pile or a row of spines. Straight, close, no glare. 2160p helps with small titles.',
+  'Qui lit ?': 'Who reads?',
+  'Le téléphone : gratuit, dans l’appli Android ou iPhone. Claude : plus précis, avec ta clé ou les lectures offertes.':
+    'The phone: free, in the Android or iPhone app. Claude: more accurate, with your key or the free reads.',
+  'Avant d’ajouter': 'Before adding',
+  'Décoche ce que tu ne veux pas, et corrige un résultat avec la liste sous son titre.':
+    'Untick what you don’t want, and correct a result with the list under its title.',
+  'Par titre : mode d’emploi': 'By title: how it works',
+  'Les fautes de frappe sont tolérées. Coche plusieurs résultats pour les ajouter ensemble.':
+    'Typos are fine. Tick several results to add them together.',
+  'Pas trouvé ?': 'Not found?',
+  '« Saisir à la main » crée la fiche. Pour un film, « Créer un coffret » réunit plusieurs titres.':
+    '“Enter manually” creates the item. For a film, “Create a box set” groups several titles.',
+  'Ta photo': 'Your photo',
+  'Elle s’ajoute sur la fiche, avec l’appareil photo posé sur l’image.': 'Add it on the item, with the camera button on the picture.',
+  'Importer : mode d’emploi': 'Import: how it works',
+  'D’où vient ta liste': 'Where your list comes from',
+  'Tableur, PDF, lien Google Sheets, ou export d’une autre appli : Goodreads, Babelio, Letterboxd, CLZ, MyLudo, Kindle…':
+    'Spreadsheet, PDF, Google Sheets link, or an export from another app: Goodreads, Babelio, Letterboxd, CLZ, MyLudo, Kindle…',
+  'Les colonnes': 'The columns',
+  'L’appli les devine. Vérifie-les avec l’aperçu avant d’importer.':
+    'The app guesses them. Check them against the preview before importing.',
+  'Les prix': 'Prices',
+  'Ils sont repris tels quels, sans conversion. La monnaie se choisit dans Réglages, « Localisation ».':
+    'They are copied as they are, with no conversion. Choose the currency in Settings, “Localisation”.',
+  'Discogs, Steam et numérique': 'Discogs, Steam and digital',
+  'Discogs se synchronise avec ton jeton. Steam se lit dans l’appli, univers Jeux vidéo. « En numérique » note des livres, films, albums ou jeux sans objet.':
+    'Discogs syncs with your token. Steam is read in the app, in the Video games universe. “Digital” records books, films, albums or games with no physical item.',
+  'Collection : mode d’emploi': 'Collection: how it works',
+  Retrouver: 'Find',
+  'La recherche accepte les fautes de frappe. Le bouton à côté ouvre les filtres et le tri.':
+    'Search accepts typos. The button next to it opens the filters and sorting.',
+  'Appui long sur un objet, puis touche les autres : rangé, à qui, échanger, prêter, étiquette ou supprimer.':
+    'Long-press an item, then tap the others: shelved, whose, trade, lend, tag or delete.',
+  'En haut': 'At the top',
+  'Le graphique ouvre les statistiques de l’univers. La pastille colorée change d’univers.':
+    'The chart opens the statistics for this universe. The coloured badge switches universe.',
+  'À vérifier : mode d’emploi': 'To check: how it works',
+  'Pourquoi elles sont là': 'Why they are here',
+  'L’appli n’est pas sûre d’avoir trouvé la bonne fiche. La raison est écrite sous le titre.':
+    'The app is not sure it found the right item. The reason is written under the title.',
+  'C’est bon, ou pas': 'Right, or not',
+  '« C’est bon » la valide. Sinon, ouvre-la et cherche la bonne.':
+    '“It’s right” confirms it. Otherwise, open it and search for the right one.',
+  'Fiche : mode d’emploi': 'Item: how it works',
+  'Sur l’image': 'On the picture',
+  'L’appareil photo met ta propre photo. L’autre bouton ouvre l’œuvre dans tes services (Qobuz, Netflix, Kindle…).':
+    'The camera adds your own photo. The other button opens the title in your services (Qobuz, Netflix, Kindle…).',
+  '« À lire », « À voir » ou ton avancée dans un jeu. Le bouton « … ce soir » remplit ton historique.':
+    '“To read”, “To watch” or your progress in a game. The “… tonight” button fills in your history.',
+  'Sa place': 'Its place',
+  'L’étagère et ses voisins, pour le ranger ou le retrouver.': 'The shelf and its neighbours, to put it away or find it.',
+  'Remplit une fiche sans image ou saisie à la main. Tu choisis le bon résultat.':
+    'Fills in an item with no picture or entered by hand. You choose the right result.',
+  'Plus bas': 'Further down',
+  'Version numérique, étiquettes, prêt et vente.': 'Digital version, tags, loan and sale.',
+  'Ranger : mode d’emploi': 'Shelve: how it works',
+  'Un objet à la fois': 'One item at a time',
+  'Scanne-le : l’appli montre son étagère et ses voisins. Pose-le, puis touche « Rangé ».':
+    'Scan it: the app shows its shelf and its neighbours. Put it there, then tap “Shelved”.',
+  '« Ranger ceux sans code-barres » te les donne dans l’ordre des étagères.':
+    '“Shelve those without a barcode” gives them to you in shelf order.',
+  'Sans code : mode d’emploi': 'No code: how it works',
+  'Mets ces objets dans l’ordre de la liste, qui est celui des étagères.':
+    'Put these items in the order of the list, which is the shelf order.',
+  'Ils défilent un par un, avec leur place. « Rangé » passe au suivant.':
+    'They come up one by one, with their place. “Shelved” moves on to the next.',
+  'Meubles : mode d’emploi': 'Furniture: how it works',
+  'À ranger, ou déjà rangé': 'To fill, or already filled',
+  'À ranger : l’appli propose les places. Déjà rangé : elle note ce qui y est, sans rien déplacer.':
+    'To fill: the app suggests places. Already filled: it records what is there and moves nothing.',
+  'Les dimensions': 'The size',
+  'Mesure l’intérieur d’une case. L’appli en déduit combien d’objets tiennent.':
+    'Measure the inside of a compartment. The app works out how many items fit.',
+  'L’ordre des meubles': 'Furniture order',
+  '↑ et ↓ choisissent lequel se remplit en premier.': '↑ and ↓ choose which one is filled first.',
+  'Une case occupée': 'A compartment in use',
+  'Dans « Contenu de chaque case », choisis « Autre chose » : l’appli n’y range rien.':
+    'In “Contents of each compartment”, choose “Something else”: the app puts nothing there.',
+  'Ordre : mode d’emploi': 'Order: how it works',
+  'L’ordre sur tes étagères': 'The order on your shelves',
+  'Les thèmes se suivent de haut en bas. Ouvre-en un pour voir ses objets dans l’ordre.':
+    'Themes follow each other from top to bottom. Open one to see its items in order.',
+  'Changer un thème': 'Change a theme',
+  'Le menu à droite d’un nom déplace tous ses objets. « Auto » laisse l’appli choisir.':
+    'The menu next to a name moves all its items. “Auto” lets the app choose.',
+  'Et sur les étagères ?': 'And on the shelves?',
+  'Rien ne bouge avant « Tout réorganiser », dans Rangement.': 'Nothing moves before you tap “Reorganise everything” in Shelving.',
+  'Thèmes : mode d’emploi': 'Themes: how it works',
+  'Ordre et noms': 'Order and names',
+  '↑ et ↓ changent l’ordre sur les étagères. La couleur et le nom se modifient.':
+    '↑ and ↓ change the order on the shelves. You can edit the colour and the name.',
+  '« Modifier »': '“Edit”',
+  'Règle l’ordre dans le thème et les genres qu’il reçoit. Tu peux aussi le scinder ou le fusionner.':
+    'Sets the order within the theme and the genres it takes. You can also split or merge it.',
+  Regroupements: 'Merging',
+  'Un thème trop petit rejoint son thème parent. Tu choisis à partir de combien d’objets.':
+    'A theme that is too small joins its parent theme. You choose from how many items.',
+  'Consoles : mode d’emploi': 'Consoles: how it works',
+  'Tes consoles': 'Your consoles',
+  'Touche celles que tu as. Elles servent à ranger tes jeux et à chercher tes manques.':
+    'Tap the ones you own. They are used to shelve your games and find your gaps.',
+  'Leur ordre': 'Their order',
+  'Fais glisser une console : c’est l’ordre des jeux sur les étagères.': 'Drag a console: this is the order of the games on the shelves.',
+  'Plan : mode d’emploi': 'Plan: how it works',
+  'Papier ou PDF': 'Paper or PDF',
+  'Tes meubles, rangée par rangée. Pour un PDF, choisis-le comme imprimante.':
+    'Your furniture, row by row. For a PDF, choose it as the printer.',
+  'Coche « sans code-barres » pour n’imprimer que ceux-là, dans l’ordre où les ranger.':
+    'Tick “without a barcode” to print only those, in the order to shelve them.',
+  'Étiquettes : mode d’emploi': 'Labels: how it works',
+  'Une étiquette par rangée, par lettre ou par thème.': 'One label per row, per letter or per theme.',
+  'À l’impression': 'When printing',
+  'Garde l’échelle à 100 %, sinon les étiquettes tombent à côté.': 'Keep the scale at 100%, or the labels will be off.',
+  'L’appli dit tout de suite si tu l’as déjà, dans tous les univers. Sans réseau aussi.':
+    'The app tells you straight away whether you own it, across all universes. Even offline.',
+  'Cherche par titre, ou photographie une pochette ou toute une rangée de tranches.':
+    'Search by title, or photograph a cover or a whole row of spines.',
+  '« Chercher chez… » ouvre les sites de vente. Un disque montre sa cote avec ton jeton Discogs. « Acheter un lot » compare le prix à la valeur.':
+    '“Search at…” opens the shops. A record shows its price with your Discogs token. “Buy a bundle” compares the price with the value.',
+  'Note le prix payé, et la fiche est créée. Sans cet appui, rien n’entre dans ta collection.':
+    'Note the price paid, and the item is created. Without that tap, nothing goes into your collection.',
+  'Mes envies : mode d’emploi': 'My wishlist: how it works',
+  'Par code-barres, photo ou titre. Pas trouvé ? Ajoute-le tel quel.': 'By barcode, photo or title. Not found? Add it as typed.',
+  'Ton prix max': 'Your max price',
+  'En brocante, l’appli te le rappelle quand tu scannes une envie.': 'At the flea market, the app reminds you of it when you scan a wish.',
+  'Le chariot ouvre les sites de vente, pour l’édition que tu choisis.': 'The cart opens the shops, for the edition you choose.',
+  'Tes envies partent avec ta collection quand tu la partages.': 'Your wishes go along when you share your collection.',
+  'Les tomes, films ou saisons qui manquent. Il faut la série et le numéro sur tes fiches. Indique le total pour voir aussi la fin.':
+    'Missing volumes, films or seasons. Your items need the series and the number. Enter the total to see the end too.',
+  'Trouve aussi les jeux de tes séries et les albums des artistes dont tu as au moins 2 disques. Après des ajouts, la recherche part toute seule en Wi-Fi.':
+    'Also finds the games in your series and the albums of artists you own at least 2 records by. After you add items, the search starts by itself on Wi-Fi.',
+  'Les sorties de tes séries, vérifiées à l’ouverture de l’appli.': 'Releases in your series, checked when you open the app.',
+  '☆ et ✕': '☆ and ✕',
+  '☆ met un titre dans tes envies, ✕ l’écarte. La ✕ en haut d’une carte arrête de suivre la série, qui reste en bas de l’écran.':
+    '☆ adds a title to your wishlist, ✕ dismisses it. The ✕ at the top of a card unfollows the series, which stays at the bottom of the screen.',
+  'À coter : mode d’emploi': 'To value: how it works',
+  'Trouver un prix': 'Find a price',
+  'Les liens ouvrent des ventes de cet objet. Tape la valeur que tu retiens.':
+    'The links open sales of this item. Type the value you settle on.',
+  'L’objet reviendra la prochaine fois.': 'The item will come back next time.',
+  'Mes ventes : mode d’emploi': 'My sales: how it works',
+  'Noter une vente': 'Record a sale',
+  'Sur une fiche : « Prêter ou vendre », puis « Je l’ai vendu ».': 'On an item: “Lend or sell”, then “I sold it”.',
+  'L’objet revient dans ta collection.': 'The item goes back into your collection.',
+  'Tes proches reçoivent un fichier et un lien. Ils voient ta collection et tes envies, sans prix et sans rien pouvoir changer.':
+    'Your family and friends get a file and a link. They see your collection and your wishes, with no prices, and cannot change anything.',
+  'La même collection sur plusieurs téléphones. Envoie ton fichier, reçois celui des autres : la fiche modifiée en dernier l’emporte, et les suppressions suivent.':
+    'The same collection on several phones. Send your file, receive the others’: the item edited last wins, and deletions carry over.',
+  'Mes listes : mode d’emploi': 'My lists: how it works',
+  'Ce sont tes envies.': 'These are your wishes.',
+  'Les objets marqués « à échanger ». Appui long dans Collection, puis « Échanger ».':
+    'Items marked “to trade”. Long-press in Collection, then “Trade”.',
+  'Le son de chaque code lu, et qui lit tes photos : le téléphone ou Claude.':
+    'The sound for each code read, and who reads your photos: the phone or Claude.',
+  'Elle s’ajoute à ta collection, sans l’effacer. Un objet présent des deux côtés garde sa version la plus récente.':
+    'It is added to your collection, without erasing it. An item on both sides keeps its most recent version.',
+  'Recherche en ligne': 'Online search',
+  'Images, genres, années, avis, durées, prix. Elle part seule à l’ouverture de l’appli en Wi-Fi, et continue si tu changes d’écran.':
+    'Pictures, genres, years, ratings, durations, prices. It starts by itself when you open the app on Wi-Fi, and goes on if you change screen.',
+  'Pochettes : mode d’emploi': 'Covers: how it works',
+  'La recherche': 'The search',
+  'Reste sur cet écran : le quitter l’arrête. Ce qui est trouvé est gardé.':
+    'Stay on this screen: leaving it stops the search. Whatever is found is kept.',
+  'Rien trouvé ?': 'Nothing found?',
+  'Ouvre la fiche et prends ta propre photo.': 'Open the item and take your own photo.',
+  'Tirées de ta collection, sans les objets prêtés. « Autre chose » en propose trois autres.':
+    'Drawn from your collection, leaving out lent items. “Something else” gives three more.',
+  'Historique : mode d’emploi': 'History: how it works',
+  'Le remplir': 'Filling it in',
+  'Sur une fiche, touche « Lu / Vu / Écouté / Joué ce soir ». « Une fois passée » note une date plus ancienne.':
+    'On an item, tap “Read / Watched / Listened / Played tonight”. “A past time” records an earlier date.',
+  'Steam (gratuit)': 'Steam (free)',
+  'Ta bibliothèque Steam, lue dans l’appli Android ou iPhone.': 'Your Steam library, read in the Android or iPhone app.',
+  'Claude lit tes photos, même les titres stylisés. Sans clé : quelques lectures offertes, ou le téléphone, dans l’appli Android ou iPhone.':
+    'Claude reads your photos, even stylised titles. Without a key: a few free reads, or the phone, in the Android or iPhone app.',
+  Mwa: 'Mwa',
+  'Le gardien de ta collection. Ses yeux disent ce qui se passe : recherche en cours, objet trouvé, déjà chez toi…':
+    'The guardian of your collection. The eyes tell you what is going on: searching, item found, already yours…',
+  'Par code-barres, photo, titre ou liste. Rien n’entre dans ta collection sans ton accord.':
+    'By barcode, photo, title or list. Nothing goes into your collection without your say-so.',
+  'Tes {many} et leurs fiches : où ils sont, où tu en es, à qui ils sont prêtés.':
+    'Your {many} and their details: where they are, where you’re at, who has borrowed them.',
+  'Un scan suffit pour savoir si tu l’as déjà. Tes envies et tes manques sont à côté.':
+    'One scan tells you whether you already own it. Your wishlist and your gaps are next to it.',
+  'Changer d’univers, et tout le reste : Ce soir, historique, statistiques, prêts, partage, réglages.':
+    'Switch universe, and everything else: Tonight, history, statistics, loans, sharing, settings.',
+  'Le bouton « ? »': 'The “?” button',
+  'Chaque écran a sa propre aide.': 'Each screen has its own help.',
   'Aide de cet écran': 'Help for this screen',
   'Brocante : mode d’emploi': 'Flea market: how it works',
-  'Envies : mode d’emploi': 'Wishlist: how it works',
   'Mes manques : mode d’emploi': 'My gaps: how it works',
   'Scanne avant d’acheter': 'Scan before you buy',
-  'Vise le code-barres (ou tape-le) : l’appli te dit tout de suite si tu l’as déjà. Tous les univers à la fois.':
-    'Point at the barcode (or type it in): the app tells you straight away whether you already own it. All universes at once.',
   'Pas de code-barres ?': 'No barcode?',
-  'Cherche par titre, ou prends en photo une pochette ou toute une rangée de tranches (clé Anthropic).':
-    'Search by title, or take a photo of a cover or a whole row of spines (Anthropic key).',
   'Les bonnes surprises': 'Good surprises',
   'L’appli te prévient quand l’objet est dans tes envies, ou quand il complète une de tes séries.':
     'The app tells you when the item is on your wishlist, or when it completes one of your series.',
   'Le bon prix': 'The right price',
-  'Pour les disques, la cote Discogs s’affiche (avec ton jeton Discogs). « Acheter un lot » dit si un prix pour plusieurs objets est une bonne affaire.':
-    'For records, the Discogs price is shown (with your Discogs token). “Buy a bundle” tells you whether one price for several items is a good deal.',
-  'Rien n’entre dans ta collection sans toi : touche « Je l’achète », note le prix payé, et la fiche est créée. Sinon, « Mes envies » le garde pour plus tard.':
-    'Nothing goes into your collection without you: tap “I’m buying it”, note the price paid, and the item is created. Otherwise, “My wishlist” keeps it for later.',
   'Ajoute ce que tu cherches': 'Add what you’re looking for',
-  'Scanne son code-barres, lis une photo ou tape son titre, puis touche le bon résultat. Pas trouvé ? Ajoute-le tel quel.':
-    'Scan its barcode, read a photo or type its title, then tap the right result. Not found? Add it as typed.',
-  'Fixe ton prix max': 'Set your max price',
-  'Facultatif : le prix au-delà duquel tu n’achètes pas. Une note sert à préciser l’édition voulue.':
-    'Optional: the price above which you won’t buy. A note can say which edition you want.',
   'En brocante': 'At the flea market',
-  'Quand tu scannes une de tes envies, l’appli te prévient avec ton prix max. Achetée, elle quitte la liste.':
-    'When you scan something on your wishlist, the app tells you, with your max price. Once bought, it leaves the list.',
   'Idées cadeaux': 'Gift ideas',
-  'Quand tu partages ta collection (Accueil, Partager), tes envies partent avec, comme idées de cadeaux.':
-    'When you share your collection (Home, Share), your wishlist goes with it, as gift ideas.',
   'Les trous de tes séries': 'Gaps in your series',
-  'L’appli repère les numéros qui manquent : tomes de BD, films d’une saga, saisons d’une série TV.':
-    'The app spots the missing numbers: comic volumes, films in a saga, seasons of a TV series.',
-  'Pour qu’une série apparaisse': 'To make a series show up',
-  'Sur les fiches, remplis « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films).':
-    'On the items, fill in "Series" and "Volume" (books) or "Saga or TV series" and "No." (movies).',
   'Indique le total': 'Enter the total',
-  'Sans total, l’appli ne voit que les trous avant ton dernier numéro. Avec, elle voit aussi ceux de la fin.':
-    'Without a total, the app only sees gaps before your last number. With it, it also sees the ones at the end.',
-  'Un objet qui complète une de tes séries est signalé au scan. Consulte cette liste avant de partir.':
-    'An item that completes one of your series is flagged when you scan it. Check this list before you go.',
-  'Brocante, Envies et Mes manques couvrent tous tes univers à la fois.':
-    'Flea market, Wishlist and My gaps cover all your universes at once.',
   'environ 1 centime pour 50 photos': 'about 1 cent for 50 photos',
   'environ {amount} la photo': 'about {amount} per photo',
   'Qui lit les photos': 'Who reads the photos',
@@ -2554,8 +2718,6 @@ export const EN: Record<string, string> = {
   'Sites de vente et services en ligne : ouverts seulement quand tu touches un lien.':
     'Shops and online services: opened only when you tap a link.',
   'En ligne': 'Online',
-  'Sur une fiche, le bouton de gauche de la pochette l’ouvre dans tes services (Qobuz, Netflix, Kindle…).':
-    'On an item, the left button on the cover opens it in your services (Qobuz, Netflix, Kindle…).',
   'Films et séries dans les abonnements de ton pays (données reçues par TMDB).':
     'Films and series in your country’s subscriptions (data received through TMDB).',
   // Bibliothèques numériques (28/12/2026)
@@ -2612,8 +2774,6 @@ export const EN: Record<string, string> = {
   'Déjà dans sa collection, en numérique': 'Already in their collection, digitally',
   'en numérique': 'digital',
   Numérique: 'Digital',
-  'Kindle, Steam, tes fichiers : note-le sur la fiche, ou importe la liste (données Amazon, Calibre, Playnite, GOG Galaxy).':
-    'Kindle, Steam, your files: record it on the item, or import the list (Amazon data, Calibre, Playnite, GOG Galaxy).',
   'Ta bibliothèque de jeux, avec ta clé.': 'Your game library, with your key.',
   Steam: 'Steam',
   'Retour :': 'Back:',
@@ -2638,10 +2798,6 @@ export const EN: Record<string, string> = {
   'L’objet quitte la liste. Son rangement n’a pas changé.': 'The item leaves the list. Its place on the shelf has not changed.',
   'Partager : mode d’emploi': 'Share: how it works',
   'Pour les cadeaux': 'For gifts',
-  'Tes proches reçoivent un fichier et un lien. Ils voient ta collection et tes envies, sans rien pouvoir changer.':
-    'Your family and friends get a file and a link. They see your collection and your wishes, and cannot change anything.',
-  'La même collection sur plusieurs téléphones : envoie ton fichier, reçois celui des autres.':
-    'The same collection on several phones: send your file, receive the others’.',
   'Pour les échanges': 'For swaps',
   'Tes envies et tes objets à échanger ou à vendre, en texte ou en PDF.': 'Your wishes and your items to swap or sell, as text or PDF.',
   'Réglages : mode d’emploi': 'Settings: how it works',
@@ -2650,9 +2806,6 @@ export const EN: Record<string, string> = {
   'Ta collection n’est que sur cet appareil : garde une copie ailleurs. Les clés n’y sont pas.':
     'Your collection is only on this device: keep a copy elsewhere. The keys are not in it.',
   'À remplir : mode d’emploi': 'Missing info: how it works',
-  'Le bouton cherche en ligne': 'The button searches online',
-  'Images, genres, années, avis, durées, prix. Tu peux changer d’écran pendant la recherche.':
-    'Pictures, genres, years, ratings, durations, prices. You can change screen during the search.',
   'La liste': 'The list',
   'Touche une ligne pour voir les fiches où cette info manque.': 'Tap a line to see the items where this info is missing.',
   'Livres anciens': 'Old books',
@@ -2665,7 +2818,6 @@ export const EN: Record<string, string> = {
     'The item has none: it will not be asked for again. “Skip” keeps it for later.',
   'Ce soir : mode d’emploi': 'Tonight: how it works',
   'Trois idées': 'Three ideas',
-  'Tirées de ta collection. « Autre chose » en propose trois autres.': 'Drawn from your collection. “Something else” gives three more.',
   'Envie, genre, temps, joueurs ou note, pour resserrer le choix.': 'Mood, genre, time, players or rating, to narrow the choice.',
   'Ce que tu as lu, vu, écouté ou joué, année par année.': 'What you have read, watched, listened to or played, year by year.',
   'Santé : mode d’emploi': 'Health: how it works',
@@ -2739,8 +2891,8 @@ export const EN: Record<string, string> = {
   'Photographie la rangée de tranches, ou scanne les codes-barres de gauche à droite. Tu peux mélanger les deux.':
     'Photograph the row of spines, or scan the barcodes from left to right. You can mix both.',
   'Le bilan': 'The summary',
-  'Avant tout changement, tu vois les nouveaux, ceux qui viennent d’ailleurs et ceux qui n’ont pas été vus. Rien ne bouge avant « Valider ».':
-    'Before anything changes, you see the new items, those from elsewhere and those not seen. Nothing moves until you confirm.',
+  'Avant tout changement, tu vois les nouveaux, ceux qui viennent d’ailleurs et ceux qui n’ont pas été vus. Rien ne bouge avant « Valider ce niveau ».':
+    'Before anything changes, you see the new items, those from elsewhere and those not seen. Nothing moves until you tap “Confirm this level”.',
   'Tome à vérifier': 'Check the volume',
   'Aucun code-barres ne manque.': 'No barcode is missing.',
   'Vider la liste': 'Clear the list',

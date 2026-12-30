@@ -168,5 +168,5 @@ test('code-barres : lampe, rafale et arrêt sur l’image, touchables même en p
   await expect(view.getByRole('button', { name: 'Touchez pour scanner le suivant' })).toHaveCount(0)
   await stop.click()
   await expect(view).toBeHidden()
-  await expect(page.getByText(/rafale/i)).toHaveCount(0)
+  await expect(page.locator('main').getByText(/rafale/i)).toHaveCount(0)
 })
