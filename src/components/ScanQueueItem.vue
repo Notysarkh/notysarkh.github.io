@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMood } from '../services/mood'
 import Icon from './Icon.vue'
 import { computed, ref, watch } from 'vue'
 import type { Candidate, MusicFormat, Platform, ScanItem, VideoFormat } from '../db/types'
@@ -197,6 +198,7 @@ const placeholder = computed(() =>
 const otherEdition = computed(
   () => !props.item.duplicateOfIds.length && !!draft.value?.mbReleaseGroupId && props.ownedAlbums.has(draft.value.mbReleaseGroupId),
 )
+useMood(() => searching.value && 'search')
 </script>
 
 <template>

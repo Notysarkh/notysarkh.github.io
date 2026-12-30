@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Mwa from '../components/Mwa.vue'
+import { useMood } from '../services/mood'
 import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
@@ -36,12 +36,13 @@ function yearSummary(byMedia: Map<MediaKind, number>): string {
 useUniverseFilter(() =>
   universes.value.length > 1 ? { value: media.value, options: universes.value, pick: (v) => (media.value = v) } : undefined,
 )
+useMood(() => !total.value && 'asleep')
 </script>
 
 <template>
   <main class="page stack history">
-    <p v-if="!total" class="notice mwa-line">
-      <Mwa face="asleep" :size="48" /><span>{{ t('Rien pour l’instant.') }}</span>
+    <p v-if="!total" class="notice">
+      <span>{{ t('Rien pour l’instant.') }}</span>
     </p>
     <p v-else class="small muted">{{ plural(total, 'Une fois en tout', '{n} fois en tout') }}</p>
 

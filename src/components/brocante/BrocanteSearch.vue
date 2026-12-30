@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { react, useMood } from '../../services/mood'
 import UniversePill from '../UniversePill.vue'
 import { reactive, ref } from 'vue'
 import { beginLongWork, LONG_ENOUGH } from '../../services/longWork'
@@ -98,6 +99,7 @@ async function onPhoto(dataUrl: string) {
       progress.done++
     }
     if (seen.length) message.value = ''
+    else react('puzzled')
   } catch (e) {
     message.value = e instanceof Error ? t(e.message) : t('Lecture impossible.')
   } finally {
@@ -105,6 +107,7 @@ async function onPhoto(dataUrl: string) {
     busy.value = false
   }
 }
+useMood(() => busy.value && 'search')
 </script>
 
 <template>

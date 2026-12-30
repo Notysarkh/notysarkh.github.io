@@ -170,6 +170,8 @@ test('le bandeau : même hauteur partout, rien ne dépasse, titres de la même t
       const name = page.locator('.universe-bar .screen-name')
       await expect(name).not.toBeEmpty()
       await expect(page.locator('.universe-bar .mwa')).toBeVisible()
+      // Une seule Mwa à l'écran (demande du 30/12/2026).
+      await expect(page.locator('.mwa'), path).toHaveCount(1)
       // Le titre se cale juste après l'affichage.
       const cut = () => name.evaluate((el) => (el.style.fontSize ? 'rapetissé' : el.scrollWidth > el.clientWidth ? 'coupé' : 'entier'))
       await expect.poll(cut, { message: `${path} à ${width} px` }).toBe('entier')

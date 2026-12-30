@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMood } from './services/mood'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter, type RouteLocationNormalized } from 'vue-router'
 import { db } from './db/database'
@@ -38,6 +39,8 @@ const openItem = useLiveQuery(
   undefined as Cd | undefined,
   () => (route.name === 'cd' ? route.params.id : undefined),
 )
+/** Recherche en arrière-plan : la ligne bleue la montre partout. Inscrit en premier : l'écran affiché passe devant. */
+useMood(() => !!(enrichProgress.value || gapsProgress.value) && 'search')
 const media = computed(() => mediaInfo(openItem.value ? mediaOf(openItem.value) : currentMedia()))
 /** Écrans sans bandeau d'univers ni barre du bas : l'accueil, le mode Brocante (tous univers) et la collection partagée. */
 /** Écrans de la Brocante (barre du bas commune). */

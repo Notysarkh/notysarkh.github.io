@@ -5,18 +5,26 @@ import { expect, fill, item, setSetting, test } from './app.ts'
 
 const CODE = '3259130172423'
 
-test('Brocante : seul le dernier objet vérifié porte la mascotte', async ({ page }) => {
+/** La seule Mwa de l'écran : celle du bandeau, ou du titre de l'accueil. */
+async function expectFace(page: Page, face: string) {
+  await expect(page.locator('.mwa')).toHaveCount(1)
+  await expect(page.locator('h1 .mwa')).toHaveAttribute('data-face', face)
+}
+
+test('Brocante : étonnée si tu l’as déjà, contente sinon, puis elle se calme', async ({ page }) => {
   await page.route(/^https?:\/\/(?!localhost)/, (r) => r.abort())
-  await fill(page, [item('a', 'TEST Un', { barcode: CODE }), item('b', 'TEST Deux', { barcode: '9782070360024' })])
+  await fill(page, [item('a', 'TEST Un', { barcode: CODE })])
   await page.goto('/#/brocante')
-  for (const code of [CODE, '9782070360024']) {
+  for (const [code, face] of [
+    [CODE, 'wide'],
+    ['9782070360024', 'happy'],
+  ]) {
     await page.getByLabel('Code-barres').fill(code)
     await page.getByRole('button', { name: 'Je l’ai déjà ?' }).click()
+    await expectFace(page, face)
   }
-  await expect(page.locator('article')).toHaveCount(2)
-  await expect(page.locator('article').getByText("Tu l'as déjà")).toHaveCount(2)
-  await expect(page.locator('article .mwa')).toHaveCount(1)
-  await expect(page.locator('article').first().locator('.mwa')).toHaveAttribute('data-face', 'wide')
+  await expect(page.locator('article').getByText("Tu l'as déjà")).toHaveCount(1)
+  await expect(page.locator('h1 .mwa')).toHaveAttribute('data-face', 'calm', { timeout: 8000 })
 })
 
 test('scanner : contente pour un code ajouté, étonnée s’il y est déjà, perplexe s’il est faux', async ({ page }) => {
@@ -29,27 +37,55 @@ test('scanner : contente pour un code ajouté, étonnée s’il y est déjà, pe
   ]) {
     await page.getByPlaceholder('Code-barres').fill(code)
     await page.getByRole('button', { name: 'Chercher ce code' }).click()
-    await expect(page.locator('p.notice .mwa')).toHaveAttribute('data-face', face)
+    await expectFace(page, face)
   }
+  // La réaction ne suit pas sur l'écran d'après.
+  await page.goto('/#/reglages')
+  await expectFace(page, 'calm')
+})
+
+test('par titre : elle cherche tant que la recherche dure, puis perplexe si rien n’est trouvé', async ({ page }) => {
+  await fill(page, [item('a', 'TEST Un')])
+  let answer = () => {}
+  const waiting = new Promise<void>((resolve) => (answer = resolve))
+  await page.route(/^https?:\/\/(?!localhost)/, async (r) => {
+    await waiting
+    await r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { releases: [], 'release-groups': [], results: [] } })
+  })
+  await page.goto('/#/ajouter')
+  await page.getByLabel('Titre de l’album').fill('TEST introuvable')
+  await page.getByRole('button', { name: 'Rechercher' }).click()
+  await expectFace(page, 'search')
+  answer()
+  await expect(page.getByText('Aucun résultat.')).toBeVisible({ timeout: 20_000 })
+  await expectFace(page, 'puzzled')
+})
+
+test('elle dort sur un écran vide, et sourit à la bienvenue', async ({ page }) => {
+  await page.goto('/#/')
+  await expectFace(page, 'happy')
+  await page.goto('/#/prets')
+  await expectFace(page, 'asleep')
+  await page.goto('/#/reglages')
+  await expectFace(page, 'calm')
 })
 
 for (const [path, name] of [
   ['/#/brocante', 'Aide de cet écran'],
   ['/#/scan', 'Comment marche MediaMwa'],
 ]) {
-  test(`aide de ${path} : la mascotte dépasse, tout le texte reste lisible`, async ({ page }) => {
+  test(`aide de ${path} : pas de deuxième Mwa, tout le texte reste lisible`, async ({ page }) => {
     // Petit téléphone : l'aide doit défiler.
     await page.setViewportSize({ width: 360, height: 560 })
     await page.goto(path)
     await page.getByRole('button', { name }).click()
     const dialog = page.locator('dialog[open]')
-    const peek = await dialog.locator('.mwa').boundingBox()
-    expect(peek!.y).toBeGreaterThanOrEqual(0)
+    await expect(page.locator('.mwa')).toHaveCount(1)
     const close = dialog.getByRole('button', { name: 'Fermer' }).last()
     await close.scrollIntoViewIfNeeded()
     await expect(close).toBeInViewport()
-    // Un appui sur la mascotte, donc en dehors de la fenêtre, la ferme.
-    await page.mouse.click(peek!.x + peek!.width / 2, peek!.y + 20)
+    // Un appui en dehors de la fenêtre la ferme.
+    await page.mouse.click(180, 10)
     await expect(dialog).toHaveCount(0)
   })
 }
@@ -82,7 +118,7 @@ const pupilShift = (page: Page) =>
   })
 
 test('les yeux suivent le doigt, puis reviennent', async ({ page }) => {
-  await page.goto('/#/')
+  await fill(page, [item('a', 'TEST Un')])
   await page.mouse.move(400, 60)
   await expect.poll(() => pupilShift(page)).toBeGreaterThan(1)
   await page.mouse.move(0, 60)
@@ -92,6 +128,7 @@ test('les yeux suivent le doigt, puis reviennent', async ({ page }) => {
 
 /** Nombre de clignements vus en 15 secondes (horloge avancée). */
 async function blinks(page: Page): Promise<number> {
+  await fill(page, [item('a', 'TEST Un')])
   await page.clock.install()
   await page.goto('/#/')
   await expect(page.locator('h1 .mwa')).toBeVisible()
@@ -121,6 +158,7 @@ test('« moins d’animations » sur le téléphone : rien ne bouge', async ({ p
 })
 
 test('accueil : toucher Mwa la fait jouer, chaque fois autrement, puis elle se calme', async ({ page }) => {
+  await fill(page, [item('a', 'TEST Un')])
   await page.goto('/#/')
   const mwa = page.locator('h1 .mwa')
   // Toucher pendant une animation passe à la suivante : trois appuis, trois regards.
@@ -135,7 +173,7 @@ test('accueil : toucher Mwa la fait jouer, chaque fois autrement, puis elle se c
 
 test('accueil, « moins d’animations » : Mwa sourit sans bouger', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/#/')
+  await fill(page, [item('a', 'TEST Un')])
   await page.locator('h1 .mwa-play').click()
   await expect(page.locator('h1 .mwa')).toHaveAttribute('data-face', 'happy')
   expect(await page.locator('h1 .body').evaluate((e) => e.getAnimations().length)).toBe(0)

@@ -4,9 +4,9 @@ import { useGaze } from '../lib/gaze'
 
 // Mwa, la mascotte : « Le gardien » du logo (scripts/build-app-icons.mjs), avec sept regards.
 // Règles : seuls les yeux changent. Toujours deux yeux visibles, jamais de clin d'œil (trop proche d'autres marques),
-// ni bouche ni pattes. Une seule par écran. Pas sur une perte de données, une sauvegarde ratée ou une suppression.
+// ni bouche ni pattes. Une seule par écran, celle de MwaPlay.vue. Pas sur une perte de données, une sauvegarde ratée ou une suppression.
 // Les yeux ouverts clignent et suivent le doigt (lib/gaze.ts).
-// Le dessin est décoratif : le texte à côté dit tout.
+// Le dessin est décoratif : le texte de l'écran dit tout.
 
 export type MwaFace = 'calm' | 'happy' | 'wide' | 'puzzled' | 'search' | 'asleep' | 'dizzy'
 

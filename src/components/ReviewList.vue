@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { useMood } from '../services/mood'
 import { computed } from 'vue'
 import CoverImage from './CoverImage.vue'
-import Mwa from './Mwa.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
@@ -21,11 +21,12 @@ const items = computed(() => list.value.filter((c) => mediaOf(c) === currentMedi
 async function confirm(cd: Cd) {
   offerUndo(t('« {title} » vérifié', { title: cd.title }), await confirmItem(cd))
 }
+useMood(() => !items.value.length && 'happy')
 </script>
 
 <template>
-  <p v-if="!items.length" class="notice notice-ok mwa-line">
-    <Mwa face="happy" :size="48" /><span>{{ t('Rien à vérifier, tout est en ordre !') }}</span>
+  <p v-if="!items.length" class="notice notice-ok">
+    <span>{{ t('Rien à vérifier, tout est en ordre !') }}</span>
   </p>
   <template v-else>
     <ul class="cd-list">

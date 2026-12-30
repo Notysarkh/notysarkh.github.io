@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { react, useMood } from '../services/mood'
 import UniversePill from '../components/UniversePill.vue'
 import Icon from '../components/Icon.vue'
 import DiscogsReceive from '../components/importlist/DiscogsReceive.vue'
@@ -331,6 +332,7 @@ async function run() {
     end()
     running.value = false
     report.value = r
+    if (r.added || r.stored || r.wishes) react('happy')
   }
 }
 /** Un même service pour toute la liste, ou un par ligne : les fiches sont écrites service par service. */
@@ -376,6 +378,7 @@ function again() {
   zipChoice.value = null
   pasted.value = ''
 }
+useMood(() => (running.value || reading.value || readingFile.value || !!importRun.value) && 'search')
 </script>
 
 <template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { react, useMood } from '../services/mood'
 import UniversePill from '../components/UniversePill.vue'
-import Mwa from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
 import { currencySymbol } from '../lib/region'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
@@ -147,6 +147,7 @@ async function onCode(raw: string) {
   const code = canonicalBarcode(raw)
   if (!isValidGtin(code)) {
     message.value = t('Le code {code} semble faux (clé de contrôle incorrecte). Vérifie-le.', { code: raw.trim() })
+    react('puzzled')
     return
   }
   typedCode.value = ''
@@ -164,6 +165,7 @@ async function onCode(raw: string) {
     await setForm(found.media ?? media.value)
     scannedCode = code
     message.value = found.candidates.length ? '' : t('Code inconnu : cherche par le titre.')
+    if (!found.candidates.length) react('puzzled')
     if (found.candidates.length) results.value = found.candidates.slice(0, 12)
   } catch (e) {
     signal('warn')
@@ -186,6 +188,7 @@ async function onPhoto(dataUrl: string) {
     const seen = await readPhoto(dataUrl, m, hint)
     if (!seen.length) {
       message.value = t('Rien de reconnu sur la photo.')
+      react('puzzled')
       return
     }
     photoOpen.value = false
@@ -237,6 +240,7 @@ async function add(picked?: Candidate) {
     : { media: media.value, title: title.value.trim(), creator: who.value.trim() || undefined, platform: platform.value, ...extra }
   try {
     const saved = await addWish(w)
+    react('happy')
     message.value = t('« {title} » ajouté à tes envies.', { title: saved.title })
     maxPrice.value = ''
     note.value = ''
@@ -279,6 +283,11 @@ useUniverseFilter(() =>
     ? { value: filter.value, options: universeOrder.value, counts: counts.value, pick: (v) => (filter.value = v) }
     : undefined,
 )
+useMood(() => {
+  if (busy.value) return 'search'
+  if (tab.value === 'liste') return !wishes.value.length && 'asleep'
+  return results.value?.length === 0 && !several.value && 'puzzled'
+})
 </script>
 
 <template>
@@ -369,8 +378,8 @@ useUniverseFilter(() =>
       <!-- Comme « Par titre » au Scanner : la liste des objets trouvés, on touche le bon pour l'ajouter. -->
       <template v-if="results">
         <p v-if="searchError" class="notice notice-warn small">{{ searchError }}</p>
-        <p v-else-if="!results.length && !several" class="notice small mwa-line">
-          <Mwa face="puzzled" :size="48" /><span>{{ t('Aucun résultat. Essaie avec moins de mots, ou ajoute le titre tel quel.') }}</span>
+        <p v-else-if="!results.length && !several" class="notice small">
+          <span>{{ t('Aucun résultat. Essaie avec moins de mots, ou ajoute le titre tel quel.') }}</span>
         </p>
         <SourceCredits :keys="results.map((c) => c.key)" />
         <ul v-if="results.length" class="cd-list">
@@ -399,8 +408,8 @@ useUniverseFilter(() =>
 
     <div v-else id="panel-liste" role="tabpanel" aria-labelledby="tab-liste" class="stack">
       <div v-if="!wishes.length" class="card stack">
-        <p class="muted mwa-line">
-          <Mwa face="asleep" :size="48" /><span>{{ t('Aucune envie pour l’instant.') }}</span>
+        <p class="muted">
+          <span>{{ t('Aucune envie pour l’instant.') }}</span>
         </p>
         <button type="button" class="btn btn-primary" @click="tab = 'ajouter'"><Icon name="plus" /> {{ t('Ajouter une envie') }}</button>
       </div>

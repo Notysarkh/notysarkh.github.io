@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import UniversePill from '../UniversePill.vue'
-import Mwa from '../Mwa.vue'
 import { computed, ref } from 'vue'
 import type { GameCondition } from '../../db/types'
 import { t } from '../../i18n'
@@ -39,8 +38,6 @@ const props = defineProps<{
   item: BrocanteItem
   lotOpen: boolean
   inLot: boolean
-  /** Le dernier vérifié (en haut de la liste) : lui seul montre la mascotte, sauf quand elle est déjà sur la caméra. */
-  latest?: boolean
 }>()
 const emit = defineEmits<{ toggleLot: []; shops: [] }>()
 /** Le formulaire d'achat est ouvert (un seul à la fois dans la liste). */
@@ -131,13 +128,12 @@ async function toggleWish() {
     <label v-if="lotOpen && !item.bought" class="row small in-lot">
       <input type="checkbox" :checked="inLot" @change="emit('toggleLot')" /> {{ t('Dans le lot') }}
     </label>
-    <p v-if="stillSearching(item)" class="verdict small" :class="{ 'mwa-line': latest }">
-      <Mwa v-if="latest" face="search" />
-      <span>{{ t('Ce code n’est pas dans ta collection · recherche d’autres éditions…') }}</span>
+    <p v-if="stillSearching(item)" class="verdict small">
+      {{ t('Ce code n’est pas dans ta collection · recherche d’autres éditions…') }}
     </p>
     <template v-else>
-      <p class="verdict" :class="{ 'mwa-line': latest }">
-        <Mwa v-if="latest" :face="verdict.face" /><Icon v-else :name="verdict.icon" /> <span>{{ t(verdict.text) }}</span>
+      <p class="verdict">
+        <Icon :name="verdict.icon" /> <span>{{ t(verdict.text) }}</span>
       </p>
       <p v-if="verdictOf(item) === 'inconnu' && item.state !== 'recherche'" class="small muted">
         {{ t('Aucune de tes fiches n’a ce code-barres. Titre inconnu pour l’instant.') }}

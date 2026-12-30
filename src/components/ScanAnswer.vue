@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import Mwa, { type MwaFace } from './Mwa.vue'
+import type { IconName } from '../lib/icons'
+import Icon from './Icon.vue'
 
 // La réponse à un scan, posée en bas de l'image de la caméra : le reste de l'écran est trop bas pour la montrer.
 // Les lecteurs d'écran ont la leur à part (role="status" dans l'écran), d'où aria-hidden.
 
-defineProps<{ face: MwaFace; text: string; detail?: string }>()
+/** `ok` : réponse en vert. `icon` : à défaut, ✓ ou attention selon `ok`. */
+defineProps<{ ok: boolean; icon?: IconName; text: string; detail?: string }>()
 </script>
 
 <template>
   <div class="answer" aria-hidden="true">
-    <Mwa :face="face" :size="40" />
+    <Icon :name="icon ?? (ok ? 'check' : 'warning')" class="sign" :class="{ ok, warn: !ok && !icon }" />
     <div class="words">
       <strong>{{ text }}</strong>
       <span v-if="detail">{{ detail }}</span>
@@ -33,6 +35,16 @@ defineProps<{ face: MwaFace; text: string; detail?: string }>()
   line-height: 1.25;
   /* « Touchez pour scanner le suivant » est dessous : l'appui doit l'atteindre. */
   pointer-events: none;
+}
+.sign {
+  flex: none;
+  font-size: 1.6rem;
+}
+.sign.ok {
+  color: var(--ok);
+}
+.sign.warn {
+  color: var(--warn);
 }
 .words {
   min-width: 0;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMood } from '../services/mood'
 import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import type { VideoFormat } from '../db/types'
@@ -248,6 +249,7 @@ function done() {
     coverUrls: [saga.value?.poster, list[0]?.poster].filter((u): u is string => !!u),
   })
 }
+useMood(() => busy.value && 'search')
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Mwa from '../components/Mwa.vue'
+import { useMood } from '../services/mood'
 import Icon from '../components/Icon.vue'
 import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -262,6 +262,7 @@ async function store(d: CdDraft) {
 }
 // Le titre du bandeau dit ce qu'on fait : chercher (« Par titre »), saisir ou corriger.
 useScreenTitle(() => (draft.value?.digital?.only ? t('Ajouter en numérique') : cdId ? t('Corriger') : barcode ? t('À la main') : undefined))
+useMood(() => (searching.value ? 'search' : !draft.value && !boxBuilder.value && results.value?.length === 0 && 'puzzled'))
 </script>
 
 <template>
@@ -329,8 +330,8 @@ useScreenTitle(() => (draft.value?.digital?.only ? t('Ajouter en numérique') : 
       </p>
 
       <template v-if="results">
-        <p v-if="!results.length" class="notice mwa-line">
-          <Mwa face="puzzled" :size="48" /><span>{{ t('Aucun résultat. Essaie avec moins de mots, ou passe à la saisie manuelle.') }}</span>
+        <p v-if="!results.length" class="notice">
+          <span>{{ t('Aucun résultat. Essaie avec moins de mots, ou passe à la saisie manuelle.') }}</span>
         </p>
         <button v-if="!results.length && isGame && platform" type="button" class="btn" :disabled="searching" @click="searchAllPlatforms">
           <Icon name="search" /> {{ t('Chercher sur toutes les consoles') }}

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import Mwa, { type MwaFace } from '../components/Mwa.vue'
+import { REACTION_MS, react, useMood } from '../services/mood'
+import type { MwaFace } from '../components/Mwa.vue'
 import Icon from '../components/Icon.vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import ScanAnswer from '../components/ScanAnswer.vue'
 import ScanQueueItem from '../components/ScanQueueItem.vue'
@@ -74,12 +75,13 @@ const counts = computed(() => {
 })
 
 // Message après chaque scan
-const message = ref<{ text: string; cls: string; face: MwaFace } | null>(null)
+const message = ref<{ text: string; cls: string } | null>(null)
 let messageTimer: ReturnType<typeof setTimeout> | undefined
 function show(text: string, cls: string, face: MwaFace = cls === 'notice-ok' ? 'happy' : 'puzzled') {
-  message.value = { text, cls, face }
+  message.value = { text, cls }
+  react(face)
   clearTimeout(messageTimer)
-  messageTimer = setTimeout(() => (message.value = null), 4000)
+  messageTimer = setTimeout(() => (message.value = null), REACTION_MS)
 }
 
 const router = useRouter()
@@ -247,6 +249,12 @@ const missingKey = computed(() =>
         ? 'RAWG'
         : '',
 )
+// Tant que la file cherche ; puis perplexe si un code qu'on cherchait n'est trouvé nulle part.
+useMood(() => (readingBox.value || (counts.value.attente > 0 && navigator.onLine)) && 'search')
+watch(queue, (now, before) => {
+  const wasSearched = new Set(before.filter((i) => i.state !== 'introuvable').map((i) => i.id))
+  if (now.some((i) => i.state === 'introuvable' && wasSearched.has(i.id))) react('puzzled')
+})
 </script>
 
 <template>
@@ -274,7 +282,7 @@ const missingKey = computed(() =>
           {{ t('Rafale') }}
         </button>
       </template>
-      <template #answer><ScanAnswer v-if="message && onCamera" :face="message.face" :text="message.text" /></template>
+      <template #answer><ScanAnswer v-if="message && onCamera" :ok="message.cls === 'notice-ok'" :text="message.text" /></template>
     </BarcodeScanner>
     <p class="sr-only" role="status">{{ onCamera ? message?.text : '' }}</p>
 
@@ -332,8 +340,8 @@ const missingKey = computed(() =>
         ></T
       >
     </p>
-    <p v-if="message && !onCamera" class="notice mwa-line" :class="message.cls" role="status">
-      <Mwa :face="message.face" :size="40" /><span>{{ message.text }}</span>
+    <p v-if="message && !onCamera" class="notice" :class="message.cls" role="status">
+      {{ message.text }}
     </p>
 
     <section v-if="recent.length" class="stack">
