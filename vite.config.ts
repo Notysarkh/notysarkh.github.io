@@ -70,7 +70,11 @@ export default defineConfig(({ mode }) => ({
         description:
           'Scan, identify and shelve your music, books, movies and games. Scanne, identifie et range tes disques, livres, films et jeux.',
         lang: 'en',
-        theme_color: '#ffffff',
+        // Pas de theme_color ici : Chrome (Android) en peint la barre de gestes du téléphone, une seule couleur pour le clair
+        // et le sombre, d'où une bande blanche sous les onglets en sombre (30/12/2026). Sans elle, la barre suit le téléphone.
+        // La barre d'état, elle, suit la balise theme-color de la page (services/appearance.ts).
+        // « undefined » est voulu : sans cette ligne, vite-plugin-pwa met son vert par défaut.
+        theme_color: undefined,
         // Fond de l'écran d'ouverture : celui de l'appli en clair.
         background_color: '#ffffff',
         display: 'standalone',
