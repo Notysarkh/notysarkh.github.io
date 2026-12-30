@@ -23,6 +23,14 @@
     <title>MediaMwa</title>
   </head>
   <body>
+    <script>
+      // Barre de gestes d'Android : le manifeste du mode choisi, avant que Chrome ne le lise (services/appearance.ts).
+      ;(function () {
+        var mode = { light: 'clair', dark: 'sombre' }[document.documentElement.dataset.theme]
+        var link = document.querySelector('link[rel="manifest"]')
+        if (mode && link) link.setAttribute('href', '/manifest-' + mode + '.webmanifest')
+      })()
+    </script>
     <div id="app"></div>
     <script>
       // Filet de sécurité (13/12/2026) : si l'appli ne s'affiche pas au bout de 10 s, on montre l'erreur (au lieu d'un

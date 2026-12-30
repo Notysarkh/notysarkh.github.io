@@ -3,7 +3,8 @@ import vue from '@vitejs/plugin-vue'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vite'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 /**
  * Numéro de version : version_majeure.AAMMJJ.hhmm (heure de Paris au moment de la construction),
@@ -35,6 +36,19 @@ function androidVersion(date = new Date()): { name: string; code: number } {
   return { name: appVersion(date), code: Math.floor((date.getTime() - Date.UTC(2026, 0, 1)) / 60_000) }
 }
 
+/**
+ * Barre de gestes du téléphone (Android), sous les onglets : Chrome la peint avec le theme_color du manifeste, la page ne
+ * peut pas la changer. D'où un manifeste par mode choisi dans les Réglages, identique au principal sauf ces deux couleurs ;
+ * la page désigne le bon (index.html et services/appearance.ts).
+ */
+const MANIFEST_COLORS = { clair: '#ffffff', sombre: '#0c0c0f' }
+
+function writeThemeManifests(dir: string) {
+  const main = JSON.parse(readFileSync(join(dir, 'manifest.webmanifest'), 'utf8'))
+  for (const [mode, color] of Object.entries(MANIFEST_COLORS))
+    writeFileSync(join(dir, `manifest-${mode}.webmanifest`), JSON.stringify({ ...main, theme_color: color, background_color: color }))
+}
+
 // Configuration de Vite (l'outil qui lance l'appli en développement et la "construit" pour la mise en ligne).
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -51,6 +65,12 @@ export default defineConfig(({ mode }) => ({
       generateBundle() {
         this.emitFile({ type: 'asset', fileName: 'app-version.json', source: JSON.stringify(androidVersion()) })
       },
+    },
+
+    mode !== 'native' && {
+      name: 'mediamwa-theme-manifests',
+      // Avant le service worker, qui garde aussi ces deux fichiers.
+      writeBundle: (options: { dir?: string }) => writeThemeManifests(options.dir ?? 'dist'),
     },
 
     // Mode « phone » (npm run dev:phone) : HTTPS avec un certificat auto-signé,
@@ -70,9 +90,9 @@ export default defineConfig(({ mode }) => ({
         description:
           'Scan, identify and shelve your music, books, movies and games. Scanne, identifie et range tes disques, livres, films et jeux.',
         lang: 'en',
-        // Pas de theme_color ici : Chrome (Android) en peint la barre de gestes du téléphone, une seule couleur pour le clair
-        // et le sombre, d'où une bande blanche sous les onglets en sombre (30/12/2026). Sans elle, la barre suit le téléphone.
-        // La barre d'état, elle, suit la balise theme-color de la page (services/appearance.ts).
+        // La même appli, quel que soit le manifeste (clair, sombre ou celui-ci).
+        id: '/',
+        // Manifeste du mode Auto : pas de theme_color, la barre de gestes suit alors le téléphone (30/12/2026).
         // « undefined » est voulu : sans cette ligne, vite-plugin-pwa met son vert par défaut.
         theme_color: undefined,
         // Fond de l'écran d'ouverture : celui de l'appli en clair.
