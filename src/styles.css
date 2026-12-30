@@ -206,7 +206,7 @@ a {
     padding-top: 4px;
   }
 }
-/* Bouton sans fond, à côté de la recherche ou des filtres d'un écran : 44 px de large, un peu moins sur un téléphone étroit. */
+/* Bouton sans fond, dans le bandeau (<Teleport to="#screen-tools">) ou à côté de la recherche ou des filtres d'un écran : 44 px de large, un peu moins sur un téléphone étroit. */
 .screen-tool {
   display: inline-flex;
   align-items: center;
