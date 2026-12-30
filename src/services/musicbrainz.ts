@@ -13,7 +13,15 @@ import { fuzzyTerms } from '../lib/fuzzy'
 
 const API = 'https://musicbrainz.org/ws/2'
 /** File d'attente MusicBrainz (exportée pour le diagnostic). */
-export const mbThrottle = new Throttle(1100)
+export const mbThrottle = new Throttle(1100, {
+  // Mesuré le 30/12/2026 : à une demande par 1,3 s, 6 sur 10 refusées (503, zone « global » : tout le site est saturé,
+  // pas notre adresse) ; sur 10 recherches, la réponse est venue au 3e ou 4e essai. MusicBrainz invite à revenir après 1 s (Retry-After: 1) :
+  // on insiste donc plus longtemps, toujours au rythme de la file. Au pire environ 15 s devant l'écran, 1 min en fond.
+  busyDelaysMs: {
+    high: [1500, 1500, 1500, 1500, 1500, 1500, 1500],
+    normal: [2000, 2000, 3000, 3000, 4000, 4000, 5000, 5000, 6000, 8000],
+  },
+})
 
 /** Identifiant MusicBrainz réservé aux compilations multi-artistes. */
 export const VARIOUS_ARTISTS_ID = '89ad4ac3-39f7-470e-963a-56509c546377'

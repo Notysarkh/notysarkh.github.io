@@ -441,9 +441,14 @@ export async function searchByText(artist: string, title: string): Promise<TextS
   const discogsRefused = dgAnswer.status === 'rejected' && dgAnswer.reason instanceof HttpError && dgAnswer.reason.status === 401
   if (dgAnswer.status === 'rejected' && !discogsRefused)
     warnings.push(t("{site} n'a pas répondu ({reason}).", { site: 'Discogs', reason: t(reason(dgAnswer)) }))
-  if (mbAnswer.status === 'rejected' && dgAnswer.status === 'rejected') throw new Error(warnings.join(' '))
   const mbGroups = mbAnswer.status === 'fulfilled' ? mbAnswer.value : []
   const dgResults = dgAnswer.status === 'fulfilled' ? dgAnswer.value : []
+  // MusicBrainz en panne et rien chez Discogs (ou pas de jeton) : une panne, à réessayer, pas « aucun résultat ».
+  if (mbAnswer.status === 'rejected' && !dgResults.length) {
+    // Jeton refusé : sans le dire ici, on croirait que seul MusicBrainz est en cause.
+    if (discogsRefused) warnings.push(t('Discogs refuse ton jeton : vérifie-le dans les Réglages.'))
+    throw new Error(warnings.join(' '))
+  }
   const candidates: Candidate[] = []
   const usedDiscogs = new Set<number>()
   for (const rg of mbGroups) {
