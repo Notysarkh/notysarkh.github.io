@@ -204,3 +204,10 @@
 - **Demande de l'utilisateur** : retirer « Place le code-barres dans le cadre » et poser la lampe et l'arrêt sur l'image, comme pour les photos. Vaut pour tous les écrans qui utilisent `BarcodeScanner.vue`.
 - Les deux caméras partagent le même style (`.cam-tools`, `.cam-tool` dans `styles.css`). Boutons en haut, réponse au scan en bas.
 - **Mode rafale** : jugé mal placé sous les boutons par l'utilisateur ; c'est un bouton sur l'image, au Scanner seulement, blanc quand il est actif. Place choisie par Claude.
+
+## Barre de gestes du téléphone (30/12/2026)
+
+- **Bug signalé par l'utilisateur** : bande blanche sous les onglets en mode sombre, sur le site installé (Android). Chrome la peint avec le `theme_color` du manifeste, une seule couleur pour le clair et le sombre.
+- **Correctif** : plus de `theme_color` dans le manifeste (`vite.config.ts`) ; la barre suit alors le mode du téléphone. La barre d'état suit toujours la balise `theme-color` de la page.
+- **Limite** : si le mode choisi dans l'appli diffère de celui du téléphone, la barre du bas garde la couleur du téléphone. La page ne peut pas la changer.
+- L'appli Google Play n'est pas concernée : la page y est dessinée jusqu'en bas de l'écran.
