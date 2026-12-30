@@ -25,6 +25,11 @@ function apply(a: Appearance) {
   if (a === 'auto') delete root.dataset.theme
   else root.dataset.theme = a === 'sombre' ? 'dark' : 'light'
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR_COLOR[isDark(a) ? 'dark' : 'light'])
+  // Site installé (Android) : la barre de gestes prend la couleur du manifeste, un par mode (vite.config.ts). Chrome ne le
+  // relit qu'une fois par jour environ. Pas de manifeste dans les applis Android et iPhone.
+  document
+    .querySelector('link[rel="manifest"]')
+    ?.setAttribute('href', a === 'auto' ? '/manifest.webmanifest' : `/manifest-${a}.webmanifest`)
   // Appli Android native : icônes de la barre d'état claires sur fond sombre, foncées sur fond clair.
   if (Capacitor.isNativePlatform())
     void SystemBars.setStyle({ style: isDark(a) ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})

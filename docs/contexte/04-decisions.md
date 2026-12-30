@@ -217,8 +217,9 @@
 ## Barre de gestes du téléphone (30/12/2026)
 
 - **Bug signalé par l'utilisateur** : bande blanche sous les onglets en mode sombre, sur le site installé (Android). Chrome la peint avec le `theme_color` du manifeste, une seule couleur pour le clair et le sombre.
-- **Correctif** : plus de `theme_color` dans le manifeste (`vite.config.ts`) ; la barre suit alors le mode du téléphone. La barre d'état suit toujours la balise `theme-color` de la page.
-- **Limite** : si le mode choisi dans l'appli diffère de celui du téléphone, la barre du bas garde la couleur du téléphone. La page ne peut pas la changer.
+- **Règle de l'utilisateur** : mode Clair = bande claire, mode Sombre = bande sombre, quel que soit le mode du téléphone.
+- **Correctif** : un manifeste par mode (`manifest-clair`, `manifest-sombre`, fabriqués par `vite.config.ts`), même `id` ; la page désigne celui du mode choisi. En Auto, le manifeste principal n'a pas de `theme_color` : la barre suit le téléphone. La barre d'état suit toujours la balise `theme-color` de la page.
+- **Limite** : après un changement de mode, Chrome met la barre à jour plus tard (il relit le manifeste une fois par jour environ). La page ne peut pas aller plus vite.
 - L'appli Google Play n'est pas concernée : la page y est dessinée jusqu'en bas de l'écran.
 
 ## Synchro Discogs dans « Partager » (30/12/2026)
