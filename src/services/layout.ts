@@ -155,9 +155,9 @@ export function insertionsFor(plan: Plan, cds: Cd[], media: MediaKind): (cd: Cd)
 
 /**
  * « C'est rangé » : enregistre la place du nouveau CD. Les CD situés à sa droite dans la même rangée
- * glissent d'une place ; rien d'autre ne bouge.
+ * glissent d'une place ; rien d'autre ne bouge. Renvoie de quoi annuler.
  */
-export async function placeCd(cd: Cd, ins: Insertion, plan: Plan): Promise<void> {
+export async function placeCd(cd: Cd, ins: Insertion, plan: Plan): Promise<() => Promise<void>> {
   const now = Date.now()
   await db.transaction('rw', db.cds, async () => {
     const neighbours = await db.cds.filter((c) => c.location?.slotId === ins.slot.id).toArray()
@@ -173,6 +173,19 @@ export async function placeCd(cd: Cd, ins: Insertion, plan: Plan): Promise<void>
       updatedAt: now,
     })
   })
+  return () =>
+    db.transaction('rw', db.cds, async () => {
+      const at = Date.now()
+      const placed = await db.cds.get(cd.id)
+      // Déplacé ou supprimé entre-temps : on n'y touche plus.
+      if (!placed?.location || placed.location.slotId !== ins.slot.id) return
+      const { position } = placed.location
+      await db.cds.update(cd.id, { location: undefined, shelvedAt: undefined, themeId: cd.themeId, updatedAt: at })
+      const right = await db.cds.filter((c) => c.location?.slotId === ins.slot.id && c.location.position > position).toArray()
+      await db.cds.bulkUpdate(
+        right.map((c) => ({ key: c.id, changes: { location: { ...c.location!, position: c.location!.position - 1 }, updatedAt: at } })),
+      )
+    })
 }
 
 /** Emplacement lisible d'un CD, ex. « Billy · niveau 3 · derrière · 12e CD en partant de la gauche ». */

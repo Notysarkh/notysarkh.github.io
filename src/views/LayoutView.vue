@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
 import { computed, ref } from 'vue'
+import CoverImage from '../components/CoverImage.vue'
 import FurnitureDiagram from '../components/FurnitureDiagram.vue'
 import ShelfIcon from '../components/ShelfIcon.vue'
 import ShelfModels from '../components/ShelfModels.vue'
-import T from '../components/T.vue'
-import { fmtDateTime, isOne, locale, plural, t } from '../i18n'
+import { isOne, locale, plural, t } from '../i18n'
 import { buildPlan } from '../classification/engine'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db, itemsOf } from '../db/database'
@@ -14,12 +14,17 @@ import { furnitureFor, furnitureWarnings, newFurniture, type FurnitureModel } fr
 import { newId } from '../db/database'
 import { itemLabel } from '../lib/media'
 import { useMedia } from '../composables/useMedia'
-import { applyLayout, computeLayout, countMoves, insertionsFor, placeCd } from '../services/layout'
+import type { Insertion } from '../layout/insertion'
+import { useAllItems } from '../services/allItems'
+import { applyLayout, computeLayout, countMoves, inFreeShelving, insertionsFor, placeCd } from '../services/layout'
+import { offerUndo } from '../services/undo'
 import { layoutAppliedAtFor, layoutOptionsFor, layoutOptionsKey, rulesFor, saveSetting, settings } from '../services/settings'
 import { kept } from '../services/screenState'
 
 // Écran « Rangement » : répartition des objets de l'univers en cours dans ses meubles, case par case.
-// « Appliquer » enregistre en une fois le classement (thèmes, écran Classement) et les emplacements.
+// Un seul bouton noir à la fois, celui de la situation (revue du 30/12/2026) : « Proposer les places » la première fois,
+// « Ranger en scannant » tant qu'il reste des objets à poser, « Scanner une étagère » pour un meuble déjà rangé.
+// « Tout réorganiser » recalcule tout et enregistre en une fois l'ordre (thèmes) et les emplacements.
 
 const { media, w } = useMedia()
 const cds = useLiveQuery(() => itemsOf(media.value), [] as Cd[])
@@ -51,12 +56,9 @@ const classOnly = computed(
     }).length,
 )
 const pending = computed(() => moves.value.total + classOnly.value)
-/** Places calculées, et rien n'a bougé depuis. */
-const upToDate = computed(() => !!appliedAtMs.value && !pending.value)
 
 const meters = (mm: number) => (mm / 1000).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const fillPct = computed(() => Math.round((layout.value.neededMm / Math.max(1, layout.value.capacityMm)) * 100))
-const appliedAt = computed(() => (appliedAtMs.value ? fmtDateTime(appliedAtMs.value) : null))
 
 // --- Options ---
 // Propres à cet univers : changer la marge des jeux ne touche pas au plan des CD.
@@ -70,17 +72,6 @@ function saveMargin() {
 function setNewSlot(v: boolean) {
   void saveSetting(layoutOptionsKey(media.value), { ...options.value, themeStartsNewSlot: v })
 }
-
-/** Changements depuis le dernier rangement appliqué, en une ligne. */
-const moveParts = computed(() => {
-  const m = moves.value
-  const p: string[] = []
-  if (m.added) p.push(plural(m.added, '{n} nouveau à placer', '{n} nouveaux à placer'))
-  if (m.otherRow) p.push(t('{n} à changer de rangée', { n: m.otherRow }))
-  if (m.shifted) p.push(plural(m.shifted, '{n} décalé d’une place', '{n} décalés d’une place'))
-  if (m.removed) p.push(t('{n} sans place', { n: m.removed }))
-  return p
-})
 
 // --- Rangée sélectionnée (détail des CD) ---
 const selected = kept('selected', ref<string>())
@@ -96,41 +87,75 @@ const themeColor = (cd: Cd) => {
 // --- Nouveaux CD à glisser à leur place (sans tout recalculer) ---
 // Les objets sans boîte n'ont jamais de place dans les meubles (rangés à part) : ils ne sont pas « nouveaux à ranger ».
 const unplaced = computed(() => cds.value.filter((cd) => !cd.location && !cd.noBox))
+const NEWS_SHOWN = 5
 const toInsert = computed(() => {
   if (!appliedAtMs.value) return []
-  const list = unplaced.value.slice(0, 30)
+  const list = unplaced.value.slice(0, NEWS_SHOWN)
   const findPlace = list.length ? insertionsFor(plan.value, cds.value, media.value) : undefined
   return list.map((cd) => ({ cd, ins: findPlace?.(cd) ?? null }))
 })
-const unplacedCount = computed(() => unplaced.value.length)
+/** Ceux qui ont une place, mais que tu n'as pas encore posés. */
+const waiting = computed(() => cds.value.filter((cd) => cd.location && !cd.shelvedAt && !cd.noBox && !inFreeShelving(cd)).length)
+const toShelve = computed(() => unplaced.value.length + waiting.value)
+const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
+/** « Billy · niveau 3 · après Untel » */
+const insertText = (ins: Insertion) =>
+  [
+    ins.slot.label,
+    ins.after
+      ? t('après « {name} »', { name: neighbour(ins.after) })
+      : ins.before
+        ? t('avant « {name} »', { name: neighbour(ins.before) })
+        : t('n° {n}', { n: ins.position }),
+  ].join(' · ')
+async function place(cd: Cd, ins: Insertion) {
+  offerUndo(t('« {name} » rangé', { name: cd.title }), await placeCd(cd, ins, plan.value))
+}
 const neighbour = (cd: Cd | undefined) => (cd ? itemLabel(cd) : '')
 /** « 22,5 » en français, « 22.5 » en anglais. */
 const cmText = (n: number) => n.toLocaleString(locale())
 
-// --- Les 3 étapes (revue UX du 13/12/2026) : 1. Meubles, 2. Ordre (calculer les places), 3. Ranger ---
-/** Un meuble pour cet univers, ou un meuble rangé sur place : l'étape 1 est faite. */
-const hasFurniture = computed(() => myFurniture.value.length > 0 || settings.furniture.some((f) => f.freeShelving))
-const step = computed(() => (!hasFurniture.value ? 1 : !appliedAtMs.value ? 2 : 3))
+// --- Meubles déjà rangés (« sur place ») : rien à calculer, l'appli note ce qui s'y trouve ---
+const all = useAllItems()
+const freeFurniture = computed(() =>
+  settings.furniture
+    .filter((f) => f.freeShelving)
+    .map((f) => ({ ...f, count: all.value.filter((c) => c.location?.furnitureId === f.id).length })),
+)
+const hasFurniture = computed(() => myFurniture.value.length > 0 || freeFurniture.value.length > 0)
+const onlyFree = computed(() => !myFurniture.value.length && freeFurniture.value.length > 0)
+
+// --- Les 3 étapes, au premier passage seulement : 1. Meubles, 2. Ordre, 3. Ranger ---
+const step = computed(() => (hasFurniture.value ? 2 : 1))
+const firstTime = computed(() => !onlyFree.value && (!hasFurniture.value || !appliedAtMs.value))
 const STEPS = [
   { n: 1, label: 'Meubles', to: '/rangement/meubles' },
   { n: 2, label: 'Ordre', to: '/classement' },
-  { n: 3, label: 'Ranger', to: '/rangement/ranger' },
+  { n: 3, label: 'Ranger', to: '' },
 ] as const
 const added = ref('')
 async function addFirst(model: FurnitureModel) {
   const f = newFurniture(model, newId(), settings.furniture, media.value)
   await saveSetting('furniture', [...JSON.parse(JSON.stringify(settings.furniture)), f])
-  added.value = t('« {name} » ajouté. Ses dimensions sont modifiables dans « Mes meubles ».', { name: f.name })
+  added.value = t('« {name} » ajouté. Ses dimensions sont modifiables dans « Meubles ».', { name: f.name })
 }
 
 // --- Application ---
 const applying = ref(false)
 const message = ref('')
 async function apply() {
+  // Rien ne permet de revenir en arrière : on prévient si des objets déjà posés doivent bouger.
+  const n = moves.value.shelvedToMove
+  if (
+    n &&
+    !window.confirm(plural(n, '{n} objet déjà rangé sera à déplacer. Continuer ?', '{n} objets déjà rangés seront à déplacer. Continuer ?'))
+  )
+    return
+  const again = !!appliedAtMs.value
   applying.value = true
   try {
     await applyLayout(plan.value, layout.value, media.value)
-    message.value = t('Places calculées : chaque {one} connaît maintenant son emplacement.', { one: w.value.one })
+    message.value = again ? t('✓ Places à jour') : ''
   } finally {
     applying.value = false
   }
@@ -139,17 +164,15 @@ async function apply() {
 
 <template>
   <main class="page stack">
-    <!-- Les 3 étapes, toujours visibles : où on en est, et ce qui vient ensuite. -->
-    <ol class="steps" :aria-label="t('Étapes du rangement')">
+    <!-- Premier passage : où on en est, et ce qui vient ensuite. -->
+    <ol v-if="firstTime" class="steps" :aria-label="t('Étapes du rangement')">
       <li
         v-for="s in STEPS"
         :key="s.n"
         :class="{ done: s.n < step, current: s.n === step }"
         :aria-current="s.n === step ? 'step' : undefined"
       >
-        <RouterLink v-if="s.n < 3 || step === 3" :to="s.to"
-          ><template v-if="s.n < step">✓ </template>{{ s.n }}. {{ t(s.label) }}</RouterLink
-        >
+        <RouterLink v-if="s.to" :to="s.to"><template v-if="s.n < step">✓ </template>{{ s.n }}. {{ t(s.label) }}</RouterLink>
         <span v-else>{{ s.n }}. {{ t(s.label) }}</span>
       </li>
     </ol>
@@ -159,7 +182,7 @@ async function apply() {
       <ShelfModels @pick="addFirst" />
       <RouterLink to="/rangement/meubles" class="small">{{ t('Autres modèles et dimensions sur mesure') }}</RouterLink>
     </section>
-    <p v-if="added" class="notice notice-ok small" role="status">{{ added }}</p>
+    <p v-if="added && firstTime" class="notice notice-ok small" role="status">{{ added }}</p>
 
     <div v-if="!cds.length" class="card stack">
       <p>{{ t('Scanne d’abord des {many} : l’appli calculera ensuite la place de chacun dans tes meubles.', { many: w.many }) }}</p>
@@ -167,54 +190,161 @@ async function apply() {
     </div>
 
     <template v-else-if="hasFurniture">
-      <!-- 1. Rangement : état, application, nouveaux à glisser, alertes -->
-      <details class="card group" open>
+      <!-- 1. Ce qu'il y a à faire -->
+      <section v-if="onlyFree" class="card stack">
+        <RouterLink v-for="f in freeFurniture" :key="f.id" class="free" :to="{ name: 'sur-place', query: { meuble: f.id } }">
+          <strong class="grow">{{ f.name }}</strong>
+          <span class="muted small">{{ plural(f.count, '{n} objet', '{n} objets') }}</span>
+          <Icon name="chevron-right" />
+        </RouterLink>
+        <p v-if="unplaced.length" class="small muted">{{ t('{what} sans place', { what: count(unplaced.length) }) }}</p>
+        <RouterLink class="btn btn-primary" to="/rangement/sur-place"><Icon name="layers" /> {{ t('Scanner une étagère') }}</RouterLink>
+      </section>
+
+      <section v-else-if="!appliedAtMs" class="card stack">
+        <h2 class="first-title">{{ count(plan.cdCount) }}</h2>
+        <button class="btn btn-primary" :disabled="applying" @click="apply">{{ t('Proposer les places') }}</button>
+      </section>
+
+      <section v-else-if="toShelve" class="card stack">
+        <h2 class="first-title">
+          {{
+            waiting ? t('{what} à ranger', { what: count(toShelve) }) : plural(toShelve, '{n} nouveau à ranger', '{n} nouveaux à ranger')
+          }}
+        </h2>
+        <ul v-if="toInsert.length" class="news">
+          <li v-for="x in toInsert" :key="x.cd.id">
+            <CoverImage :urls="x.cd.coverUrls" :photo="x.cd.coverPhoto" :label="x.cd.title" :size="44" />
+            <span class="grow">
+              <RouterLink :to="{ name: 'cd', params: { id: x.cd.id } }"
+                ><strong>{{ x.cd.title }}</strong></RouterLink
+              >
+              <span v-if="x.ins" class="small muted">{{ insertText(x.ins) }}</span>
+              <span v-if="x.ins && !x.ins.fits" class="small warn-text">{{
+                t('Rangée pleine : pousse le dernier dans la rangée suivante.')
+              }}</span>
+              <span v-if="!x.ins" class="small muted">{{
+                layout.placement.has(x.cd.id) ? t('Place à trouver : touche « Tout réorganiser ».') : t('Plus de place dans tes meubles.')
+              }}</span>
+            </span>
+            <button
+              v-if="x.ins"
+              class="btn btn-small"
+              :aria-label="t('Rangé : {title}', { title: x.cd.title })"
+              @click="place(x.cd, x.ins)"
+            >
+              {{ t('Rangé') }}
+            </button>
+          </li>
+        </ul>
+        <p v-if="unplaced.length > toInsert.length" class="small muted">
+          {{ plural(unplaced.length - toInsert.length, 'et {n} autre nouveau', 'et {n} autres nouveaux') }}
+        </p>
+        <RouterLink class="btn btn-primary" to="/rangement/ranger"><Icon name="scan" /> {{ t('Ranger en scannant') }}</RouterLink>
+      </section>
+      <p v-else class="notice notice-ok all-done" role="status">
+        <Icon name="check" /> <strong>{{ t('{what} : tout est rangé', { what: count(cds.length) }) }}</strong>
+      </p>
+
+      <p v-if="!onlyFree && layout.overflow.length" class="notice notice-warn small">
+        {{ t('Il manque de la place pour {what}.', { what: count(layout.overflow.length) }) }}
+      </p>
+
+      <!-- 2. Les meubles, dessinés -->
+      <details class="card group" :open="!onlyFree && !!appliedAtMs && !toShelve">
         <summary>
-          <Icon name="ruler" /> {{ t('Places') }}
-          <span class="muted small">
-            <template v-if="!appliedAt">· {{ t('places pas encore calculées') }}</template>
-            <template v-else-if="pending">· {{ plural(pending, '{n} changement', '{n} changements') }}</template>
-            <template v-else>· {{ t('à jour') }}</template>
-          </span>
+          <ShelfIcon /> {{ t('Meubles') }} <span class="muted small">({{ myFurniture.length + freeFurniture.length }})</span>
         </summary>
         <div class="stack group-body">
-          <!-- Une ligne de chiffres, une ligne de changements, puis les actions sur une seule ligne. -->
-          <p class="small summary">
-            <strong>{{ plan.cdCount }} {{ isOne(plan.cdCount) ? w.one : w.many }}</strong> · {{ meters(layout.neededMm) }} /
-            {{ meters(layout.capacityMm) }} m ({{ fillPct }} %)<template v-if="appliedAt">
-              · {{ t('calculé le {date}', { date: appliedAt }) }}</template
-            >
+          <p v-if="myFurniture.length" class="small muted">
+            {{ meters(layout.neededMm) }} / {{ meters(layout.capacityMm) }} m ({{ fillPct }} %)
           </p>
-          <p v-if="layout.overflow.length" class="notice notice-danger small">
-            <strong>{{ t('Surcharge :') }}</strong> {{ t('{n} {many} sans place.', { n: layout.overflow.length, many: w.many }) }}
-          </p>
-          <p v-if="appliedAt && pending" class="small summary">
-            {{ [...moveParts, ...(classOnly ? [plural(classOnly, '{n} changement de thème', '{n} changements de thème')] : [])].join(' · ')
-            }}<template v-if="moves.shelvedToMove">
-              · <strong>{{ plural(moves.shelvedToMove, '{n} déjà rangé à déplacer', '{n} déjà rangés à déplacer') }}</strong></template
-            >
-          </p>
-
-          <div class="row actions">
-            <button class="btn grow" :class="{ 'btn-primary': !upToDate }" :disabled="applying || upToDate" @click="apply">
-              {{ t('✓ Calculer les places') }}
-            </button>
-            <RouterLink class="btn" to="/imprimer/plan" :aria-label="t('Plan imprimable')"
-              ><Icon name="printer" /> {{ t('Plan') }}</RouterLink
-            >
-            <RouterLink class="btn" to="/imprimer/etiquettes" :aria-label="t('Étiquettes intercalaires')"
-              ><Icon name="tag" /> {{ t('Étiquettes') }}</RouterLink
-            >
-          </div>
-          <!-- Places à jour : la suite, c'est ranger. -->
-          <RouterLink v-if="appliedAt" class="btn" :class="{ 'btn-primary': upToDate }" to="/rangement/ranger"
-            ><Icon name="scan" /> {{ t('Ranger ma pile') }}</RouterLink
-          >
-          <RouterLink v-if="settings.furniture.some((f) => f.freeShelving)" class="btn" to="/rangement/sur-place"
+          <section v-for="f in myFurniture" :key="f.id" class="stack">
+            <h2 class="sub">{{ f.name }}</h2>
+            <p v-for="fw in furnitureWarnings(f)" :key="fw" class="small muted warn"><Icon name="warning" /> {{ fw }}</p>
+            <FurnitureDiagram :furniture="f" :slots="layout.slots" :selected="selected" @select="select" />
+            <div v-if="selectedContent && selectedContent.slot.furnitureId === f.id" class="card detail">
+              <div class="row">
+                <strong class="grow">{{ selectedContent.slot.label }}</strong>
+                <button class="btn btn-small" @click="selected = undefined">{{ t('Fermer') }}</button>
+              </div>
+              <p class="small muted">
+                {{ selectedContent.cds.length }} {{ isOne(selectedContent.cds.length) ? w.one : w.many }} ·
+                {{ Math.round(selectedContent.usedMm / 10) }} / {{ Math.round(selectedContent.slot.capacityMm / 10) }} cm ·
+                {{ t('de gauche à droite :') }}
+              </p>
+              <ol class="small cds">
+                <li v-for="cd in selectedContent.cds" :key="cd.id">
+                  <span class="dot" :style="{ background: themeColor(cd) }"></span>
+                  <RouterLink :to="{ name: 'cd', params: { id: cd.id } }">{{ neighbour(cd) }}</RouterLink>
+                  <span v-if="cd.year" class="muted"> ({{ cd.year }})</span>
+                </li>
+              </ol>
+            </div>
+          </section>
+          <RouterLink v-if="freeFurniture.length && !onlyFree" class="btn" to="/rangement/sur-place"
             ><Icon name="layers" /> {{ t('Scanner une étagère') }}</RouterLink
           >
-          <p v-if="message" class="notice notice-ok small" role="status">{{ message }}</p>
+          <details v-if="layout.tooTall.length" class="sub">
+            <summary>{{ t('Trop hauts pour leur case ({n})', { n: layout.tooTall.length }) }}</summary>
+            <p class="small muted">{{ t('Remonte la tablette, corrige la hauteur, ou passe le meuble en « Couchés ».') }}</p>
+            <ul class="small plain">
+              <li v-for="th in layout.tooTall.slice(0, 50)" :key="th.cd.id">
+                <RouterLink :to="{ name: 'cd', params: { id: th.cd.id } }">{{ neighbour(th.cd) }}</RouterLink> :
+                {{
+                  (th.lying ? t('{h} cm de large (couché) pour {s} cm ({slot})') : t('{h} cm pour {s} cm ({slot})'))
+                    .replace('{h}', cmText(th.heightCm))
+                    .replace('{s}', cmText(th.shelfCm))
+                    .replace('{slot}', th.slotLabel)
+                }}
+              </li>
+            </ul>
+          </details>
+          <details v-if="layout.apart.length" class="sub">
+            <summary><Icon name="box" /> {{ t('Sans boîte, rangés à part ({n})', { n: layout.apart.length }) }}</summary>
+            <p class="small muted">{{ t('Hors meubles. Décoche « Sans boîte » sur la fiche pour les y remettre.') }}</p>
+            <ul class="small plain">
+              <li v-for="cd in layout.apart" :key="cd.id">
+                <RouterLink :to="{ name: 'cd', params: { id: cd.id } }">{{ neighbour(cd) }}</RouterLink>
+              </li>
+            </ul>
+          </details>
+          <RouterLink class="btn" to="/rangement/meubles"><Icon name="pencil" /> {{ t('Modifier les meubles') }}</RouterLink>
+        </div>
+      </details>
 
+      <!-- 3. L'ordre : où commence et où finit chaque thème -->
+      <details v-if="!onlyFree" class="card group">
+        <summary>
+          <Icon name="palette" /> {{ t('Ordre') }}
+          <span class="muted small">({{ plural(layout.themeRanges.length, '{n} thème', '{n} thèmes') }})</span>
+        </summary>
+        <div class="stack group-body">
+          <ul class="legend">
+            <li v-for="r in layout.themeRanges" :key="r.theme.id">
+              <span class="dot" :style="{ background: r.theme.color }"></span>
+              <span class="grow">
+                <strong>{{ r.theme.name }}</strong> <span class="muted">({{ r.cdCount }})</span><br />
+                <span class="small muted">
+                  {{ layout.slots[r.from].slot.label }}<template v-if="r.to !== r.from"> → {{ layout.slots[r.to].slot.label }}</template>
+                </span>
+              </span>
+            </li>
+          </ul>
+          <details v-if="layout.cuts.length" class="sub">
+            <summary>
+              {{
+                media === 'cd'
+                  ? plural(layout.cuts.length, '{n} artiste sur plusieurs rangées', '{n} artistes sur plusieurs rangées')
+                  : t('{n} {creators} sur plusieurs rangées', { n: layout.cuts.length, creators: w.creators })
+              }}
+            </summary>
+            <ul class="small plain">
+              <li v-for="c in layout.cuts" :key="c.label + c.slotLabels[0]">
+                <strong>{{ c.label }}</strong> : {{ c.slotLabels.join(' → ') }}
+              </li>
+            </ul>
+          </details>
           <details class="sub">
             <summary>
               {{ layout.suggestions.length ? t('Options et conseils ({n})', { n: layout.suggestions.length }) : t('Options') }}
@@ -246,135 +376,22 @@ async function apply() {
               </ul>
             </div>
           </details>
-
-          <section v-if="toInsert.length" class="stack">
-            <h2 class="sub">{{ t('Nouveaux à ranger ({n})', { n: unplacedCount }) }}</h2>
-            <ul class="plain inserts">
-              <li v-for="x in toInsert" :key="x.cd.id" class="stack">
-                <RouterLink :to="{ name: 'cd', params: { id: x.cd.id } }"
-                  ><strong>{{ neighbour(x.cd) }}</strong></RouterLink
-                >
-                <template v-if="x.ins">
-                  <span class="small">
-                    <Icon name="pin" /> {{ t('{slot}, place n° {n}', { slot: x.ins.slot.label, n: x.ins.position }) }}
-                    <template v-if="x.ins.after"><br />{{ t('après « {name} »', { name: neighbour(x.ins.after) }) }}</template>
-                    <template v-if="x.ins.before"><br />{{ t('avant « {name} »', { name: neighbour(x.ins.before) }) }}</template>
-                  </span>
-                  <span v-if="!x.ins.fits" class="small notice notice-warn">{{
-                    t('Rangée pleine : pousse le dernier dans la rangée suivante.')
-                  }}</span>
-                  <button class="btn btn-small" @click="placeCd(x.cd, x.ins, plan)">{{ t('✓ C’est rangé') }}</button>
-                </template>
-                <span v-else class="small muted">{{ t('Pas de voisin rangé : applique le rangement.') }}</span>
-              </li>
-            </ul>
-          </section>
-
-          <details v-if="layout.tooTall.length" class="sub">
-            <summary>{{ t('Trop hauts pour leur case ({n})', { n: layout.tooTall.length }) }}</summary>
-            <p class="small muted">{{ t('Remonte la tablette, corrige la hauteur, ou passe le meuble en « Couchés ».') }}</p>
-            <ul class="small plain">
-              <li v-for="th in layout.tooTall.slice(0, 50)" :key="th.cd.id">
-                <RouterLink :to="{ name: 'cd', params: { id: th.cd.id } }">{{ neighbour(th.cd) }}</RouterLink> :
-                {{
-                  (th.lying ? t('{h} cm de large (couché) pour {s} cm ({slot})') : t('{h} cm pour {s} cm ({slot})'))
-                    .replace('{h}', cmText(th.heightCm))
-                    .replace('{s}', cmText(th.shelfCm))
-                    .replace('{slot}', th.slotLabel)
-                }}
-              </li>
-            </ul>
-          </details>
-          <details v-if="layout.apart.length" class="sub">
-            <summary><Icon name="box" /> {{ t('Sans boîte, rangés à part ({n})', { n: layout.apart.length }) }}</summary>
-            <p class="small muted">{{ t('Hors meubles. Décoche « Sans boîte » sur la fiche pour les y remettre.') }}</p>
-            <ul class="small plain">
-              <li v-for="cd in layout.apart" :key="cd.id">
-                <RouterLink :to="{ name: 'cd', params: { id: cd.id } }">{{ neighbour(cd) }}</RouterLink>
-              </li>
-            </ul>
-          </details>
-          <details v-if="layout.cuts.length" class="sub">
-            <summary>
-              {{
-                media === 'cd'
-                  ? plural(layout.cuts.length, '{n} artiste sur plusieurs rangées', '{n} artistes sur plusieurs rangées')
-                  : t('{n} {creators} sur plusieurs rangées', { n: layout.cuts.length, creators: w.creators })
-              }}
-            </summary>
-            <ul class="small plain">
-              <li v-for="c in layout.cuts" :key="c.label + c.slotLabels[0]">
-                <strong>{{ c.label }}</strong> : {{ c.slotLabels.join(' → ') }}
-              </li>
-            </ul>
-          </details>
-          <details v-if="layout.overflow.length" class="sub">
-            <summary>{{ t('{n} {many} sans place', { n: layout.overflow.length, many: w.many }) }}</summary>
-            <ul class="small plain">
-              <li v-for="cd in layout.overflow" :key="cd.id">{{ neighbour(cd) }}</li>
-            </ul>
-          </details>
+          <RouterLink class="btn" to="/classement"><Icon name="pencil" /> {{ t('Modifier l’ordre') }}</RouterLink>
         </div>
       </details>
 
-      <!-- 2. Meubles : le plan de chaque meuble, case par case -->
       <details class="card group">
-        <summary>
-          <ShelfIcon /> {{ t('Meubles') }} <span class="muted small">({{ myFurniture.length }})</span>
-        </summary>
-        <div class="stack group-body">
-          <p v-if="!myFurniture.length" class="notice notice-warn small">
-            <T k="Aucun meuble pour les {many} : attribue-en un dans {link}." :params="{ many: w.many }"
-              ><template #link
-                ><RouterLink to="/rangement/meubles">{{ t('Mes meubles') }}</RouterLink></template
-              ></T
-            >
-          </p>
-          <section v-for="f in myFurniture" :key="f.id" class="stack">
-            <h2 class="sub">{{ f.name }}</h2>
-            <p v-for="fw in furnitureWarnings(f)" :key="fw" class="small muted warn"><Icon name="warning" /> {{ fw }}</p>
-            <FurnitureDiagram :furniture="f" :slots="layout.slots" :selected="selected" @select="select" />
-            <div v-if="selectedContent && selectedContent.slot.furnitureId === f.id" class="card detail">
-              <div class="row">
-                <strong class="grow">{{ selectedContent.slot.label }}</strong>
-                <button class="btn btn-small" @click="selected = undefined">{{ t('Fermer') }}</button>
-              </div>
-              <p class="small muted">
-                {{ selectedContent.cds.length }} {{ isOne(selectedContent.cds.length) ? w.one : w.many }} ·
-                {{ Math.round(selectedContent.usedMm / 10) }} / {{ Math.round(selectedContent.slot.capacityMm / 10) }} cm ·
-                {{ t('de gauche à droite :') }}
-              </p>
-              <ol class="small cds">
-                <li v-for="cd in selectedContent.cds" :key="cd.id">
-                  <span class="dot" :style="{ background: themeColor(cd) }"></span>
-                  <RouterLink :to="{ name: 'cd', params: { id: cd.id } }">{{ neighbour(cd) }}</RouterLink>
-                  <span v-if="cd.year" class="muted"> ({{ cd.year }})</span>
-                </li>
-              </ol>
-            </div>
-          </section>
+        <summary><Icon name="printer" /> {{ t('Imprimer') }}</summary>
+        <div class="row group-body">
+          <RouterLink class="btn grow" to="/imprimer/plan">{{ t('Plan') }}</RouterLink>
+          <RouterLink class="btn grow" to="/imprimer/etiquettes">{{ t('Étiquettes') }}</RouterLink>
         </div>
       </details>
 
-      <!-- 3. Thèmes : où commence et où finit chaque thème -->
-      <details class="card group">
-        <summary>
-          <Icon name="palette" /> {{ t('Thèmes') }} <span class="muted small">({{ layout.themeRanges.length }})</span>
-        </summary>
-        <div class="group-body">
-          <ul class="legend">
-            <li v-for="r in layout.themeRanges" :key="r.theme.id">
-              <span class="dot" :style="{ background: r.theme.color }"></span>
-              <span class="grow">
-                <strong>{{ r.theme.name }}</strong> <span class="muted">({{ r.cdCount }})</span><br />
-                <span class="small muted">
-                  {{ layout.slots[r.from].slot.label }}<template v-if="r.to !== r.from"> → {{ layout.slots[r.to].slot.label }}</template>
-                </span>
-              </span>
-            </li>
-          </ul>
-        </div>
-      </details>
+      <template v-if="!onlyFree">
+        <button v-if="appliedAtMs && pending" class="btn" :disabled="applying" @click="apply">{{ t('Tout réorganiser') }}</button>
+        <p v-if="message && !pending" class="small muted" role="status">{{ message }}</p>
+      </template>
     </template>
   </main>
 </template>
@@ -413,9 +430,6 @@ async function apply() {
 .first-title {
   margin: 0;
   font-size: 1.1rem;
-}
-.summary {
-  margin: 0;
 }
 
 .legend {
@@ -459,13 +473,39 @@ async function apply() {
   vertical-align: middle;
 }
 
-.inserts li {
-  gap: 4px;
-  padding: 8px 0;
-  border-top: 1px solid var(--border);
+.news {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.inserts .btn {
-  align-self: flex-start;
+.news li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.news .grow {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.warn-text {
+  color: var(--warn);
+}
+.free {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  text-decoration: none;
+}
+.all-done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .plain {
   margin: 8px 0 0;
@@ -477,17 +517,6 @@ h2 {
 h2.sub {
   margin: 0;
   font-size: 1rem;
-}
-/* Sur un petit écran, les boutons passent à la ligne au lieu d'être coupés. */
-.actions {
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.actions .btn {
-  flex: 1 0 auto;
-  padding-left: 10px;
-  padding-right: 10px;
-  white-space: nowrap;
 }
 .opts {
   gap: 8px;

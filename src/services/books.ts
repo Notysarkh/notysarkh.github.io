@@ -407,7 +407,7 @@ export function bookDraftFromBnf(r: BnfRecord, isbn?: string): CdDraft {
     confidence: genres.length ? 95 : 85,
     confidenceReasons: [
       code ? 'Reconnu par la BnF (ISBN)' : 'Trouvé dans le catalogue de la BnF',
-      ...(genres.length ? [] : ['Genre non trouvé : choisis-le dans Classement']),
+      ...(genres.length ? [] : ['Genre non trouvé : choisis-le dans « Ordre »']),
     ],
     source: 'bnf',
     bnfArk: r.ark,
@@ -468,7 +468,7 @@ export function bookDraftFromOpenLibrary(b: OlBook, isbn: string): CdDraft {
     confidence: 75,
     confidenceReasons: [
       'Reconnu par Open Library (inconnu de la BnF) : vérifie la fiche',
-      ...(genres.length ? [] : ['Genre non trouvé : choisis-le dans Classement']),
+      ...(genres.length ? [] : ['Genre non trouvé : choisis-le dans « Ordre »']),
     ],
     source: 'openlibrary',
   }

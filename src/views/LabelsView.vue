@@ -71,7 +71,7 @@ const MODES: Record<LabelMode, string> = {
         </button>
       </div>
       <p v-if="!labels.length" class="notice notice-warn">
-        {{ t('Aucun {one} n’a d’emplacement : applique d’abord le rangement.', { one: w.one }) }}
+        {{ t('Aucun {one} n’a de place : dans Rangement, touche « Proposer les places ».', { one: w.one }) }}
       </p>
       <p v-else class="small muted">
         {{ t('À l’impression : A4, échelle 100 %, marges par défaut.') }}

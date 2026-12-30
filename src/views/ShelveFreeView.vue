@@ -93,13 +93,15 @@ const { furnitureId, level, step, way, slotIndex } = toRefs(session)
 const plain = (list: Furniture[]) => JSON.parse(JSON.stringify(list)) as Furniture[]
 /** Ce meuble se range désormais sur place : l'appli n'y calcule plus rien, les places déjà notées restent. */
 async function useFurniture(f: Furniture) {
+  if (!window.confirm(t('« {name} » est déjà rangé ? L’appli notera ce qui y est, et n’y proposera plus de places.', { name: f.name })))
+    return
   const set = (free: true | undefined) =>
     saveSetting(
       'furniture',
       plain(settings.furniture).map((x) => (x.id === f.id ? { ...x, freeShelving: free } : x)),
     )
   await set(true)
-  offerUndo(t('« {name} » : rangé sur place', { name: f.name }), () => set(undefined))
+  offerUndo(t('« {name} » : déjà rangé', { name: f.name }), () => set(undefined))
 }
 async function addFurniture(model: FurnitureModel) {
   const f = { ...newFurniture(model, newId(), settings.furniture, currentMedia()), freeShelving: true }

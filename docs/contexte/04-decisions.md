@@ -177,6 +177,11 @@
 - **La même pastille partout** (demande du 30/12/2026, `components/UniversePill.vue`) : les écrans qui couvrent tous les univers et qu'on peut filtrer (Statistiques, À remplir, Mes manques, Mes envies, Ce soir, Historique) l'ont aussi, avec « Tous » ; ils appellent `useUniverseFilter` (`services/universeFilter.ts`), et leur choix ne change pas l'univers en cours. Dans un formulaire (Importer, Ajouter une envie, Brocante), elle est à sa place dans la page, avec le nom de l'univers. Plus de rangée de pastilles.
 - **Lignes d'état** (`components/StatusLines.vue`) : la ligne bleue d'une recherche en cours (demande du 30/12/2026) et « Hors connexion » sont au-dessus des onglets, pour ne plus pousser le bandeau. Leur hauteur est comprise dans `--nav-height` ; la hauteur des onglets seuls est `--tab-height`.
 - **Rangement** : les étapes 1 et 2 ouvrent « Mes meubles » et « Classement », leurs deux boutons ont disparu ; la carte « Rangement » s'appelle « Places ».
+- **Rangement remis au clair** (choix du 30/12/2026, option A de la revue ; ensuite l'option B, le meuble dessiné au centre) :
+  - un seul bouton noir, celui de la situation : « Proposer les places », « Ranger en scannant » ou « Scanner une étagère » ;
+  - les 3 étapes ne s'affichent qu'au premier passage ;
+  - « Tout réorganiser » (ancien « Calculer les places ») est secondaire, et prévient si des objets déjà rangés doivent bouger ;
+  - un seul mot, « Ordre », pour l'ancien « Classement » ; un meuble est « à ranger » ou « déjà rangé » (ancien « sur place »).
 - **Mwa** : toujours à la même place et de la même taille, accueil compris (demande du 30/12/2026). 52 px dans un bandeau de 56 (choix du 30/12/2026 ; écartées : 44 px, et 60 px avec un bandeau plus haut). Tous les titres ont la même taille : un titre fait environ 12 lettres au plus, et les boutons propres à un écran vont dans la page, à côté de la recherche ou des filtres (`.screen-tool`), pas dans le bandeau. Elle est aussi sur les fiches, et reste dans les écrans vides ou en recherche, où son regard dit quelque chose.
 
 ## Couleurs de l'écran Scanner (29/12/2026)

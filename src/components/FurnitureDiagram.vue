@@ -38,7 +38,7 @@ const pct = (s: SlotContent) => Math.round((s.usedMm / s.slot.capacityMm) * 100)
       <template v-for="level in furniture.levels" :key="level">
         <div v-for="column in furniture.columns" :key="`${level}-${column}`" class="case">
           <span class="case-name"
-            >Niv. {{ level }}<template v-if="furniture.columns > 1"> · {{ column }}</template></span
+            >{{ t('Niv. {n}', { n: level }) }}<template v-if="furniture.columns > 1"> · {{ column }}</template></span
           >
           <div v-if="!byCase.get(`${level}-${column}`)" class="reserved">{{ t('réservée') }}</div>
           <button

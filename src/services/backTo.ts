@@ -37,7 +37,7 @@ function parentsOf(route: RouteLocationNormalizedLoaded): BackTarget[] {
         ? [{ to: '/rangement/sur-place', label: t('Scanner une étagère') }]
         : [shelving, scan, { to: '/rangement/meubles', label: t('Mes meubles') }]
     case 'themes':
-      return [{ to: '/classement', label: t('Classement') }]
+      return [{ to: '/classement', label: t('Ordre') }]
     case 'consoles':
       // Premier passage : il faut d'abord choisir ses consoles.
       return settings.platformsSetupDone && currentMedia() === 'jeu' ? [{ to: '/classement/themes', label: t('Thèmes') }] : []

@@ -99,6 +99,32 @@ const HELP: Record<string, () => ScreenHelp> = {
       },
     ],
   }),
+  rangement: () => ({
+    icon: 'box',
+    title: t('Rangement : mode d’emploi'),
+    steps: [
+      {
+        icon: 'layers',
+        title: t('Meuble à ranger'),
+        text: t('L’appli propose une place à chaque objet, thème par thème. Tu les poses ensuite, en les scannant.'),
+      },
+      {
+        icon: 'camera',
+        title: t('Meuble déjà rangé'),
+        text: t('Touche « Scanner une étagère » : l’appli note ce qui y est, sans rien déplacer.'),
+      },
+      {
+        icon: 'new',
+        title: t('Un nouvel objet'),
+        text: t('Sa place s’affiche en haut. « Rangé » le note, le reste ne bouge pas.'),
+      },
+      {
+        icon: 'repeat',
+        title: t('Tout réorganiser'),
+        text: t('Refait toutes les places, après un changement de meuble ou d’ordre. Des objets déjà rangés peuvent être à déplacer.'),
+      },
+    ],
+  }),
   'sur-place': () => ({
     icon: 'layers',
     title: t('Scanner une étagère : mode d’emploi'),

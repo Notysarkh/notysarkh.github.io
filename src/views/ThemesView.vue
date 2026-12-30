@@ -20,7 +20,7 @@ import { normalizeText } from '../lib/text'
 import { moveCdThemeChoices, resetRules, saveRules } from '../services/classification'
 import { offerUndo } from '../services/undo'
 import { currentMedia, rulesFor } from '../services/settings'
-import { t } from '../i18n'
+import { isOne, t } from '../i18n'
 import { kept } from '../services/screenState'
 
 // Écran « Thèmes et règles » : renommer, réordonner, fusionner, scinder les thèmes,
@@ -280,7 +280,9 @@ const SORTS: Record<ThemeSort, string> =
         <div class="row head">
           <input v-model="th.color" type="color" class="color" :aria-label="t('Couleur de {name}', { name: th.name })" @change="commit" />
           <input v-model="th.name" class="grow name" :aria-label="t('Nom du thème {name}', { name: th.name })" @change="commit" />
-          <span class="muted small count">{{ countByTheme.get(th.id) ?? 0 }} {{ info.many }}</span>
+          <span class="muted small count"
+            >{{ countByTheme.get(th.id) ?? 0 }} {{ isOne(countByTheme.get(th.id) ?? 0) ? info.one : info.many }}</span
+          >
           <template v-if="!consoleTheme(th.id)">
             <button class="btn btn-small" :disabled="i === 0" :aria-label="t('Monter')" @click="move(i, -1)">↑</button>
             <button class="btn btn-small" :disabled="i === rules.themes.length - 1" :aria-label="t('Descendre')" @click="move(i, 1)">
@@ -369,8 +371,8 @@ const SORTS: Record<ThemeSort, string> =
       <p v-if="!overrides.length" class="small muted">
         {{
           isCd
-            ? t('Aucun. Pour forcer un artiste, choisis son thème dans l’écran Classement.')
-            : t('Aucun. Pour forcer un auteur ou une série, choisis son thème dans l’écran Classement.')
+            ? t('Aucun. Pour forcer un artiste, choisis son thème dans l’écran Ordre.')
+            : t('Aucun. Pour forcer un auteur ou une série, choisis son thème dans l’écran Ordre.')
         }}
       </p>
       <ul class="plain">
