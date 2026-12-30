@@ -117,7 +117,9 @@ function next(done: Cd) {
   <main class="page stack">
     <p class="small muted">
       {{ t('{n} à ranger sur {total}.', { n: toShelve, total: noBarcode.length }) }}
-      <template v-if="!layoutAppliedAtFor(media)"> {{ t('Applique d’abord le rangement pour connaître leur place.') }}</template>
+      <template v-if="!layoutAppliedAtFor(media)">
+        {{ t('Pas encore de place : dans Rangement, touche « Proposer les places ».') }}</template
+      >
     </p>
 
     <!-- Étapes et bouton « Filtres » sur une ligne ; filtres repliés (revue du 17/12/2026). -->

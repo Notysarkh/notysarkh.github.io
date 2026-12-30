@@ -180,7 +180,7 @@ export function filmDraftFromBnf(r: BnfRecord, ean?: string): CdDraft {
     confidence: genres.length ? 95 : 85,
     confidenceReasons: [
       code ? 'Reconnu par la BnF (code-barres)' : 'Trouvé dans le catalogue de la BnF',
-      ...(genres.length ? [] : ['Genre non trouvé : choisis-le dans Classement (ou ajoute ta clé TMDB)']),
+      ...(genres.length ? [] : ['Genre non trouvé : choisis-le dans « Ordre » (ou ajoute ta clé TMDB)']),
     ],
     source: 'bnf',
     bnfArk: r.ark,

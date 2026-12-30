@@ -105,7 +105,7 @@ const print = () => printPage()
         >
       </div>
       <p v-if="!placedCount" class="notice notice-warn">
-        {{ t('Aucun {one} n’a d’emplacement : applique d’abord le rangement.', { one: w.one }) }}
+        {{ t('Aucun {one} n’a de place : dans Rangement, touche « Proposer les places ».', { one: w.one }) }}
       </p>
     </div>
 
@@ -158,7 +158,7 @@ const print = () => printPage()
 
     <section v-for="b in freeBlocks" :key="b.furniture.id" class="furniture" :class="{ 'new-page': pagePerFurniture }">
       <h2>
-        {{ b.furniture.name }} <span class="small muted">· {{ t('sur place, tous univers') }}</span>
+        {{ b.furniture.name }} <span class="small muted">· {{ t('déjà rangé, tous univers') }}</span>
       </h2>
       <div class="rows">
         <article v-for="r in b.rows" :key="r.slot.id" class="row-block">

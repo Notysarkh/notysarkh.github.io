@@ -100,6 +100,11 @@ test('sans meuble rangé sur place : on le choisit ici, et la photo part dans l�
   await setSetting(page, 'anthropicKey', 'local-test-placeholder')
   await setSetting(page, 'lastMedia', 'livre')
   await page.goto('/#/rangement/sur-place')
+  // Le mode du meuble change : une question d'abord.
+  page.once('dialog', (d) => void d.dismiss())
+  await page.getByRole('button', { name: 'Billy TEST' }).click()
+  await expect(page.getByRole('link', { name: /Niveau 1/ })).toHaveCount(0)
+  page.once('dialog', (d) => void d.accept())
   await page.getByRole('button', { name: 'Billy TEST' }).click()
   await page.getByRole('link', { name: /Niveau 1/ }).click()
   await page.getByRole('button', { name: 'Photographier la rangée' }).click()

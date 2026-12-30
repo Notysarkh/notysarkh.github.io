@@ -131,11 +131,11 @@ async function unshelve() {
 
     <p v-else-if="inFreeShelving(cd)" class="notice">
       <Icon name="layers" />
-      {{ t('Rangé sur place : {where}.', { where: locationLabel(cd) ?? '' }) }}
+      {{ t('Déjà en place : {where}.', { where: locationLabel(cd) ?? '' }) }}
     </p>
 
     <p v-else-if="!info" class="notice notice-warn">
-      {{ t('Pas encore d’emplacement : applique d’abord le rangement.', { one: w.one }) }}
+      {{ t('Pas encore de place : dans Rangement, touche « Proposer les places ».') }}
     </p>
 
     <template v-else>

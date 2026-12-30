@@ -108,7 +108,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
       <section class="card stack">
         <p class="small muted summary">
           {{ count(plan.cdCount) }} · {{ plural(realThemes.length, '{n} thème', '{n} thèmes') }}
-          <template v-if="appliedAt"> · {{ t('dernier classement appliqué le {date}', { date: appliedAt }) }}</template>
+          <template v-if="appliedAt"> · {{ t('places du {date}', { date: appliedAt }) }}</template>
         </p>
         <div class="bar" aria-hidden="true">
           <span
@@ -119,7 +119,7 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
           ></span>
         </div>
         <p v-if="changes.theme || changes.order || !appliedAt" class="small">
-          <template v-if="!appliedAt">{{ t('Ce classement n’a pas encore été appliqué.') }}</template>
+          <template v-if="!appliedAt">{{ t('Les places ne sont pas encore proposées.') }}</template>
           <template v-else>
             {{
               changes.order
@@ -128,9 +128,9 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
             }}
           </template>
         </p>
-        <p v-else class="small muted">{{ t('✓ Le classement appliqué est à jour.') }}</p>
+        <p v-else class="small muted">{{ t('✓ Places à jour') }}</p>
         <RouterLink v-if="changes.theme || changes.order || !appliedAt" class="btn btn-primary" to="/rangement">
-          {{ t('Calculer les places dans Rangement →') }}
+          {{ t('Voir dans Rangement →') }}
         </RouterLink>
       </section>
 

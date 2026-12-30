@@ -7,6 +7,7 @@ import {
   furnitureCapacity,
   furnitureFor,
   newFurniture,
+  furnitureTip,
   furnitureWarnings,
   MODELS,
   ORIENTATIONS,
@@ -136,7 +137,7 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
 
 <template>
   <main class="page stack">
-    <p class="small muted">
+    <p v-if="total" class="small muted">
       {{ t('Capacité : ≈ {n} CD.', { n: total }) }}
     </p>
 
@@ -165,10 +166,10 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         </p>
 
         <label class="field">
-          {{ t('Rangement') }}
+          {{ t('Ce meuble est') }}
           <select :value="f.freeShelving ? 'libre' : 'theme'" @change="setFree(f, ($event.target as HTMLSelectElement).value === 'libre')">
-            <option value="theme">{{ t('Par thème : l’appli calcule les places') }}</option>
-            <option value="libre">{{ t('Sur place : je scanne ce qui y est') }}</option>
+            <option value="theme">{{ t('À ranger : l’appli propose les places') }}</option>
+            <option value="libre">{{ t('Déjà rangé : je note ce qui y est') }}</option>
           </select>
         </label>
         <p v-if="f.freeShelving" class="small muted">
@@ -232,6 +233,8 @@ const modelNote = computed(() => MODELS.find((m) => m.key === modelKey.value)?.n
         <ul v-if="furnitureWarnings(f).length" class="warnings small">
           <li v-for="w in furnitureWarnings(f)" :key="w">{{ w }}</li>
         </ul>
+
+        <p v-if="furnitureTip(f)" class="small muted">{{ furnitureTip(f) }}</p>
 
         <div>
           <p class="small muted label">{{ t('Contenu de chaque case') }}</p>

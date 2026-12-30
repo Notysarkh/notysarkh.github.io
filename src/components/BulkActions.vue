@@ -19,7 +19,7 @@ const nounFor = (n: number) => (isOne(n) ? props.media.one : props.media.many)
 async function doShelve() {
   const n = await markShelved(props.items, (k) => plural(k, '{n} {item} noté rangé', '{n} {item} notés rangés', { item: nounFor(k) }))
   if (n) emit('done')
-  else emit('note', t('Aucun n’a encore de place : calcule les places dans Rangement.'))
+  else emit('note', t('Pas encore de place : dans Rangement, touche « Proposer les places ».'))
 }
 async function doTrade() {
   await toggleTrade(props.items, (k, on) =>

@@ -427,10 +427,17 @@ export function furnitureWarnings(f: Furniture): string[] {
           : t('Hauteur de {have} cm : un boîtier standard (12,5 cm) ne tient pas debout.', { have: num(f.innerHeightCm) }),
     )
   }
-  if (f.layers === 1 && f.innerHeightCm >= 2 * (upMm / 10) + 1) {
-    w.push(t('La hauteur ({have} cm) permettrait 2 couches de CD avec un petit plateau intermédiaire.', { have: num(f.innerHeightCm) }))
-  }
   return w
+}
+
+/** Un conseil, pas un défaut : la hauteur d'un meuble à CD laisse de quoi faire deux couches. */
+export function furnitureTip(f: Furniture): string | undefined {
+  if (!furnitureFor([f], 'cd').length) return
+  const upMm = isLying(f) ? CD_DEPTH_MM : CD_HEIGHT_MM
+  if (f.layers === 1 && f.innerHeightCm >= 2 * (upMm / 10) + 1)
+    return t('La hauteur ({have} cm) permettrait 2 couches de CD avec un petit plateau intermédiaire.', {
+      have: f.innerHeightCm.toLocaleString(locale()),
+    })
 }
 
 /** Épaisseur d'un CD en mm (avec repli sur le standard si la fiche est incomplète). */
