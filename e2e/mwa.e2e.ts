@@ -176,3 +176,52 @@ test('accueil, « moins d’animations » : Mwa sourit sans bouger', async ({ pa
   expect(await page.locator('h1 .body').evaluate((e) => e.getAnimations().length)).toBe(0)
   await expect(page.locator('h1 .mwa')).toHaveAttribute('data-face', 'calm')
 })
+
+/** Note chaque son joué : une goutte qui monte « + », qui descend « - » ; le bip n'a pas de glissement. */
+async function listen(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { heard: string }
+    w.heard = ''
+    const create = AudioContext.prototype.createOscillator
+    AudioContext.prototype.createOscillator = function () {
+      const osc = create.call(this)
+      let from = 0
+      const set = osc.frequency.setValueAtTime.bind(osc.frequency)
+      const ramp = osc.frequency.exponentialRampToValueAtTime.bind(osc.frequency)
+      osc.frequency.setValueAtTime = (v, at) => set((from = v), at)
+      osc.frequency.exponentialRampToValueAtTime = (v, at) => {
+        w.heard += v > from ? '+' : '-'
+        return ramp(v, at)
+      }
+      return osc
+    }
+  })
+  return async () =>
+    page.evaluate(() => {
+      const w = window as unknown as { heard: string }
+      const heard = w.heard
+      w.heard = ''
+      return heard
+    })
+}
+
+test('toucher Mwa : un son par pitrerie, même avec le bip au scan', async ({ page }) => {
+  const heard = await listen(page)
+  await fill(page, [item('a', 'TEST Un')])
+  await page.reload()
+  for (const sound of ['+', '++', '-', '+']) {
+    await page.locator('h1 .mwa-play').click({ force: true })
+    expect(await heard()).toBe(sound)
+  }
+})
+
+test('toucher Mwa : silence si le son est sur « Aucun »', async ({ page }) => {
+  const heard = await listen(page)
+  await page.goto('/#/')
+  await setSetting(page, 'scanSound', 'aucun')
+  await page.goto('/#/reglages')
+  await page.reload()
+  await page.locator('h1 .mwa-play').click({ force: true })
+  await expect(page.locator('h1 .mwa')).toHaveAttribute('data-face', 'happy')
+  expect(await heard()).toBe('')
+})

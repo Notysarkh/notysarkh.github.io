@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ANTICS } from '../lib/antics'
+import { playVoice } from '../lib/feedback'
 import { mood } from '../services/mood'
 import Mwa, { type MwaFace } from './Mwa.vue'
 
@@ -30,11 +31,13 @@ function play(index = next) {
   // « Moins d'animations » sur le téléphone : elle sourit des yeux, sans bouger.
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     playing.value = 'happy'
+    playVoice('ok')
     timers = [setTimeout(stop, 1000)]
     return
   }
   const antic = ANTICS[index]
   next = (index + 1) % ANTICS.length
+  playVoice(antic.sound)
   moving = box.value?.animate(antic.frames, antic.duration)
   timers = antic.faces.map((f) => setTimeout(() => (playing.value = f.face), f.at))
   timers.push(setTimeout(stop, antic.end))

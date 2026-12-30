@@ -154,7 +154,8 @@
 - **Son au scan** (`lib/voice.ts`) : Bip (par défaut), Mwa ou Aucun, et la vibration à part. La voix est fabriquée par l'appli : aucun fichier, donc aucune licence. Trois sons différents, pour scanner sans regarder.
 - **En français**, ne pas faire de « Mwa » le sujet d'une phrase (« Mwa a trouvé » se lit « moi a trouvé »).
 - **Yeux vivants** (demande du 29/12, `lib/gaze.ts`) : les yeux ouverts clignent toutes les 2,5 à 6,5 s et suivent le doigt ; pendant une recherche ils vont d'un côté à l'autre. Le logo de l'accueil aussi. Une minuterie, pas d'animation sans fin (batterie) ; rien ne bouge avec « moins d'animations ».
-- **Pitreries** (demande du 29/12, `lib/antics.ts`, `components/MwaPlay.vue`) : toucher le logo de l'accueil lance une petite animation, chaque fois la suivante : chatouille, salto, tournis. Sans son ni fonction cachée. Avec « moins d'animations », elle sourit sans bouger.
+- **Pitreries** (demande du 29/12, `lib/antics.ts`, `components/MwaPlay.vue`) : toucher Mwa, sur l'accueil ou dans le bandeau, lance une petite animation, chaque fois la suivante : chatouille, salto, tournis. Aucune fonction cachée. Avec « moins d'animations », elle sourit sans bouger.
+  - **Un son chacune** (demande du 30/12) : chatouille = « ajouté », salto = « déjà là », tournis = « illisible ». C'est toujours la voix de Mwa, même si le scan est réglé sur « Bip » ; rien si le son est sur « Aucun » (choix de Claude, à confirmer).
 - **Voix « Pop »** (choix de l'utilisateur, 29/12) : un petit bruit de lèvres, très court, au niveau du bip. Elle remplace la première, jugée « assez agaçante » (6 à 12 dB de plus que le bip). Écartées : « Hum » (fredonné) et « Two notes » (xylophone). Le bip reste le son par défaut.
 - **Plus tard** : vibration dans l'appli iPhone.
 
