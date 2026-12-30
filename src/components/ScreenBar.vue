@@ -116,6 +116,8 @@ watch(title, () => nextTick(fit))
 /* Fiche : le bandeau se pose sur la couleur de la pochette et défile avec elle. */
 .universe-bar.over-cover {
   position: relative;
+  /* Sans cela, la hauteur de la barre d'état (appli Android, iPhone) le décale sur la pochette. */
+  top: 0;
   background: none;
 }
 .back,

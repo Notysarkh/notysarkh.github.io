@@ -42,3 +42,40 @@ test('barres du téléphone : elles suivent le mode choisi dans l’appli', asyn
   await expect(tabbar).toHaveCSS('padding-bottom', '24px')
   await expect(tabbar).toHaveCSS('background-color', 'rgb(12, 12, 15)')
 })
+
+// Bug vu le 30/12/2026 dans l'appli Android : le bandeau de la fiche descendait de la hauteur de la barre d'état, sur la
+// pochette. Le site ne le montre pas : cette hauteur y est nulle.
+test('sous la barre d’état, le bandeau est à la même place sur tous les écrans, fiche comprise', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!localhost)/, (r) => r.abort())
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 48, bottom: 24 } })
+  const bar = page.locator('.universe-bar')
+  const top = async () => (await bar.boundingBox())?.y
+
+  for (const path of ['collection', 'scan', 'rangement', 'brocante', 'reglages', 'envies']) {
+    await page.goto(`/#/${path}`)
+    await expect.poll(top, path).toBe(48)
+  }
+
+  // Le vrai parcours : saisie à la main, formulaire déroulé jusqu'en bas, puis la fiche.
+  await page.goto('/#/ajouter')
+  await page.getByLabel('Titre de l’album').fill('TEST Album')
+  await page.getByLabel('Artiste').fill('Artiste TEST')
+  await page.getByRole('button', { name: 'Saisir à la main' }).click()
+  await expect.poll(top).toBe(48)
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.getByRole('heading', { name: 'TEST Album' })).toBeVisible()
+  await expect.poll(top).toBe(48)
+  const header = (await bar.boundingBox())!
+  expect((await page.locator('.cover-col .cover').boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height)
+
+  // La même fiche, ouverte depuis la Collection.
+  await page.goto('/#/collection')
+  await page
+    .getByRole('link', { name: /TEST Album/ })
+    .first()
+    .click()
+  await expect(page.getByRole('heading', { name: 'TEST Album' })).toBeVisible()
+  await expect.poll(top).toBe(48)
+})
