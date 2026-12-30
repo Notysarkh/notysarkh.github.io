@@ -3,37 +3,48 @@ import Icon from '../components/Icon.vue'
 import CoverImage from '../components/CoverImage.vue'
 import { isDigitalOnly } from '../lib/digital'
 import { computed, ref } from 'vue'
-import { useLiveQuery } from '../composables/useLiveQuery'
-import { useMedia } from '../composables/useMedia'
-import { itemsOf } from '../db/database'
-import type { Cd } from '../db/types'
+import { useRoute } from 'vue-router'
+import { useAllItems } from '../services/allItems'
+import { useUniverseFilter, type UniverseChoice } from '../services/universeFilter'
+import { useUniverseOrder } from '../services/universeOrder'
 import { PRICECHARTING_COLUMN, conditionOf, gameCopyText } from '../lib/gameInfo'
-import { itemLabel } from '../lib/media'
+import { MEDIA, itemLabel, mediaOf } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { currencySymbol } from '../lib/region'
 import { toNumber } from '../lib/formInput'
 import { saleLinks } from '../services/brocante'
 import { updateCd } from '../services/collection'
 import { estimatedValue, money } from '../services/prices'
-import { settings } from '../services/settings'
+import { currentMedia, settings } from '../services/settings'
 import { plural, t } from '../i18n'
 import { kept } from '../services/screenState'
 
 // « À coter » : les objets de l'univers qui n'ont pas encore de valeur, un par un. Pour chacun, les liens vers
 // les ventes réelles (PriceCharting pour les jeux, eBay vendus…) ; tu tapes la valeur et l'appli passe au suivant.
 
-const { media } = useMedia()
-const all = useLiveQuery(() => itemsOf(media.value), [] as Cd[])
+// `?univers=livre` : un univers ; `?univers=any` : tous. Il se change dans la pastille du bandeau.
+
+const route = useRoute()
+const universeOrder = useUniverseOrder()
+const asked = String(route.query.univers ?? '')
+const filter = kept('filter', ref<UniverseChoice>(asked === 'any' ? 'any' : (MEDIA.find((m) => m.id === asked)?.id ?? currentMedia())))
+const everything = useAllItems()
 /** Passés pour cette fois (ils reviendront à la prochaine ouverture). */
 const skipped = kept('skipped', ref(new Set<string>()))
 const done = kept('done', ref(0))
+const unvalued = computed(() => everything.value.filter((c) => !isDigitalOnly(c) && !estimatedValue(c) && !skipped.value.has(c.id)))
 const todo = computed(() =>
-  all.value
-    .filter((c) => !isDigitalOnly(c) && !estimatedValue(c) && !skipped.value.has(c.id))
+  unvalued.value
+    .filter((c) => filter.value === 'any' || mediaOf(c) === filter.value)
     .sort((a, b) => (a.platform ?? '').localeCompare(b.platform ?? '') || a.title.localeCompare(b.title, 'fr', { sensitivity: 'base' })),
 )
 const current = computed(() => todo.value[0])
-const links = computed(() => (current.value ? saleLinks({ draft: current.value, media: media.value, code: current.value.barcode }) : []))
+const media = computed(() => current.value && mediaOf(current.value))
+const counts = computed(() => Object.fromEntries(MEDIA.map((m) => [m.id, unvalued.value.filter((c) => mediaOf(c) === m.id).length])))
+useUniverseFilter(() => ({ value: filter.value, options: universeOrder.value, counts: counts.value, pick: (v) => (filter.value = v) }))
+const links = computed(() =>
+  current.value ? saleLinks({ draft: current.value, media: mediaOf(current.value), code: current.value.barcode }) : [],
+)
 const column = computed(() => {
   const c = current.value && conditionOf(current.value)
   return c ? PRICECHARTING_COLUMN[c] : undefined
@@ -114,7 +125,9 @@ function skip() {
         <Icon name="check" />
         {{ skipped.size ? t('Plus rien à coter pour cette fois.') : t('Tout a une valeur !') }}
       </p>
-      <RouterLink :to="{ path: '/statistiques', query: { univers: media } }" class="btn">{{ t('Voir les statistiques') }}</RouterLink>
+      <RouterLink :to="{ path: '/statistiques', query: filter === 'any' ? {} : { univers: filter } }" class="btn">{{
+        t('Voir les statistiques')
+      }}</RouterLink>
     </section>
   </main>
 </template>

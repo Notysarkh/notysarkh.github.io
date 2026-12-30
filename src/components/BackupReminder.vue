@@ -8,7 +8,7 @@ import { backupDue, daysSince, REMIND_AFTER_DAYS, snoozeUntil } from '../service
 import { saveSetting, settings } from '../services/settings'
 import { plural, t } from '../i18n'
 
-// Rappel « Pense à sauvegarder ta collection » (écran Collection) : la collection n'existe que sur ce téléphone.
+// Rappel « Pense à sauvegarder ta collection » (Accueil et Collection) : la collection n'existe que sur ce téléphone.
 
 // Premier passage : le rappel démarre maintenant (premier rappel dans 14 jours si rien n'est jamais sauvegardé).
 if (!settings.backupWatchSince) void saveSetting('backupWatchSince', Date.now())

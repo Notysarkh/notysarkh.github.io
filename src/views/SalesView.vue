@@ -59,7 +59,7 @@ useMood(() => !sales.value.length && 'asleep')
       </p>
     </section>
     <p v-else class="notice">
-      <span>{{ t('Aucune vente. Sur une fiche : « Prêter ou vendre », puis « Je l’ai vendu ».') }}</span>
+      <span>{{ t('Aucune vente. Sur une fiche : « À qui, prêt, échange, vente », puis « Je l’ai vendu ».') }}</span>
     </p>
 
     <ul v-if="sales.length" class="plain sales">

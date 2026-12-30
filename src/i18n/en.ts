@@ -1163,7 +1163,7 @@ export const EN: Record<string, string> = {
   '{n} déjà dans ta collection': '{n} already in your collection',
   'Prêté à {name} depuis le {date}': 'Lent to {name} since {date}',
   'à échanger / à vendre': 'to trade / for sale',
-  'Prêter ou vendre': 'Lend or sell',
+  'À qui, prêt, échange, vente': 'Owner, loan, trade, sale',
   'prêté à {name}': 'lent to {name}',
   '✓ Rendu': '✓ Returned',
   'À qui ?': 'To whom?',
@@ -1391,8 +1391,8 @@ export const EN: Record<string, string> = {
   'Aucun {one} reconnu : rapproche-toi, évite les reflets, cadre droit.': 'No {one} recognised: get closer, avoid glare, frame straight.',
   '{Many} ajoutés depuis le rangement : l’onglet Rangement indique leur place.':
     '{Many} added since shelving: the Shelving tab shows their spot.',
-  'Aucune vente. Sur une fiche : « Prêter ou vendre », puis « Je l’ai vendu ».':
-    'No sales yet. On an item: "Lend or sell", then "I sold it".',
+  'Aucune vente. Sur une fiche : « À qui, prêt, échange, vente », puis « Je l’ai vendu ».':
+    'No sales yet. On an item: "Owner, loan, trade, sale", then "I sold it".',
   'File de scan vidée': 'Scan queue emptied',
   'Efface TOUTE la collection de cet appareil (exporte une sauvegarde avant). Tape EFFACER pour confirmer.':
     'Deletes the WHOLE collection on this device (export a backup first). Type DELETE to confirm.',
@@ -2051,14 +2051,17 @@ export const EN: Record<string, string> = {
   'Ils sont repris tels quels, sans conversion. La monnaie se choisit dans Réglages, « Localisation ».':
     'They are copied as they are, with no conversion. Choose the currency in Settings, “Localisation”.',
   'Steam et numérique': 'Steam and digital',
-  'Steam se lit dans l’appli, univers Jeux vidéo. « En numérique » note des livres, films, albums ou jeux sans objet.':
-    'Steam is read in the app, in the Video games universe. “Digital” records books, films, albums or games with no physical item.',
+  'Steam se lit dans l’appli Android ou iPhone. « En numérique » note des livres, films, albums ou jeux sans objet.':
+    'Steam is read in the Android or iPhone app. “Digital” records books, films, albums or games with no physical item.',
   'Collection : mode d’emploi': 'Collection: how it works',
   Retrouver: 'Find',
   'La recherche accepte les fautes de frappe. Le bouton à côté ouvre les filtres et le tri.':
     'Search accepts typos. The button next to it opens the filters and sorting.',
-  'Appui long sur un objet, puis touche les autres : rangé, à qui, échanger, prêter, étiquette ou supprimer.':
-    'Long-press an item, then tap the others: shelved, whose, trade, lend, tag or delete.',
+  Sélectionner: 'Select',
+  'dernière : {date}': 'last: {date}',
+  'jamais faite': 'never done',
+  '« Sélectionner », à côté de la recherche, ou un appui long : rangé, à qui, échanger, prêter, étiquette ou supprimer.':
+    '“Select”, next to the search, or a long press: shelved, whose, trade, lend, tag or delete.',
   'En haut': 'At the top',
   'Le graphique ouvre les statistiques de l’univers. La pastille colorée change d’univers.':
     'The chart opens the statistics for this universe. The coloured badge switches universe.',
@@ -2080,7 +2083,7 @@ export const EN: Record<string, string> = {
   'Remplit une fiche sans image ou saisie à la main. Tu choisis le bon résultat.':
     'Fills in an item with no picture or entered by hand. You choose the right result.',
   'Plus bas': 'Further down',
-  'Version numérique, étiquettes, prêt et vente.': 'Digital version, tags, loan and sale.',
+  'Version numérique, étiquettes, prêt, échange et vente.': 'Digital version, tags, loan, trade and sale.',
   'Ranger : mode d’emploi': 'Shelve: how it works',
   'Un objet à la fois': 'One item at a time',
   'Scanne-le : l’appli montre son étagère et ses voisins. Pose-le, puis touche « Rangé ».':
@@ -2168,7 +2171,7 @@ export const EN: Record<string, string> = {
   'L’objet reviendra la prochaine fois.': 'The item will come back next time.',
   'Mes ventes : mode d’emploi': 'My sales: how it works',
   'Noter une vente': 'Record a sale',
-  'Sur une fiche : « Prêter ou vendre », puis « Je l’ai vendu ».': 'On an item: “Lend or sell”, then “I sold it”.',
+  'Sur une fiche : « À qui, prêt, échange, vente », puis « Je l’ai vendu ».': 'On an item: “Owner, loan, trade, sale”, then “I sold it”.',
   'L’objet revient dans ta collection.': 'The item goes back into your collection.',
   'Tes proches reçoivent un fichier et un lien. Ils voient ta collection et tes envies, sans prix et sans rien pouvoir changer.':
     'Your family and friends get a file and a link. They see your collection and your wishes, with no prices, and cannot change anything.',
@@ -2176,8 +2179,8 @@ export const EN: Record<string, string> = {
     'The same collection on several phones. Send your file, receive the others’: the item edited last wins, and deletions carry over.',
   'Mes listes : mode d’emploi': 'My lists: how it works',
   'Ce sont tes envies.': 'These are your wishes.',
-  'Les objets marqués « à échanger ». Appui long dans Collection, puis « Échanger ».':
-    'Items marked “to trade”. Long-press in Collection, then “Trade”.',
+  'Les objets marqués « à échanger ». Coche « À échanger / à vendre » sur une fiche.':
+    'Items marked “to trade”. Tick “To trade / for sale” on an item.',
   'Le son de chaque code lu, et qui lit tes photos : le téléphone ou Claude.':
     'The sound for each code read, and who reads your photos: the phone or Claude.',
   'Elle s’ajoute à ta collection, sans l’effacer. Un objet présent des deux côtés garde sa version la plus récente.':

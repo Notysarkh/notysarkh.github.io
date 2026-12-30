@@ -465,7 +465,8 @@ useMood(() => (running.value || reading.value || readingFile.value || !!importRu
         <PdfClaude :key="pdf.id" :buffer="pdf.buffer" :pages="pdf.pages" :media="media" scan @read="useClaudeTable" />
       </section>
 
-      <SteamSync v-if="!running && media === 'jeu'" @read="useSteam" />
+      <!-- Toujours là, quel que soit l'univers (30/12/2026) : la liste lue passe d'elle-même en Jeux vidéo. -->
+      <SteamSync v-if="!running" @read="useSteam" />
 
       <!-- 2. Les colonnes -->
       <section v-if="table && !fromSteam" class="card stack">

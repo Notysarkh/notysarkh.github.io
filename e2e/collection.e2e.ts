@@ -85,7 +85,7 @@ test('deux fenêtres : une vente dans chacune, les deux sont gardées', async ({
   await expect(other.getByRole('heading', { name: 'TEST Deux' })).toBeVisible()
   await page.goto('/#/cd/a')
   for (const p of [page, other]) {
-    await p.getByText('Prêter ou vendre').click()
+    await p.getByText('À qui, prêt, échange, vente').click()
     await p.getByRole('button', { name: 'Je l’ai vendu' }).click()
     await p.getByRole('button', { name: '✓ Vendu' }).click()
     await expect(p).toHaveURL(/ventes/)

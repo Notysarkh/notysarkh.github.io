@@ -111,6 +111,7 @@ router.beforeEach((to) => {
     'completer-fiches',
     'codes-barres',
     'pochettes',
+    'a-coter',
     'ventes',
     'importer',
     'statistiques',

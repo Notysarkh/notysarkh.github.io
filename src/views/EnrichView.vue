@@ -32,7 +32,7 @@ const summary = computed(() => summarizeMissing(items.value))
 const pct = computed(() => (summary.value.total ? Math.round((summary.value.complete / summary.value.total) * 100) : 0))
 
 /** Écran qui aide à remplir une info, quand il existe. */
-const HELP_TO: Partial<Record<MissingKey, string>> = { cover: '/pochettes', value: '/a-coter', place: '/rangement' }
+const HELP_TO: Partial<Record<MissingKey, string>> = { cover: '/pochettes', place: '/rangement' }
 // Libellés en français, traduits à l'affichage.
 const INFO: Record<MissingKey, { icon: IconName; label: string; action?: { icon: IconName; label: string } }> = {
   cover: { icon: 'image', label: 'Pochette', action: { icon: 'image', label: 'Trouver les pochettes' } },
@@ -88,7 +88,13 @@ useMood(() => !all.value.length && 'asleep')
         <div class="stack info-body">
           <RouterLink
             v-if="r.action"
-            :to="r.key === 'barcode' ? { path: '/codes-barres', query: universe } : HELP_TO[r.key]!"
+            :to="
+              r.key === 'barcode'
+                ? { path: '/codes-barres', query: universe }
+                : r.key === 'value'
+                  ? { path: '/a-coter', query: { univers: filter } }
+                  : HELP_TO[r.key]!
+            "
             class="btn btn-small"
             ><Icon :name="r.action.icon" /> {{ t(r.action.label) }}</RouterLink
           >

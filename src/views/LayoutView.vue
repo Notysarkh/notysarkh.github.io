@@ -393,6 +393,10 @@ async function apply() {
         <p v-if="message && !pending" class="small muted" role="status">{{ message }}</p>
       </template>
     </template>
+    <!-- Sinon, 5 appuis plus loin : Ordre, Modifier l'ordre, Thèmes et règles (30/12/2026). -->
+    <RouterLink v-if="media === 'jeu'" class="btn" :to="{ path: '/consoles', query: { suite: '/rangement' } }"
+      ><Icon name="game" /> {{ t('Mes consoles') }}</RouterLink
+    >
   </main>
 </template>
 

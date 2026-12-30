@@ -4,7 +4,6 @@ import type { ScanSound } from '../services/settings'
 import Icon from '../components/Icon.vue'
 import SupportCard from '../components/SupportCard.vue'
 import { computed, onMounted, ref } from 'vue'
-import { useLiveQuery } from '../composables/useLiveQuery'
 import { db, requestPersistentStorage } from '../db/database'
 import type { CdFormat } from '../db/types'
 import { DEFAULT_THICKNESS, FORMAT_LABELS } from '../lib/formats'
@@ -46,7 +45,8 @@ function resetSpend() {
   void saveSetting('visionSpend', { usd: 0, photos: 0, since: 0 })
 }
 
-const cdCount = useLiveQuery(() => db.cds.count(), 0)
+/** Dernière sauvegarde, faite à la main ou automatique (0 : jamais). */
+const lastBackup = computed(() => Math.max(settings.lastBackupAt, settings.autoBackupAt))
 
 /** Clés configurées (pour le titre de la rubrique). */
 const keyCount = computed(
@@ -185,6 +185,61 @@ const canVibrate = 'vibrate' in navigator
       </div>
     </section>
 
+    <!-- En premier (30/12/2026) : la collection n'est que sur cet appareil. -->
+    <details class="card group">
+      <summary>
+        <Icon name="save" /> {{ t('Sauvegarde et export') }}
+        <span class="muted small">({{ lastBackup ? t('dernière : {date}', { date: fmtDate(lastBackup) }) : t('jamais faite') }})</span>
+      </summary>
+      <div class="stack body">
+        <template v-if="autoAvailable">
+          <label class="row small">
+            <input type="checkbox" :checked="settings.autoBackupOn" @change="setAutoBackup(($event.target as HTMLInputElement).checked)" />
+            {{ t('Sauvegarde auto') }}
+          </label>
+          <p v-if="settings.autoBackupUri" class="small">{{ t('Où : {place}', { place: backupPlace() }) }}</p>
+          <p v-if="settings.autoBackupOn && settings.autoBackupError" class="notice notice-warn small">
+            {{ backupErrorText(settings.autoBackupError) }}
+          </p>
+          <button class="btn" type="button" @click="chooseBackupTarget">
+            <Icon name="folder" /> {{ settings.autoBackupUri ? t('Changer l’emplacement') : t('Choisir l’emplacement') }}
+          </button>
+        </template>
+        <p v-else class="small muted">{{ t('Sauvegarde auto : appli Android') }}</p>
+        <RouterLink to="/sante" class="btn"><Icon name="health" /> {{ t('Santé de la collection') }}</RouterLink>
+        <p class="small">
+          {{
+            settings.lastBackupAt
+              ? t('Dernière sauvegarde depuis cet appareil : le {date}.', { date: fmtDate(settings.lastBackupAt) })
+              : t('Pas encore de sauvegarde notée sur cet appareil.')
+          }}
+        </p>
+        <div class="row">
+          <button class="btn btn-primary" @click="exportData"><Icon name="download" /> {{ t('Faire une sauvegarde') }}</button>
+          <label class="btn">
+            <Icon name="upload" /> {{ t('Restaurer une sauvegarde') }}
+            <input type="file" accept="application/json,.json" hidden @change="importData" />
+          </label>
+        </div>
+        <h2 class="sub">{{ t('Tableur (CSV)') }}</h2>
+        <div class="row">
+          <button class="btn" @click="exportCsv"><Icon name="file-down" /> {{ t('Exporter pour Excel') }}</button>
+          <RouterLink to="/importer" class="btn"><Icon name="file-up" /> {{ t('Importer une liste') }}</RouterLink>
+        </div>
+        <label class="row small">
+          <input v-model="replaceRules" type="checkbox" />
+          {{ t('À l’import : remplacer aussi thèmes, règles et meubles') }}
+        </label>
+        <p v-if="backupMessage" class="notice small" :class="backupMessage.cls">{{ backupMessage.text }}</p>
+        <!-- Dans l'appli, il n'y a ni navigateur ni bouton utile : la protection est la sauvegarde auto, réglée plus haut. -->
+        <p v-if="persisted === false && !isNativeApp()" class="notice notice-warn small">
+          {{ t('Le navigateur pourrait effacer les données si l’appareil manque de place.') }}
+          <button class="btn btn-small" @click="askPersist">{{ t('Protéger mes données') }}</button>
+        </p>
+        <p v-else-if="persisted" class="small muted">{{ t('✓ Données protégées contre l’effacement automatique.') }}</p>
+      </div>
+    </details>
+
     <details class="card group">
       <summary>
         <Icon name="globe" /> {{ t('Localisation') }}
@@ -212,7 +267,7 @@ const canVibrate = 'vibrate' in navigator
       </div>
     </details>
 
-    <!-- Ordre : affichage, usage au quotidien (scan, photos, rangement), services, données, dépannage, effacement en dernier. -->
+    <!-- Ordre : affichage, sauvegarde, usage au quotidien (scan, photos, rangement), services, dépannage, effacement en dernier. -->
     <!-- « Scan et photos » et « Rangement » séparés le 29/12/2026 (revue UX) ; ?ouvrir=lecture ouvre la première. -->
     <details class="card group" data-section="lecture" :open="route.query.ouvrir === 'lecture'">
       <summary><Icon name="scan" /> {{ t('Scan et photos') }}</summary>
@@ -364,60 +419,6 @@ const canVibrate = 'vibrate' in navigator
             <a href="https://console.anthropic.com/settings/limits" target="_blank" rel="noopener">{{ t('Fixer un plafond ↗') }}</a>
           </p>
         </div>
-      </div>
-    </details>
-
-    <details class="card group">
-      <summary>
-        <Icon name="save" /> {{ t('Sauvegarde et export') }}
-        <span class="muted small">({{ plural(cdCount, '{n} objet', '{n} objets') }})</span>
-      </summary>
-      <div class="stack body">
-        <template v-if="autoAvailable">
-          <label class="row small">
-            <input type="checkbox" :checked="settings.autoBackupOn" @change="setAutoBackup(($event.target as HTMLInputElement).checked)" />
-            {{ t('Sauvegarde auto') }}
-          </label>
-          <p v-if="settings.autoBackupUri" class="small">{{ t('Où : {place}', { place: backupPlace() }) }}</p>
-          <p v-if="settings.autoBackupOn && settings.autoBackupError" class="notice notice-warn small">
-            {{ backupErrorText(settings.autoBackupError) }}
-          </p>
-          <button class="btn" type="button" @click="chooseBackupTarget">
-            <Icon name="folder" /> {{ settings.autoBackupUri ? t('Changer l’emplacement') : t('Choisir l’emplacement') }}
-          </button>
-        </template>
-        <p v-else class="small muted">{{ t('Sauvegarde auto : appli Android') }}</p>
-        <RouterLink to="/sante" class="btn"><Icon name="health" /> {{ t('Santé de la collection') }}</RouterLink>
-        <p class="small">
-          {{
-            settings.lastBackupAt
-              ? t('Dernière sauvegarde depuis cet appareil : le {date}.', { date: fmtDate(settings.lastBackupAt) })
-              : t('Pas encore de sauvegarde notée sur cet appareil.')
-          }}
-        </p>
-        <div class="row">
-          <button class="btn btn-primary" @click="exportData"><Icon name="download" /> {{ t('Faire une sauvegarde') }}</button>
-          <label class="btn">
-            <Icon name="upload" /> {{ t('Restaurer une sauvegarde') }}
-            <input type="file" accept="application/json,.json" hidden @change="importData" />
-          </label>
-        </div>
-        <h2 class="sub">{{ t('Tableur (CSV)') }}</h2>
-        <div class="row">
-          <button class="btn" @click="exportCsv"><Icon name="file-down" /> {{ t('Exporter pour Excel') }}</button>
-          <RouterLink to="/importer" class="btn"><Icon name="file-up" /> {{ t('Importer une liste') }}</RouterLink>
-        </div>
-        <label class="row small">
-          <input v-model="replaceRules" type="checkbox" />
-          {{ t('À l’import : remplacer aussi thèmes, règles et meubles') }}
-        </label>
-        <p v-if="backupMessage" class="notice small" :class="backupMessage.cls">{{ backupMessage.text }}</p>
-        <!-- Dans l'appli, il n'y a ni navigateur ni bouton utile : la protection est la sauvegarde auto, réglée plus haut. -->
-        <p v-if="persisted === false && !isNativeApp()" class="notice notice-warn small">
-          {{ t('Le navigateur pourrait effacer les données si l’appareil manque de place.') }}
-          <button class="btn btn-small" @click="askPersist">{{ t('Protéger mes données') }}</button>
-        </p>
-        <p v-else-if="persisted" class="small muted">{{ t('✓ Données protégées contre l’effacement automatique.') }}</p>
       </div>
     </details>
 

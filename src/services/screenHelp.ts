@@ -90,7 +90,7 @@ const HELP: Record<string, () => ScreenHelp> = {
       {
         icon: 'cloud',
         title: t('Steam et numérique'),
-        text: t('Steam se lit dans l’appli, univers Jeux vidéo. « En numérique » note des livres, films, albums ou jeux sans objet.'),
+        text: t('Steam se lit dans l’appli Android ou iPhone. « En numérique » note des livres, films, albums ou jeux sans objet.'),
       },
     ],
   }),
@@ -106,7 +106,7 @@ const HELP: Record<string, () => ScreenHelp> = {
       {
         icon: 'tick',
         title: t('Plusieurs à la fois'),
-        text: t('Appui long sur un objet, puis touche les autres : rangé, à qui, échanger, prêter, étiquette ou supprimer.'),
+        text: t('« Sélectionner », à côté de la recherche, ou un appui long : rangé, à qui, échanger, prêter, étiquette ou supprimer.'),
       },
       {
         icon: 'chart',
@@ -147,7 +147,7 @@ const HELP: Record<string, () => ScreenHelp> = {
         title: t('Compléter en ligne'),
         text: t('Remplit une fiche sans image ou saisie à la main. Tu choisis le bon résultat.'),
       },
-      { icon: 'tag', title: t('Plus bas'), text: t('Version numérique, étiquettes, prêt et vente.') },
+      { icon: 'tag', title: t('Plus bas'), text: t('Version numérique, étiquettes, prêt, échange et vente.') },
     ],
   }),
   rangement: () => ({
@@ -407,7 +407,7 @@ const HELP: Record<string, () => ScreenHelp> = {
     icon: 'euro',
     title: t('Mes ventes : mode d’emploi'),
     steps: [
-      { icon: 'euro', title: t('Noter une vente'), text: t('Sur une fiche : « Prêter ou vendre », puis « Je l’ai vendu ».') },
+      { icon: 'euro', title: t('Noter une vente'), text: t('Sur une fiche : « À qui, prêt, échange, vente », puis « Je l’ai vendu ».') },
       { icon: 'undo', title: t('Annuler'), text: t('L’objet revient dans ta collection.') },
     ],
   }),
@@ -458,7 +458,7 @@ const HELP: Record<string, () => ScreenHelp> = {
       {
         icon: 'repeat',
         title: t('J’échange ou je vends'),
-        text: t('Les objets marqués « à échanger ». Appui long dans Collection, puis « Échanger ».'),
+        text: t('Les objets marqués « à échanger ». Coche « À échanger / à vendre » sur une fiche.'),
       },
     ],
   }),
