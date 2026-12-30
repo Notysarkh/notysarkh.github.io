@@ -16,7 +16,7 @@ import MwaPlay from './MwaPlay.vue'
 import UniversePill from './UniversePill.vue'
 
 // Le bandeau de tous les écrans, sauf l'accueil (choix de l'utilisateur, 29/12/2026) : Mwa, titre écrit comme
-// « MediaMwa » sur l'accueil, retour (à droite du titre, demande du 30/12/2026), univers, aide. Toujours dans cet ordre.
+// « MediaMwa » sur l'accueil, retour (à droite du titre, demande du 30/12/2026), bouton de l'écran, univers, aide. Toujours dans cet ordre.
 
 defineProps<{ media: MediaInfo; back?: BackTarget; helpLabel: string }>()
 const emit = defineEmits<{ help: [] }>()
@@ -75,6 +75,8 @@ watch(title, () => nextTick(fit))
     <BackLink v-if="back" :to="back.to" class="back">
       <Icon name="arrow-left" /><span class="sr-only">{{ t('Retour :') }} {{ back.label }}</span>
     </BackLink>
+    <!-- Un bouton propre à l'écran (Collection), un seul : le titre doit garder sa taille. Il y vient par <Teleport>. -->
+    <div id="screen-tools" class="tools"></div>
     <!-- Un choix propre à l'écran (Statistiques, Mes manques…), sinon l'univers en cours. -->
     <UniversePill
       v-if="universeFilter"
@@ -162,6 +164,13 @@ watch(title, () => nextTick(fit))
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.tools {
+  flex: none;
+  display: flex;
+}
+.tools:empty {
+  display: none;
 }
 /* Téléphone plié : tout se resserre. */
 @media (max-width: 340px) {

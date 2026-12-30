@@ -182,7 +182,7 @@
   - les 3 étapes ne s'affichent qu'au premier passage ;
   - « Tout réorganiser » (ancien « Calculer les places ») est secondaire, et prévient si des objets déjà rangés doivent bouger ;
   - un seul mot, « Ordre », pour l'ancien « Classement » ; un meuble est « à ranger » ou « déjà rangé » (ancien « sur place »).
-- **Mwa** : toujours à la même place et de la même taille, accueil compris (demande du 30/12/2026). 52 px dans un bandeau de 56 (choix du 30/12/2026 ; écartées : 44 px, et 60 px avec un bandeau plus haut). Tous les titres ont la même taille : un titre fait environ 12 lettres au plus, et les boutons propres à un écran vont dans la page, à côté de la recherche ou des filtres (`.screen-tool`), pas dans le bandeau. Elle est aussi sur les fiches, et reste dans les écrans vides ou en recherche, où son regard dit quelque chose.
+- **Mwa** : toujours à la même place et de la même taille, accueil compris (demande du 30/12/2026). 52 px dans un bandeau de 56 (choix du 30/12/2026 ; écartées : 44 px, et 60 px avec un bandeau plus haut). Tous les titres ont la même taille : un titre fait environ 12 lettres au plus, et les boutons propres à un écran vont dans la page, à côté de la recherche ou des filtres (`.screen-tool`). Seule exception : Statistiques dans le bandeau de Collection (demande du 30/12/2026), dont le titre est court et sans flèche de retour. Elle est aussi sur les fiches, et reste dans les écrans vides ou en recherche, où son regard dit quelque chose.
 
 ## Couleurs de l'écran Scanner (29/12/2026)
 
