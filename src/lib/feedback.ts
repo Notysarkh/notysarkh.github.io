@@ -1,5 +1,5 @@
 import { settings } from '../services/settings'
-import { playCry } from './voice'
+import { playCry, type CryKind } from './voice'
 
 // Son (bip ou voix de Mwa, au choix dans les Réglages) + vibration à chaque scan, pour enchaîner sans regarder l'écran.
 // Trois sons différents : aigu = ajouté ; moyen (ou qui monte) = déjà scanné / doublon ; grave = code illisible.
@@ -14,6 +14,17 @@ export function unlockAudio(): void {
   try {
     audio ??= new AudioContext()
     void audio.resume()
+  } catch {
+    // pas de son disponible
+  }
+}
+
+/** La voix de Mwa quand on la touche, même si le scan fait « Bip ». Muette si le son est sur « Aucun ». */
+export function playVoice(kind: CryKind): void {
+  if (settings.scanSound === 'aucun') return
+  unlockAudio()
+  try {
+    if (audio) playCry(audio, kind)
   } catch {
     // pas de son disponible
   }

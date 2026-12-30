@@ -1,11 +1,14 @@
 import type { MwaFace } from '../components/Mwa.vue'
+import type { CryKind } from './voice'
 
-// Les pitreries de Mwa : quand on touche le logo de l'accueil, une petite animation, chaque fois la suivante.
-// Pas de son. Le dessin garde ses règles : seuls le corps entier et les yeux bougent, toujours deux yeux visibles.
+// Les pitreries de Mwa : quand on la touche, une petite animation, chaque fois la suivante.
+// Chacune a un des trois sons du scan, celui qui va avec le même regard (demande du 30/12/2026).
+// Le dessin garde ses règles : seuls le corps entier et les yeux bougent, toujours deux yeux visibles.
 
 export interface Antic {
   name: 'tickle' | 'flip' | 'dizzy'
   duration: number
+  sound: CryKind
   /** Regards successifs : à partir de `at` ms. */
   faces: { at: number; face: MwaFace }[]
   /** Retour au calme, en ms (le regard final peut durer un peu plus que le mouvement). */
@@ -24,6 +27,7 @@ export const ANTICS: Antic[] = [
     // Chatouille : elle se tortille en riant des yeux.
     name: 'tickle',
     duration: 900,
+    sound: 'ok',
     faces: [{ at: 0, face: 'happy' }],
     end: 1150,
     frames: [
@@ -42,6 +46,7 @@ export const ANTICS: Antic[] = [
     // Salto : elle prend son élan, fait un tour complet et retombe toute contente.
     name: 'flip',
     duration: 1050,
+    sound: 'warn',
     faces: [
       { at: 120, face: 'wide' },
       { at: 740, face: 'happy' },
@@ -63,6 +68,7 @@ export const ANTICS: Antic[] = [
     // Tournis : ses pupilles tournent chacune dans leur sens, elle tangue, puis se demande ce qui s'est passé.
     name: 'dizzy',
     duration: 1500,
+    sound: 'error',
     faces: [
       { at: 0, face: 'dizzy' },
       { at: 1500, face: 'puzzled' },
