@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Mwa from '../components/Mwa.vue'
+import { useMood } from '../services/mood'
 import Icon from '../components/Icon.vue'
 import { computed, onMounted, ref, toRaw } from 'vue'
 import { useDrawn } from '../composables/useDrawn'
@@ -286,6 +286,7 @@ function setTotal(s: SeriesGaps, v: string) {
 useUniverseFilter(() =>
   all.value.length ? { value: media.value, options: gapUniverses.value, counts: counts.value, pick: (v) => (media.value = v) } : undefined,
 )
+useMood(() => (job.running ? 'search' : !allSeries.value.length && !allOnline.value.length && 'asleep'))
 </script>
 
 <template>
@@ -296,28 +297,25 @@ useUniverseFilter(() =>
     <!-- Recherche en cours (21/12/2026) : une barre par service, elle continue si tu changes d'écran. -->
     <div v-if="job.running" class="card stack job" role="status">
       <p v-if="job.resumed" class="notice small">{{ t('Repris là où il s’était arrêté.') }}</p>
-      <div class="mwa-line">
-        <Mwa face="search" :size="48" />
-        <div class="steps">
-          <template v-if="job.wikidata">
-            <p class="small">
-              <strong>{{ t('BD et jeux (Wikidata)') }}</strong> · {{ laneText(job.wikidata) }}
-            </p>
-            <progress :value="job.wikidata.done" :max="job.wikidata.total || 1"></progress>
-          </template>
-          <template v-if="job.music">
-            <p class="small">
-              <strong>{{ t('Musique (MusicBrainz)') }}</strong> · {{ laneText(job.music) }}
-            </p>
-            <progress :value="job.music.done" :max="job.music.total || 1"></progress>
-          </template>
-          <template v-if="job.releases">
-            <p class="small">
-              <strong>{{ t('Nouveautés de tes séries') }}</strong>
-            </p>
-            <progress></progress>
-          </template>
-        </div>
+      <div class="job-steps">
+        <template v-if="job.wikidata">
+          <p class="small">
+            <strong>{{ t('BD et jeux (Wikidata)') }}</strong> · {{ laneText(job.wikidata) }}
+          </p>
+          <progress :value="job.wikidata.done" :max="job.wikidata.total || 1"></progress>
+        </template>
+        <template v-if="job.music">
+          <p class="small">
+            <strong>{{ t('Musique (MusicBrainz)') }}</strong> · {{ laneText(job.music) }}
+          </p>
+          <progress :value="job.music.done" :max="job.music.total || 1"></progress>
+        </template>
+        <template v-if="job.releases">
+          <p class="small">
+            <strong>{{ t('Nouveautés de tes séries') }}</strong>
+          </p>
+          <progress></progress>
+        </template>
       </div>
       <p v-if="job.waiting" class="notice notice-warn small">{{ t('Connexion perdue : reprise dès son retour.') }}</p>
       <button type="button" class="btn btn-small btn-stop" @click="stopOnlineGaps">{{ t('Arrêter') }}</button>
@@ -327,8 +325,8 @@ useUniverseFilter(() =>
       {{ t('Recherche en ligne incomplète : {error}', { error: t(job.error) }) }}
     </p>
     <p v-else-if="!job.running && job.result" class="notice notice-ok small">{{ job.result }}</p>
-    <p v-if="!allSeries.length && !allOnline.length" class="notice mwa-line">
-      <Mwa face="asleep" :size="48" /><span>{{
+    <p v-if="!allSeries.length && !allOnline.length" class="notice">
+      <span>{{
         t('Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.')
       }}</span>
     </p>

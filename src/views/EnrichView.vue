@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { useMood } from '../services/mood'
 import { computed, ref } from 'vue'
 import Icon from '../components/Icon.vue'
-import Mwa from '../components/Mwa.vue'
 import EnrichPanel from '../components/EnrichPanel.vue'
 import { useAllItems } from '../services/allItems'
 import { mediaOf, type MediaKind } from '../lib/media'
@@ -54,13 +54,14 @@ useUniverseFilter(() =>
     ? { value: filter.value, options: universes.value, counts: counts.value, pick: (v) => (filter.value = v) }
     : undefined,
 )
+useMood(() => !all.value.length && 'asleep')
 </script>
 
 <template>
   <main class="page stack enrich">
     <section v-if="!all.length" class="card stack">
-      <p class="mwa-line">
-        <Mwa face="asleep" :size="48" /><span>{{ t('Ta collection est vide.') }}</span>
+      <p>
+        <span>{{ t('Ta collection est vide.') }}</span>
       </p>
       <RouterLink to="/scan" class="btn btn-primary"><Icon name="scan" /> {{ t('Scanner') }}</RouterLink>
     </section>

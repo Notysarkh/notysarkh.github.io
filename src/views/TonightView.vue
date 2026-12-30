@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Mwa from '../components/Mwa.vue'
+import { useMood } from '../services/mood'
 import { digitalBadge, isDigitalOnly } from '../lib/digital'
 import { computed, onMounted, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
@@ -151,6 +151,7 @@ function reasons(cd: Cd): string[] {
   return a ? [affinityReason(cd, a), ...reasonsFor(cd)] : reasonsFor(cd)
 }
 useUniverseFilter(() => ({ value: filters.media, options: universes.value, pick: (v) => (filters.media = v) }))
+useMood(() => !picks.value.length && (loaded.value || !!all.value.length || ready.value) && (all.value.length ? 'puzzled' : 'asleep'))
 </script>
 
 <template>
@@ -275,14 +276,12 @@ useUniverseFilter(() => ({ value: filters.media, options: universes.value, pick:
           </div>
         </li>
       </ul>
-      <p v-else-if="all.length" class="notice mwa-line">
-        <Mwa face="puzzled" :size="48" /><span>{{ t('Rien ne correspond à ces critères.') }}</span>
+      <p v-else-if="all.length" class="notice">
+        <span>{{ t('Rien ne correspond à ces critères.') }}</span>
       </p>
       <div v-else class="card stack">
-        <p class="mwa-line">
-          <Mwa face="asleep" :size="48" /><span>{{
-            t('Ta collection est vide : scanne quelques objets, et les idées arrivent ici.')
-          }}</span>
+        <p>
+          <span>{{ t('Ta collection est vide : scanne quelques objets, et les idées arrivent ici.') }}</span>
         </p>
         <RouterLink to="/scan" class="btn btn-primary"><Icon name="scan" /> {{ t('Scanner') }}</RouterLink>
       </div>

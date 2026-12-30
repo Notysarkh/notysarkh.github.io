@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { react, useMood } from '../services/mood'
 import { computed, onMounted, ref, watch } from 'vue'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import BrocanteCard from '../components/brocante/BrocanteCard.vue'
@@ -29,21 +30,37 @@ const answered = computed(() => items.value.find((i) => i.id === answerId.value)
 const answer = computed(() => {
   const item = answered.value
   if (!item) return
-  const { face, text } = verdictLook(item)
+  const { icon, text, cls } = verdictLook(item)
   const searching = stillSearching(item)
-  return { face: searching ? ('search' as const) : face, text: t(text), detail: searching ? t('Recherche…') : itemTitle(item) }
+  return {
+    icon: searching ? ('search' as const) : icon,
+    ok: cls === 'exact',
+    text: t(text),
+    detail: searching ? t('Recherche…') : itemTitle(item),
+  }
 })
 /** Pour les lecteurs d'écran : la réponse, une fois sûre. */
 const spoken = computed(() =>
   answered.value && answer.value && !stillSearching(answered.value) ? `${answer.value.text}. ${answer.value.detail}` : '',
 )
-/** La mascotte est sur la caméra : pas une deuxième dans la liste. */
 const onCamera = computed(() => !!scanner.value?.running && !!answer.value)
 // Caméra éteinte : rallumée plus tard, elle ne remontre pas une vieille réponse.
 watch(
   () => scanner.value?.running,
   (now, before) => {
     if (before && !now) answerId.value = undefined
+  },
+)
+// Mwa réagit à la réponse du dernier objet vérifié (code, titre ou photo), une fois sûre.
+const latest = computed(() => items.value[0])
+useMood(() => !!latest.value && stillSearching(latest.value) && 'search')
+watch(
+  () => {
+    const item = latest.value
+    return item && !item.bought && !stillSearching(item) ? { id: item.id, face: verdictLook(item).face } : undefined
+  },
+  (now, before) => {
+    if (now && (now.id !== before?.id || now.face !== before.face)) react(now.face)
   },
 )
 const typed = ref('')
@@ -64,6 +81,7 @@ function submitTyped() {
   }
   const code = canonicalBarcode(typed.value)
   if (!isValidGtin(code)) {
+    react('puzzled')
     codeError.value = t('Le code {code} semble faux (clé de contrôle incorrecte). Vérifie-le.', { code: typed.value.trim() })
     return
   }
@@ -151,9 +169,8 @@ function searchShops(item: BrocanteItem) {
         <button class="btn btn-small" @click="clearAll">{{ t('Vider la liste vérifiée') }}</button>
       </div>
       <BrocanteCard
-        v-for="(item, i) in items"
+        v-for="item in items"
         :key="item.id"
-        :latest="i === 0 && !onCamera"
         :buying="buying === item.id"
         :item="item"
         :lot-open="lotOpen"

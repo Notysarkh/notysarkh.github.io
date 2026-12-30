@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import { useMood } from '../services/mood'
 import { boardInfoText } from '../lib/boardGames'
 import Icon from '../components/Icon.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CoverImage from '../components/CoverImage.vue'
-import Mwa from '../components/Mwa.vue'
 import BulkActions from '../components/BulkActions.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import BackupReminder from '../components/BackupReminder.vue'
@@ -306,6 +306,7 @@ const otherView = computed(() =>
 function switchView() {
   void saveSetting('collectionView', otherView.value.id)
 }
+useMood(() => !cds.value.length && 'asleep')
 </script>
 
 <template>
@@ -530,8 +531,8 @@ function switchView() {
     <SourceCredits :keys="cds.some((c) => c.rawgId) ? ['rawg:'] : []" />
 
     <div v-if="!cds.length" class="card stack">
-      <p class="mwa-line">
-        <Mwa face="asleep" :size="48" /><span>{{ t('Ta collection est vide pour l’instant.') }}</span>
+      <p>
+        <span>{{ t('Ta collection est vide pour l’instant.') }}</span>
       </p>
       <RouterLink to="/scan" class="btn btn-primary btn-big"
         ><Icon name="scan" /> {{ t('Scanner mes premiers {many}', { many: media.many }) }}</RouterLink

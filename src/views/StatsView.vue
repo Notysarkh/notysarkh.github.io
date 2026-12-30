@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Mwa from '../components/Mwa.vue'
+import { useMood } from '../services/mood'
 import Icon from '../components/Icon.vue'
 import StatBars from '../components/StatBars.vue'
 import ValueChart from '../components/ValueChart.vue'
@@ -140,12 +140,13 @@ useUniverseFilter(() =>
     ? { value: filter.value, options: universes.value, counts: counts.value, pick: (v) => (filter.value = v) }
     : undefined,
 )
+useMood(() => !all.value.length && 'asleep')
 </script>
 
 <template>
   <main class="page stack">
-    <p v-if="!all.length" class="card muted mwa-line">
-      <Mwa face="asleep" :size="48" /><span>{{
+    <p v-if="!all.length" class="card muted">
+      <span>{{
         w
           ? t('Pas encore de {many} : les statistiques apparaîtront ici.', { many: w.many })
           : t('Ta collection est vide : les statistiques apparaîtront ici.')

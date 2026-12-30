@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Mwa from '../components/Mwa.vue'
+import { useMood } from '../services/mood'
 import { computed, ref } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
@@ -37,12 +37,13 @@ async function remind(b: Borrower) {
 function setWeeks(e: Event) {
   void saveSetting('loanRemindWeeks', Number((e.target as HTMLSelectElement).value))
 }
+useMood(() => !people.value.length && 'asleep')
 </script>
 
 <template>
   <main class="page stack loans">
-    <p v-if="!people.length" class="notice mwa-line">
-      <Mwa face="asleep" :size="48" /><span>{{ t('Aucun prêt en cours.') }}</span>
+    <p v-if="!people.length" class="notice">
+      <span>{{ t('Aucun prêt en cours.') }}</span>
     </p>
 
     <section v-for="b in people" :key="b.name" class="card stack person">

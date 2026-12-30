@@ -25,15 +25,15 @@ test('Brocante : « Tu l’as déjà » sur la caméra, une seule mascotte, et d
   await expect(answer).toContainText("Tu l'as déjà")
   await expect(answer).toContainText('TEST Un')
   await expect(answer).toBeInViewport({ ratio: 1 })
-  await expect(page.locator('.page .mwa')).toHaveCount(1)
+  await expect(page.locator('.mwa')).toHaveCount(1)
+  await expect(page.locator('h1 .mwa')).toHaveAttribute('data-face', 'wide')
   await expect(page.locator('.sr-only[role=status]')).toContainText("Tu l'as déjà")
   // Un objet pas à toi : même regard, reconnu ou non.
   await scan(page, '9782070360024', 'Je l’ai déjà ?')
   await expect(answer).toContainText('Pas dans ta collection')
-  await expect(answer.locator('.mwa')).toHaveAttribute('data-face', 'happy')
-  // Caméra éteinte : la mascotte revient dans la liste, et la vieille réponse ne revient pas avec la caméra.
+  await expect(page.locator('h1 .mwa')).toHaveAttribute('data-face', 'happy')
+  // Caméra éteinte, puis rallumée : la vieille réponse ne revient pas.
   await page.getByRole('button', { name: 'Arrêter le scan' }).click()
-  await expect(page.locator('article .mwa')).toHaveCount(1)
   await openCamera(page)
   await expect(answer).toHaveCount(0)
 })
@@ -43,7 +43,7 @@ test('Scanner : le message sur la caméra, et pas de « Ajouter 0 »', async ({ 
   await openCamera(page)
   await scan(page, CODE, 'Chercher ce code')
   await expect(page.locator('.viewport .answer')).toBeInViewport({ ratio: 1 })
-  await expect(page.locator('.page .mwa')).toHaveCount(1)
+  await expect(page.locator('.mwa')).toHaveCount(1)
   await expect(page.getByText('File d’attente (1)')).toBeVisible()
   await expect(page.getByRole('button', { name: /Ajouter 0/ })).toHaveCount(0)
 })

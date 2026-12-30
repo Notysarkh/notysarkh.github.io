@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ANTICS } from '../lib/antics'
+import { mood } from '../services/mood'
 import Mwa, { type MwaFace } from './Mwa.vue'
 
-// Mwa qui fait une pitrerie quand on la touche. Un clin d'œil caché : aucune fonction, donc rien à annoncer
+// La seule Mwa de l'écran (bandeau ou accueil). Son regard dit ce qui se passe (services/mood.ts).
+// Elle fait une pitrerie quand on la touche. Un clin d'œil caché : aucune fonction, donc rien à annoncer
 // aux lecteurs d'écran. Toucher encore pendant l'animation passe à la suivante.
 
 const box = ref<HTMLElement>()
-const face = ref<MwaFace>('calm')
+/** Regard de la pitrerie en cours. */
+const playing = ref<MwaFace>()
+const face = computed(() => playing.value ?? mood.value)
 let next = 0
 let moving: Animation | undefined
 let timers: ReturnType<typeof setTimeout>[] = []
@@ -16,21 +20,23 @@ function stop() {
   moving?.cancel()
   timers.forEach(clearTimeout)
   timers = []
-  face.value = 'calm'
+  playing.value = undefined
 }
+// Il se passe quelque chose pendant une pitrerie : c'est ça qu'elle montre.
+watch(mood, stop)
 
 function play(index = next) {
   stop()
   // « Moins d'animations » sur le téléphone : elle sourit des yeux, sans bouger.
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    face.value = 'happy'
+    playing.value = 'happy'
     timers = [setTimeout(stop, 1000)]
     return
   }
   const antic = ANTICS[index]
   next = (index + 1) % ANTICS.length
   moving = box.value?.animate(antic.frames, antic.duration)
-  timers = antic.faces.map((f) => setTimeout(() => (face.value = f.face), f.at))
+  timers = antic.faces.map((f) => setTimeout(() => (playing.value = f.face), f.at))
   timers.push(setTimeout(stop, antic.end))
 }
 

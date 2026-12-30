@@ -33,7 +33,7 @@ let nextId = 1
 </script>
 
 <script setup lang="ts">
-import Mwa from '../components/Mwa.vue'
+import { useMood } from '../services/mood'
 import { beginLongWork, LONG_ENOUGH } from '../services/longWork'
 import KeyPrompt from '../components/KeyPrompt.vue'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
@@ -270,6 +270,7 @@ async function addAll() {
 }
 const WHY = computed(() => t('Une photo suffit pour ajouter toute une rangée de tranches ou une pile d’un coup.'))
 const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
+useMood(() => (busy.value ? 'search' : !!error.value && 'puzzled'))
 </script>
 
 <template>
@@ -303,8 +304,8 @@ const count = (n: number) => `${n} ${isOne(n) ? w.value.one : w.value.many}`
       :label="rows.length ? t('Photo suivante') : t('Prendre la photo')"
       @photo="onPhoto"
     />
-    <p v-if="reading" class="notice small mwa-line">
-      <Mwa face="search" :size="48" /><span>{{ demoStepLabel() || t('Lecture de la photo…') }}</span>
+    <p v-if="reading" class="notice small">
+      <span>{{ demoStepLabel() || t('Lecture de la photo…') }}</span>
     </p>
     <p v-if="error" class="notice notice-warn small">{{ error }}</p>
     <!-- Tout le texte lu par le téléphone, pour comprendre une erreur de lecture. -->

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { react } from '../services/mood'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
@@ -16,7 +17,9 @@ const shelving = ref<InstanceType<typeof ShelvingPanel>>()
 const paused = ref(false)
 
 async function onCode(code: string) {
-  signal((await shelving.value?.handle(code)) ?? 'warn')
+  const result = (await shelving.value?.handle(code)) ?? 'warn'
+  signal(result)
+  react(result === 'ok' ? 'happy' : 'puzzled')
 }
 
 const typed = ref('')

@@ -6,8 +6,8 @@ const knownMissing = new Set<string>()
 </script>
 
 <script setup lang="ts">
+import { useMood } from '../services/mood'
 import BackupHeld from '../components/BackupHeld.vue'
-import Mwa from '../components/Mwa.vue'
 import MwaPlay from '../components/MwaPlay.vue'
 import { digitalBadge } from '../lib/digital'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -183,6 +183,7 @@ async function open(media: MediaKind) {
   await saveSetting('lastMedia', media)
   await router.push('/collection')
 }
+useMood(() => (searching.value ? !groups.value.length && 'puzzled' : showWelcome.value && 'happy'))
 </script>
 
 <template>
@@ -210,8 +211,8 @@ async function open(media: MediaKind) {
       </button>
     </div>
     <section v-if="searching" class="results" :aria-label="t('Résultats')">
-      <p v-if="!groups.length" class="muted mwa-line">
-        <Mwa face="puzzled" :size="48" /><span>{{ t('Rien trouvé.') }}</span>
+      <p v-if="!groups.length" class="muted">
+        <span>{{ t('Rien trouvé.') }}</span>
       </p>
       <div v-for="g in groups" :key="g.media" class="group">
         <h2 class="group-title result-title" :style="{ '--uni': `var(--uni-${g.media})` }">
@@ -234,9 +235,7 @@ async function open(media: MediaKind) {
       </div>
     </section>
     <section v-if="showWelcome && !searching" class="welcome" :aria-label="t('Bienvenue')">
-      <div class="mwa-line">
-        <Mwa face="happy" :size="48" /><strong class="welcome-title">{{ t('Bienvenue !') }}</strong>
-      </div>
+      <strong class="welcome-title">{{ t('Bienvenue !') }}</strong>
       <p>{{ t('Sans compte : ta collection reste sur cet appareil.') }}</p>
       <ol>
         <li>{{ t('Choisis un univers ci-dessous.') }}</li>

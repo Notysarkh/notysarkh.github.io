@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import Mwa from './Mwa.vue'
 import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -92,8 +91,6 @@ defineExpose({ open })
 
 <template>
   <dialog ref="dialog" class="help" :aria-label="t('Comment marche MediaMwa')" @click="onBackdrop">
-    <!-- La mascotte regarde par-dessus le bord : elle ne prend pas de place au texte. -->
-    <div class="peek"><Mwa :size="76" /></div>
     <div class="stack inner">
       <div class="row head">
         <h2 class="grow"><Icon :name="media.icon" /> {{ t('MediaMwa : {label}', { label: media.label }) }}</h2>
@@ -178,7 +175,7 @@ defineExpose({ open })
 <style scoped>
 .help {
   width: min(92vw, 30rem);
-  overflow: visible;
+  overflow: hidden;
   padding: 0;
   border: 0;
   border-radius: var(--radius);
@@ -192,14 +189,6 @@ defineExpose({ open })
   overscroll-behavior: contain;
   padding: 18px 18px 16px;
 }
-.peek {
-  position: absolute;
-  bottom: 100%;
-  right: 24px;
-  height: 46px;
-  overflow: hidden;
-  pointer-events: none;
-}
 /* Téléphone en largeur : l'aide prend presque toute la hauteur et défile. */
 @media (orientation: landscape) and (max-height: 500px) {
   .help {
@@ -207,9 +196,6 @@ defineExpose({ open })
   }
   .inner {
     max-height: 94vh;
-  }
-  .peek {
-    display: none;
   }
 }
 .help::backdrop {

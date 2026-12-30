@@ -146,8 +146,11 @@
 
 - **Choix de l'utilisateur** : option B, « réactive » : la mascotte montre un regard là où un message existe déjà. Pas de bulles ni de texte en plus. La mascotte toujours présente sur l'accueil n'a pas été retenue. Le nom « Mwa » vient de lui (il l'a proposé, pas encore confirmé).
 - **Dessin** (`components/Mwa.vue`) : le gardien du logo, seuls les yeux changent. Jamais de clin d'œil (un M à un œil évoque Monsters, Inc.), jamais sans yeux (contour de MEGOGO).
-- **Où** : bienvenue, aide, écrans vides, rien trouvé, message après un scan, verdict de la Brocante (le dernier vérifié seulement), recherches longues. Pas sur une sauvegarde ratée, une suppression, une fiche ou une liste.
-- **Caméra allumée** (revue UX du 29/12, choix de l'utilisateur) : la réponse au scan et la mascotte sont sur l'image (`ScanAnswer.vue`), pas plus bas ; la liste n'en montre alors pas une deuxième. En Brocante, un seul regard pour « pas à toi ».
+- **Une seule Mwa à l'écran** (demande de l'utilisateur, 30/12/2026) : celle du bandeau, ou du titre de l'accueil (`MwaPlay.vue`). Elle prend le regard de ce qui se passe (`services/mood.ts`) ; plus aucune Mwa à côté d'un texte, sur la caméra ou au-dessus des aides. Un écran déclare son état avec `useMood` ; un événement bref appelle `react`.
+  - **États**, tant qu'ils durent : recherche ou lecture en cours (aussi une recherche en arrière-plan, sur tous les écrans), rien trouvé, écran vide, bienvenue.
+  - **Réactions**, 4 secondes : code lu ou objet ajouté (contente), déjà à toi ou déjà dans la file (étonnée), code illisible ou introuvable (perplexe).
+  - Pas de réaction à une sauvegarde ratée, une perte de données ou une suppression.
+- **Caméra allumée** (revue UX du 29/12) : la réponse au scan est sur l'image (`ScanAnswer.vue`), avec une icône ✓ ou attention. En Brocante, un seul regard pour « pas à toi ».
 - **Son au scan** (`lib/voice.ts`) : Bip (par défaut), Mwa ou Aucun, et la vibration à part. La voix est fabriquée par l'appli : aucun fichier, donc aucune licence. Trois sons différents, pour scanner sans regarder.
 - **En français**, ne pas faire de « Mwa » le sujet d'une phrase (« Mwa a trouvé » se lit « moi a trouvé »).
 - **Yeux vivants** (demande du 29/12, `lib/gaze.ts`) : les yeux ouverts clignent toutes les 2,5 à 6,5 s et suivent le doigt ; pendant une recherche ils vont d'un côté à l'autre. Le logo de l'accueil aussi. Une minuterie, pas d'animation sans fin (batterie) ; rien ne bouge avec « moins d'animations ».

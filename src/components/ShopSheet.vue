@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMood } from '../services/mood'
 import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import type { MediaKind } from '../lib/media'
@@ -93,6 +94,7 @@ function onBackdrop(e: MouseEvent) {
   if (e.target === dialog.value) close()
 }
 defineExpose({ open })
+useMood(() => searching.value && 'search')
 </script>
 
 <template>

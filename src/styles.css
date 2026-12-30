@@ -631,21 +631,13 @@ input[type='checkbox'] {
   color: var(--danger);
 }
 
-/* La mascotte (components/Mwa.vue) à gauche d'un texte. */
-.mwa-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-/* … ou de l'avancement d'une recherche. */
-.mwa-line > .steps {
-  flex: 1;
-  min-width: 0;
+/* Avancement d'une longue recherche. */
+.job-steps {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.mwa-line > .steps progress {
+.job-steps progress {
   width: 100%;
 }
 

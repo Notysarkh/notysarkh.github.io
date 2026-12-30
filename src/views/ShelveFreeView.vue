@@ -15,12 +15,12 @@ const session = reactive({
 </script>
 
 <script setup lang="ts">
+import { react, useMood } from '../services/mood'
 import { computed, nextTick, onMounted, ref, toRefs, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BarcodeScanner from '../components/BarcodeScanner.vue'
 import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
-import Mwa from '../components/Mwa.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
 import ReaderSwitch from '../components/ReaderSwitch.vue'
 import ScanAnswer from '../components/ScanAnswer.vue'
@@ -214,6 +214,7 @@ function onCode(raw: string) {
     .then(async () => {
       const r = await readCode(d, slot.value.id, slots.value, code, media.value)
       signal(r.kind === 'invalide' ? 'error' : r.kind === 'deja' ? 'warn' : 'ok')
+      react(r.kind === 'invalide' ? 'puzzled' : r.kind === 'deja' ? 'wide' : 'happy')
       answer.value = {
         ok: r.kind === 'vu' || r.kind === 'nouveau',
         text:
@@ -350,6 +351,7 @@ async function validate() {
     snapshot.value = lastSnapshot()
     undone.value = ''
     saved.value = true
+    react('happy')
     step.value = 'niveau'
     window.scrollTo(0, 0)
   } finally {
@@ -404,6 +406,7 @@ function otherLevel() {
   if (steps) router.go(steps)
   else void router.push('/rangement/sur-place')
 }
+useMood(() => (reading.value || searching.value ? 'search' : step.value === 'scan' && way.value === 'photo' && !!error.value && 'puzzled'))
 </script>
 
 <template>
@@ -551,15 +554,15 @@ function otherLevel() {
             :label="started ? t('Photographier la suite') : t('Photographier la rangée')"
             @photo="onPhoto"
           />
-          <p v-if="reading" class="notice small mwa-line" role="status">
-            <Mwa face="search" :size="48" /><span>{{ demoStepLabel() || t('Lecture de la photo…') }}</span>
+          <p v-if="reading" class="notice small" role="status">
+            {{ demoStepLabel() || t('Lecture de la photo…') }}
           </p>
           <p v-if="error" class="notice notice-warn small" role="alert">{{ error }}</p>
           <button class="btn" @click="read('code')"><Icon name="scan" /> {{ t('Scanner les codes-barres') }}</button>
         </template>
         <template v-else>
           <BarcodeScanner compact @detected="onCamera">
-            <template #answer><ScanAnswer v-if="answer" :face="answer.ok ? 'happy' : 'puzzled'" :text="answer.text" /></template>
+            <template #answer><ScanAnswer v-if="answer" :ok="answer.ok" :text="answer.text" /></template>
           </BarcodeScanner>
           <form class="row" @submit.prevent="submitTyped">
             <input
