@@ -6,6 +6,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 
 - **Une seule Mwa** : celle en haut à gauche. Ses yeux disent ce qui se passe : elle cherche, sourit pour un code lu ou un ajout, s'étonne si tu l'as déjà, reste perplexe si rien n'est trouvé, dort sur un écran vide.
 - **Même bandeau partout** : Mwa, titre, retour, univers et aide, toujours à la même place, sur une seule ligne. Mwa, plus grande, ne bouge plus d'un écran à l'autre, accueil compris, et tous les titres ont la même taille : la ligne bleue d'une recherche en cours et « Hors connexion » s'affichent au-dessus des onglets. Un appui sur l'univers en change sans repasser par l'accueil ; dans Statistiques, Mes manques, Mes envies, Ce soir, Historique et À remplir, il propose aussi « Tous ». Dans Rangement, les étapes « Meubles » et « Ordre » s'ouvrent à tout moment et remplacent deux boutons.
+- **Fiche** : dans l'appli Android, le titre de l'écran ne descend plus sur la pochette.
 - **Caméra des codes-barres** : la lampe, le mode rafale et l'arrêt sont posés sur l'image, comme pour les photos, et le texte sous l'image a disparu.
 - **Photos à lire** : un bouton allume la lampe, et un choix 1080p / 2160p donne une image plus fine, avec ta clé Claude ou la lecture par le téléphone. Les lectures offertes restent en 1080p.
 - **Importer une liste** : les films, jeux vidéo et jeux de société se cherchent aussi par leur code-barres, plus sûr que le titre.
