@@ -2,17 +2,15 @@
 import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { hasDigital } from '../lib/digital'
 import { mediaInfo, type MediaKind } from '../lib/media'
-import { streamMedia } from '../lib/streaming'
 import { currentMedia, settings } from '../services/settings'
 import { t } from '../i18n'
 
-// Le tuto d'un univers, ouvert par le bouton « ? » du bandeau : ce que fait l'appli, en 4 étapes,
-// puis ce qui marche sans clé et ce que chaque clé (gratuite sauf Anthropic) ajoute dans cet univers.
+// Le mode d'emploi général, ouvert depuis l'aide de chaque écran : Mwa, les onglets, puis ce qui marche sans clé
+// et ce que chaque clé (gratuite sauf Anthropic) ajoute dans l'univers. Le détail d'un écran est dans son aide (screenHelp.ts).
 // Textes en français, traduits à l'affichage.
 
-type KeyName = 'discogsToken' | 'tmdbKey' | 'rawgKey' | 'omdbKey' | 'googleBooksKey' | 'anthropicKey'
+type KeyName = 'discogsToken' | 'tmdbKey' | 'rawgKey' | 'omdbKey' | 'googleBooksKey' | 'steamKey' | 'anthropicKey'
 interface KeyInfo {
   key: KeyName
   name: string
@@ -43,7 +41,10 @@ const GUIDE: Record<MediaKind, { free: string; keys: KeyInfo[] }> = {
   },
   jeu: {
     free: 'Sans clé : Wikidata et Open Products Facts reconnaissent une partie des jeux par leur code-barres.',
-    keys: [{ key: 'rawgKey', name: 'RAWG (gratuit)', gives: 'Jaquettes, recherche par titre plus précise, notes Metacritic.' }],
+    keys: [
+      { key: 'rawgKey', name: 'RAWG (gratuit)', gives: 'Jaquettes, recherche par titre plus précise, notes Metacritic.' },
+      { key: 'steamKey', name: 'Steam (gratuit)', gives: 'Ta bibliothèque Steam, lue dans l’appli Android ou iPhone.' },
+    ],
   },
   societe: {
     free: 'Sans clé : GameUPC reconnaît la plupart des boîtes par leur code-barres, Wikidata les jeux connus par leur titre. Les autres se saisissent à la main.',
@@ -53,7 +54,8 @@ const GUIDE: Record<MediaKind, { free: string; keys: KeyInfo[] }> = {
 const PHOTO: KeyInfo = {
   key: 'anthropicKey',
   name: 'Anthropic (payant, environ 1 centime pour 50 photos)',
-  gives: 'Reconnaissance par photo : une pile, des tranches, un objet sans code-barres.',
+  gives:
+    'Claude lit tes photos, même les titres stylisés. Sans clé : quelques lectures offertes, ou le téléphone, dans l’appli Android ou iPhone.',
 }
 
 const dialog = ref<HTMLDialogElement>()
@@ -99,32 +101,24 @@ defineExpose({ open })
 
       <ol class="steps">
         <li>
+          <Icon name="eye" />
+          <span
+            ><strong>{{ t('Mwa') }}</strong>
+            {{ t('Le gardien de ta collection. Ses yeux disent ce qui se passe : recherche en cours, objet trouvé, déjà chez toi…') }}</span
+          >
+        </li>
+        <li>
           <Icon name="scan" />
           <span
-            ><strong>{{ t('Scanner') }}</strong> {{ t('Vise le code-barres. Pas de code ? Cherche par titre, ou en photo.') }}</span
+            ><strong>{{ t('Scanner') }}</strong>
+            {{ t('Par code-barres, photo, titre ou liste. Rien n’entre dans ta collection sans ton accord.') }}</span
           >
         </li>
         <li>
           <Icon name="collection" />
           <span
             ><strong>{{ t('Collection') }}</strong>
-            {{ t('Tes {many} en liste ou en pochettes, et les fiches incertaines à vérifier.', { many: media.many }) }}</span
-          >
-        </li>
-        <li v-if="streamMedia(media.id)">
-          <Icon name="play" />
-          <span
-            ><strong>{{ t('En ligne') }}</strong>
-            {{ t('Sur une fiche, le bouton de gauche de la pochette l’ouvre dans tes services (Qobuz, Netflix, Kindle…).') }}</span
-          >
-        </li>
-        <li v-if="hasDigital(media.id)">
-          <Icon name="cloud" />
-          <span
-            ><strong>{{ t('En numérique') }}</strong>
-            {{
-              t('Kindle, Steam, tes fichiers : note-le sur la fiche, ou importe la liste (données Amazon, Calibre, Playnite, GOG Galaxy).')
-            }}</span
+            {{ t('Tes {many} et leurs fiches : où ils sont, où tu en es, à qui ils sont prêtés.', { many: media.many }) }}</span
           >
         </li>
         <li>
@@ -137,14 +131,21 @@ defineExpose({ open })
         <li>
           <Icon name="bag" />
           <span
-            ><strong>{{ t('Brocante') }}</strong> {{ t('Un scan suffit pour savoir si tu l’as déjà, et combien il vaut.') }}</span
+            ><strong>{{ t('Brocante') }}</strong>
+            {{ t('Un scan suffit pour savoir si tu l’as déjà. Tes envies et tes manques sont à côté.') }}</span
           >
         </li>
         <li>
           <Icon name="home" />
           <span
             ><strong>{{ t('Accueil') }}</strong>
-            {{ t('Changer d’univers, et aussi Ce soir ?, envies, historique, statistiques, partage avec tes proches, réglages.') }}</span
+            {{ t('Changer d’univers, et tout le reste : Ce soir, historique, statistiques, prêts, partage, réglages.') }}</span
+          >
+        </li>
+        <li>
+          <Icon name="help" />
+          <span
+            ><strong>{{ t('Le bouton « ? »') }}</strong> {{ t('Chaque écran a sa propre aide.') }}</span
           >
         </li>
       </ol>

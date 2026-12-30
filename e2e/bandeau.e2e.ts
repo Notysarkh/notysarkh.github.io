@@ -35,6 +35,8 @@ for (const [path, title] of [
   ['prets', 'Prêtés : mode d’emploi'],
   ['partager', 'Partager : mode d’emploi'],
   ['reglages', 'Réglages : mode d’emploi'],
+  ['collection', 'Collection : mode d’emploi'],
+  ['brocante', 'Brocante : mode d’emploi'],
 ]) {
   test(`aide de ${path} : la sienne, et le tuto général derrière`, async ({ page }) => {
     await page.goto(`/#/${path}`)

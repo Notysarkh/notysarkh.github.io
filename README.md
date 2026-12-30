@@ -13,7 +13,7 @@ Tout fonctionne **dans le navigateur** : pas de compte, données stockées sur l
 - **Scanner** : code-barres (caméra, douchette ou code tapé), recherche par titre (tolérante aux fautes de frappe), ou photo d'une couverture ou d'une rangée de tranches. Rien n'entre dans la collection sans validation.
 - **Identifier** : MusicBrainz et Discogs (musique), BnF, Google Books et Open Library (livres), BnF, TMDB et Wikidata (films), BnF, RAWG et Wikidata (jeux vidéo), GameUPC et Wikidata (jeux de société).
 - **Classer** : thèmes par univers (genre → artiste → albums, genre → auteur, console → titre, type de jeu…), règles modifiables.
-- **Ranger** : en 3 étapes guidées (meubles, ordre, ranger), avec plan imprimable, étiquettes, « Où est… ? » et rangement sur place.
+- **Ranger** : l'appli propose une place à chaque objet dans tes meubles, ou note ce qui y est déjà (« Scanner une étagère », par photo ou codes-barres). Plan et étiquettes à imprimer.
 - **Au quotidien** : « Ce soir ? » (3 idées tirées de la collection), historique, « Ma pile » (à lire, à voir), prêts, étiquettes perso, statistiques, avis extérieurs, valeur des disques (Discogs).
 - **Compléter** : « À remplir » cherche en ligne ce qui manque aux fiches, « Mes manques » trouve les tomes, albums et jeux absents, et annonce les nouveautés de tes séries.
 - **Mode Brocante** : « tu l'as déjà ? » en scannant en magasin, liste d'envies avec liens d'achat (sans commission), achats et ventes.

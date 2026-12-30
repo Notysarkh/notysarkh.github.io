@@ -14,7 +14,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 - **Réponse au scan sur la caméra** : en Brocante, « Tu l'as déjà » s'affiche sur l'image, avec le titre, sans faire défiler. Au Scanner aussi. Les lecteurs d'écran l'annoncent.
 - **Retouches** : une fiche ouverte depuis Prêtés ou une recherche porte le nom de son univers, la croix des aides est plus large, « Ajouter 0 » a disparu, et l'onglet Rangement reste allumé sur ses écrans.
 - **Flèche de retour en haut** : sur les écrans secondaires, elle remplace le lien « ← Retour ».
-- **Aide de chaque écran** : Statistiques, Prêtés, Partager, Réglages, À remplir, Codes-barres, Ce soir et Santé ont leur propre aide, courte. Le mode d'emploi général reste derrière un bouton.
+- **Aide de chaque écran** : le bouton « ? » explique l'écran affiché, en quelques lignes et avec le nom exact de ses boutons. Les longues aides de la Brocante, des Envies et de Mes manques sont raccourcies. Le mode d'emploi général, avec les clés, reste derrière un bouton et présente Mwa, le gardien de ta collection.
 - **Importer une liste** (Kindle, Steam, tableur…) est aussi sur le Scanner, avec un lien pour changer le son.
 - **Réglages** : « Scan et photos » et « Rangement » sont deux sections.
 - **À remplir** : les clés gratuites qui manquent tiennent sur une ligne, et le code-barres n'est plus demandé pour un livre d'avant 1970.

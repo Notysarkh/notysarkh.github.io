@@ -168,7 +168,7 @@
 
 - **Choix de l'utilisateur** : les faire tout de suite, avec les points 1 à 8.
 - **Retour** : une flèche dans le bandeau (`services/backTo.ts`), avec le nom de l'écran où elle mène (depuis le bandeau commun, ce nom n'est plus que lu par les lecteurs d'écran). Un nouvel écran secondaire s'ajoute dans ce fichier, sans lien « ← Retour » dans la page. Si plusieurs écrans y mènent, elle revient à celui d’où l’on vient.
-- **Aide** : un écran qui couvre tous les univers a son aide courte dans `services/screenHelp.ts` ; les autres gardent le tuto de l'univers.
+- **Aide** : chaque écran a la sienne dans `services/screenHelp.ts` (depuis le 30/12/2026 ; avant, seulement ceux qui couvrent tous les univers). Courte : 2 à 5 points, seulement ce qui ne se devine pas, avec le nom exact des boutons (`screenHelp.test.ts` le vérifie dans les deux langues). Le mode d'emploi général (`HelpDialog.vue`) s'ouvre par le bouton du bas ; il présente Mwa, « le gardien de ta collection » (mots de l'utilisateur, 30/12/2026).
 - **Livres d'avant 1970** : pas de code-barres demandé (`tooOldForCode`). L'année de l'édition compte d'abord. Limite proposée par Claude, à confirmer ; on peut toujours saisir un code avec « Modifier ».
 - **Vermillon** : Scanner, logo et petites touches ; jamais un bouton répété dans une liste.
 

@@ -10,7 +10,7 @@ import { currentMedia, settings } from './services/settings'
 import { activeWishes } from './services/wishlist'
 import Icon from './components/Icon.vue'
 import HelpDialog from './components/HelpDialog.vue'
-import HubHelpDialog from './components/HubHelpDialog.vue'
+import ScreenHelpDialog from './components/ScreenHelpDialog.vue'
 import UndoToast from './components/UndoToast.vue'
 import SaveErrorToast from './components/SaveErrorToast.vue'
 import ShareRetry from './components/ShareRetry.vue'
@@ -42,7 +42,6 @@ const openItem = useLiveQuery(
 /** Recherche en arrière-plan : la ligne bleue la montre partout. Inscrit en premier : l'écran affiché passe devant. */
 useMood(() => !!(enrichProgress.value || gapsProgress.value) && 'search')
 const media = computed(() => mediaInfo(openItem.value ? mediaOf(openItem.value) : currentMedia()))
-/** Écrans sans bandeau d'univers ni barre du bas : l'accueil, le mode Brocante (tous univers) et la collection partagée. */
 /** Écrans de la Brocante (barre du bas commune). */
 // Partager a quitté la Brocante pour l'onglet « Plus » (revue UX du 13/12/2026).
 const HUB = ['brocante', 'envies', 'manques']
@@ -50,7 +49,6 @@ const HUB = ['brocante', 'envies', 'manques']
  *  (revue UX du 19/12/2026), au lieu de basculer sur la barre de la Brocante. */
 const hubFromHome = ref(false)
 const onHub = computed(() => HUB.includes(String(route.name)) && !hubFromHome.value)
-const onHome = computed(() => route.name === 'accueil' || route.name === 'partage' || HUB.includes(String(route.name)))
 
 // Bouton « Retour » de la Brocante : ramène à l'écran d'où on est entré dans la Brocante (Collection, Scanner…),
 // pas d'un onglet de la Brocante à l'autre. Un aller-retour vers une fiche ouverte depuis la Brocante ne compte pas.
@@ -89,12 +87,12 @@ const notYet = computed(() => !!route.meta.onlyFor && !route.meta.onlyFor.includ
 const reviewList = useLiveQuery(() => db.cds.where('status').equals('a_verifier').toArray(), [] as Cd[])
 const toReview = computed(() => reviewList.value.filter((c) => mediaOf(c) === currentMedia()).length)
 const inQueue = useLiveQuery(() => db.scans.count(), 0)
-/** Tuto de l'univers (bouton « ? » en haut à droite). */
+/** Mode d'emploi général, ouvert depuis l'aide d'un écran. */
 const help = ref<InstanceType<typeof HelpDialog>>()
-/** Aide propre à l'écran de la Brocante affiché (Brocante, Envies, Mes manques). */
-const hubHelp = ref<InstanceType<typeof HubHelpDialog>>()
-/** Écrans avec leur propre aide courte : ceux de la Brocante, Statistiques, Prêtés, Réglages… */
-const ownHelp = computed(() => HUB.includes(String(route.name)) || hasScreenHelp(route.name))
+/** Aide propre à l'écran affiché. */
+const screenHelpBox = ref<InstanceType<typeof ScreenHelpDialog>>()
+/** Tous les écrans du bandeau, sauf « Confidentialité », qui explique déjà tout. */
+const ownHelp = computed(() => hasScreenHelp(route.name))
 /** Flèche de retour des écrans secondaires ; `screenKey` : à relire à chaque étape de l'historique. */
 const back = computed(() => (!screenKey.value ? undefined : hubFromHome.value ? { to: '/', label: t('Accueil') } : backTarget(route)))
 /** Écrans ouverts depuis l'accueil (raccourcis, Réglages) : l'onglet Accueil reste allumé quand on y est. */
@@ -142,10 +140,10 @@ onBeforeUnmount(() => {
     :media="media"
     :back="back"
     :help-label="ownHelp ? t('Aide de cet écran') : t('Comment marche MediaMwa')"
-    @help="ownHelp ? hubHelp?.open() : help?.open()"
+    @help="ownHelp ? screenHelpBox?.open() : help?.open()"
   />
-  <HelpDialog v-if="!onHome" ref="help" :universe="media.id" />
-  <HubHelpDialog v-if="ownHelp" ref="hubHelp" :screen="String(route.name)" @guide="help?.open()" />
+  <HelpDialog v-if="hasScreenTitle(route.name)" ref="help" :universe="media.id" />
+  <ScreenHelpDialog v-if="ownHelp" ref="screenHelpBox" :screen="String(route.name)" @guide="help?.open()" />
   <UndoToast />
   <SaveErrorToast />
   <ShareRetry />
