@@ -2060,6 +2060,7 @@ export const EN: Record<string, string> = {
   Sélectionner: 'Select',
   'dernière : {date}': 'last: {date}',
   'jamais faite': 'never done',
+  'à refaire, dernière : {date}': 'due again, last: {date}',
   '« Sélectionner », à côté de la recherche, ou un appui long : rangé, à qui, échanger, prêter, étiquette ou supprimer.':
     '“Select”, next to the search, or a long press: shelved, whose, trade, lend, tag or delete.',
   'En haut': 'At the top',

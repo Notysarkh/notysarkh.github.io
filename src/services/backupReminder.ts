@@ -28,6 +28,32 @@ export function backupDue(s: BackupState, now = Date.now()): boolean {
   return !!s.watchSince && now - s.watchSince >= FIRST_REMIND_DAYS * DAY
 }
 
+/** Ce que l'appli peut affirmer de la sauvegarde : faite, à faire (jamais faite ou trop ancienne), ou bloquée. */
+export type BackupStatus = 'ok' | 'jamais' | 'ancienne' | 'attente' | 'erreur'
+
+/**
+ * État affiché dans le titre des Réglages. La sauvegarde auto ne réécrit rien tant que la collection ne change pas :
+ * sa date peut être ancienne sans qu'il manque quoi que ce soit. À la main, même délai que le rappel.
+ */
+export function backupStatus(
+  s: {
+    /** Sauvegarde auto en service sur cet appareil (activée, avec un fichier choisi). */
+    auto: boolean
+    autoBackupAt: number
+    autoBackupError: string
+    backupHeld: number
+    lastBackupAt: number
+  },
+  now = Date.now(),
+): BackupStatus {
+  if (s.auto && s.backupHeld) return 'attente'
+  if (s.auto && s.autoBackupError) return 'erreur'
+  if (s.auto && s.autoBackupAt) return 'ok'
+  const last = Math.max(s.lastBackupAt, s.autoBackupAt)
+  if (!last) return 'jamais'
+  return now - last >= REMIND_AFTER_DAYS * DAY ? 'ancienne' : 'ok'
+}
+
 /** Nombre de jours entiers depuis la dernière sauvegarde. */
 export function daysSince(at: number, now = Date.now()): number {
   return Math.max(0, Math.floor((now - at) / DAY))

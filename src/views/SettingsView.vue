@@ -8,6 +8,7 @@ import { db, requestPersistentStorage } from '../db/database'
 import type { CdFormat } from '../db/types'
 import { DEFAULT_THICKNESS, FORMAT_LABELS } from '../lib/formats'
 import { exportBackupNow, importBackup, shareOrDownload } from '../services/backup'
+import { backupStatus } from '../services/backupReminder'
 import { backupErrorText, backupPlace, chooseBackupTarget, isAutoBackupAvailable, setAutoBackup } from '../services/autoBackup'
 import { importSummary } from '../services/household'
 import { buildCsv } from '../services/csvExport'
@@ -47,6 +48,23 @@ function resetSpend() {
 
 /** Dernière sauvegarde, faite à la main ou automatique (0 : jamais). */
 const lastBackup = computed(() => Math.max(settings.lastBackupAt, settings.autoBackupAt))
+/** État de la sauvegarde, en icône dans le titre de la rubrique (la date est dedans). Une forme par état, pas seulement une couleur. */
+const backupState = computed<{ icon: IconName; cls: string; label: string }>(() => {
+  const date = fmtDate(lastBackup.value)
+  const status = backupStatus({ ...settings, auto: autoAvailable && settings.autoBackupOn && !!settings.autoBackupUri })
+  switch (status) {
+    case 'ok':
+      return { icon: 'check', cls: 'ok', label: t('dernière : {date}', { date }) }
+    case 'jamais':
+      return { icon: 'clock', cls: 'warn', label: t('jamais faite') }
+    case 'ancienne':
+      return { icon: 'clock', cls: 'warn', label: t('à refaire, dernière : {date}', { date }) }
+    case 'attente':
+      return { icon: 'warning', cls: 'danger', label: t('en attente') }
+    default:
+      return { icon: 'warning', cls: 'danger', label: t('en erreur') }
+  }
+})
 
 /** Clés configurées (pour le titre de la rubrique). */
 const keyCount = computed(
@@ -189,7 +207,7 @@ const canVibrate = 'vibrate' in navigator
     <details class="card group">
       <summary>
         <Icon name="save" /> {{ t('Sauvegarde et export') }}
-        <span class="muted small">({{ lastBackup ? t('dernière : {date}', { date: fmtDate(lastBackup) }) : t('jamais faite') }})</span>
+        <span class="state" :class="backupState.cls" role="img" :aria-label="backupState.label"><Icon :name="backupState.icon" /></span>
       </summary>
       <div class="stack body">
         <template v-if="autoAvailable">
@@ -198,6 +216,7 @@ const canVibrate = 'vibrate' in navigator
             {{ t('Sauvegarde auto') }}
           </label>
           <p v-if="settings.autoBackupUri" class="small">{{ t('Où : {place}', { place: backupPlace() }) }}</p>
+          <p v-if="settings.backupHeld" class="notice notice-warn small">{{ t('Ta sauvegarde auto est en attente') }}</p>
           <p v-if="settings.autoBackupOn && settings.autoBackupError" class="notice notice-warn small">
             {{ backupErrorText(settings.autoBackupError) }}
           </p>
@@ -209,8 +228,8 @@ const canVibrate = 'vibrate' in navigator
         <RouterLink to="/sante" class="btn"><Icon name="health" /> {{ t('Santé de la collection') }}</RouterLink>
         <p class="small">
           {{
-            settings.lastBackupAt
-              ? t('Dernière sauvegarde depuis cet appareil : le {date}.', { date: fmtDate(settings.lastBackupAt) })
+            lastBackup
+              ? t('Dernière sauvegarde depuis cet appareil : le {date}.', { date: fmtDate(lastBackup) })
               : t('Pas encore de sauvegarde notée sur cet appareil.')
           }}
         </p>
@@ -461,17 +480,18 @@ const canVibrate = 'vibrate' in navigator
   flex: 1 0 auto;
   white-space: nowrap;
 }
-.group {
-  padding: 0;
+/* Le titre des rubriques est réglé dans styles.css (place du chevron comprise) : ne pas le refaire ici. */
+.state {
+  margin-left: 4px;
 }
-.group > summary {
-  padding: 14px 16px;
-  font-weight: 700;
-  cursor: pointer;
-  list-style-position: inside;
+.state.ok {
+  color: var(--ok);
 }
-.group[open] > summary {
-  border-bottom: 1px solid var(--border);
+.state.warn {
+  color: var(--warn);
+}
+.state.danger {
+  color: var(--danger);
 }
 .body {
   padding: 12px 16px 16px;

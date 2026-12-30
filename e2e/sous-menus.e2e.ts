@@ -64,7 +64,7 @@ test('Rangement, jeux vidéo : « Mes consoles » est là, et y ramène', async 
   await expect(page).toHaveURL(/#\/rangement$/)
 })
 
-test('sauvegarde : rappel sur l’Accueil, et date dans le titre des Réglages', async ({ page }) => {
+test('sauvegarde : rappel sur l’Accueil, et état en icône dans le titre des Réglages', async ({ page }) => {
   await setSetting(page, 'backupWatchSince', Date.now() - 20 * DAY)
   await fill(
     page,
@@ -73,8 +73,30 @@ test('sauvegarde : rappel sur l’Accueil, et date dans le titre des Réglages',
   await expect(page.getByText('Pense à sauvegarder ta collection')).toBeVisible()
   await page.goto('/#/reglages')
   const backup = page.locator('summary').filter({ hasText: 'Sauvegarde et export' })
-  await expect(backup).toContainText('jamais faite')
-  await setSetting(page, 'autoBackupAt', new Date('2026-12-28T12:00:00').getTime())
+  await expect(backup.getByRole('img', { name: 'jamais faite' })).toBeVisible()
+  const today = new Date()
+  await setSetting(page, 'lastBackupAt', today.getTime())
   await page.goto('/#/reglages')
-  await expect(backup).toContainText('dernière : 28/12/2026')
+  const date = today.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })
+  await expect(backup.getByRole('img', { name: `dernière : ${date}` })).toBeVisible()
+  // La date exacte reste lisible une fois la rubrique ouverte.
+  await backup.click()
+  await expect(page.getByText(`Dernière sauvegarde depuis cet appareil : le ${date}.`)).toBeVisible()
+})
+
+test('Réglages, petit téléphone : aucun titre de rubrique ne passe sous le chevron', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 })
+  await page.goto('/#/reglages')
+  await expect(page.locator('details.group > summary')).toHaveCount(7)
+  const over = await page.locator('details.group > summary').evaluateAll((all) =>
+    all
+      .filter((s) => {
+        const r = document.createRange()
+        r.selectNodeContents(s)
+        // Le chevron occupe les 31 derniers pixels.
+        return Math.max(...[...r.getClientRects()].map((x) => x.right)) > s.getBoundingClientRect().right - 31
+      })
+      .map((s) => s.textContent),
+  )
+  expect(over).toEqual([])
 })
