@@ -318,6 +318,16 @@ function switchView() {
       <strong class="grow">{{ plural(selected.size, '{n} sélectionné', '{n} sélectionnés') }}</strong>
       <button type="button" class="btn btn-small" @click="toggleAll">{{ allSelected ? t('Aucun') : t('Tout') }}</button>
     </div>
+    <!-- Statistiques : dans le bandeau, pour laisser de la place à la recherche (demande du 30/12/2026). -->
+    <Teleport v-if="cds.length" defer to="#screen-tools">
+      <RouterLink
+        :to="{ path: '/statistiques', query: { univers: media.id } }"
+        class="screen-tool"
+        :aria-label="t('Stats')"
+        :title="t('Stats')"
+        ><Icon name="chart"
+      /></RouterLink>
+    </Teleport>
     <BackupReminder />
     <p v-if="bulkNote" class="notice notice-warn" role="status">{{ bulkNote }}</p>
     <RouterLink v-if="counts.a_verifier" to="/a-verifier" class="notice notice-warn review-link">
@@ -356,19 +366,17 @@ function switchView() {
       >
         <Icon name="sliders" /><span v-if="activeCount"> {{ activeCount }}</span>
       </button>
-      <template v-if="cds.length">
-        <RouterLink
-          :to="{ path: '/statistiques', query: { univers: media.id } }"
-          class="screen-tool"
-          :aria-label="t('Stats')"
-          :title="t('Stats')"
-          ><Icon name="chart"
-        /></RouterLink>
-        <!-- Un seul bouton : il montre l'autre affichage. -->
-        <button type="button" class="screen-tool" :aria-label="otherView.label" :title="otherView.label" @click="switchView">
-          <Icon :name="otherView.icon" />
-        </button>
-      </template>
+      <!-- Un seul bouton : il montre l'autre affichage. -->
+      <button
+        v-if="cds.length"
+        type="button"
+        class="screen-tool"
+        :aria-label="otherView.label"
+        :title="otherView.label"
+        @click="switchView"
+      >
+        <Icon :name="otherView.icon" />
+      </button>
     </div>
     <p v-if="activeCount && !controlsOpen" class="small muted active-list">
       {{ activeSummary }}
