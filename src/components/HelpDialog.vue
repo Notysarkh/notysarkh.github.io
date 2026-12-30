@@ -79,10 +79,10 @@ function goKeys() {
   close()
   router.push({ path: '/reglages', query: { ouvrir: 'cles' } })
 }
-/** Synchroniser avec Discogs (récupérer / envoyer) : sans jeton, l'écran explique comment en ajouter un. */
+/** Synchroniser avec Discogs (récupérer / envoyer), dans « Partager » : sans jeton, l'écran explique comment en ajouter un. */
 function goSync() {
   close()
-  router.push('/importer')
+  router.push('/partager?ouvrir=discogs')
 }
 /** Un appui en dehors de la fenêtre (sur le fond grisé) la ferme. */
 function onBackdrop(e: MouseEvent) {

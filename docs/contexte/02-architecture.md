@@ -46,7 +46,7 @@ scripts/       i18n-leftovers.mjs (textes français restants)
 
 - **Barre du bas** : Accueil `/`, Collection `/collection`, Scanner `/scan`, Rangement `/rangement`, Brocante `/brocante`. L'accueil sert à choisir l'univers ; les Réglages `/reglages` y sont en haut à droite.
 - **Barre de la Brocante** : Retour, Brocante, Envies `/envies`, Mes manques `/a-completer`.
-- **Raccourcis de l'accueil** : Ce soir ? `/ce-soir`, Historique `/historique`, Mes manques, Envies, Partager `/partager`, Prêtés `/prets`, Statistiques `/statistiques`, À remplir `/completer-fiches`.
+- **Raccourcis de l'accueil** : Ce soir ? `/ce-soir`, Historique `/historique`, Mes manques, Envies, Partager `/partager` (synchro Discogs comprise), Prêtés `/prets`, Statistiques `/statistiques`, À remplir `/completer-fiches`.
 - **Autres écrans** :
   - fiche `/cd/:id`, ajout `/ajouter` ;
   - `/photo`, `/a-verifier`, `/classement`, `/classement/themes`, `/rangement/ranger`, `/rangement/meubles`, `/rangement/sur-place`, `/ou-est`, `/sans-code` ;

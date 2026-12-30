@@ -89,10 +89,8 @@ const HELP: Record<string, () => ScreenHelp> = {
       },
       {
         icon: 'cloud',
-        title: t('Discogs, Steam et numérique'),
-        text: t(
-          'Discogs se synchronise avec ton jeton. Steam se lit dans l’appli, univers Jeux vidéo. « En numérique » note des livres, films, albums ou jeux sans objet.',
-        ),
+        title: t('Steam et numérique'),
+        text: t('Steam se lit dans l’appli, univers Jeux vidéo. « En numérique » note des livres, films, albums ou jeux sans objet.'),
       },
     ],
   }),
@@ -443,6 +441,11 @@ const HELP: Record<string, () => ScreenHelp> = {
         text: t(
           'La même collection sur plusieurs téléphones. Envoie ton fichier, reçois celui des autres : la fiche modifiée en dernier l’emporte, et les suppressions suivent.',
         ),
+      },
+      {
+        icon: 'disc',
+        title: t('Discogs'),
+        text: t('Avec ton jeton gratuit : récupère les disques de ton compte, ou envoie ceux qui y manquent. Rien n’est retiré.'),
       },
       { icon: 'repeat', title: t('Pour les échanges'), text: t('Tes envies et tes objets à échanger ou à vendre, en texte ou en PDF.') },
     ],

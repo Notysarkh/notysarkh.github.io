@@ -1494,8 +1494,8 @@ export const EN: Record<string, string> = {
   'Connexion à Discogs…': 'Connecting to Discogs…',
   'Il faut ton jeton Discogs (gratuit), à ajouter dans les Réglages.': 'You need your Discogs token (free), added in Settings.',
   'Ajouter mon jeton Discogs': 'Add my Discogs token',
-  'Sans jeton : exporte ta collection sur discogs.com (Collection → Exporter), puis choisis le fichier ci-dessous.':
-    'Without a token: export your collection on discogs.com (Collection → Export), then choose the file below.',
+  'Sans jeton : exporte ta collection sur discogs.com (Collection → Exporter), puis importe le fichier.':
+    'Without a token: export your collection on discogs.com (Collection → Export), then import the file.',
   'État Discogs : disque {media}': 'Discogs condition: media {media}',
   'État Discogs : pochette {sleeve}': 'Discogs condition: sleeve {sleeve}',
   '{n} disque envoyé vers Discogs.': '{n} record sent to Discogs.',
@@ -2050,9 +2050,9 @@ export const EN: Record<string, string> = {
   'Les prix': 'Prices',
   'Ils sont repris tels quels, sans conversion. La monnaie se choisit dans Réglages, « Localisation ».':
     'They are copied as they are, with no conversion. Choose the currency in Settings, “Localisation”.',
-  'Discogs, Steam et numérique': 'Discogs, Steam and digital',
-  'Discogs se synchronise avec ton jeton. Steam se lit dans l’appli, univers Jeux vidéo. « En numérique » note des livres, films, albums ou jeux sans objet.':
-    'Discogs syncs with your token. Steam is read in the app, in the Video games universe. “Digital” records books, films, albums or games with no physical item.',
+  'Steam et numérique': 'Steam and digital',
+  'Steam se lit dans l’appli, univers Jeux vidéo. « En numérique » note des livres, films, albums ou jeux sans objet.':
+    'Steam is read in the app, in the Video games universe. “Digital” records books, films, albums or games with no physical item.',
   'Collection : mode d’emploi': 'Collection: how it works',
   Retrouver: 'Find',
   'La recherche accepte les fautes de frappe. Le bouton à côté ouvre les filtres et le tri.':
@@ -2798,6 +2798,8 @@ export const EN: Record<string, string> = {
   'L’objet quitte la liste. Son rangement n’a pas changé.': 'The item leaves the list. Its place on the shelf has not changed.',
   'Partager : mode d’emploi': 'Share: how it works',
   'Pour les cadeaux': 'For gifts',
+  'Avec ton jeton gratuit : récupère les disques de ton compte, ou envoie ceux qui y manquent. Rien n’est retiré.':
+    'With your free token: get the records on your account, or send the ones missing there. Nothing is removed.',
   'Pour les échanges': 'For swaps',
   'Tes envies et tes objets à échanger ou à vendre, en texte ou en PDF.': 'Your wishes and your items to swap or sell, as text or PDF.',
   'Réglages : mode d’emploi': 'Settings: how it works',

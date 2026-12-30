@@ -3,13 +3,10 @@ import { react, useMood } from '../services/mood'
 import UniversePill from '../components/UniversePill.vue'
 import Icon from '../components/Icon.vue'
 import DiscogsReceive from '../components/importlist/DiscogsReceive.vue'
-import DiscogsSend from '../components/importlist/DiscogsSend.vue'
 import DigitalPick from '../components/importlist/DigitalPick.vue'
 import SteamSync from '../components/importlist/SteamSync.vue'
-import DiscogsSync from '../components/importlist/DiscogsSync.vue'
 import PdfClaude from '../components/importlist/PdfClaude.vue'
 import RunProgress from '../components/importlist/RunProgress.vue'
-import type { DiscogsAccount } from '../services/discogsAccount'
 import { readListFile, readPasted, readZipFile, type ListFile, type ListTable } from '../services/listFile'
 import { googleSheetCsvUrl } from '../services/googleSheet'
 import { computed, ref, shallowRef } from 'vue'
@@ -58,6 +55,7 @@ const universeOrder = useUniverseOrder()
 // Un fichier exporté par MediaMwa (Réglages → Tableur) est reconnu : il est réimporté tel quel, tous univers,
 // et met à jour les fiches qui ont le même « id ».
 // L'export de collection Discogs est reconnu aussi : musique, sans réglage des colonnes, sans doublons.
+// (La synchro avec le compte Discogs est dans « Partager » : components/DiscogsPanel.vue.)
 // Kindle, Calibre, Playnite, GOG Galaxy et Steam (bibliothèques numériques) : « En numérique » est choisi tout seul.
 // Goodreads, Babelio (livres) et Letterboxd (films, archive ZIP comprise) sont reconnus à leurs colonnes :
 // l'univers est choisi tout seul, et chaque étagère (« to-read », « Pense-bête », watchlist…) peut aller dans
@@ -73,11 +71,8 @@ const error = ref('')
 /** Texte d'un export MediaMwa en attente d'import. */
 const ownText = ref('')
 const ownReport = ref<CsvReport | null>(null)
-/** Collection Discogs en attente d'import : lue dans un export (fichier) ou sur le compte. */
+/** Collection Discogs en attente d'import, lue dans un fichier exporté. */
 const dgItems = ref<DiscogsItem[] | null>(null)
-const fromAccount = ref(false)
-/** Compte Discogs lu, pour y envoyer ce qui manque. */
-const sendAccount = ref<DiscogsAccount | null>(null)
 
 /** PDF choisi, gardé pour le faire lire par Claude : scan, ou tableau mal lu. */
 const pdf = shallowRef<{ buffer: ArrayBuffer; pages: number; scan: boolean; id: number } | null>(null)
@@ -124,7 +119,6 @@ function show(list: ListFile) {
   error.value = list.kind === 'erreur' ? list.message : ''
   ownText.value = list.kind === 'mediamwa' ? list.text : ''
   dgItems.value = list.kind === 'discogs' ? list.items : null
-  fromAccount.value = false
   zipChoice.value = list.kind === 'archive' ? { zip: list.zip, files: list.files } : null
   table.value = null
   pdf.value = null
@@ -354,14 +348,6 @@ async function runOwn() {
   }
 }
 // --- Discogs ---
-/** Discogs → MediaMwa : propose d'ajouter ici ce qui manque. */
-function receiveDiscogs(account: DiscogsAccount) {
-  show({ kind: 'discogs', items: account.items })
-  fromAccount.value = true
-}
-function sendDiscogs(account: DiscogsAccount) {
-  sendAccount.value = account
-}
 function onReceived(r: { added: number; completed: number; toCheck: number }) {
   report.value = r
   dgItems.value = null
@@ -370,7 +356,6 @@ function onReceived(r: { added: number; completed: number; toCheck: number }) {
 function again() {
   report.value = null
   dgItems.value = null
-  sendAccount.value = null
   ownReport.value = null
   ownText.value = ''
   table.value = null
@@ -421,16 +406,7 @@ useMood(() => (running.value || reading.value || readingFile.value || !!importRu
       </div>
     </section>
 
-    <DiscogsSend v-else-if="sendAccount" :account="sendAccount" :all="all" @close="again" />
-    <DiscogsReceive
-      v-else-if="dgItems"
-      v-model:enrich="enrich"
-      :items="dgItems"
-      :from-account="fromAccount"
-      :all="all"
-      @done="onReceived"
-      @close="again"
-    />
+    <DiscogsReceive v-else-if="dgItems" v-model:enrich="enrich" :items="dgItems" :all="all" @done="onReceived" @close="again" />
 
     <!-- Résultat -->
     <section v-else-if="report" class="card stack">
@@ -488,9 +464,6 @@ useMood(() => (running.value || reading.value || readingFile.value || !!importRu
         <p class="notice notice-warn small">{{ t('Ce PDF ne contient que des images (scan ou photo).') }}</p>
         <PdfClaude :key="pdf.id" :buffer="pdf.buffer" :pages="pdf.pages" :media="media" scan @read="useClaudeTable" />
       </section>
-
-      <!-- Replié, sous l'import de liste (revue du 17/12/2026). -->
-      <DiscogsSync v-if="!running" @receive="receiveDiscogs" @send="sendDiscogs" />
 
       <SteamSync v-if="!running && media === 'jeu'" @read="useSteam" />
 

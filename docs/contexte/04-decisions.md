@@ -220,3 +220,9 @@
 - **Correctif** : plus de `theme_color` dans le manifeste (`vite.config.ts`) ; la barre suit alors le mode du téléphone. La barre d'état suit toujours la balise `theme-color` de la page.
 - **Limite** : si le mode choisi dans l'appli diffère de celui du téléphone, la barre du bas garde la couleur du téléphone. La page ne peut pas la changer.
 - L'appli Google Play n'est pas concernée : la page y est dessinée jusqu'en bas de l'écran.
+
+## Synchro Discogs dans « Partager » (30/12/2026)
+
+- **Demande de l'utilisateur** : « Synchroniser avec Discogs » était caché dans Réglages, puis Importer. Il est déplacé dans « Partager », dans les deux sens (récupérer et envoyer). Il n'est plus dans « Importer ».
+- **Choix de Claude** : le bloc est toujours visible, même sans disque ni jeton (quelqu'un qui débute peut récupérer sa collection Discogs). Le fichier exporté de Discogs se lit toujours dans « Importer », comme les autres listes.
+- `/partager?ouvrir=discogs` ouvre l'écran avec le bloc déplié (liens des Réglages et de l'aide générale).

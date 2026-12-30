@@ -12,7 +12,7 @@ import { beginImport } from '../../services/importRun'
 
 // Récupérer une collection Discogs (fichier exporté ou compte) : seuls les disques manquants sont ajoutés.
 
-const props = defineProps<{ items: DiscogsItem[]; fromAccount: boolean; all: Cd[] }>()
+const props = defineProps<{ items: DiscogsItem[]; fromAccount?: boolean; all: Cd[] }>()
 const emit = defineEmits<{ done: [report: { added: number; completed: number; toCheck: number }]; close: [] }>()
 /** Compléter chaque disque en ligne. */
 const enrich = defineModel<boolean>('enrich', { required: true })
@@ -108,7 +108,7 @@ async function run() {
     </template>
     <template v-else>
       <p class="notice notice-ok small">{{ t('✓ Tout est déjà dans ta collection.') }}</p>
-      <button class="btn" @click="emit('close')">{{ t('Importer une autre liste') }}</button>
+      <button class="btn" @click="emit('close')">{{ fromAccount ? t('Fermer') : t('Importer une autre liste') }}</button>
     </template>
   </section>
 </template>

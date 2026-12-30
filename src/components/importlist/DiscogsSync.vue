@@ -8,6 +8,7 @@ import KeyPrompt from '../KeyPrompt.vue'
 
 // Synchroniser avec le compte Discogs (musique) : lit le compte, puis l'écran propose de récupérer ou d'envoyer.
 
+defineProps<{ open?: boolean }>()
 const emit = defineEmits<{ receive: [account: DiscogsAccount]; send: [account: DiscogsAccount] }>()
 
 // Lu en direct : la clé peut être saisie sur cet écran même.
@@ -44,7 +45,7 @@ async function sync(mode: 'lire' | 'envoyer') {
 </script>
 
 <template>
-  <details class="card group">
+  <details class="card group" :open="open">
     <summary><Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}</summary>
     <div class="stack group-body">
       <button class="btn btn-primary" :disabled="!!syncing" @click="sync('lire')">
@@ -62,8 +63,9 @@ async function sync(mode: 'lire' | 'envoyer') {
           :why="t('Ton jeton Discogs (gratuit) permet de récupérer ta collection Discogs et d’y envoyer tes disques.')"
         />
         <p class="small muted">
-          {{ t('Sans jeton : exporte ta collection sur discogs.com (Collection → Exporter), puis choisis le fichier ci-dessous.') }}
+          {{ t('Sans jeton : exporte ta collection sur discogs.com (Collection → Exporter), puis importe le fichier.') }}
         </p>
+        <RouterLink to="/importer" class="btn btn-small"><Icon name="file-up" /> {{ t('Importer une liste') }}</RouterLink>
       </template>
       <p v-if="syncError" class="notice notice-danger small" role="alert">{{ syncError }}</p>
     </div>

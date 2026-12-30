@@ -283,7 +283,9 @@ const canVibrate = 'vibrate' in navigator
           :on-ok="startProcessing"
           :step="t('Réglages développeur : génère un jeton personnel (« token »).')"
         />
-        <RouterLink to="/importer" class="btn btn-small sync-link"><Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}</RouterLink>
+        <RouterLink to="/partager?ouvrir=discogs" class="btn btn-small sync-link"
+          ><Icon name="disc" /> {{ t('Synchroniser avec Discogs') }}</RouterLink
+        >
         <ApiKeyField
           name="tmdbKey"
           compare="tmdb"

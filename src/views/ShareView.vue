@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
+import DiscogsPanel from '../components/DiscogsPanel.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useAllItems } from '../services/allItems'
 import { newId } from '../db/database'
@@ -12,6 +13,7 @@ import { buildHouseholdFile, householdStatus, importHousehold, importSummary, ma
 
 // « Partager » (raccourci de l'Accueil) : tout ce qui part vers les autres, au même endroit.
 // - Ma collection, pour les cadeaux : fichier pour les proches (page « Collection partagée »).
+// - Discogs : récupérer les disques du compte, ou y envoyer les miens.
 // - Mes listes, pour les échanges : envies + objets « À échanger / à vendre », en texte ou en PDF.
 // - Les collections reçues de mes proches.
 
@@ -188,6 +190,8 @@ async function shareListsText() {
         <p v-if="homeStatus" class="small notice" :class="homeStatus.cls" role="status">{{ homeStatus.text }}</p>
       </div>
     </details>
+
+    <DiscogsPanel :all="all" :open="$route.query.ouvrir === 'discogs'" />
 
     <details class="card group share-group">
       <summary>
