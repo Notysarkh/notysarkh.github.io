@@ -72,7 +72,6 @@ const SWITCH = [
   'imprimer-plan',
   'etiquettes',
   'a-verifier',
-  'a-coter',
 ]
 /** Écrans propres à un univers, mais où une saisie est en cours : il se lit, sans se changer. */
 const SHOW = ['cd', 'ajouter', 'photo', 'consoles']

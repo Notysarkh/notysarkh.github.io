@@ -229,9 +229,11 @@ const rowContext = computed(() => [
   layoutAppliedAtFor(currentMedia()),
 ])
 
-// --- Sélection de plusieurs objets (2.0, lot C, option A) : appui long sur une ligne, puis actions groupées. ---
+// --- Sélection de plusieurs objets : bouton « Sélectionner » (30/12/2026) ou appui long sur une ligne, puis actions groupées. ---
 const selected = ref(new Set<string>())
-const selecting = computed(() => selected.value.size > 0)
+/** Ouvert par le bouton : on reste en sélection même quand rien n'est coché. */
+const picking = ref(false)
+const selecting = computed(() => picking.value || selected.value.size > 0)
 const selectedItems = computed(() => cds.value.filter((cd) => selected.value.has(cd.id)))
 const allSelected = computed(() => filtered.value.length > 0 && filtered.value.every((cd) => selected.value.has(cd.id)))
 const bulkNote = ref('')
@@ -243,6 +245,7 @@ function toggleItem(id: string) {
   bulkNote.value = ''
 }
 function clearSelection() {
+  picking.value = false
   selected.value = new Set()
   bulkNote.value = ''
 }
@@ -377,6 +380,16 @@ useMood(() => !cds.value.length && 'asleep')
         @click="switchView"
       >
         <Icon :name="otherView.icon" />
+      </button>
+      <button
+        v-if="cds.length && !selecting"
+        type="button"
+        class="screen-tool"
+        :aria-label="t('Sélectionner')"
+        :title="t('Sélectionner')"
+        @click="picking = true"
+      >
+        <Icon name="check" />
       </button>
     </div>
     <p v-if="activeCount && !controlsOpen" class="small muted active-list">
@@ -542,7 +555,7 @@ useMood(() => !cds.value.length && 'asleep')
       >
     </div>
 
-    <BulkActions v-if="selecting" :items="selectedItems" :all="all" :media="media" @done="clearSelection" @note="bulkNote = $event" />
+    <BulkActions v-if="selected.size" :items="selectedItems" :all="all" :media="media" @done="clearSelection" @note="bulkNote = $event" />
   </main>
 </template>
 

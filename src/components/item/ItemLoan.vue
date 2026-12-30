@@ -8,12 +8,12 @@ import { isDigitalOnly } from '../../lib/digital'
 import { toNumber } from '../../lib/formInput'
 import { currencySymbol } from '../../lib/region'
 import { ownersOf, setOwner } from '../../services/collection'
-import { lendMany } from '../../services/bulk'
+import { lendMany, toggleTrade } from '../../services/bulk'
 import { lendItem, sellItem } from '../../services/sales'
 import { settings } from '../../services/settings'
 import Icon from '../Icon.vue'
 
-// Fiche : à qui est l'objet (foyer), le prêter, le vendre.
+// Fiche : à qui est l'objet (foyer), le prêter, le proposer à l'échange, le vendre.
 
 const props = defineProps<{
   cd: Cd
@@ -76,7 +76,7 @@ async function sell() {
 <template>
   <details ref="box" class="card" :open="!!cd.loan || opened">
     <summary>
-      <strong>{{ digitalOnly ? t('À qui (foyer)') : t('Prêter ou vendre') }}</strong>
+      <strong>{{ digitalOnly ? t('À qui (foyer)') : t('À qui, prêt, échange, vente') }}</strong>
       <span v-if="cd.owner" class="small muted"> · {{ t('à {name}', { name: cd.owner }) }}</span>
       <span v-if="cd.loan" class="small muted"> · {{ t('prêté à {name}', { name: cd.loan.to }) }}</span>
     </summary>
@@ -104,6 +104,12 @@ async function sell() {
         <input v-model="lendTo" class="grow" :placeholder="t('À qui ?')" :aria-label="t('Prêté à')" autocomplete="off" />
         <button class="btn btn-small" type="submit" :disabled="!lendTo.trim()">{{ t('Prêter') }}</button>
       </form>
+
+      <!-- La même marque que dans « Plus de détails » et la sélection de Collection : l'objet entre dans « Mes listes » (Partager). -->
+      <label v-if="!digitalOnly" class="row small">
+        <input type="checkbox" :checked="!!cd.forTrade" @change="toggleTrade([cd], null)" />
+        {{ t('À échanger / à vendre') }}
+      </label>
 
       <button v-if="!digitalOnly && !selling" class="btn btn-small" @click="selling = true">
         <Icon name="euro" /> {{ t('Je l’ai vendu') }}

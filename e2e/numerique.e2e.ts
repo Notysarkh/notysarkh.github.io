@@ -1,4 +1,4 @@
-import { expect, fill, item, pickUniverse, test, titles } from './app.ts'
+import { expect, fill, item, test, titles } from './app.ts'
 
 // « En numérique » : la fiche, la Collection, et l'import d'une bibliothèque (Kindle, Steam).
 
@@ -69,7 +69,7 @@ test('liste Kindle : choisir, ajouter sans objet, compléter la fiche que j’ai
 test('Steam : pas sur le site, et la liste lue passe par le même choix', async ({ page }) => {
   await fill(page, [item('a', 'TEST Hades', { media: 'jeu', platform: 'switch' })])
   await page.goto('/#/importer')
-  await pickUniverse(page, 'Jeux vidéo', 'main')
+  // Visible dans tous les univers, ici Musique ; la liste lue passe d'elle-même en Jeux vidéo.
   await page.getByText('Lire mes jeux Steam').click()
   await expect(page.getByText('Steam se lit seulement dans l’appli')).toBeVisible()
   // La même liste que celle rendue par l'appli.

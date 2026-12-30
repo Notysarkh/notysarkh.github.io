@@ -50,7 +50,7 @@ test('vendre pendant une modification : la saisie part avec la vente', async ({ 
   await page.goto('/#/cd/a')
   await page.getByRole('button', { name: 'Modifier' }).click()
   await page.getByLabel("Titre de l'album").or(page.getByLabel('Titre de l’album')).fill('TEST Après')
-  await page.getByText('Prêter ou vendre').click()
+  await page.getByText('À qui, prêt, échange, vente').click()
   await page.getByRole('button', { name: 'Je l’ai vendu' }).click()
   await page.getByLabel(/^Vendu/).fill('abc')
   await page.getByRole('button', { name: '✓ Vendu' }).click()

@@ -18,7 +18,7 @@ import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { platformLabel } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { money, totalValue } from '../services/prices'
-import { currentMedia, rulesFor } from '../services/settings'
+import { rulesFor } from '../services/settings'
 import { collectionStats } from '../services/stats'
 import { fmtMonth, plural, t } from '../i18n'
 import type { StatBar } from '../services/stats'
@@ -130,8 +130,6 @@ const byStore = computed<StatBar[]>(() => storeCounts(all.value).map((s) => ({ k
 const loaned = computed(() => all.value.filter((cd) => cd.loan).length)
 // Ventes de cet univers (ou toutes).
 const sales = computed(() => salesSummary(settings.soldItems.filter((s) => !single.value || mediaOf(s.item) === single.value)))
-/** « À coter » travaille sur l'univers en cours : le lien n'est proposé que pour lui. */
-const canRate = computed(() => single.value === currentMedia())
 const maxSpent = computed(() => Math.max(1, ...stats.value.months.map((m) => m.spent)))
 const yearSpent = computed(() => stats.value.months.reduce((s, m) => s + m.spent, 0))
 const yearBought = computed(() => stats.value.months.reduce((s, m) => s + m.n, 0))
@@ -164,7 +162,9 @@ useMood(() => !all.value.length && 'asleep')
           <span class="tile-label">{{ t('Valeur estimée') }}</span>
           <strong class="tile-value">{{ value.counted ? money(value.sum) : '—' }}</strong>
           <span class="small muted">{{ t('{n} avec un prix', { n: value.counted }) }}</span>
-          <RouterLink v-if="unvalued && canRate" to="/a-coter" class="small">{{ t('Estimer les autres') }}</RouterLink>
+          <RouterLink v-if="unvalued" :to="{ path: '/a-coter', query: { univers: filter } }" class="small">{{
+            t('Estimer les autres')
+          }}</RouterLink>
         </div>
         <div class="tile">
           <span class="tile-label">{{ t('Dépensé cette année') }}</span>
@@ -176,6 +176,20 @@ useMood(() => !all.value.length && 'asleep')
           <strong class="tile-value">{{ stats.addedThisMonth }}</strong>
           <span class="small muted">{{ fmtMonth(Date.now(), { month: 'long', year: 'numeric' }) }}</span>
         </div>
+      </section>
+
+      <!-- Sous les chiffres-clés (30/12/2026) : seul accès à « Mes ventes ». -->
+      <section class="card stack">
+        <h2>{{ t('Ventes et prêts') }}</h2>
+        <p v-if="sales.count" class="small">
+          {{ plural(sales.count, '{n} vente', '{n} ventes') }} · {{ t('encaissé {amount}', { amount: money(sales.revenue) }) }}
+          <template v-if="sales.withBoth">
+            · {{ t('bénéfice {amount}', { amount: (sales.profit >= 0 ? '+' : '−') + money(Math.abs(sales.profit)) }) }}</template
+          >
+        </p>
+        <p v-else class="small muted">{{ t('Aucune vente notée.') }}</p>
+        <p class="small">{{ plural(loaned, '{n} prêté en ce moment', '{n} prêtés en ce moment') }}</p>
+        <RouterLink to="/ventes" class="btn btn-small"><Icon name="euro" /> {{ t('Mes ventes') }}</RouterLink>
       </section>
 
       <!-- Courbe seulement à partir de deux relevés mensuels (pas de texte d'attente : règle « écrans compacts »). -->
@@ -249,19 +263,6 @@ useMood(() => !all.value.length && 'asleep')
             <span class="month-label" role="rowheader">{{ m.label }}</span>
           </div>
         </div>
-      </section>
-
-      <section class="card stack">
-        <h2>{{ t('Ventes et prêts') }}</h2>
-        <p v-if="sales.count" class="small">
-          {{ plural(sales.count, '{n} vente', '{n} ventes') }} · {{ t('encaissé {amount}', { amount: money(sales.revenue) }) }}
-          <template v-if="sales.withBoth">
-            · {{ t('bénéfice {amount}', { amount: (sales.profit >= 0 ? '+' : '−') + money(Math.abs(sales.profit)) }) }}</template
-          >
-        </p>
-        <p v-else class="small muted">{{ t('Aucune vente notée.') }}</p>
-        <p class="small">{{ plural(loaned, '{n} prêté en ce moment', '{n} prêtés en ce moment') }}</p>
-        <RouterLink to="/ventes" class="btn btn-small"><Icon name="euro" /> {{ t('Mes ventes') }}</RouterLink>
       </section>
     </template>
   </main>

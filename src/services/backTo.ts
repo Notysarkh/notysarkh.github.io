@@ -40,7 +40,7 @@ function parentsOf(route: RouteLocationNormalizedLoaded): BackTarget[] {
       return [{ to: '/classement', label: t('Ordre') }]
     case 'consoles':
       // Premier passage : il faut d'abord choisir ses consoles.
-      return settings.platformsSetupDone && currentMedia() === 'jeu' ? [{ to: '/classement/themes', label: t('Thèmes') }] : []
+      return settings.platformsSetupDone && currentMedia() === 'jeu' ? [shelving, { to: '/classement/themes', label: t('Thèmes') }] : []
     case 'a-verifier':
       return [collection]
     case 'photo':

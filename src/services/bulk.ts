@@ -56,13 +56,13 @@ export function setOwnerMany(items: Cd[], owner: string, undoText: (n: number) =
   return applyBulk(items, (cd) => ((cd.owner ?? undefined) === name ? null : { owner: name }), undoText)
 }
 
-/** « À échanger » : si tous le sont déjà, on retire la marque ; sinon on la met à tous. */
-export function toggleTrade(items: Cd[], undoText: (n: number, on: boolean) => string): Promise<number> {
+/** « À échanger » : si tous le sont déjà, on retire la marque ; sinon on la met à tous. `null` : sans « Annuler » (case de la fiche). */
+export function toggleTrade(items: Cd[], undoText: ((n: number, on: boolean) => string) | null): Promise<number> {
   const on = !items.every((cd) => cd.forTrade || isDigitalOnly(cd))
   return applyBulk(
     items,
     (cd) => (!!cd.forTrade === on || isDigitalOnly(cd) ? null : { forTrade: on || undefined }),
-    (n) => undoText(n, on),
+    undoText && ((n) => undoText(n, on)),
   )
 }
 

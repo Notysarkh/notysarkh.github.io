@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { expect, fill, item, pickUniverse, setSetting, test, titles, universe } from './app.ts'
 
 // Importer : liste collée, étagères vers les envies, collection Discogs (fichier et compte, réponses simulées).
@@ -186,7 +187,8 @@ test('fichier Discogs : seuls les disques manquants sont ajoutés', async ({ pag
   await expect(page.getByText('1 fiche ajoutée.')).toBeVisible()
 })
 
-test('compte Discogs : sans jeton, on propose de le saisir ; avec, on récupère et on envoie', async ({ page }) => {
+/** Compte Discogs simulé, avec un disque ; renvoie la liste des envois reçus, remplie au fur et à mesure. */
+async function fakeDiscogs(page: Page): Promise<string[]> {
   const sent: string[] = []
   await page.route('https://api.discogs.com/**', (route) => {
     const path = new URL(route.request().url()).pathname
@@ -204,14 +206,20 @@ test('compte Discogs : sans jeton, on propose de le saisir ; avec, on récupère
           : { instance_id: 7 }
     return route.fulfill({ json, headers })
   })
+  return sent
+}
+
+test('compte Discogs : sans jeton, on propose de le saisir ; avec, on récupère et on envoie', async ({ page }) => {
+  const sent = await fakeDiscogs(page)
   await fill(page, [item('a', 'TEST Ici', { discogsReleaseId: 55 }), item('b', 'TEST Sans édition')])
-  await page.goto('/#/importer')
+  await page.goto('/#/partager')
   await page.locator('summary').filter({ hasText: 'Synchroniser avec Discogs' }).click()
   await page.getByRole('button', { name: 'Récupérer depuis Discogs' }).click()
   await expect(page.getByText('Ton jeton Discogs (gratuit)')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Importer une liste' })).toBeVisible()
 
   await setSetting(page, 'discogsToken', 'local-test-placeholder')
-  await page.goto('/#/importer')
+  await page.goto('/#/partager')
   await page.locator('summary').filter({ hasText: 'Synchroniser avec Discogs' }).click()
   await page.getByRole('button', { name: 'Récupérer depuis Discogs' }).click()
   await expect(page.getByText('1 disque sur ton compte Discogs')).toBeVisible()
@@ -225,5 +233,27 @@ test('compte Discogs : sans jeton, on propose de le saisir ; avec, on récupère
   await expect(page.getByText('1 disque envoyé vers Discogs.')).toBeVisible()
   expect(sent).toEqual(['/users/compte-test/collection/folders/1/releases/55'])
   await page.getByRole('button', { name: 'Fermer' }).click()
-  await expect(page.getByRole('heading', { name: '1. La liste' })).toBeVisible()
+  await expect(page.locator('summary').filter({ hasText: 'Synchroniser avec Discogs' })).toBeVisible()
+})
+
+test('compte Discogs : un disque récupéré entre dans la collection, et n’est plus proposé ensuite', async ({ page }) => {
+  await fakeDiscogs(page)
+  await setSetting(page, 'discogsToken', 'local-test-placeholder')
+  await page.goto('/#/partager')
+  await page.locator('summary').filter({ hasText: 'Synchroniser avec Discogs' }).click()
+  await page.getByRole('button', { name: 'Récupérer depuis Discogs' }).click()
+  await page.getByLabel(/Compléter avec Discogs/).uncheck()
+  await page.getByRole('button', { name: 'Ajouter 1 disque' }).click()
+  await expect(page.getByText('1 fiche ajoutée.')).toBeVisible()
+  await page.getByRole('button', { name: 'Fermer' }).click()
+  await page.locator('summary').filter({ hasText: 'Synchroniser avec Discogs' }).click()
+  await page.getByRole('button', { name: 'Récupérer depuis Discogs' }).click()
+  await expect(page.getByText('✓ Tout est déjà dans ta collection.')).toBeVisible()
+})
+
+test('synchro Discogs : le lien des Réglages ouvre « Partager » sur le bon bloc', async ({ page }) => {
+  await page.goto('/#/reglages?ouvrir=cles')
+  await page.getByRole('link', { name: 'Synchroniser avec Discogs' }).click()
+  await expect(page.getByRole('button', { name: 'Récupérer depuis Discogs' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Envoyer vers Discogs' })).toBeVisible()
 })

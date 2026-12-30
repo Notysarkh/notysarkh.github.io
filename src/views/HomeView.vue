@@ -8,6 +8,7 @@ const knownMissing = new Set<string>()
 <script setup lang="ts">
 import { useMood } from '../services/mood'
 import BackupHeld from '../components/BackupHeld.vue'
+import BackupReminder from '../components/BackupReminder.vue'
 import MwaPlay from '../components/MwaPlay.vue'
 import { digitalBadge } from '../lib/digital'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -253,6 +254,7 @@ useMood(() => (searching.value ? !groups.value.length && 'puzzled' : showWelcome
     </section>
     <template v-if="!searching">
       <BackupHeld />
+      <BackupReminder />
       <InstallHint v-if="apple" :item-count="itemCount" />
       <LoanReminder :all="all" />
 
