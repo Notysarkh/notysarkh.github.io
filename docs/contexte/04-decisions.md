@@ -234,7 +234,7 @@
 - **Fiche** : le bloc « À qui, prêt, échange, vente » (ancien « Prêter ou vendre ») contient aussi la case « À échanger / à vendre ».
 - **Collection** : bouton « Sélectionner » à côté de la recherche ; l'appui long marche toujours.
 - **Importer** : Steam visible dans tous les univers.
-- **Sauvegarde** : deuxième bloc des Réglages, avec la date de la dernière sauvegarde ; le rappel s'affiche aussi sur l'Accueil.
+- **Sauvegarde** : deuxième bloc des Réglages, avec l'état de la sauvegarde en icône (faite, à faire, bloquée ; la date est dans la rubrique, demande du 30/12/2026) ; le rappel s'affiche aussi sur l'Accueil.
 - **À coter** : couvre un univers ou tous (pastille du bandeau), donc « Estimer les autres » est toujours proposé dans Statistiques.
 - **Rangement** : « Mes consoles » en bas de l'écran, univers Jeux vidéo.
 - **Statistiques** : « Ventes et prêts » juste sous les chiffres-clés.

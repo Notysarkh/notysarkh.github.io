@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { backupDue, daysSince, snoozeUntil } from './backupReminder'
+import { backupDue, backupStatus, daysSince, snoozeUntil } from './backupReminder'
 
 const DAY = 86_400_000
 const now = Date.UTC(2026, 11, 6)
@@ -25,5 +25,24 @@ describe('rappel de sauvegarde', () => {
   })
   it('compte les jours écoulés', () => {
     expect(daysSince(now - 45 * DAY - 1000, now)).toBe(45)
+  })
+})
+
+describe('état de la sauvegarde (titre des Réglages)', () => {
+  const none = { auto: false, autoBackupAt: 0, autoBackupError: '', backupHeld: 0, lastBackupAt: 0 }
+  const auto = { ...none, auto: true, autoBackupAt: now - 90 * DAY, lastBackupAt: now - 90 * DAY }
+
+  it('à la main : jamais faite, faite, puis ancienne au bout de 30 jours', () => {
+    expect(backupStatus(none, now)).toBe('jamais')
+    expect(backupStatus({ ...none, lastBackupAt: now - 29 * DAY }, now)).toBe('ok')
+    expect(backupStatus({ ...none, lastBackupAt: now - 30 * DAY }, now)).toBe('ancienne')
+  })
+  it('auto : une collection qui ne change pas reste sauvegardée, même longtemps', () => {
+    expect(backupStatus(auto, now)).toBe('ok')
+    expect(backupStatus({ ...auto, auto: false }, now)).toBe('ancienne')
+  })
+  it('auto en erreur ou en attente : jamais « ok », même avec une sauvegarde du jour', () => {
+    expect(backupStatus({ ...auto, lastBackupAt: now, autoBackupError: 'io' }, now)).toBe('erreur')
+    expect(backupStatus({ ...auto, lastBackupAt: now, backupHeld: 20 }, now)).toBe('attente')
   })
 })
