@@ -238,3 +238,10 @@
 - **À coter** : couvre un univers ou tous (pastille du bandeau), donc « Estimer les autres » est toujours proposé dans Statistiques.
 - **Rangement** : « Mes consoles » en bas de l'écran, univers Jeux vidéo.
 - **Statistiques** : « Ventes et prêts » juste sous les chiffres-clés.
+
+## Guider les nouveaux utilisateurs (31/12/2026)
+
+- **Choix de l'utilisateur** : option B, en deux étapes : enlever les obstacles, puis une carte « Premiers pas » sur l'accueil. Écartées : les obstacles seuls (A), une visite guidée à bulles (C).
+- **Premier lancement** : l'accueil, toujours. « Récupère ta collection » ne s'ouvre tout seul que si la sauvegarde du téléphone contient des objets ; sinon, il est derrière « J'ai une sauvegarde ».
+- **Mauvais univers** : un code introuvable propose les autres univers (`searchInUniverse`), sauf un ISBN ou un objet déjà placé sur une étagère. Une Collection vide montre les univers qui ont des objets.
+- **Consoles** : « Plus tard » n'en suppose aucune (`myPlatforms()` est vide) ; tous les jeux vont dans « Autres consoles » jusqu'au choix, dans Rangement, « Mes consoles ».

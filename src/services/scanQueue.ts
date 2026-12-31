@@ -328,6 +328,21 @@ export function withSupport(d: CdDraft, support: VideoFormat | MusicFormat): CdD
   return d
 }
 
+/** Code introuvable parce que l'univers n'était pas le bon (un DVD scanné dans Musique) : même code, cherché dans un autre. */
+export async function searchInUniverse(itemId: string, media: MediaKind): Promise<void> {
+  await db.scans.update(itemId, {
+    media,
+    platform: media === 'jeu' ? settings.scanPlatform || undefined : undefined,
+    state: 'en_attente',
+    candidates: [],
+    chosenKey: undefined,
+    hint: undefined,
+    upcOpen: undefined,
+    error: undefined,
+  })
+  startProcessing()
+}
+
 /** Film ou musique de la file : tu changes le support (il s'applique à toutes les propositions de ce code). */
 export async function setScanSupport(itemId: string, support: VideoFormat | MusicFormat): Promise<void> {
   const item = await db.scans.get(itemId)

@@ -32,8 +32,7 @@ import { householdStatus, syncAge } from '../services/household'
 import Icon from '../components/Icon.vue'
 import InstallHint from '../components/InstallHint.vue'
 import LoanReminder from '../components/LoanReminder.vue'
-import { isAppleMobile, isInstalled } from '../services/install'
-import { importBackup } from '../services/backup'
+import { isAppleMobile } from '../services/install'
 import type { IconName } from '../lib/icons'
 import { isOne, plural, shown, t } from '../i18n'
 
@@ -52,22 +51,8 @@ function closeWelcome() {
 
 // iPhone / iPad (audit iOS du 18/12/2026) : l'appli installée ne voit pas ce qui a été scanné dans Safari.
 // L'invitation à installer passe en haut de l'accueil (sur iPhone, les données de Safari risquent d'être effacées),
-// et l'appli installée, encore vide, propose d'importer le fichier exporté depuis Safari.
+// et la carte de bienvenue propose de reprendre le fichier exporté depuis Safari.
 const apple = isAppleMobile()
-const offerRestore = apple && isInstalled()
-const restoreError = ref('')
-async function restore(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) return
-  restoreError.value = ''
-  try {
-    await importBackup(file, true, true)
-  } catch (e) {
-    restoreError.value = e instanceof Error ? t(e.message) : t('Import impossible.')
-  }
-}
 const all = useAllItems()
 /** Les tuiles, de l'univers le plus rempli au moins rempli. */
 const universes = useUniverseOrder()
@@ -236,21 +221,15 @@ useMood(() => (searching.value ? !groups.value.length && 'puzzled' : showWelcome
       </div>
     </section>
     <section v-if="showWelcome && !searching" class="welcome" :aria-label="t('Bienvenue')">
-      <strong class="welcome-title">{{ t('Bienvenue !') }}</strong>
-      <p>{{ t('Sans compte : ta collection reste sur cet appareil.') }}</p>
-      <ol>
-        <li>{{ t('Choisis un univers ci-dessous.') }}</li>
-        <li>{{ t('Scanne tes objets : code-barres, titre ou photo.') }}</li>
-        <li>{{ t('Décris tes meubles : l’appli dit où va chacun.') }}</li>
-      </ol>
-      <div class="row welcome-actions">
-        <label v-if="offerRestore" class="btn btn-small">
-          <Icon name="file-up" /> {{ t('Importer ma collection') }}
-          <input type="file" hidden @change="restore" />
-        </label>
-        <button type="button" class="btn btn-small welcome-ok" @click="closeWelcome">{{ t('C’est parti') }}</button>
+      <div class="row welcome-head">
+        <strong class="welcome-title grow">{{ t('Par quoi commences-tu ?') }}</strong>
+        <button type="button" class="welcome-close" :aria-label="t('Fermer')" @click="closeWelcome"><Icon name="close" /></button>
       </div>
-      <p v-if="restoreError" role="alert">{{ restoreError }}</p>
+      <p>{{ t('Sans compte : ta collection reste sur cet appareil.') }}</p>
+      <div class="welcome-actions">
+        <RouterLink to="/importer" class="btn btn-small">{{ t('Importer une liste') }}</RouterLink>
+        <RouterLink to="/bienvenue-appli" class="btn btn-small">{{ t('J’ai une sauvegarde') }}</RouterLink>
+      </div>
     </section>
     <template v-if="!searching">
       <BackupHeld />
@@ -530,17 +509,32 @@ useMood(() => (searching.value ? !groups.value.length && 'puzzled' : showWelcome
 .welcome-title {
   font-size: 1.1rem;
 }
-.welcome p,
-.welcome ol {
+.welcome p {
   margin: 0;
   font-size: 0.9rem;
 }
-.welcome ol {
-  padding-left: 20px;
-  line-height: 1.6;
+.welcome-head {
+  flex-wrap: nowrap;
+}
+.welcome-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -12px -10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
 .welcome-actions {
-  justify-content: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.welcome-actions .btn {
+  flex: 1 1 auto;
 }
 /* Réglages : en haut à droite de l'accueil (ils ont quitté la barre du bas). */
 .top {

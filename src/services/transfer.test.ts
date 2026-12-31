@@ -103,16 +103,18 @@ describe('Transfert vers l’appli native', () => {
     expect(report.added).toBe(2)
     expect(await db.cds.get('test-a')).toBeTruthy()
     expect(settings.nativeWelcomeDone).toBe(true)
-    expect(await needsNativeWelcome()).toBe(false)
+    expect(await needsNativeWelcome(5)).toBe(false)
   })
 
-  it('montre l’accueil seulement au premier lancement, collection vide', async () => {
+  it('s’ouvre seul au premier lancement si le téléphone a une sauvegarde, jamais pour un nouvel utilisateur', async () => {
     await saveSetting('nativeWelcomeDone', false)
     const others = await db.cds.count()
-    expect(await needsNativeWelcome()).toBe(others === 0)
+    expect(await needsNativeWelcome(0)).toBe(false)
+    expect(settings.nativeWelcomeDone).toBe(false)
+    expect(await needsNativeWelcome(5)).toBe(others === 0)
     await db.cds.add(item('test-deja'))
     await saveSetting('nativeWelcomeDone', false)
-    expect(await needsNativeWelcome()).toBe(false)
+    expect(await needsNativeWelcome(5)).toBe(false)
     // Collection déjà là (appli réinstallée, sauvegarde importée…) : on ne le propose plus.
     expect(settings.nativeWelcomeDone).toBe(true)
   })

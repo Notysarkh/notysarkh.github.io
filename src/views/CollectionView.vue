@@ -30,7 +30,7 @@ import { seriesLabel } from '../classification/engine'
 import { VIDEO_FORMAT_LABELS } from '../services/films'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { platformLabel, platformsIn } from '../lib/platforms'
-import { mediaInfo, mediaOf } from '../lib/media'
+import { mediaInfo, mediaOf, universesByCount } from '../lib/media'
 import SourceCredits from '../components/SourceCredits.vue'
 import { PLAY_LABELS, gameCopyText } from '../lib/gameInfo'
 import type { PileStatus, PlayStatus } from '../db/types'
@@ -45,6 +45,13 @@ const all = useAllItems()
 /** Seulement les fiches de l'univers en cours (CD, livres…). */
 const cds = computed(() => all.value.filter((c) => mediaOf(c) === currentMedia()))
 const media = computed(() => mediaInfo(currentMedia()))
+/** Univers vide, mais pas les autres (un livre scanné depuis Musique va dans Livres & BD) : où sont les objets. */
+const elsewhere = computed(() => {
+  if (cds.value.length) return []
+  return universesByCount(all.value)
+    .map((m) => ({ ...m, label: m.label, many: m.many, n: all.value.filter((c) => mediaOf(c) === m.id).length }))
+    .filter((m) => m.n)
+})
 
 // « Voir les N » depuis la recherche de l'accueil : la même recherche, ici.
 const { q } = useRoute().query
@@ -545,7 +552,9 @@ useMood(() => !cds.value.length && 'asleep')
 
     <div v-if="!cds.length" class="card stack">
       <p>
-        <span>{{ t('Ta collection est vide pour l’instant.') }}</span>
+        <span>{{
+          elsewhere.length ? t('Aucun {one} pour l’instant.', { one: media.one }) : t('Ta collection est vide pour l’instant.')
+        }}</span>
       </p>
       <RouterLink to="/scan" class="btn btn-primary btn-big"
         ><Icon name="scan" /> {{ t('Scanner mes premiers {many}', { many: media.many }) }}</RouterLink
@@ -553,6 +562,16 @@ useMood(() => !cds.value.length && 'asleep')
       <RouterLink to="/importer" class="btn"
         ><Icon name="file-up" /> {{ t('Importer une liste (Excel, Goodreads, Letterboxd…)') }}</RouterLink
       >
+      <button
+        v-for="m in elsewhere"
+        :key="m.id"
+        type="button"
+        class="btn uni-btn"
+        :style="{ '--uni': `var(--uni-${m.id})`, '--vivid': `var(--tint-${m.id})` }"
+        @click="saveSetting('lastMedia', m.id)"
+      >
+        {{ t('Voir mes {many} ({n})', { many: m.many, n: m.n }) }}
+      </button>
     </div>
 
     <BulkActions v-if="selected.size" :items="selectedItems" :all="all" :media="media" @done="clearSelection" @note="bulkNote = $event" />

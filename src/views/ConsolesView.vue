@@ -114,6 +114,11 @@ function endDrag() {
 onBeforeUnmount(endDrag)
 
 const saving = ref(false)
+/** Premier passage, « Plus tard » : aucune console. Elles se choisissent ensuite depuis Rangement. */
+async function later() {
+  chosen.value = []
+  await save()
+}
 async function save() {
   saving.value = true
   try {
@@ -128,9 +133,10 @@ async function save() {
 
 <template>
   <main class="page stack">
-    <p v-if="firstTime" class="notice">
-      {{ t('Bienvenue ! Choisis tes consoles, dans l’ordre voulu : chacune aura sa place dans tes meubles.') }}
-    </p>
+    <div v-if="firstTime" class="row first">
+      <strong class="grow">{{ t('Quelles consoles as-tu ?') }}</strong>
+      <button type="button" class="btn btn-small" :disabled="saving" @click="later">{{ t('Plus tard') }}</button>
+    </div>
 
     <section class="card stack">
       <h2>{{ t('Ordre de rangement') }}</h2>

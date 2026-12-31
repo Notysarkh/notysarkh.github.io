@@ -77,8 +77,8 @@ Le fichier est signé sur place.
 
 ## Passage des testeurs (ancienne appli → 2.0)
 
-La nouvelle appli a son propre stockage : au premier lancement, elle est vide et propose
-**« Récupérer ma collection »**. Chrome s'ouvre sur `notysarkh.github.io/#/transfert`, on touche
+La nouvelle appli a son propre stockage : au premier lancement, elle est vide. Sur l'accueil, « J'ai une sauvegarde »,
+puis **« Elle est restée dans Chrome (ancienne appli) »**. Chrome s'ouvre sur `notysarkh.github.io/#/transfert`, on touche
 « Envoyer vers l'appli », on choisit « MediaMwa », on vérifie, on valide. Rien ne passe par un serveur.
 Les clés (Claude, Discogs…) ne voyagent jamais : l'appli dit lesquelles retaper.
 Secours : une sauvegarde faite avant (Réglages > Sauvegarde et export), puis « J'ai un fichier de sauvegarde ».
