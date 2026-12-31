@@ -27,9 +27,11 @@ import { mayHaveCover } from '../services/coverCache'
 import { shortLocation } from '../services/layout'
 import CoverImage from '../components/CoverImage.vue'
 import { currentMedia, saveSetting, settings } from '../services/settings'
+import { FIRST_STEPS } from '../services/firstSteps'
 import { activeWishes } from '../services/wishlist'
 import { householdStatus, syncAge } from '../services/household'
 import Icon from '../components/Icon.vue'
+import FirstSteps from '../components/FirstSteps.vue'
 import InstallHint from '../components/InstallHint.vue'
 import LoanReminder from '../components/LoanReminder.vue'
 import { isAppleMobile } from '../services/install'
@@ -43,15 +45,12 @@ import { isOne, plural, shown, t } from '../i18n'
 const router = useRouter()
 /** Nombre d'objets, -1 tant que la base n'est pas lue (pour ne pas montrer la bienvenue à tort). */
 const itemCount = useLiveQuery(() => db.cds.count(), -1)
-/** Premier lancement : carte de bienvenue, tant que la collection est vide et qu'elle n'a pas été fermée. */
-const showWelcome = computed(() => !settings.welcomeDone && itemCount.value === 0)
-function closeWelcome() {
-  void saveSetting('welcomeDone', 1)
-}
+/** Carte « Premiers pas » d'un nouvel utilisateur, jusqu'à sa dernière étape ou sa fermeture. */
+const showSteps = computed(() => settings.firstSteps === FIRST_STEPS.open && itemCount.value >= 0)
 
 // iPhone / iPad (audit iOS du 18/12/2026) : l'appli installée ne voit pas ce qui a été scanné dans Safari.
 // L'invitation à installer passe en haut de l'accueil (sur iPhone, les données de Safari risquent d'être effacées),
-// et la carte de bienvenue propose de reprendre le fichier exporté depuis Safari.
+// et la carte « Premiers pas » propose de reprendre le fichier exporté depuis Safari.
 const apple = isAppleMobile()
 const all = useAllItems()
 /** Les tuiles, de l'univers le plus rempli au moins rempli. */
@@ -169,7 +168,7 @@ async function open(media: MediaKind) {
   await saveSetting('lastMedia', media)
   await router.push('/collection')
 }
-useMood(() => (searching.value ? !groups.value.length && 'puzzled' : showWelcome.value && 'happy'))
+useMood(() => (searching.value ? !groups.value.length && 'puzzled' : showSteps.value && !itemCount.value && 'happy'))
 </script>
 
 <template>
@@ -220,17 +219,7 @@ useMood(() => (searching.value ? !groups.value.length && 'puzzled' : showWelcome
         </button>
       </div>
     </section>
-    <section v-if="showWelcome && !searching" class="welcome" :aria-label="t('Bienvenue')">
-      <div class="row welcome-head">
-        <strong class="welcome-title grow">{{ t('Par quoi commences-tu ?') }}</strong>
-        <button type="button" class="welcome-close" :aria-label="t('Fermer')" @click="closeWelcome"><Icon name="close" /></button>
-      </div>
-      <p>{{ t('Sans compte : ta collection reste sur cet appareil.') }}</p>
-      <div class="welcome-actions">
-        <RouterLink to="/importer" class="btn btn-small">{{ t('Importer une liste') }}</RouterLink>
-        <RouterLink to="/bienvenue-appli" class="btn btn-small">{{ t('J’ai une sauvegarde') }}</RouterLink>
-      </div>
-    </section>
+    <FirstSteps v-if="showSteps && !searching" :item-count="itemCount" />
     <template v-if="!searching">
       <BackupHeld />
       <BackupReminder />
@@ -495,46 +484,6 @@ useMood(() => (searching.value ? !groups.value.length && 'puzzled' : showWelcome
 }
 .see-all {
   align-self: flex-start;
-}
-/* Premier lancement : la carte de bienvenue, sombre pour se détacher des tuiles. */
-.welcome {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 16px 18px;
-  border-radius: 22px;
-  background: var(--primary);
-  color: var(--primary-text);
-}
-.welcome-title {
-  font-size: 1.1rem;
-}
-.welcome p {
-  margin: 0;
-  font-size: 0.9rem;
-}
-.welcome-head {
-  flex-wrap: nowrap;
-}
-.welcome-close {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: -10px -12px -10px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.welcome-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-}
-.welcome-actions .btn {
-  flex: 1 1 auto;
 }
 /* Réglages : en haut à droite de l'accueil (ils ont quitté la barre du bas). */
 .top {

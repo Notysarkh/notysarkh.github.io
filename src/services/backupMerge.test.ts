@@ -47,7 +47,7 @@ const NOT_SAVED: (keyof Settings)[] = [
   // Dates et état propres à cet appareil.
   ...(['lastBackupAt', 'autoBackupOn', 'autoBackupUri', 'autoBackupName', 'autoBackupProvider', 'autoBackupAt'] as const),
   ...(['autoBackupError', 'autoBackupHash', 'localBackupAt', 'localBackupHash', 'backupCount', 'backupHeld'] as const),
-  ...(['nativeWelcomeDone', 'welcomeDone'] as const),
+  ...(['nativeWelcomeDone', 'welcomeDone', 'firstSteps', 'brocanteTried'] as const),
   ...(['backupWatchSince', 'backupSnoozedUntil', 'loanSnoozedUntil', 'householdSentAt', 'householdReceivedAt'] as const),
   ...(['platformsSetupDone', 'furnitureV2', 'platformsVersion'] as const),
   // Trouvé en ligne : se recherche de nouveau.
@@ -96,6 +96,15 @@ describe('restaurer ou recevoir un fichier', () => {
     const r = await importBackup(fileOf({ cds: [item('TEST-a', { updatedAt: 10, notes: 'vieux' })] }), false, restore)
     expect(r).toMatchObject({ added: 0, updated: 0, unchanged: 1 })
     expect((await db.cds.get('TEST-a'))?.notes).toBe('récent')
+  })
+
+  it('une collection restaurée ferme « Premiers pas » ; un envoi du foyer, non', async () => {
+    await saveSetting('firstSteps', 1)
+    await importBackup(fileOf({ cds: [item('TEST-a')] }), false, false)
+    expect(settings.firstSteps).toBe(1)
+    await importBackup(fileOf({ cds: [item('TEST-b')] }), false, true)
+    expect(settings.firstSteps).toBe(2)
+    await saveSetting('firstSteps', before.firstSteps)
   })
 
   it('un objet absent du fichier reste dans la collection', async () => {
