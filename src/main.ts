@@ -63,8 +63,9 @@ async function start() {
   warmUpPhotoReading()
   if (Capacitor.isNativePlatform()) {
     const { needsNativeWelcome } = await import('./services/transfer')
-    // Premier lancement de l'appli native (2.0) : la collection est restée dans Chrome, on propose de la récupérer.
-    if (await needsNativeWelcome()) await router.replace('/bienvenue-appli')
+    const { localBackupCount } = await import('./services/autoBackup')
+    // Nouveau téléphone : la sauvegarde Google ou iCloud a remis une copie de la collection, on la propose d'abord.
+    if (await needsNativeWelcome(await localBackupCount())) await router.replace('/bienvenue-appli')
     // Fichiers reçus par « Partager > MediaMwa » (transfert, foyer, collection d'un proche).
     startIncomingFiles(router)
     // Raccourcis de l'icône (appui long) : Scanner, Brocante, Chercher.

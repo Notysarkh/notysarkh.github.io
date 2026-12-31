@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Icon from '../components/Icon.vue'
 import AppLogo from '../components/AppLogo.vue'
+import { Capacitor } from '@capacitor/core'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { isIosApp } from '../lib/device'
@@ -11,16 +12,17 @@ import { openSiteInBrowser, pendingTransfer } from '../services/native'
 import { importTransfer, keyLabel, summarizeTransfer, type TransferSummary } from '../services/transfer'
 import { fmtDateTime, plural, t } from '../i18n'
 
-// Premier lancement de l'appli Android native (2.0) : la collection est restée dans Chrome (ancienne appli Play).
-// 1. « Récupérer ma collection » ouvre Chrome sur #/transfert ; 2. « Envoyer vers l'appli », puis « MediaMwa » ;
-// 3. l'appli montre ce qui arrive ; rien n'est ajouté avant « Valider » ; 4. il reste à retaper les clés.
-// Secours : « J'ai un fichier de sauvegarde » (fichier choisi à la main).
-// Nouveau téléphone (2.0, lot B) : la sauvegarde Google du téléphone a remis la copie de la collection : on la propose d'abord.
-
-// iPhone : pas d'ancienne appli dans un navigateur à récupérer ; on propose un fichier de sauvegarde ou une collection vide.
+// Reprendre sa collection (site et applis), depuis « J'ai une sauvegarde » (accueil) :
+// - un fichier de sauvegarde, choisi à la main ;
+// - Android, ancienne appli (avant la 2.0) : la collection est restée dans Chrome. On l'ouvre sur #/transfert, puis
+//   « Envoyer vers l'appli » et « MediaMwa ».
+// L'appli montre ce qui arrive ; rien n'est ajouté avant « Valider » ; il reste à retaper les clés.
+// Nouveau téléphone (2.0, lot B) : la sauvegarde Google du téléphone a remis la copie de la collection : cet écran s'ouvre
+// alors tout seul au premier lancement, et la propose d'abord.
 
 const router = useRouter()
 const ios = isIosApp()
+const android = Capacitor.getPlatform() === 'android'
 type Step = 'debut' | 'attente' | 'apercu' | 'import' | 'fini'
 const step = ref<Step>('debut')
 const text = ref('')
@@ -125,35 +127,28 @@ const keys = computed(() => summary.value?.keys ?? [])
           <Icon name="download" /> {{ t('Reprendre ma collection') }}
         </button>
       </section>
-      <template v-if="ios">
-        <h2>{{ t('Bienvenue') }}</h2>
-        <p>{{ t('Scanne, identifie et range tes disques, livres, films et jeux.') }}</p>
-        <p v-if="error" class="notice notice-danger">{{ error }}</p>
-        <button class="btn btn-big" :class="{ 'btn-primary': !found }" type="button" @click="startEmpty">
-          <Icon name="plus" /> {{ t('Commencer ma collection') }}
-        </button>
-        <button class="btn" type="button" @click="pickFile"><Icon name="upload" /> {{ t('J’ai un fichier de sauvegarde') }}</button>
-      </template>
-      <template v-else>
-        <h2>{{ t('Récupère ta collection') }}</h2>
-        <p>{{ t('Elle est restée dans Chrome. On l’ouvre, tu touches « Envoyer », c’est tout.') }}</p>
-        <ol class="card steps">
-          <li>{{ t('Chrome s’ouvre sur MediaMwa.') }}</li>
-          <li>{{ t('Touche « Envoyer vers l’appli », puis choisis « MediaMwa ».') }}</li>
-          <li>{{ t('Vérifie ici, puis valide.') }}</li>
-        </ol>
+      <h2>{{ t('Récupère ta collection') }}</h2>
+      <p v-if="error" class="notice notice-danger">{{ error }}</p>
+      <button class="btn btn-big" :class="{ 'btn-primary': !found }" type="button" @click="pickFile">
+        <Icon name="upload" /> {{ t('J’ai un fichier de sauvegarde') }}
+      </button>
+      <!-- Ancienne appli Android (avant la 2.0) : sa collection est restée dans Chrome. -->
+      <template v-if="android">
         <template v-if="step === 'attente'">
+          <ol class="card steps">
+            <li>{{ t('Chrome s’ouvre sur MediaMwa.') }}</li>
+            <li>{{ t('Touche « Envoyer vers l’appli », puis choisis « MediaMwa ».') }}</li>
+            <li>{{ t('Vérifie ici, puis valide.') }}</li>
+          </ol>
           <p class="notice">{{ t('En attente du fichier envoyé par Chrome…') }}</p>
           <!-- Chrome garde parfois l'ancienne version du site au 1er passage : elle se met à jour toute seule, la 2e ouverture est la bonne. -->
           <p class="small muted">{{ t('Page vide dans Chrome ? Ferme l’onglet, puis touche « Rouvrir Chrome ».') }}</p>
         </template>
-        <p v-if="error" class="notice notice-danger">{{ error }}</p>
-        <button class="btn btn-primary btn-big" type="button" @click="fetchFromChrome">
-          <Icon name="download" /> {{ step === 'attente' ? t('Rouvrir Chrome') : t('Récupérer ma collection') }}
+        <button class="btn" type="button" @click="fetchFromChrome">
+          <Icon name="download" /> {{ step === 'attente' ? t('Rouvrir Chrome') : t('Elle est restée dans Chrome (ancienne appli)') }}
         </button>
-        <button class="btn" type="button" @click="pickFile"><Icon name="upload" /> {{ t('J’ai un fichier de sauvegarde') }}</button>
-        <button class="btn btn-small linkish" type="button" @click="startEmpty">{{ t('Commencer une collection vide') }}</button>
       </template>
+      <button class="btn btn-small linkish" type="button" @click="startEmpty">{{ t('Commencer une collection vide') }}</button>
       <input ref="fileInput" type="file" accept=".json,.txt,application/json,text/plain" hidden @change="onFile" />
     </template>
 

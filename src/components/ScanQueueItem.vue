@@ -15,6 +15,7 @@ import {
   isReady,
   needsAction,
   retryErrors,
+  searchInUniverse,
   setInclude,
   setScanPlatform,
   setScanSupport,
@@ -36,6 +37,8 @@ import { shrinkPhoto } from '../lib/image'
 import PhotoCapture from './PhotoCapture.vue'
 import { sourceLabel } from '../lib/sources'
 import SourceCredits from './SourceCredits.vue'
+import { mediaInfo } from '../lib/media'
+import { useUniverseOrder } from '../services/universeOrder'
 import { shown, t } from '../i18n'
 
 // Un code-barres dans la file d'attente, avec son état et les actions possibles.
@@ -95,6 +98,20 @@ const searchSupport = ref<string>(props.item.media === 'video' ? 'dvd' : 'cd')
 const supportLabels = computed<Record<string, string>>(() => (media.value === 'video' ? VIDEO_FORMAT_LABELS : MUSIC_FORMAT_LABELS))
 const hasSupport = computed(() => media.value === 'video' || media.value === 'cd')
 const currentSupport = computed(() => (media.value === 'video' ? (draft.value?.videoFormat ?? 'dvd') : (draft.value?.musicFormat ?? 'cd')))
+// Mauvais univers (un DVD scanné dans Musique) : le code se cherche ailleurs d'un appui. Pas pour un ISBN, toujours un
+// livre, ni pour un objet qui attend déjà à sa place sur une étagère de cet univers.
+const universes = useUniverseOrder()
+const otherUniverses = computed(() =>
+  props.item.placeAt || isBookScan({ barcode: props.item.barcode, media: 'cd' }) ? [] : universes.value.filter((m) => m.id !== media.value),
+)
+watch(media, (m) => {
+  results.value = null
+  searchError.value = ''
+  query.value = props.item.hint ?? ''
+  who.value = ''
+  searchSupport.value = m === 'video' ? 'dvd' : 'cd'
+  searchPlatform.value = props.item.platform ?? (settings.scanPlatform || undefined)
+})
 /** « la jaquette », « la couverture », « la pochette ». */
 const photoLabel = computed(() =>
   media.value === 'livre'
@@ -264,6 +281,21 @@ useMood(() => searching.value && 'search')
       </label>
       <p v-if="item.state === 'erreur'" class="notice notice-danger small">{{ item.error && t(item.error) }}</p>
       <!-- Code introuvable : on cherche par le titre, sans quitter la file -->
+      <div v-if="item.state === 'introuvable' && otherUniverses.length" class="stack-tight" role="group" :aria-label="t('Autre univers')">
+        <strong class="small">{{ t('Ce n’est pas un {one} ?', { one: mediaInfo(media).one }) }}</strong>
+        <div class="row elsewhere">
+          <button
+            v-for="m in otherUniverses"
+            :key="m.id"
+            type="button"
+            class="btn btn-small uni-btn"
+            :style="{ '--uni': `var(--uni-${m.id})`, '--vivid': `var(--tint-${m.id})` }"
+            @click="searchInUniverse(item.id, m.id)"
+          >
+            {{ m.label }}
+          </button>
+        </div>
+      </div>
       <form v-if="item.state === 'introuvable'" class="stack find" @submit.prevent="searchTitle">
         <p class="muted small">{{ t('Code inconnu : cherche par le titre (le code est gardé).') }}</p>
         <input

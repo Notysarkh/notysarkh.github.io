@@ -82,17 +82,21 @@ export function summarizeTransfer(text: string): TransferSummary {
 
 /** Importe la collection transférée (après « Valider ») : meubles, thèmes et rangement compris. */
 export async function importTransfer(text: string): Promise<ImportReport> {
-  const report = await importBackup(new File([text], 'transfert.txt'), true)
+  // (restauration : les objets supprimés ici depuis cette sauvegarde reviennent aussi)
+  const report = await importBackup(new File([text], 'transfert.txt'), true, true)
   await saveSetting('nativeWelcomeDone', true)
   return report
 }
 
-/** Faut-il montrer « Récupère ta collection » au démarrage de l'appli native ? */
-export async function needsNativeWelcome(): Promise<boolean> {
+/**
+ * Faut-il ouvrir « Récupère ta collection » au démarrage de l'appli native ? Seulement si la sauvegarde du téléphone
+ * contient des objets (`saved`) : un nouvel utilisateur arrive sur l'accueil (31/12/2026).
+ */
+export async function needsNativeWelcome(saved: number): Promise<boolean> {
   if (settings.nativeWelcomeDone) return false
   if ((await db.cds.count()) > 0) {
     await saveSetting('nativeWelcomeDone', true)
     return false
   }
-  return true
+  return saved > 0
 }
