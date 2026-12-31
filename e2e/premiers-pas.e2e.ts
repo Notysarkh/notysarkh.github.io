@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, fill, item, setSetting, test, titles } from './app.ts'
+import { expect, fill, item, savedSetting, setSetting, test, titles } from './app.ts'
 
 // Premier lancement : un nouvel utilisateur ne reste jamais bloqué, et retrouve toujours ce qu'il vient d'ajouter.
 
@@ -132,6 +132,7 @@ test('premiers pas : chaque étape se coche seule, la carte part une fois finie,
 
 test('premiers pas : fermée, la carte ne revient pas', async ({ page }) => {
   await card(page).getByRole('button', { name: 'Fermer' }).click()
+  await savedSetting(page, 'firstSteps', 2)
   await page.reload()
   await expect(page.getByRole('button', { name: 'Musique' })).toBeVisible()
   await expect(card(page)).toHaveCount(0)

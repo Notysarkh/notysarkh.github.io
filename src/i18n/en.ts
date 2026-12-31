@@ -2969,4 +2969,36 @@ export const EN: Record<string, string> = {
   'Refait toutes les places, après un changement de meuble ou d’ordre. Des objets déjà rangés peuvent être à déplacer.':
     'Redoes every place, after a change of furniture or order. Items already shelved may have to move.',
   '« {name} » ajouté. Ses dimensions sont modifiables dans « Meubles ».': '“{name}” added. You can change its size in “Furniture”.',
+  'Chez moi': 'At home',
+  'Recherche dans Jellyfin…': 'Searching Jellyfin…',
+  'Pas trouvé dans Jellyfin.': 'Not found in Jellyfin.',
+  'Aucun lecteur : ouvre Jellyfin sur ta télé.': 'No player: open Jellyfin on your TV.',
+  'Lire ici': 'Play here',
+  Reprendre: 'Resume',
+  Pause: 'Pause',
+  'Titre suivant': 'Next track',
+  'Jellyfin se commande seulement depuis l’appli Android ou iPhone, pas depuis le site.':
+    'Jellyfin can only be controlled from the Android or iPhone app, not from the website.',
+  Déconnecter: 'Disconnect',
+  'Adresse du serveur': 'Server address',
+  'Connexion…': 'Connecting…',
+  Connecter: 'Connect',
+  'Tape ce code dans Jellyfin : ton profil, puis « Connexion rapide ».': 'Type this code in Jellyfin: your profile, then “Quick Connect”.',
+  'Code expiré : touche « Connecter » pour en avoir un autre.': 'Code expired: tap “Connect” to get another one.',
+  'Lire chez moi (Jellyfin)': 'Play at home (Jellyfin)',
+  connecté: 'connected',
+  'Lire chez moi avec Jellyfin': 'Play at home with Jellyfin',
+  'Relie l’appli à ton serveur Jellyfin : le bouton de lecture d’une fiche lance alors le film ou l’album sur ta télé.':
+    'Link the app to your Jellyfin server: the play button on an item then starts the film or album on your TV.',
+  'Jellyfin ne répond pas : même Wi-Fi que le serveur ? Serveur allumé ?':
+    "Jellyfin isn't answering: same Wi-Fi as the server? Server switched on?",
+  'Jellyfin a oublié cet appareil : reconnecte-le dans les Réglages.': 'Jellyfin has forgotten this device: reconnect it in Settings.',
+  'Ton compte Jellyfin n’a pas le droit de commander cet appareil.': "Your Jellyfin account isn't allowed to control this device.",
+  'Ce lecteur n’est plus là : rouvre Jellyfin dessus.': 'This player is gone: reopen Jellyfin on it.',
+  'Adresse hors de la maison : il faut https:// au début.': 'Address outside your home: it must start with https://.',
+  'Adresse illisible : par exemple 192.168.1.20': 'Unreadable address: for example 192.168.1.20',
+  'Ce n’est pas un serveur Jellyfin.': "This isn't a Jellyfin server.",
+  'Active « Connexion rapide » dans le tableau de bord de Jellyfin (Général), puis réessaie.':
+    'Turn on “Quick Connect” in the Jellyfin dashboard (General), then try again.',
+  'Jellyfin n’est pas connecté.': "Jellyfin isn't connected.",
 }

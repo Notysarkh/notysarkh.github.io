@@ -56,6 +56,29 @@ export const fill = (page: Page, items: object[]) => write(page, 'cds', items)
 /** Change un réglage (jamais une vraie clé : `local-test-placeholder`). */
 export const setSetting = (page: Page, key: string, value: unknown) => write(page, 'settings', [{ key, value }])
 
+/** Attend qu'un réglage soit vraiment enregistré : l'écran change avant l'écriture, et un rechargement immédiat la couperait. */
+export const savedSetting = (page: Page, key: string, value: unknown) =>
+  expect
+    .poll(() =>
+      page.evaluate(
+        (key) =>
+          new Promise((resolve, reject) => {
+            const open = indexedDB.open('trieur-cd')
+            open.onerror = () => reject(open.error)
+            open.onsuccess = () => {
+              const read = open.result.transaction('settings').objectStore('settings').get(key)
+              read.onsuccess = () => {
+                open.result.close()
+                resolve(read.result?.value)
+              }
+              read.onerror = () => reject(read.error)
+            }
+          }),
+        key,
+      ),
+    )
+    .toEqual(value)
+
 /** Claude simulé : les titres lus sur la photo, de gauche à droite. */
 export async function fakeClaude(page: Page, titles: (string | { title: string; volume: string })[]) {
   await setSetting(page, 'anthropicKey', 'local-test-placeholder')
