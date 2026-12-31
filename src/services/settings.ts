@@ -139,8 +139,12 @@ export interface Settings {
   /** Synchro du foyer : dernier envoi et dernière réception (0 = jamais). Propres à cet appareil, pas sauvegardés. */
   householdSentAt: number
   householdReceivedAt: number
-  /** Carte « Bienvenue » de l'accueil fermée (1) : elle ne revient plus. */
+  /** Ancienne carte « Bienvenue » fermée (1) : pas de « Premiers pas » non plus. N'est plus écrit depuis le 31/12/2026. */
   welcomeDone: number
+  /** Carte « Premiers pas » de l'accueil (FIRST_STEPS) : 0 = à décider au démarrage, 1 = à montrer, 2 = fermée ou finie. */
+  firstSteps: number
+  /** Un objet a déjà été vérifié en Brocante (1). */
+  brocanteTried: number
   /** Valeur de la collection mois par mois, par univers. */
   valueHistory: ValuePoint[]
   /** Manques : nombre total de tomes / saisons / films indiqué pour une série (clé : « livre:asterix »). */
@@ -242,6 +246,8 @@ const DEFAULTS: Settings = {
   householdSentAt: 0,
   householdReceivedAt: 0,
   welcomeDone: 0,
+  firstSteps: 0,
+  brocanteTried: 0,
   valueHistory: [],
   seriesTotals: {},
   gapsOnline: { at: 0, totals: {}, lists: [] },
@@ -327,6 +333,11 @@ export function loadSettings(): Promise<void> {
       const hasItems = (await db.cds.count()) > 0
       await saveSetting('furniture', furnitureAtV2(settings.furniture, storedKeys.has('furniture'), hasItems))
       await saveSetting('furnitureV2', 1)
+    }
+    // « Premiers pas » : pour un nouvel utilisateur seulement, pas pour qui a déjà une collection.
+    if (!settings.firstSteps) {
+      const known = settings.welcomeDone || (await db.cds.count()) > 0
+      await saveSetting('firstSteps', known ? 2 : 1)
     }
     // Consoles ajoutées à l'appli (Saturn, Neo Geo, PC Engine…) : leur nom rejoint « Autres consoles »
     // si aucun de tes thèmes ne le cite. Une seule fois (tu peux ensuite retirer un nom à la main).

@@ -205,7 +205,7 @@ const canVibrate = 'vibrate' in navigator
     </section>
 
     <!-- En premier (30/12/2026) : la collection n'est que sur cet appareil. -->
-    <details class="card group">
+    <details class="card group" data-section="sauvegarde" :open="route.query.ouvrir === 'sauvegarde'">
       <summary>
         <Icon name="save" /> {{ t('Sauvegarde et export') }}
         <span class="state" :class="backupState.cls" role="img" :aria-label="backupState.label"><Icon :name="backupState.icon" /></span>

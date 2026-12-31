@@ -77,7 +77,8 @@ const SAME = new Set([
 ])
 // Les noms de consoles sont des noms propres.
 for (const p of PLATFORMS) SAME.add(p.label)
-const missing = (list: string[]) => [...new Set(list)].filter((s) => s && !/^https?:/.test(s) && !SAME.has(s) && !EN_KEYS.has(normKey(s)))
+const missing = (list: string[]) =>
+  [...new Set(list)].filter((s) => s && !/^(https?:|\/)/.test(s) && !SAME.has(s) && !EN_KEYS.has(normKey(s)))
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

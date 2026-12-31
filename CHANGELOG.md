@@ -4,8 +4,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 
 ## À venir
 
-- **Lire chez moi** (applis Android et iPhone) : reliée à ton serveur Jellyfin par un code, l'appli lance un film, une série ou un album sur ta télé ou ta chaîne depuis sa fiche, avec pause, titre suivant et arrêt. Le site ne peut pas le faire.
-- **Premier lancement plus simple** : l'appli s'ouvre sur l'accueil, avec une question (« Par quoi commences-tu ? ») et deux raccourcis, importer une liste ou reprendre une sauvegarde. Un code introuvable peut se chercher dans un autre univers d'un appui, une Collection vide dit dans quel univers sont tes objets, et le choix des consoles peut attendre.
+- **Premier lancement plus simple** : l'appli s'ouvre sur l'accueil, avec une carte « Premiers pas » : quatre étapes qui se cochent seules (ajouter un objet, choisir un meuble, vérifier un objet en brocante, protéger sa collection), et deux raccourcis, importer une liste ou reprendre une sauvegarde. Elle se ferme, et revient depuis le mode d'emploi. Un code introuvable peut se chercher dans un autre univers d'un appui, une Collection vide dit dans quel univers sont tes objets, et le choix des consoles peut attendre.
 - **Une seule Mwa** : celle en haut à gauche. Ses yeux disent ce qui se passe : elle cherche, sourit pour un code lu ou un ajout, s'étonne si tu l'as déjà, reste perplexe si rien n'est trouvé, dort sur un écran vide.
 - **Même bandeau partout** : Mwa, titre, retour, univers et aide, toujours à la même place, sur une seule ligne. Mwa, plus grande, ne bouge plus d'un écran à l'autre, accueil compris, et tous les titres ont la même taille : la ligne bleue d'une recherche en cours et « Hors connexion » s'affichent au-dessus des onglets. Un appui sur l'univers en change sans repasser par l'accueil ; dans Statistiques, Mes manques, Mes envies, Ce soir, Historique et À remplir, il propose aussi « Tous ». Dans Rangement, les étapes « Meubles » et « Ordre » s'ouvrent à tout moment et remplacent deux boutons.
 - **Fiche** : dans l'appli Android, le titre de l'écran ne descend plus sur la pochette.
@@ -26,6 +25,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 - **Thème** : un objet ajouté a tout de suite son thème (d'après ses genres ou son type), sans attendre le prochain rangement. Il se lit aussi sur la fiche.
 - **Jeux vidéo** : la console remplace le thème dans la Collection et sur la fiche. Le filtre propose chaque console que tu possèdes.
 - **Écouter, regarder ou lire en ligne** : sur la pochette d'une fiche, un bouton ouvre l'objet dans tes services (Qobuz, Deezer, Netflix, Kindle…), cochés une fois. L'album s'ouvre à sa page quand elle est connue ; pour un film, la clé TMDB montre dans quels abonnements il est annoncé ; sinon, le service cherche le titre. L'appli du service s'ouvre d'abord quand elle est installée ; Kindle ouvre ta bibliothèque, pas la boutique, avec le titre copié.
+- **Lire chez moi** (applis Android et iPhone) : reliée à ton serveur Jellyfin par un code, l'appli lance un film, une série ou un album sur ta télé ou ta chaîne depuis sa fiche, avec pause, titre suivant et arrêt. Le site ne peut pas le faire.
 
 ## 26 décembre 2026
 
