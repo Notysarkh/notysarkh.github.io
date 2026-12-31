@@ -2408,7 +2408,12 @@ export const EN: Record<string, string> = {
   'Récupère ta collection': 'Get your collection back',
   'Elle est restée dans Chrome (ancienne appli)': 'It stayed in Chrome (old app)',
   // Premier lancement : pas d'écran à passer, une question, et le bon univers à portée de doigt (31/12/2026).
-  'Par quoi commences-tu ?': 'What will you start with?',
+  'Premiers pas': 'First steps',
+  'Ajouter un premier objet': 'Add a first item',
+  'Choisir un meuble': 'Set up your furniture',
+  'Vérifier un objet en brocante': 'Check a flea market find',
+  'Protéger ma collection': 'Protect my collection',
+  fait: 'done',
   'J’ai une sauvegarde': 'I have a backup',
   'Quelles consoles as-tu ?': 'Which consoles do you have?',
   'Ce n’est pas un {one} ?': 'Not a {one}?',

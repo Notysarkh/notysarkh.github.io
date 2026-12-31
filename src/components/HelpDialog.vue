@@ -3,7 +3,8 @@ import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { mediaInfo, type MediaKind } from '../lib/media'
-import { currentMedia, settings } from '../services/settings'
+import { FIRST_STEPS } from '../services/firstSteps'
+import { currentMedia, saveSetting, settings } from '../services/settings'
 import { t } from '../i18n'
 
 // Le mode d'emploi général, ouvert depuis l'aide de chaque écran : Mwa, les onglets, puis ce qui marche sans clé
@@ -74,6 +75,12 @@ function open() {
 }
 function close() {
   dialog.value?.close()
+}
+/** Remontre la carte « Premiers pas » de l'accueil, même fermée. */
+async function goFirstSteps() {
+  close()
+  await saveSetting('firstSteps', FIRST_STEPS.open)
+  await router.push('/')
 }
 function goKeys() {
   close()
@@ -149,6 +156,7 @@ defineExpose({ open })
           >
         </li>
       </ol>
+      <button type="button" class="btn" @click="goFirstSteps"><Icon name="check" /> {{ t('Premiers pas') }}</button>
 
       <h3><Icon name="key" /> {{ t('Les clés : facultatives, mais utiles') }}</h3>
       <p class="small">{{ t(guide.free) }}</p>

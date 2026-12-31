@@ -1,3 +1,4 @@
+import { FIRST_STEPS } from './firstSteps'
 import { db } from '../db/database'
 import { shareFileNatively } from './nativeShare'
 import type { ClassificationRules } from '../classification/themes'
@@ -378,5 +379,7 @@ export async function importBackup(file: File, replaceRules = false, restore = f
     if (data[opts]) await saveSetting(opts, data[opts]!)
     report.layoutAdopted = true
   }
+  // Une collection reprise : l'utilisateur connaît déjà l'appli.
+  if (restore && report.added) await saveSetting('firstSteps', FIRST_STEPS.closed)
   return report
 }

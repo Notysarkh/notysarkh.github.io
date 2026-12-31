@@ -1,6 +1,7 @@
 import { reactive, watch } from 'vue'
 import { db } from '../db/database'
 import type { BrocanteItem } from './brocante'
+import { saveSetting, settings } from './settings'
 
 // Les objets vérifiés pendant la brocante : gardés le temps de la sortie, même si Android ferme l'appli
 // (on peut ouvrir une fiche ou une autre appli et revenir). Pas enregistrés dans la collection ni dans la sauvegarde.
@@ -13,6 +14,7 @@ export const brocante = reactive({
 
 /** Ajoute ou met à jour un objet (le plus récent en haut). */
 export function putItem(item: BrocanteItem): void {
+  if (!settings.brocanteTried) void saveSetting('brocanteTried', 1).catch(() => {})
   const i = brocante.items.findIndex((x) => x.id === item.id)
   if (i >= 0) brocante.items.splice(i, 1, item)
   else brocante.items.unshift(item)

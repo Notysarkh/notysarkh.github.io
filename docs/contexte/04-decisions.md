@@ -245,3 +245,4 @@
 - **Premier lancement** : l'accueil, toujours. « Récupère ta collection » ne s'ouvre tout seul que si la sauvegarde du téléphone contient des objets ; sinon, il est derrière « J'ai une sauvegarde ».
 - **Mauvais univers** : un code introuvable propose les autres univers (`searchInUniverse`), sauf un ISBN ou un objet déjà placé sur une étagère. Une Collection vide montre les univers qui ont des objets.
 - **Consoles** : « Plus tard » n'en suppose aucune (`myPlatforms()` est vide) ; tous les jeux vont dans « Autres consoles » jusqu'au choix, dans Rangement, « Mes consoles ».
+- **Carte « Premiers pas »** (`FirstSteps.vue`, `services/firstSteps.ts`) : 4 étapes qui se cochent seules (ajouter un objet, choisir un meuble, vérifier un objet en brocante, sauvegarder). Pas pour qui a déjà une collection, ni après la reprise d'une sauvegarde. Finie, elle se voit une fois à 4 / 4 puis part ; le mode d'emploi général la remontre.
