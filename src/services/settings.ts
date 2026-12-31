@@ -406,9 +406,9 @@ export function layoutAppliedAtFor(media: MediaKind): number {
   return settings[LAYOUT_KEYS[media]]
 }
 
-/** Tes consoles (celles de l'écran « Mes consoles » ; à défaut, la liste de départ). */
+/** Tes consoles (celles de l'écran « Mes consoles » ; avant ce choix, la liste de départ ; aucune après « Plus tard »). */
 export function myPlatforms(): Platform[] {
-  return settings.myPlatforms.length ? settings.myPlatforms : MY_PLATFORMS
+  return settings.myPlatforms.length || settings.platformsSetupDone ? settings.myPlatforms : MY_PLATFORMS
 }
 
 /** L'univers en cours (CD par défaut). */

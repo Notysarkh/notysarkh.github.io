@@ -464,6 +464,11 @@ dd {
   border-radius: 11px;
   font-size: 0.875rem;
 }
+/* Bouton qui mène à un univers : sa couleur (--uni et --vivid posés par l'écran, comme les tuiles de l'accueil). */
+.uni-btn {
+  background: color-mix(in oklab, var(--vivid) var(--tint), var(--bg));
+  color: var(--uni);
+}
 /* Petit bouton à côté d'un champ de saisie (Prêter, Afficher, Tester, Effacer, ↑ ↓) : même hauteur que le champ. */
 .row:has(> input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'])) > .btn-small {
   min-height: 46px;

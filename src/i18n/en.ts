@@ -1371,8 +1371,6 @@ export const EN: Record<string, string> = {
   'Ils sont dans « À classer ». Choisis leur genre ci-dessous ; avec une clé TMDB, il sera trouvé tout seul.':
     'They are in "To sort". Choose their genre below; with a TMDB key, it will be found automatically.',
   'Environ {n} min. Tu peux continuer à utiliser l’appli.': 'About {n} min. You can keep using the app.',
-  'Bienvenue ! Choisis tes consoles, dans l’ordre voulu : chacune aura sa place dans tes meubles.':
-    'Welcome! Pick your consoles, in the order you want: each gets its own spot in your furniture.',
   'Aucune console : touche celles que tu possèdes ci-dessous.': 'No consoles yet: tap the ones you own below.',
   '« {name} » retiré': '"{name}" removed',
   'Aucune série numérotée : renseigne « Série » et « Tome » (livres) ou « Saga ou série TV » et « N° » (films) sur les fiches.':
@@ -1576,7 +1574,6 @@ export const EN: Record<string, string> = {
   'Exporter ma collection': 'Export my collection',
   'Fichier prêt.': 'File ready.',
   'Envoyer le fichier': 'Send the file',
-  'Importer ma collection': 'Import my collection',
   Installer: 'Install',
   'Pochettes et valeurs': 'Covers and values',
   'Aucun résultat avec ces filtres.': 'No results with these filters.',
@@ -1974,12 +1971,7 @@ export const EN: Record<string, string> = {
   'Décris tes meubles, calcule les places : l’appli dit où va chaque {one}, case par case.':
     'Describe your furniture, work out places: the app tells you where each {one} goes, slot by slot.',
   Bienvenue: 'Welcome',
-  'Bienvenue !': 'Welcome!',
   'Sans compte : ta collection reste sur cet appareil.': 'No account: your collection stays on this device.',
-  'Choisis un univers ci-dessous.': 'Choose a universe below.',
-  'Scanne tes objets : code-barres, titre ou photo.': 'Scan your items: barcode, title or photo.',
-  'Décris tes meubles : l’appli dit où va chacun.': 'Describe your furniture: the app tells you where each item goes.',
-  'C’est parti': "Let's go",
   Kallax: 'Kallax',
   Trouvé: 'Found',
   Douteux: 'Uncertain',
@@ -2414,14 +2406,20 @@ export const EN: Record<string, string> = {
   // Passage à l'appli Android native (2.0) : transfert de la collection depuis Chrome.
   'Chrome ne s’ouvre pas. Utilise plutôt « J’ai un fichier de sauvegarde ».': "Chrome won't open. Use “I have a backup file” instead.",
   'Récupère ta collection': 'Get your collection back',
-  'Elle est restée dans Chrome. On l’ouvre, tu touches « Envoyer », c’est tout.':
-    "It stayed in Chrome. We open it, you tap “Send”, that's all.",
+  'Elle est restée dans Chrome (ancienne appli)': 'It stayed in Chrome (old app)',
+  // Premier lancement : pas d'écran à passer, une question, et le bon univers à portée de doigt (31/12/2026).
+  'Par quoi commences-tu ?': 'What will you start with?',
+  'J’ai une sauvegarde': 'I have a backup',
+  'Quelles consoles as-tu ?': 'Which consoles do you have?',
+  'Ce n’est pas un {one} ?': 'Not a {one}?',
+  'Autre univers': 'Other universe',
+  'Aucun {one} pour l’instant.': 'No {one} yet.',
+  'Voir mes {many} ({n})': 'See my {many} ({n})',
   'Chrome s’ouvre sur MediaMwa.': 'Chrome opens on MediaMwa.',
   'Touche « Envoyer vers l’appli », puis choisis « MediaMwa ».': 'Tap “Send to the app”, then pick “MediaMwa”.',
   'Vérifie ici, puis valide.': 'Check here, then confirm.',
   'En attente du fichier envoyé par Chrome…': 'Waiting for the file sent by Chrome…',
   'Rouvrir Chrome': 'Open Chrome again',
-  'Récupérer ma collection': 'Get my collection back',
   'J’ai un fichier de sauvegarde': 'I have a backup file',
   'Commencer une collection vide': 'Start an empty collection',
   'Ta collection arrive': 'Your collection is coming',
@@ -2502,8 +2500,6 @@ export const EN: Record<string, string> = {
   'Copie pour Google': 'Copy for Google backup',
   // --- Appli iPhone (24/12/2026) ---
   'Copie pour iCloud': 'Copy for iCloud backup',
-  'Scanne, identifie et range tes disques, livres, films et jeux.': 'Scan, identify and shelve your music, books, movies and games.',
-  'Commencer ma collection': 'Start my collection',
   'Lecture par Claude': 'Reading by Claude',
   'Envoyer tes images à Claude ?': 'Send your pictures to Claude?',
   'Chaque photo ou page de PDF à lire part chez Anthropic (Claude), avec ta clé. Anthropic l’efface sous 30 jours.':

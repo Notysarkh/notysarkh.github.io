@@ -28,7 +28,7 @@ function onChange(e: Event) {
 <template>
   <select :value="modelValue ?? ''" :aria-label="t('Console')" @change="onChange">
     <option v-if="emptyLabel !== undefined || !modelValue" value="">{{ emptyLabel ?? t('Choisis la console…') }}</option>
-    <optgroup :label="t('Mes consoles')">
+    <optgroup v-if="mine.length" :label="t('Mes consoles')">
       <option v-for="p in mine" :key="p.id" :value="p.id">{{ t(p.label) }}</option>
     </optgroup>
     <optgroup v-for="g in others" :key="g.maker" :label="t(g.maker)">

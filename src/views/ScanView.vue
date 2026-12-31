@@ -51,7 +51,6 @@ import T from '../components/T.vue'
 // (Ranger sa pile se fait depuis l'écran Rangement ; les fiches « à vérifier » sont dans la Collection.)
 
 const media = computed(() => mediaInfo(currentMedia()))
-const isCd = computed(() => media.value.id === 'cd')
 
 const queue = useLiveQuery(() => db.scans.orderBy('scannedAt').reverse().toArray(), [] as ScanItem[])
 const ownedAlbums = useLiveQuery(
@@ -170,7 +169,7 @@ async function onCode(code: string) {
   if (result === 'ajoute') {
     signal('ok')
     show(
-      isCd.value && isIsbn(code)
+      media.value.id !== 'livre' && isIsbn(code)
         ? t('ISBN {code} : c’est un livre, il ira dans « Livres & BD ».', { code })
         : t('Code {code} ajouté à la file.', { code }),
       'notice-ok',
