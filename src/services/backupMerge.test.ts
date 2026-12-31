@@ -40,7 +40,18 @@ const RENAMED: Partial<Record<keyof Settings, string>> = { deletedItems: 'delete
 /** Réglages laissés exprès hors de la sauvegarde : clés, état de cet appareil, résultats qui se recherchent. */
 const NOT_SAVED: (keyof Settings)[] = [
   // Clés et comptes : jamais dans un fichier.
-  ...(['discogsToken', 'tmdbKey', 'rawgKey', 'omdbKey', 'steamKey', 'steamId', 'anthropicKey', 'googleBooksKey', 'visionSpend'] as const),
+  ...([
+    'discogsToken',
+    'tmdbKey',
+    'rawgKey',
+    'omdbKey',
+    'steamKey',
+    'steamId',
+    'anthropicKey',
+    'googleBooksKey',
+    'visionSpend',
+    'jellyfin',
+  ] as const),
   // Façon de se servir de cet appareil.
   ...(['lastMedia', 'language', 'appearance', 'collectionView', 'burstMode', 'scanSound', 'scanVibration'] as const),
   ...(['whereWindow', 'scanPlatform', 'photoReader', 'photo2160', 'streamServices', 'loanRemindWeeks', 'shareName', 'shareId'] as const),

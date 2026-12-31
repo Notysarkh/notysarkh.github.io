@@ -60,6 +60,14 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Serveur Jellyfin de la maison, en http (src/services/jellyfin.ts). -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Pour lancer un film ou un album sur ta télé, par ton serveur Jellyfin.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>La caméra lit les codes-barres et prend les photos des objets à reconnaître.</string>
 	<key>UIApplicationShortcutItems</key>

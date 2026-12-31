@@ -2,6 +2,7 @@
 import { signal, unlockAudio } from '../lib/feedback'
 import type { ScanSound } from '../services/settings'
 import Icon from '../components/Icon.vue'
+import JellyfinLink from '../components/JellyfinLink.vue'
 import SupportCard from '../components/SupportCard.vue'
 import { computed, onMounted, ref } from 'vue'
 import { db, requestPersistentStorage } from '../db/database'
@@ -337,6 +338,14 @@ const canVibrate = 'vibrate' in navigator
         </div>
         <button class="btn btn-small" @click="resetThickness">{{ t('Remettre les épaisseurs d’origine') }}</button>
       </div>
+    </details>
+
+    <details class="card group" data-section="jellyfin" :open="route.query.ouvrir === 'jellyfin'">
+      <summary>
+        <Icon name="home" /> {{ t('Lire chez moi (Jellyfin)') }}
+        <span v-if="settings.jellyfin" class="state ok" role="img" :aria-label="t('connecté')"><Icon name="check" /></span>
+      </summary>
+      <div class="stack body"><JellyfinLink /></div>
     </details>
 
     <details class="card group" data-section="cles" :open="route.query.ouvrir === 'cles'">

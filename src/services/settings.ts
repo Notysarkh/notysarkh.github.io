@@ -15,6 +15,7 @@ import type { VisionSpend } from '../lib/visionCost'
 import { DEFAULT_THICKNESS, type ThicknessTable } from '../lib/formats'
 import type { MediaKind } from '../lib/media'
 import type { Platform, SoldItem, ValuePoint } from '../db/types'
+import type { JellyfinAccount } from './jellyfin'
 import type { Wish } from './wishlist'
 import type { GapsOnline } from '../lib/gapsOnline'
 import type { ReleasesState } from '../lib/releases'
@@ -150,6 +151,8 @@ export interface Settings {
   gapsIgnored: string[]
   /** « Écouter / Regarder / Lire » : mes services en ligne, tous univers confondus. Propre à l'appareil (pas dans les sauvegardes). */
   streamServices: string[]
+  /** Serveur Jellyfin de la maison, avec son jeton : comme une clé, reste sur l'appareil (ni sauvegarde, ni foyer). */
+  jellyfin: JellyfinAccount | null
   /** Nouveautés de tes séries (20/12/2026) : dernières vérifications et nouveautés trouvées. Propres à l'appareil. */
   releases: ReleasesState
   /** Nouveautés écartées (« r:<id> ») et séries que tu ne suis plus (« s:<clé> »). Gardées dans la sauvegarde. */
@@ -244,6 +247,7 @@ const DEFAULTS: Settings = {
   gapsOnline: { at: 0, totals: {}, lists: [] },
   gapsIgnored: [],
   streamServices: [],
+  jellyfin: null,
   releases: { checked: {}, found: [] },
   releasesIgnored: [],
   platformsSetupDone: 0,

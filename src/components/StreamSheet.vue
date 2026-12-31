@@ -2,6 +2,7 @@
 import { useMood } from '../services/mood'
 import { computed, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
+import HomePlay from './HomePlay.vue'
 import Icon from './Icon.vue'
 import type { Cd } from '../db/types'
 import { mediaInfo, mediaOf } from '../lib/media'
@@ -16,6 +17,7 @@ import {
   type StreamMedia,
 } from '../lib/streaming'
 import { saveSetting, settings } from '../services/settings'
+import { jellyfinAvailable } from '../services/jellyfin'
 import { findOnline, openInApp, searchTextOf, type Found } from '../services/streaming'
 import { hasTmdbKey } from '../services/tmdb'
 import { shown, t } from '../i18n'
@@ -31,6 +33,7 @@ const router = useRouter()
 const dialog = ref<HTMLDialogElement>()
 const cd = shallowRef<Cd>()
 const picking = ref(false)
+const opened = ref(false)
 const searching = ref(false)
 const found = ref<Found>()
 
@@ -40,6 +43,10 @@ const verb = computed(() => t(VERBS[media.value]))
 const icon = computed(() => (media.value === 'livre' ? 'book' : 'play'))
 const services = computed(() => servicesFor(media.value, settings.country))
 const chosen = computed(() => services.value.filter((s) => settings.streamServices.includes(s.id)))
+
+/** Un film ou un album peut se lire chez soi ; dans les applis seulement (services/jellyfin.ts). */
+const homeAble = computed(() => jellyfinAvailable() && media.value !== 'livre')
+const atHome = computed(() => homeAble.value && !!settings.jellyfin)
 
 const sections = computed(() => {
   if (!cd.value) return []
@@ -55,7 +62,8 @@ const sections = computed(() => {
 function open(item: Cd) {
   cd.value = item
   found.value = undefined
-  picking.value = !chosen.value.length
+  picking.value = !chosen.value.length && !atHome.value
+  opened.value = true
   dialog.value?.showModal()
   if (!picking.value) void search(item)
 }
@@ -89,9 +97,9 @@ function onLink(e: MouseEvent, l: ServiceLink) {
 function close() {
   dialog.value?.close()
 }
-function goKeys() {
+function goSettings(section: 'cles' | 'jellyfin') {
   close()
-  void router.push({ path: '/reglages', query: { ouvrir: 'cles' } })
+  void router.push({ path: '/reglages', query: { ouvrir: section } })
 }
 /** Un appui sur le fond grisé ferme le volet. */
 function onBackdrop(e: MouseEvent) {
@@ -102,7 +110,7 @@ useMood(() => searching.value && 'search')
 </script>
 
 <template>
-  <dialog ref="dialog" class="stream-sheet" :aria-label="picking ? t('Mes services') : verb" @click="onBackdrop">
+  <dialog ref="dialog" class="stream-sheet" :aria-label="picking ? t('Mes services') : verb" @click="onBackdrop" @close="opened = false">
     <div v-if="cd" class="stack inner">
       <div class="row head">
         <div class="grow title">
@@ -112,7 +120,7 @@ useMood(() => searching.value && 'search')
           }}</span>
         </div>
         <button
-          v-if="chosen.length"
+          v-if="chosen.length || atHome"
           type="button"
           class="btn btn-small"
           :aria-label="picking ? t('Voir les liens') : t('Mes services')"
@@ -122,6 +130,8 @@ useMood(() => searching.value && 'search')
         </button>
         <button type="button" class="btn btn-small" :aria-label="t('Fermer')" @click="close"><Icon name="close" /></button>
       </div>
+
+      <HomePlay v-if="opened && atHome && !picking" :key="cd.id" :cd="cd" />
 
       <div v-if="picking" class="links">
         <button
@@ -154,10 +164,13 @@ useMood(() => searching.value && 'search')
             </a>
           </div>
         </template>
-        <button v-if="media === 'video' && !hasTmdbKey()" type="button" class="btn btn-small key" @click="goKeys">
+        <button v-if="media === 'video' && !hasTmdbKey()" type="button" class="btn btn-small key" @click="goSettings('cles')">
           <Icon name="key" /> {{ t('Clé TMDB (gratuite) : voir où il est proposé') }}
         </button>
       </template>
+      <button v-if="homeAble && !atHome && !searching" type="button" class="btn btn-small key" @click="goSettings('jellyfin')">
+        <Icon name="home" /> {{ t('Lire chez moi avec Jellyfin') }}
+      </button>
     </div>
   </dialog>
 </template>

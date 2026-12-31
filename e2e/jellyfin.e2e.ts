@@ -1,0 +1,88 @@
+import { expect, fill, item, setSetting, test } from './app.ts'
+
+// « Chez moi » : relier l'appli à Jellyfin, puis lancer un film sur la télé. Réponses copiées d'un vrai serveur 12.4.
+
+const HOME = 'http://192.168.1.20:8096'
+
+test('appli : connexion par code, puis lecture et arrêt sur la télé', async ({ page }) => {
+  // Fait croire à l'appli Android : ses requêtes natives deviennent des requêtes du navigateur.
+  await page.addInitScript(() => {
+    const request = async (o: { url: string; method?: string; headers?: Record<string, string>; data?: unknown }) => {
+      const r = await fetch(o.url, { method: o.method, headers: o.headers, body: o.data ? JSON.stringify(o.data) : undefined })
+      return { status: r.status, data: await r.text(), headers: {}, url: o.url }
+    }
+    const methods = (names: string[], rtype: string) => names.map((name) => ({ name, rtype }))
+    Object.assign(window, {
+      CapacitorCustomPlatform: { name: 'android' },
+      Capacitor: {
+        PluginHeaders: [
+          { name: 'CapacitorHttp', methods: methods(['request'], 'promise') },
+          { name: 'IncomingFile', methods: [...methods(['take'], 'promise'), ...methods(['addListener'], 'callback')] },
+        ],
+        nativePromise: async (plugin: string, _method: string, options: Parameters<typeof request>[0]) =>
+          plugin === 'CapacitorHttp' ? request(options) : {},
+        nativeCallback: async () => 'TEST',
+      },
+    })
+  })
+  const sent: string[] = []
+  let approved = false
+  let playing = false
+  await page.route(`${HOME}/**`, (r) => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors })
+    const { pathname } = new URL(r.request().url())
+    if (r.request().method() === 'POST') sent.push(pathname)
+    if (pathname === '/Sessions/tv/Playing') playing = true
+    if (pathname === '/Sessions/tv/Playing/Stop') playing = false
+    const tv = {
+      Id: 'tv',
+      DeviceId: 'tv',
+      DeviceName: 'Salon TEST',
+      SupportsRemoteControl: true,
+      PlayableMediaTypes: ['Video'],
+      ...(playing ? { NowPlayingItem: { Id: 'f', Name: 'TEST Film' }, PlayState: { IsPaused: false } } : {}),
+    }
+    const json = {
+      '/System/Info/Public': { ServerName: 'Serveur TEST', Version: '12.4.0' },
+      '/QuickConnect/Enabled': true,
+      '/QuickConnect/Initiate': { Code: '123456', Secret: 'S' },
+      '/QuickConnect/Connect': { Authenticated: approved },
+      '/Users/AuthenticateWithQuickConnect': { AccessToken: 'local-test-placeholder', User: { Id: 'u', Name: 'test' } },
+      '/Items': { Items: [{ Id: 'f', Type: 'Movie', Name: 'TEST Film', ProviderIds: { Tmdb: '1' } }] },
+      '/Sessions': [tv],
+    }[pathname]
+    return json === undefined ? r.fulfill({ status: 204, headers: cors }) : r.fulfill({ headers: cors, json })
+  })
+  await fill(page, [item('v', 'TEST Film', { media: 'video', tmdbId: 'movie:1' })])
+  await setSetting(page, 'nativeWelcomeDone', 1)
+  await setSetting(page, 'streamServices', ['netflix'])
+
+  // Pas encore relié : le volet y invite.
+  await page.goto('/#/cd/v')
+  await page.getByRole('button', { name: 'Regarder en ligne' }).click()
+  await page.getByRole('button', { name: 'Lire chez moi avec Jellyfin' }).click()
+  await page.getByLabel('Adresse du serveur').fill('192.168.1.20')
+  await page.getByRole('button', { name: 'Connecter', exact: true }).click()
+  await expect(page.getByText('123456')).toBeVisible()
+  approved = true
+  await expect(page.getByText('Serveur TEST')).toBeVisible()
+
+  await page.goto('/#/cd/v')
+  await page.getByRole('button', { name: 'Regarder en ligne' }).click()
+  const home = page.getByRole('region', { name: 'Chez moi' })
+  await expect(home.getByText('Salon TEST')).toBeVisible()
+  await home.getByRole('button', { name: 'Lire ici' }).click()
+  await home.getByRole('button', { name: 'Arrêter' }).click()
+  await expect(home.getByRole('button', { name: 'Lire ici' })).toBeVisible()
+  expect(sent.slice(-2)).toEqual(['/Sessions/tv/Playing', '/Sessions/tv/Playing/Stop'])
+})
+
+test('site : « Chez moi » n’est pas proposé (il ne peut pas joindre la maison)', async ({ page }) => {
+  await fill(page, [item('v', 'TEST Film', { media: 'video' })])
+  await setSetting(page, 'streamServices', ['netflix'])
+  await page.goto('/#/cd/v')
+  await page.getByRole('button', { name: 'Regarder en ligne' }).click()
+  await expect(page.getByRole('dialog').getByRole('link', { name: /Netflix/ })).toBeVisible()
+  await expect(page.getByText('Jellyfin')).toHaveCount(0)
+})

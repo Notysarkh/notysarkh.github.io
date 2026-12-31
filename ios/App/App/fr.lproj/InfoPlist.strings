@@ -1,3 +1,4 @@
+"NSLocalNetworkUsageDescription" = "Pour lancer un film ou un album sur ta télé, par ton serveur Jellyfin.";
 "NSCameraUsageDescription" = "La caméra lit les codes-barres et prend les photos des objets que tu veux reconnaître. Une photo ne quitte ton appareil que si tu choisis la lecture par Claude.";
 "SHORTCUT_SCAN" = "Scanner";
 "SHORTCUT_BROCANTE" = "Brocante";

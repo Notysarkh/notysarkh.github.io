@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le serveur Jellyfin de la maison parle en http, à une adresse que seul l'utilisateur connaît : Android ne sait pas
+     limiter cette permission aux adresses privées. L'appli le fait elle-même : http seulement vers la maison, https
+     exigé ailleurs (serverUrl, src/lib/jellyfin.ts). Tous les autres services sont appelés en https. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

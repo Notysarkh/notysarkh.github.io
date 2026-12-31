@@ -87,7 +87,7 @@ test('sauvegarde : rappel sur l’Accueil, et état en icône dans le titre des 
 test('Réglages, petit téléphone : aucun titre de rubrique ne passe sous le chevron', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 760 })
   await page.goto('/#/reglages')
-  await expect(page.locator('details.group > summary')).toHaveCount(7)
+  await expect(page.locator('details.group > summary')).toHaveCount(8)
   const over = await page.locator('details.group > summary').evaluateAll((all) =>
     all
       .filter((s) => {

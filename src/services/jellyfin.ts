@@ -1,0 +1,185 @@
+import { Capacitor, CapacitorHttp } from '@capacitor/core'
+import type { Cd } from '../db/types'
+import { t } from '../i18n'
+import { jellyfinTypes, matchItem, playersOf, serverUrl, type JellyfinItem, type JellyfinSession, type Player } from '../lib/jellyfin'
+import { mediaOf } from '../lib/media'
+import { APP_VERSION } from '../version'
+import { saveSetting, settings } from './settings'
+
+// « Chez moi » : MediaMwa commande le serveur Jellyfin de la maison, qui fait lire la télé ou la chaîne.
+// Dans les applis seulement : un site en https n'a pas le droit de parler à une machine de la maison en http.
+// Aucun mot de passe n'est demandé : la connexion rapide de Jellyfin (un code à 6 chiffres) donne un jeton à cet appareil.
+// Le jeton reste ici, comme les clés : ni sauvegarde, ni foyer, ni message d'erreur.
+
+export interface JellyfinAccount {
+  url: string
+  token: string
+  userId: string
+  /** Nom du serveur et de la personne, pour les Réglages. */
+  server: string
+  user: string
+  /** Cet appareil, aux yeux du serveur. */
+  device: string
+}
+
+export const jellyfinAvailable = (): boolean => Capacitor.isNativePlatform()
+
+export class JellyfinError extends Error {}
+const unreachable = () => new JellyfinError(t('Jellyfin ne répond pas : même Wi-Fi que le serveur ? Serveur allumé ?'))
+
+interface Target {
+  url: string
+  device: string
+  token?: string
+}
+
+async function call<T>(to: Target, method: 'GET' | 'POST', path: string, body?: object): Promise<T> {
+  // (pas de guillemet dans ces valeurs : ils les délimitent)
+  const who = `MediaBrowser Client="MediaMwa", Device="MediaMwa", DeviceId="${to.device}", Version="${APP_VERSION}"`
+  const r = await CapacitorHttp.request({
+    method,
+    url: to.url + path,
+    headers: {
+      Accept: 'application/json',
+      Authorization: to.token ? `${who}, Token="${to.token}"` : who,
+      ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
+    },
+    // Les commandes n'ont pas de corps et répondent à vide : un corps « {} » et une réponse en texte passent partout.
+    ...(method === 'POST' ? { data: body ?? {} } : {}),
+    responseType: 'text',
+    // Une redirection emmènerait le jeton ailleurs.
+    disableRedirects: true,
+    connectTimeout: 6_000,
+    readTimeout: 25_000,
+  }).catch(() => {
+    throw unreachable()
+  })
+  if (r.status === 401 && to.token) throw new JellyfinError(t('Jellyfin a oublié cet appareil : reconnecte-le dans les Réglages.'))
+  if (r.status === 403) throw new JellyfinError(t('Ton compte Jellyfin n’a pas le droit de commander cet appareil.'))
+  if (r.status === 404) throw new JellyfinError(t('Ce lecteur n’est plus là : rouvre Jellyfin dessus.'))
+  if (r.status < 200 || r.status >= 300) throw unreachable()
+  if (typeof r.data !== 'string') return r.data as T
+  try {
+    return (r.data ? JSON.parse(r.data) : undefined) as T
+  } catch {
+    return undefined as T
+  }
+}
+
+// --- Connexion ---
+
+export interface PendingLink {
+  to: Target
+  server: string
+  code: string
+  secret: string
+}
+
+/** Première moitié : le serveur répond et donne le code à taper dans Jellyfin. */
+export async function startLink(text: string): Promise<PendingLink> {
+  const parsed = serverUrl(text)
+  if ('error' in parsed)
+    throw new JellyfinError(
+      parsed.error === 'public'
+        ? t('Adresse hors de la maison : il faut https:// au début.')
+        : t('Adresse illisible : par exemple 192.168.1.20'),
+    )
+  const to: Target = { url: parsed.url, device: settings.jellyfin?.device ?? `mediamwa-${crypto.randomUUID()}` }
+  const info = await call<{ ServerName?: string; ProductName?: string; Version?: string } | undefined>(to, 'GET', '/System/Info/Public')
+  if (!info || typeof info !== 'object' || !info.Version) throw new JellyfinError(t('Ce n’est pas un serveur Jellyfin.'))
+  // (selon la plateforme, « true » arrive lu ou en texte)
+  if (String(await call<unknown>(to, 'GET', '/QuickConnect/Enabled')) !== 'true')
+    throw new JellyfinError(t('Active « Connexion rapide » dans le tableau de bord de Jellyfin (Général), puis réessaie.'))
+  const r = await call<{ Code: string; Secret: string }>(to, 'POST', '/QuickConnect/Initiate')
+  if (!r?.Code || !r.Secret) throw unreachable()
+  return { to, server: info.ServerName || 'Jellyfin', code: r.Code, secret: r.Secret }
+}
+
+/** Seconde moitié, à redemander jusqu'à « vrai » : le code a été accepté dans Jellyfin. */
+export async function finishLink(p: PendingLink): Promise<boolean> {
+  const state = await call<{ Authenticated?: boolean }>(p.to, 'GET', `/QuickConnect/Connect?secret=${encodeURIComponent(p.secret)}`)
+  if (!state?.Authenticated) return false
+  const r = await call<{ AccessToken?: string; User?: { Id?: string; Name?: string } }>(
+    p.to,
+    'POST',
+    '/Users/AuthenticateWithQuickConnect',
+    {
+      Secret: p.secret,
+    },
+  )
+  if (!r?.AccessToken || !r.User?.Id) throw unreachable()
+  library.clear()
+  await saveSetting('jellyfin', {
+    url: p.to.url,
+    device: p.to.device,
+    token: r.AccessToken,
+    userId: r.User.Id,
+    server: p.server,
+    user: r.User.Name ?? '',
+  })
+  return true
+}
+
+/** Oublie le serveur ici, et le jeton chez lui s'il répond. */
+export async function unlink(): Promise<void> {
+  const account = settings.jellyfin
+  await saveSetting('jellyfin', null)
+  library.clear()
+  if (account) await call(account, 'POST', '/Sessions/Logout').catch(() => {})
+}
+
+// --- Lecture ---
+
+function account(): JellyfinAccount {
+  if (!settings.jellyfin) throw new JellyfinError(t('Jellyfin n’est pas connecté.'))
+  return settings.jellyfin
+}
+
+/** La bibliothèque, gardée dix minutes : ouvrir plusieurs fiches de suite ne la relit pas. */
+const FRESH = 10 * 60_000
+const library = new Map<string, { at: number; items: Promise<JellyfinItem[]> }>()
+
+function itemsOf(types: string): Promise<JellyfinItem[]> {
+  const known = library.get(types)
+  if (known && Date.now() - known.at < FRESH) return known.items
+  const a = account()
+  const query = new URLSearchParams({
+    userId: a.userId,
+    recursive: 'true',
+    includeItemTypes: types,
+    fields: 'ProviderIds,OriginalTitle',
+    enableImages: 'false',
+    enableUserData: 'false',
+  })
+  const items = call<{ Items?: JellyfinItem[] }>(a, 'GET', `/Items?${query}`).then((r) => r?.Items ?? [])
+  library.set(types, { at: Date.now(), items })
+  items.catch(() => library.delete(types))
+  return items
+}
+
+/** L'objet dans Jellyfin. Absent, la bibliothèque est relue une fois : le film vient peut-être d'y être ajouté. */
+export async function findAtHome(cd: Cd): Promise<JellyfinItem | undefined> {
+  const types = jellyfinTypes(cd)
+  if (!types) return undefined
+  const cached = library.has(types)
+  const found = matchItem(cd, await itemsOf(types))
+  if (found || !cached) return found
+  library.delete(types)
+  return matchItem(cd, await itemsOf(types))
+}
+
+export async function listPlayers(cd: Cd, itemId?: string): Promise<Player[]> {
+  const a = account()
+  const sessions = await call<JellyfinSession[]>(a, 'GET', `/Sessions?controllableByUserId=${encodeURIComponent(a.userId)}`)
+  return playersOf(Array.isArray(sessions) ? sessions : [], mediaOf(cd) === 'cd' ? 'Audio' : 'Video', a.device, itemId)
+}
+
+/** Lance un film, une série (depuis le début) ou un album entier sur un lecteur. */
+export function playOn(player: string, itemId: string): Promise<void> {
+  const query = new URLSearchParams({ playCommand: 'PlayNow', itemIds: itemId })
+  return call(account(), 'POST', `/Sessions/${encodeURIComponent(player)}/Playing?${query}`)
+}
+
+export function command(player: string, what: 'PlayPause' | 'Stop' | 'NextTrack' | 'PreviousTrack'): Promise<void> {
+  return call(account(), 'POST', `/Sessions/${encodeURIComponent(player)}/Playing/${what}`)
+}
