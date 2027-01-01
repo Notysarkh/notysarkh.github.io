@@ -255,7 +255,7 @@ export interface TmdbShow {
   genres: string[]
   creator?: string
   /** Les saisons (la saison 0 = épisodes spéciaux), dans l'ordre. */
-  seasons: { number: number; name: string; year?: number; episodes?: number }[]
+  seasons: { number: number; name: string; year?: number; date?: string; episodes?: number; posterUrl?: string }[]
 }
 
 interface RawShow {
@@ -265,7 +265,7 @@ interface RawShow {
   poster_path?: string | null
   genres?: { name: string }[]
   created_by?: { name: string }[]
-  seasons?: { season_number: number; name: string; air_date?: string | null; episode_count?: number }[]
+  seasons?: { season_number: number; name: string; air_date?: string | null; episode_count?: number; poster_path?: string | null }[]
 }
 
 export function toShow(r: RawShow): TmdbShow {
@@ -278,7 +278,14 @@ export function toShow(r: RawShow): TmdbShow {
     genres: (r.genres ?? []).map((g) => g.name),
     creator: r.created_by?.[0]?.name,
     seasons: (r.seasons ?? [])
-      .map((x) => ({ number: x.season_number, name: x.name, year: y(x.air_date), episodes: x.episode_count }))
+      .map((x) => ({
+        number: x.season_number,
+        name: x.name,
+        year: y(x.air_date),
+        date: x.air_date || undefined,
+        episodes: x.episode_count,
+        posterUrl: x.poster_path ? `https://image.tmdb.org/t/p/w185${x.poster_path}` : undefined,
+      }))
       .sort((a, b) => a.number - b.number),
   }
 }
@@ -292,6 +299,28 @@ export async function searchTmdbShows(name: string, priority: Priority = 'high')
 /** Une série et ses saisons. */
 export async function tmdbShow(id: number, priority: Priority = 'high'): Promise<TmdbShow> {
   return toShow(await get<RawShow>(`tv/${id}`, {}, priority))
+}
+
+/**
+ * Les séries TV d'une recherche par titre, celle du titre exact d'abord. Au plus deux, avec leurs saisons déjà
+ * diffusées (au moins deux : une série d'une seule saison est déjà une ligne des résultats).
+ */
+export async function tmdbShowsFor(
+  query: string,
+  shows: { id: number; title: string }[],
+  priority: Priority = 'high',
+): Promise<TmdbShow[]> {
+  const q = normalizeText(query)
+  if (!hasTmdbKey() || !q) return []
+  const far = (title: string) => (normalizeText(title) === q ? 0 : 1)
+  const near = shows.filter((s) => normalizeText(s.title).includes(q)).sort((a, b) => far(a.title) - far(b.title))
+  const full = await Promise.all(near.slice(0, 4).map((s) => tmdbShow(s.id, priority).catch(() => undefined)))
+  const today = new Date().toISOString().slice(0, 10)
+  return full
+    .filter((s) => !!s)
+    .map((s) => ({ ...s, seasons: s.seasons.filter((x) => x.number > 0 && !!x.date && x.date <= today) }))
+    .filter((s) => s.seasons.length > 1)
+    .slice(0, 2)
 }
 
 /** Les services du pays où un film (« movie:194 ») ou une série (« tv:1399 ») est annoncé sans supplément. Données JustWatch, à citer. */

@@ -188,8 +188,10 @@ export function wishFromDraft(draft: CdDraft, media: MediaKind, extra: { maxPric
     ...(media !== 'jeu' && !unknownCreator(draft.artist) ? { creator: draft.artist } : {}),
     ...(media === 'jeu' && draft.platform ? { platform: draft.platform } : {}),
     ...(draft.barcode ? { barcode: draft.barcode } : {}),
-    // Le tome d'une série : reconnu en brocante par son numéro, et jamais confondu avec un autre.
-    ...(media === 'livre' && draft.series && draft.volume ? { series: draft.series, volume: draft.volume } : {}),
+    // Le tome d'une série (ou la saison d'une série TV) : reconnu en brocante par son numéro, et jamais confondu avec un autre.
+    ...((media === 'livre' || draft.genres.includes('Série TV')) && draft.series && draft.volume
+      ? { series: draft.series, volume: draft.volume }
+      : {}),
     ...(draft.mbReleaseGroupId ? { mbReleaseGroupId: draft.mbReleaseGroupId } : {}),
     ...(draft.coverUrls[0] ? { coverUrl: draft.coverUrls[0] } : {}),
     ...(extra.maxPrice != null ? { maxPrice: extra.maxPrice } : {}),

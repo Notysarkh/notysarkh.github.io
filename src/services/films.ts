@@ -15,6 +15,7 @@ import {
   tmdbMovieDetails,
   tmdbSagaOfMovie,
   type TmdbResult,
+  type TmdbShow,
 } from './tmdb'
 import { hasOmdbKey, omdbScores } from './omdb'
 import { searchWikidataFilms, wikidataFilmYear } from './wikidata'
@@ -280,6 +281,22 @@ export async function identifyFilm(ean: string, priority: Priority = 'normal'): 
 
 /** Un film ou une série de TMDB, comme résultat de recherche. */
 export const filmCandidate = (r: TmdbResult): Candidate => ({ key: `tmdb:${r.kind}:${r.id}`, draft: filmDraftFromTmdb(r), enriched: false })
+
+/** Une saison d'une série TV, nommée comme à la BnF (« The Witcher, saison 2 »). */
+export function seasonCandidate(s: TmdbShow, season: TmdbShow['seasons'][number]): Candidate {
+  const poster = season.posterUrl ?? s.posterUrl
+  const result: TmdbResult = {
+    id: s.id,
+    kind: 'tv',
+    title: s.name,
+    year: season.year,
+    genres: ['Série TV', ...s.genres],
+    posterUrl: poster,
+  }
+  const draft = { ...filmDraftFromTmdb(result), title: `${s.name}, saison ${season.number}`, volume: season.number }
+  if (s.creator) Object.assign(draft, { artist: s.creator, artistSort: invertPersonName(s.creator) })
+  return { key: `tmdb:tv:${s.id}:${season.number}`, draft, enriched: false }
+}
 
 /** Fiche à partir d'un résultat TMDB (recherche par titre). */
 function filmDraftFromTmdb(t: TmdbResult): CdDraft {

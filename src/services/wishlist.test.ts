@@ -153,3 +153,19 @@ describe('plusieurs envies d’un coup', () => {
     ])
   })
 })
+
+it('saison d’une série TV : reconnue en brocante sous un autre titre, pas une autre saison', () => {
+  const draft = {
+    title: 'TEST Feuilleton, saison 2',
+    artist: 'Ana Ruiz',
+    series: 'TEST Feuilleton',
+    volume: 2,
+    genres: ['Série TV'],
+    coverUrls: [],
+  }
+  const w = wish(wishFromDraft(draft as unknown as Parameters<typeof wishFromDraft>[0], 'video'))
+  const seen = (seasons: number[]) =>
+    matchWish({ media: 'video', title: 'TEST Coffret', artist: '', series: 'TEST Feuilleton', seasons }, [w])
+  expect(seen([1, 2])).toBeDefined()
+  expect(seen([1, 3])).toBeUndefined()
+})
