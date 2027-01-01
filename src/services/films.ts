@@ -10,6 +10,7 @@ import {
   searchTmdb,
   searchTmdbSaga,
   tmdbDirector,
+  tmdbDetails,
   tmdbMovieDetails,
   tmdbSagaOfMovie,
   type TmdbResult,
@@ -130,7 +131,7 @@ export function filmYearFromBnf(r: BnfRecord): { year?: number; sure: boolean } 
 }
 
 /** Série ou saison : son année se lit sur l'édition, aucune base libre ne date chaque saison. */
-const isSeries = (d: Pick<CdDraft, 'genres' | 'title'>) => d.genres.includes('Série TV') || /\bsaisons?\s*\d/i.test(d.title)
+export const isSeries = (d: Pick<CdDraft, 'genres' | 'title'>) => d.genres.includes('Série TV') || /\bsaisons?\s*\d/i.test(d.title)
 
 /** Film seul dont l'année manque, ou n'est que celle du DVD reprise de la BnF (fiches d'avant le 01/01/2027). */
 export function needsFilmYear(
@@ -144,6 +145,26 @@ export function needsFilmYear(
 export function findFilmYear(d: Pick<CdDraft, 'title' | 'artist' | 'releaseYear'>, priority: Priority = 'normal', near?: number) {
   const director = d.artist === 'Réalisateur inconnu' ? undefined : d.artist
   return wikidataFilmYear({ title: d.title, director, edition: d.releaseYear, near }, priority)
+}
+
+/** Acteurs d'après la BnF : la mention du titre (« Harrison Ford, Sean Young… [et al.], act. »), sinon les rôles 005. */
+function actorsFromBnf(r: BnfRecord): string[] {
+  const mention = all(r, '200', 'g').find((g) => /,\s*act\b/i.test(g))
+  const named = mention
+    ?.replace(/,\s*act\b.*$/i, '')
+    .replace(/\s*(?:\.{3}|…)?\s*\[et al\.?\]?/gi, '')
+    .split(/\s*,\s*/)
+  const roles = () => r.fields.filter((f) => /^70[012]$/.test(f.tag) && f.sub['4']?.includes('005')).map((f) => person(f)?.display ?? '')
+  const list = (named ?? roles()).map((x) => x.replace(/(?:\.{3}|…)\s*$/, '').trim()).filter(Boolean)
+  return [...new Set(list)].slice(0, 6)
+}
+
+/** Durée du film d'après la BnF (« 1 h 52 min ») ; rien s'il y en a plusieurs (bonus, 2 films). */
+function durationFromBnf(r: BnfRecord): number | undefined {
+  const found = [...(first(r, '215', 'a') ?? '').matchAll(/(?:(\d+)\s*h(?:\s*(\d+)(?:\s*min)?)?|(\d+)\s*min)/g)]
+  if (found.length !== 1) return undefined
+  const [, h, m, only] = found[0]
+  return (h ? Number(h) * 60 + Number(m ?? 0) : Number(only)) || undefined
 }
 
 export function filmDraftFromBnf(r: BnfRecord, ean?: string): CdDraft {
@@ -182,6 +203,8 @@ export function filmDraftFromBnf(r: BnfRecord, ean?: string): CdDraft {
   // Coffret ou série : l'année de l'édition. Film : la sienne, ou rien (jamais celle du DVD à sa place).
   const filmYear = boxSet ? undefined : filmYearFromBnf(r).year
   const year = filmYear ?? (boxSet || isSeries({ genres, title }) ? edition : undefined)
+  const actors = boxSet ? [] : actorsFromBnf(r)
+  const durationMin = boxSet || isSeries({ genres, title }) ? undefined : durationFromBnf(r)
   const code = ean ?? first(r, '073', 'a')
   const hasCover = all(r, '856', 'b').some((b) => /couverture|jaquette/i.test(b))
   return {
@@ -199,6 +222,8 @@ export function filmDraftFromBnf(r: BnfRecord, ean?: string): CdDraft {
     genres,
     styles: [],
     videoFormat: format,
+    ...(actors.length ? { actors } : {}),
+    ...(durationMin ? { durationMin } : {}),
     series: saga?.replace(/[\s.,;:]+$/, '').trim() || undefined,
     volume: series ? volume : boxSeasons?.[0],
     ...(boxSet
@@ -321,6 +346,15 @@ export async function withOmdbScores(draft: CdDraft, priority: Priority = 'norma
   return d
 }
 
+/** Le film ou la série TMDB d'une fiche qui n'a pas son identifiant ; seulement si le titre est le même. */
+export async function findTmdbMatch(d: CdDraft, priority: Priority = 'normal'): Promise<string | undefined> {
+  const query = tmdbQuery(d)
+  const match = await matchOf(d, await searchTmdb(query, priority), query, priority)
+  const same = [match?.title, match?.originalTitle].some((x) => x && normalizeText(x) === normalizeText(query))
+  return match && same ? `${match.kind}:${match.id}` : undefined
+}
+const tmdbQuery = (d: CdDraft) => d.series ?? d.title.replace(/[—:,].*$/, '').trim()
+
 /** Le bon film quand plusieurs portent ce titre (« Dune », 1984 et 2021) : jamais sorti après le DVD, puis l'année, puis le réalisateur. */
 async function matchOf(d: CdDraft, results: TmdbResult[], query: string, priority: Priority): Promise<TmdbResult | undefined> {
   const inTime = results.filter((r) => r.kind === 'tv' || !d.releaseYear || !r.year || r.year <= d.releaseYear)
@@ -346,7 +380,7 @@ async function enrichWithTmdb(draft: CdDraft, priority: Priority): Promise<CdDra
     const [kind, id] = d.tmdbId.split(':')
     match = { id: Number(id), kind: kind as 'movie' | 'tv', title: d.title, genres: [] }
   } else {
-    const query = d.series ?? d.title.replace(/[—:,].*$/, '').trim()
+    const query = tmdbQuery(d)
     match = await matchOf(d, await searchTmdb(query, priority), query, priority)
     if (match) {
       d.tmdbId = `${match.kind}:${match.id}`
@@ -360,6 +394,14 @@ async function enrichWithTmdb(draft: CdDraft, priority: Priority): Promise<CdDra
     if (director) {
       d.artist = director
       d.artistSort = invertPersonName(director)
+    }
+  }
+  if (match) {
+    const more = await tmdbDetails(`${match.kind}:${match.id}`, priority).catch(() => undefined)
+    if (more) {
+      if (more.actors?.length) d.actors = more.actors
+      if (more.synopsis) d.synopsis = more.synopsis
+      d.detailsAt = { at: Date.now(), key: true }
     }
   }
   // Saga (Harry Potter, Star Wars…) : le film sera rangé avec les autres films de la saga, à son numéro.

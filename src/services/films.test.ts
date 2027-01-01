@@ -51,6 +51,18 @@ describe('films : année du film, pas celle du DVD', () => {
     expect(draftOf(amelieDvd, '3384442032803')).toMatchObject({ year: 2001, releaseYear: 2010 })
     expect(draftOf(intouchablesDvd, '3384442252317')).toMatchObject({ year: 2011, releaseYear: 2012 })
   })
+  it('acteurs et durée de la même notice', () => {
+    expect(draftOf(amelieDvd, '3384442032803')).toMatchObject({
+      actors: ['Audrey Tautou', 'Mathieu Kassovitz', 'Rufus'],
+      durationMin: 120,
+    })
+    expect(draftOf(intouchablesDvd, '3384442252317')).toMatchObject({
+      actors: ['François Cluzet', 'Omar Sy', 'Anne Le Ny'],
+      durationMin: 112,
+    })
+    const poor = draftOf(intouchablesBr, '3384442252324')
+    expect([poor.actors, poor.durationMin]).toEqual([undefined, undefined])
+  })
   it('notice sans année du film : la case reste vide', () => {
     const d = draftOf(intouchablesBr, '3384442252324')
     expect(d.year).toBeUndefined()

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
-import { detailsQuery, filmDraftFromWikidata, gameDraftFromWikidata, groupDetails, pickFilmYear } from './wikidata'
+import { detailsQuery, filmDraftFromWikidata, gameDraftFromWikidata, groupDetails, pickFilm } from './wikidata'
 
 // Wikidata : films, séries et jeux par leur titre, sans clé. Réponses SPARQL enregistrées (simplifiées).
 
@@ -86,20 +86,20 @@ describe('Wikidata', () => {
   })
 })
 
-describe('année d’un film (pickFilmYear)', () => {
+describe('année d’un film (pickFilm)', () => {
   const film = (year: number, creators: string[], title = 'Le Phare') => ({
     titles: [title],
     d: { id: `Q${year}`, kind: 'film' as const, year, creators, genres: [], platforms: [], publishers: [] },
   })
   const both = [film(2021, ['Ana Ruiz']), film(1984, ['Léa Nord', 'Hugo Blanc'])]
   it('le réalisateur départage deux films du même titre, même s’il n’est pas le premier cité', () => {
-    expect(pickFilmYear(both, { title: 'le phare', director: 'Hugo Blanc' })).toBe(1984)
-    expect(pickFilmYear(both, { title: 'Le Phare', director: 'Paul Autre' })).toBeUndefined()
+    expect(pickFilm(both, { title: 'le phare', director: 'Hugo Blanc' })?.year).toBe(1984)
+    expect(pickFilm(both, { title: 'Le Phare', director: 'Paul Autre' })).toBeUndefined()
   })
   it('jamais un film sorti après le DVD, et rien si le doute reste', () => {
-    expect(pickFilmYear(both, { title: 'Le Phare' })).toBeUndefined()
-    expect(pickFilmYear(both, { title: 'Le Phare', edition: 2005 })).toBe(1984)
-    expect(pickFilmYear(both, { title: 'Le Phare', near: 2020 })).toBe(2021)
-    expect(pickFilmYear([film(1984, [], 'Le Phare 2')], { title: 'Le Phare' })).toBeUndefined()
+    expect(pickFilm(both, { title: 'Le Phare' })).toBeUndefined()
+    expect(pickFilm(both, { title: 'Le Phare', edition: 2005 })?.year).toBe(1984)
+    expect(pickFilm(both, { title: 'Le Phare', near: 2020 })?.year).toBe(2021)
+    expect(pickFilm([film(1984, [], 'Le Phare 2')], { title: 'Le Phare' })).toBeUndefined()
   })
 })

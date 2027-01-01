@@ -117,8 +117,8 @@ export async function tmdbDirector(r: Pick<TmdbResult, 'id' | 'kind'>, priority:
     const tv = await get<{ created_by?: { name: string }[] }>(`tv/${r.id}`, {}, priority)
     return tv.created_by?.[0]?.name
   }
-  const credits = await get<{ crew?: { job: string; name: string }[] }>(`movie/${r.id}/credits`, {}, priority)
-  return credits.crew?.find((c) => c.job === 'Director')?.name
+  const { credits } = await tmdbMovieDetails(r.id, priority)
+  return credits?.crew?.find((c) => c.job === 'Director')?.name
 }
 
 /** Le résultat TMDB qui correspond le mieux à un titre connu (titre identique, à défaut le premier qui le contient). */
@@ -164,18 +164,42 @@ interface MovieDetails {
   belongs_to_collection?: { id: number } | null
   /** Durée en minutes. */
   runtime?: number | null
+  overview?: string
+  credits?: RawCredits
+}
+interface RawCredits {
+  cast?: { name: string; order?: number }[]
+  crew?: { job: string; name: string }[]
 }
 const movieDetails = new Map<number, Promise<MovieDetails>>()
 
-/** Détails d'un film (identifiant IMDb, saga), lus une seule fois par film. */
+/** Détails d'un film (identifiant IMDb, saga, synopsis, acteurs), lus une seule fois par film. */
 export function tmdbMovieDetails(movieId: number, priority: Priority = 'normal') {
   let p = movieDetails.get(movieId)
   if (!p) {
-    p = get<MovieDetails>(`movie/${movieId}`, {}, priority)
+    p = get<MovieDetails>(`movie/${movieId}`, { append_to_response: 'credits' }, priority)
     p.catch(() => movieDetails.delete(movieId))
     movieDetails.set(movieId, p)
   }
   return p
+}
+
+/** Acteurs, synopsis et durée d'un film (« movie:78 ») ou d'une série (« tv:1399 »). */
+export async function tmdbDetails(
+  tmdbId: string,
+  priority: Priority = 'normal',
+): Promise<{ actors?: string[]; synopsis?: string; durationMin?: number }> {
+  const [, kind, id] = /^(movie|tv):(\d+)$/.exec(tmdbId) ?? []
+  if (!id) return {}
+  const d: MovieDetails =
+    kind === 'movie' ? await tmdbMovieDetails(Number(id), priority) : await get(`tv/${id}`, { append_to_response: 'credits' }, priority)
+  const cast = [...(d.credits?.cast ?? [])].sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
+  const actors = [...new Set(cast.map((c) => c.name.trim()).filter(Boolean))].slice(0, 6)
+  return {
+    ...(actors.length ? { actors } : {}),
+    ...(d.overview?.trim() ? { synopsis: d.overview.trim() } : {}),
+    ...(kind === 'movie' && d.runtime ? { durationMin: d.runtime } : {}),
+  }
 }
 
 /** La saga d'un film (si TMDB en connaît une). */

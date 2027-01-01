@@ -269,6 +269,11 @@ export interface Cd {
   contents?: string[]
   /** Coffret de série : numéros des saisons qu'il contient (0 = épisodes spéciaux). */
   seasons?: number[]
+  /** Acteurs principaux (6 au plus). */
+  actors?: string[]
+  synopsis?: string
+  /** Dernière recherche des acteurs, du synopsis et de la durée ; `key` : faite avec la clé TMDB. */
+  detailsAt?: { at: number; key: boolean }
   /** Film ou série sur TMDB (« movie:194 », « tv:1399 »). */
   tmdbId?: string
 

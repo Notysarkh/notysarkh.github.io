@@ -19,6 +19,7 @@ import { needsInfo } from '../services/missingSearch'
 import { hasRawgKey } from '../services/rawg'
 import { hasTmdbKey } from '../services/tmdb'
 import { needsScores, scoresAvailable } from '../services/scores'
+import { needsFilmDetails } from '../services/filmDetails'
 import { needsDuration } from '../services/durations'
 import { fmtTime, plural, t } from '../i18n'
 
@@ -66,6 +67,7 @@ const scoresToDo = computed(() =>
     .filter((u) => u.count),
 )
 const scoresCount = computed(() => scoresToDo.value.filter((u) => u.available).reduce((n, u) => n + u.count, 0))
+const filmDetails = computed(() => all.value.filter((c) => needsFilmDetails(c, everything.value)).length)
 const durations = computed(() => all.value.filter((c) => needsDuration(c, everything.value)).length)
 const prices = computed(() => all.value.filter((c) => canPrice(c) && (everything.value || needsPrice(c))).length)
 /** Clés gratuites qui feraient trouver plus de choses : une seule ligne pour toutes (revue UX du 29/12/2026). */
@@ -80,7 +82,7 @@ const missingKeys = computed(() => {
   ]
 })
 const hasMusic = computed(() => all.value.some((c) => mediaOf(c) === 'cd'))
-const total = computed(() => infos.value.length + genres.value + scoresCount.value + durations.value + prices.value)
+const total = computed(() => infos.value.length + filmDetails.value + genres.value + scoresCount.value + durations.value + prices.value)
 /**
  * Durée approximative : ≈ 4 s par fiche à compléter (plusieurs bases), 1,1 s par élément MusicBrainz (genres, durées), 1,5 s par note, 2,5 à 5 s par prix (Discogs).
  * Les prix avancent en même temps que le reste : c'est la plus longue des deux files qui compte.
@@ -90,7 +92,7 @@ const minutes = computed(() =>
     1,
     Math.round(
       Math.max(
-        infos.value.length * 4 + genres.value * 1.1 + scoresCount.value * 1.5 + durations.value * 1.1,
+        infos.value.length * 4 + filmDetails.value * 2 + genres.value * 1.1 + scoresCount.value * 1.5 + durations.value * 1.1,
         prices.value * (hasDiscogsToken() ? 5 : 2.5),
       ) / 60,
     ),
@@ -116,6 +118,9 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
     <ul class="small todo">
       <li v-if="infos.length">
         {{ plural(infos.length, '{n} fiche à compléter (image, genre, année…)', '{n} fiches à compléter (image, genre, année…)') }}
+      </li>
+      <li v-if="filmDetails">
+        {{ plural(filmDetails, '{n} film à détailler (acteurs, synopsis)', '{n} films à détailler (acteurs, synopsis)') }}
       </li>
       <li v-if="genres">
         {{

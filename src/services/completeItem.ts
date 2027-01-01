@@ -134,6 +134,8 @@ const same = (a: string, b: string) => a === b || (!!normalizeText(a) && normali
 const QUIET = [
   'rawgId',
   'tmdbId',
+  'actors',
+  'synopsis',
   'imdbId',
   'googleBooksId',
   'bnfArk',

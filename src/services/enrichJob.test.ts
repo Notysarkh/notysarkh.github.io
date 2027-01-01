@@ -34,6 +34,7 @@ vi.mock('./missingSearch', () => ({
   },
 }))
 vi.mock('./scores', () => ({ scoresAvailable: () => false, needsScores: () => false, refreshScores: async () => ({ found: 0 }) }))
+vi.mock('./filmDetails', () => ({ needsFilmDetails: () => false, refreshFilmDetails: async () => ({ found: 0 }) }))
 vi.mock('./durations', () => ({ needsDuration: () => false, refreshDurations: async () => ({ found: 2 }) }))
 vi.mock('./discogs', () => ({ hasDiscogsToken: () => true }))
 vi.mock('./prices', () => ({
