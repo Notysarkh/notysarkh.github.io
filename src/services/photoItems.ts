@@ -1,4 +1,4 @@
-import type { Candidate, Cd, CdDraft, MusicFormat, Platform, VideoFormat } from '../db/types'
+import type { Candidate, Cd, CdDraft, MusicFormat, Platform, Sure, VideoFormat } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { musicSize } from '../lib/musicFormats'
 import { normalizeText, similarity } from '../lib/text'
@@ -154,26 +154,43 @@ export interface PhotoItem {
 /** L'artiste lu, sauf « Compilation » : on cherche alors par le titre seul. */
 const artistRead = (seen: SeenItem) => (seen.creator && !/^compilation$/i.test(seen.creator) ? seen.creator : '')
 
-/** Recherche dans les bases de l'univers, avec un 2e essai plus large si rien n'est trouvé. */
-export async function searchItems(seen: SeenItem, media: MediaKind, code?: string): Promise<Candidate[]> {
-  if (media === 'jeu') {
-    const found = await searchGames(seen.title, seen.platform)
-    // Rien sur cette console : on réessaie sans (la console lue a pu être fausse).
-    return found.length || !seen.platform ? found : searchGames(seen.title)
+/** Propositions gardées pour un objet lu. */
+const KEPT = 8
+
+/** Le titre lu (et son auteur, son tome) est-il déjà dans les résultats, à l'identique ? */
+const surely =
+  (seen: SeenItem): Sure =>
+  (found) => {
+    const best = bestCandidate(found.slice(0, KEPT), seen)?.draft
+    if (!best || !sameCreator(best.artist, seen.creator)) return false
+    if (seen.volume) return volumeOf(best) === seen.volume
+    return key(plainLetters(best.title)) === key(plainLetters(seen.title))
   }
-  if (media === 'video') return searchFilms(seen.title)
-  if (media === 'societe') return searchBoardGames(seen.title, seen.creator, seen.board, 'high', code)
+
+/**
+ * Recherche dans les bases de l'univers, avec un 2e essai plus large si rien n'est trouvé.
+ * `inRow` : objet d'une rangée ; les bases lentes ne sont interrogées que si les autres n'ont pas le titre exact.
+ */
+export async function searchItems(seen: SeenItem, media: MediaKind, code?: string, inRow = false): Promise<Candidate[]> {
+  const sure = inRow ? surely(seen) : undefined
+  if (media === 'jeu') {
+    const found = await searchGames(seen.title, seen.platform, sure)
+    // Rien sur cette console : on réessaie sans (la console lue a pu être fausse).
+    return found.length || !seen.platform ? found : searchGames(seen.title, undefined, sure)
+  }
+  if (media === 'video') return searchFilms(seen.title, sure)
+  if (media === 'societe') return searchBoardGames(seen.title, seen.creator, seen.board, 'high', code, sure)
   if (media === 'livre') {
     const title = plainLetters(seen.title)
     // Tome lu : la BnF le trouve avec son numéro (« One Piece 12 »), sinon elle donne d'autres tomes de la série.
     if (seen.volume && !isOld(seen)) {
-      const numbered = await searchBooks(`${title} ${seen.volume}`, seen.creator ?? '', seen)
+      const numbered = await searchBooks(`${title} ${seen.volume}`, seen.creator ?? '', seen, sure)
       const right = bestCandidate(numbered, seen)
       if (right && volumeOf(right.draft) === seen.volume) return [right, ...numbered.filter((c) => c !== right)]
     }
-    const found = await searchBooks(title, seen.creator ?? '', seen)
+    const found = await searchBooks(title, seen.creator ?? '', seen, sure)
     // L'auteur lu a pu être mal écrit : on réessaie avec le titre seul.
-    return found.length || !seen.creator ? found : searchBooks(title, '', seen)
+    return found.length || !seen.creator ? found : searchBooks(title, '', seen, sure)
   }
   const artist = artistRead(seen)
   const found = (await searchByText(artist, seen.title)).candidates
@@ -181,14 +198,14 @@ export async function searchItems(seen: SeenItem, media: MediaKind, code?: strin
 }
 
 /** Cherche un objet lu sur la photo. `code` : code-barres déjà scanné de cet objet (jeux de société). */
-export async function resolveSeenItem(seen: SeenItem, media: MediaKind, code?: string): Promise<PhotoItem> {
+export async function resolveSeenItem(seen: SeenItem, media: MediaKind, code?: string, inRow = false): Promise<PhotoItem> {
   try {
-    let candidates = (await searchItems(seen, media, code)).slice(0, 8)
+    let candidates = (await searchItems(seen, media, code, inRow)).slice(0, KEPT)
     // Livre ancien recopié lettre à lettre (« BIBLIORVM », « confcience ») : 2e essai avec l'écriture d'aujourd'hui.
     if (media === 'livre' && !candidates.length) {
       const title = modernSpelling(seen.title)
       if (title !== plainLetters(seen.title)) {
-        const other = (await searchItems({ ...seen, title }, media)).slice(0, 8)
+        const other = (await searchItems({ ...seen, title }, media, undefined, inRow)).slice(0, KEPT)
         if (other.length) {
           seen = { ...seen, title }
           candidates = other
@@ -202,7 +219,7 @@ export async function resolveSeenItem(seen: SeenItem, media: MediaKind, code?: s
       let fallback: { seen: SeenItem; candidates: Candidate[] } | undefined
       for (const title of seen.retries) {
         const fixed = { ...seen, title, retries: undefined }
-        const other = (await searchItems(fixed, media)).slice(0, 8)
+        const other = (await searchItems(fixed, media, undefined, inRow)).slice(0, KEPT)
         if (exactly(other, title)) {
           fallback = undefined
           seen = fixed
@@ -220,7 +237,7 @@ export async function resolveSeenItem(seen: SeenItem, media: MediaKind, code?: s
 }
 
 /**
- * Cherche tous les objets d'une photo, trois à la fois (chaque base garde son propre rythme). Une promesse par objet,
+ * Cherche tous les objets d'une photo, huit à la fois (chaque base garde son propre rythme). Une promesse par objet,
  * dans l'ordre de la photo. Musique : les disques sont cherchés ensemble (voir searchManyReleaseGroups).
  */
 export function resolveSeenItems(seen: SeenItem[], media: MediaKind): Promise<PhotoItem>[] {
@@ -238,10 +255,11 @@ export function resolveSeenItems(seen: SeenItem[], media: MediaKind): Promise<Ph
 
 function searchAll(seen: SeenItem[], media: MediaKind): Promise<PhotoItem>[] {
   if (media === 'cd' && seen.length > 1) return resolveAlbums(seen)
-  const lanes: Promise<unknown>[] = [Promise.resolve(), Promise.resolve(), Promise.resolve()]
+  // Huit à la fois : une base lente n'empêche pas d'interroger les autres, et Wikidata répond pour plusieurs d'un coup.
+  const lanes: Promise<unknown>[] = Array.from({ length: 8 }, () => Promise.resolve())
   return seen.map((s, i) => {
     const lane = i % lanes.length
-    const found = lanes[lane].then(() => resolveSeenItem(s, media))
+    const found = lanes[lane].then(() => resolveSeenItem(s, media, undefined, seen.length > 1))
     lanes[lane] = found
     return found
   })
@@ -252,7 +270,7 @@ function resolveAlbums(seen: SeenItem[]): Promise<PhotoItem>[] {
   return searchManyByText(wanted, (found, i) => !!bestCandidate(found, seen[i])).map((answer, i) =>
     answer.then(
       (found) => {
-        const candidates = found.slice(0, 8)
+        const candidates = found.slice(0, KEPT)
         const chosen = bestCandidate(candidates, seen[i])
         // Lu par le téléphone, avec d'autres lectures possibles : recherche à part, qui les essaie.
         return !chosen && seen[i].retries?.length ? resolveSeenItem(seen[i], 'cd') : { seen: seen[i], candidates, chosen }

@@ -1,4 +1,4 @@
-import type { Candidate } from '../db/types'
+import type { Candidate, Sure } from '../db/types'
 import { boardCandidate, type BoardInfo } from '../lib/boardGames'
 import { normalizeText } from '../lib/text'
 import type { Priority } from '../lib/throttle'
@@ -15,10 +15,11 @@ export async function searchBoardGames(
   info: BoardInfo = {},
   priority: Priority = 'high',
   code?: string,
+  sure?: Sure,
 ): Promise<Candidate[]> {
   if (!title.trim()) return []
   // Wikidata injoignable (hors connexion, saturé) : il reste la saisie.
-  const found = await searchBoardsByTitle(title, code, priority).catch(() => [] as Candidate[])
+  const found = await searchBoardsByTitle(title, code, priority, sure).catch(() => [] as Candidate[])
   const fromBox = Object.fromEntries(
     Object.entries({
       playersMin: info.playersMin,
@@ -44,10 +45,10 @@ export async function searchBoardGames(
  * Jeux de société par leur titre : Wikidata, et GameUPC quand le code-barres de la boîte est connu (GameUPC ne cherche
  * un titre que pour un code). Chaque jeu n'apparaît qu'une fois, le titre identique d'abord.
  */
-export async function searchBoardsByTitle(title: string, code?: string, priority: Priority = 'high'): Promise<Candidate[]> {
+export async function searchBoardsByTitle(title: string, code?: string, priority: Priority = 'high', sure?: Sure): Promise<Candidate[]> {
   if (!title.trim()) return []
   const [wikidata, upc] = await Promise.allSettled([
-    searchWikidataBoardGames(title, priority),
+    searchWikidataBoardGames(title, priority, sure),
     code ? gameUpcByCode(code, priority, title) : Promise.resolve(undefined),
   ])
   const found = wikidata.status === 'fulfilled' ? wikidata.value : []

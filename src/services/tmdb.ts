@@ -14,7 +14,8 @@ import { serviceOfProvider, type ServiceId } from '../lib/streaming'
 //   long sont tous deux acceptés.
 
 const API = 'https://api.themoviedb.org/3'
-const tmdbThrottle = new Throttle(250, { maxInFlight: 3 })
+// TMDB accepte environ 40 demandes par seconde (sa documentation, 01/01/2027) : on reste à la moitié.
+const tmdbThrottle = new Throttle(50, { maxInFlight: 6 })
 
 export function hasTmdbKey(): boolean {
   return !!settings.tmdbKey.trim()
