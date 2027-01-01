@@ -1,0 +1,72 @@
+import type { Candidate } from '../db/types'
+import { mediaOf } from '../lib/media'
+import { normalizeText } from '../lib/text'
+import { bnfBooks, bnfRecords, cql } from './books'
+import { seriesKeyOf } from './gaps'
+
+// Une série entière depuis une recherche par titre (01/01/2027, retour d'un testeur) : les tomes trouvés sont réunis
+// par série et par auteur (« The Witcher » est une suite de romans ET des comics), un seul résultat par tome.
+
+export interface FoundSeries {
+  key: string
+  name: string
+  creator: string
+  /** Un résultat par tome, dans l'ordre des tomes. */
+  volumes: Candidate[]
+}
+
+/** Nom de famille de l'auteur principal : les bases n'écrivent pas toutes le prénom pareil. */
+const lastName = (c: Candidate) => (/inconnu/i.test(c.draft.artist) ? '' : c.draft.artistSort.split(',')[0].trim())
+
+/** À tome égal : une édition avec code-barres, puis le titre le plus court (pas « édition collector »). */
+const rank = (c: Candidate) => (c.draft.barcode ? 0 : 1000) + c.draft.title.length
+
+/** Les séries de livres dont au moins deux tomes sont dans ces résultats, la plus fournie d'abord. */
+export function seriesIn(results: Candidate[]): FoundSeries[] {
+  const groups = new Map<string, { name: string; creator: string; byNumber: Map<number, Candidate> }>()
+  for (const c of results) {
+    const { series, volume } = c.draft
+    if (mediaOf(c.draft) !== 'livre' || !series || !volume) continue
+    const key = `${seriesKeyOf('livre', series)}|${normalizeText(lastName(c))}`
+    let g = groups.get(key)
+    if (!g) groups.set(key, (g = { name: series, creator: c.draft.artist, byNumber: new Map() }))
+    const best = g.byNumber.get(volume)
+    if (!best || rank(c) < rank(best)) g.byNumber.set(volume, c)
+  }
+  return [...groups]
+    .filter(([, g]) => g.byNumber.size > 1)
+    .map(([key, g]) => ({
+      key,
+      name: g.name,
+      creator: g.creator,
+      volumes: [...g.byNumber].sort(([a], [b]) => a - b).map(([, c]) => c),
+    }))
+    .sort((a, b) => b.volumes.length - a.volumes.length)
+}
+
+const PAGE = 100
+/** One Piece a 262 notices pour 114 tomes (mesuré le 01/01/2027, 5 s pour 100 notices). */
+const MAX_PAGES = 4
+
+/**
+ * Les autres tomes d'une série, à la BnF : la recherche par titre s'arrête à 30 notices. `onFound` reçoit la série
+ * complétée après chaque page ; `stop` dit que l'écran n'en veut plus.
+ */
+export async function completeSeries(s: FoundSeries, onFound: (s: FoundSeries) => void, stop: () => boolean): Promise<void> {
+  const author = lastName(s.volumes[0])
+  const query = `bib.title all ${cql(s.name)}${author ? ` and bib.author all ${cql(author)}` : ''} and bib.doctype any "a"`
+  let current = s
+  for (let page = 0; page < MAX_PAGES && !stop(); page++) {
+    const records = await bnfRecords(query, PAGE, 'high', page * PAGE + 1)
+    if (stop()) return
+    // Les tomes déjà affichés restent les mêmes : seuls les numéros qui manquent sont ajoutés.
+    const known = new Set(current.volumes.map((c) => c.draft.volume))
+    const more = seriesIn([...s.volumes, ...bnfBooks(records)]).find((x) => x.key === s.key)?.volumes ?? []
+    const volumes = [...current.volumes, ...more.filter((c) => !known.has(c.draft.volume))]
+    if (volumes.length > current.volumes.length) {
+      current = { ...current, volumes: volumes.sort((a, b) => a.draft.volume! - b.draft.volume!) }
+      onFound(current)
+    }
+    if (records.length < PAGE) return
+  }
+}

@@ -44,6 +44,9 @@ const openWishes = async (page: Page) => {
   await page.goto('/#/envies')
   await expect(page.getByRole('tab', { name: /Ma liste/ })).toBeVisible()
 }
+/** Le volet de l'envie : rien n'est ajouté avant ce bouton. */
+const addFromSheet = (page: Page, title: string) =>
+  page.getByRole('dialog', { name: title }).getByRole('button', { name: 'Ajouter à mes envies' }).click()
 const photograph = async (page: Page) => {
   await page.getByRole('button', { name: 'Lire une photo' }).click()
   await page.locator('input[type=file]').setInputFiles('public/pwa-192x192.png')
@@ -61,6 +64,8 @@ test('envie par code-barres : l’univers est trouvé, rien n’est ajouté avan
   await expect(page.getByRole('button', { name: /TEST Scanné/ })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Ma liste (0)' })).toBeVisible()
   await page.getByRole('button', { name: /TEST Scanné/ }).click()
+  await expect(page.getByRole('tab', { name: 'Ma liste (0)', includeHidden: true })).toBeVisible()
+  await addFromSheet(page, 'TEST Scanné')
   await page.getByRole('tab', { name: 'Ma liste (1)' }).click()
   await expect(page.getByText('TEST Scanné').first()).toBeVisible()
 })
@@ -89,11 +94,13 @@ test('envies par photo : plusieurs livres, on touche ceux qu’on veut, même in
   await pickUniverse(page, 'Livres & BD', 'main')
   await photograph(page)
   await page.getByRole('button', { name: /TEST Alpha/ }).click({ timeout: 15_000 })
+  await addFromSheet(page, 'TEST Alpha')
   await expect(page.getByRole('tab', { name: 'Ma liste (1)' })).toBeVisible()
   await page.getByRole('button', { name: /TEST Zoulou/ }).click({ timeout: 15_000 })
+  await addFromSheet(page, 'TEST Zoulou')
   await expect(page.getByRole('tab', { name: 'Ma liste (2)' })).toBeVisible()
   await expect(page.getByRole('button', { name: /TEST Bravo/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /TEST Alpha/ })).toHaveCount(0)
+  await expect(page.getByText('Dans tes envies')).toHaveCount(2)
 })
 
 test('envie par photo d’un seul livre : la recherche habituelle, avec le titre lu', async ({ page }) => {
@@ -147,4 +154,67 @@ test('acheter une envie : choisir une édition ouvre les boutiques sur son code-
   await sheet.getByRole('button', { name: 'Fermer' }).click()
   await page.getByRole('button', { name: 'Acheter TEST Alpha' }).click()
   await expect(sheet.getByRole('link', { name: /Fnac/ })).toHaveAttribute('href', /Search=9782070360024$/)
+})
+
+/** Une série de trois tomes à la BnF (le tome 3 n'arrive qu'avec la recherche de la série entière), plus un autre livre. */
+const mockSeries = (page: Page) =>
+  page.route('https://catalogue.bnf.fr/api/SRU**', (route) => {
+    const url = new URL(route.request().url())
+    const q = url.searchParams.get('query') ?? ''
+    const record = (title: string, n: number) =>
+      `<srw:record><srw:recordIdentifier>ark:/12148/cb${n}</srw:recordIdentifier><mxc:record><mxc:leader>00000cam a22000003  450 </mxc:leader>` +
+      `${field('200', 'a', title)}${field('700', 'a', 'Autrice')}` +
+      (n
+        ? `<mxc:datafield tag="461"><mxc:subfield code="t">TEST Saga</mxc:subfield><mxc:subfield code="v">${n}</mxc:subfield></mxc:datafield>`
+        : '') +
+      `</mxc:record></srw:record>`
+    const tomes = [record('TEST Deuxième', 2), record('TEST Premier', 1)]
+    const known = /TEST Saga|Autrice/.test(q)
+    const body = !known
+      ? ''
+      : url.searchParams.get('maximumRecords') === '100'
+        ? [...tomes, record('TEST Troisième', 3)].join('')
+        : [record('TEST Hors série', 0), ...tomes].join('')
+    return route.fulfill({ headers: cors, contentType: 'text/xml', body: `<srw:numberOfRecords>3</srw:numberOfRecords>${body}` })
+  })
+
+test('l’auteur seul suffit, et une série entière s’ajoute d’un coup, puis s’annule', async ({ page }) => {
+  await mockSeries(page)
+  await setSetting(page, 'lastMedia', 'livre')
+  await openWishes(page)
+  await expect(page.getByRole('button', { name: 'Rechercher', exact: true })).toBeDisabled()
+  await page.getByLabel('Auteur').fill('Autrice')
+  await page.getByRole('button', { name: 'Rechercher', exact: true }).click()
+  await expect(page.locator('.result')).toHaveCount(3)
+  await page.getByRole('button', { name: /Série TEST Saga/ }).click()
+  await expect(page.locator('.result .title')).toHaveText(['TEST Premier', 'TEST Deuxième', 'TEST Troisième'])
+  await page.getByRole('checkbox', { name: 'Ajouter TEST Deuxième' }).uncheck()
+  await page.getByRole('button', { name: 'Ajouter 2 envies' }).click()
+  await expect(page.getByRole('tab', { name: 'Ma liste (2)' })).toBeVisible()
+  await expect(page.getByText('Dans tes envies')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Annuler' }).click()
+  await expect(page.getByRole('tab', { name: 'Ma liste (0)' })).toBeVisible()
+  // Un 2e appui rend toute la liste.
+  await page.getByRole('button', { name: /Série TEST Saga/ }).click()
+  await expect(page.locator('.result')).toHaveCount(3)
+  await expect(page.getByText('TEST Hors série')).toBeVisible()
+})
+
+test('une envie de la liste s’ouvre en grand : prix et note se changent, fermer ne change rien', async ({ page }) => {
+  const wish = { id: 'w1', media: 'livre', title: 'TEST Alpha', maxPrice: 10, note: 'poche', addedAt: 1, updatedAt: 1 }
+  await setSetting(page, 'wishlist', [wish])
+  await openWishes(page)
+  const open = page.getByRole('button', { name: 'Voir TEST Alpha' })
+  const sheet = page.getByRole('dialog', { name: 'TEST Alpha' })
+  await open.click()
+  await sheet.getByLabel('Note').fill('perdu')
+  await sheet.getByRole('button', { name: 'Fermer' }).click()
+  await open.click()
+  await expect(sheet.getByLabel('Note')).toHaveValue('poche')
+  await sheet.getByLabel('Note').fill('relié')
+  await sheet.getByLabel(/Prix max/).fill('')
+  await sheet.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.getByText('relié')).toBeVisible()
+  // (exact : le volet qui se ferme a aussi un « Prix max (€) »)
+  await expect(page.getByLabel('Prix max', { exact: true })).toHaveValue('')
 })

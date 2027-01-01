@@ -96,9 +96,37 @@ async function save(list: Wish[]): Promise<void> {
   await saveSetting('wishlist', JSON.parse(JSON.stringify(list)))
 }
 
+/** Une envie pas encore enregistrée. */
+export type NewWish = Omit<Wish, 'id' | 'addedAt' | 'updatedAt'>
+
+/**
+ * L'envie déjà notée pour ce même objet. Plus strict que `matchWish` (qui sert à prévenir en brocante) : le tome 1 des
+ * romans « The Witcher » et celui des comics sont deux envies.
+ */
+export function sameWish(w: NewWish, list: Wish[] = activeWishes()): Wish | undefined {
+  const near = list.filter((x) => w.media === 'jeu' || sameBarcode(x.barcode, w.barcode) || sameCreator(x.creator, w.creator))
+  return matchWish({ ...w, artist: w.creator ?? '' }, near)
+}
+
+/** Ajoute plusieurs envies d'un coup, sans toucher à celles déjà notées. Rend les identifiants créés. */
+export async function addWishes(list: NewWish[], now = Date.now()): Promise<string[]> {
+  const added: Wish[] = []
+  for (const w of list) {
+    if (sameWish(w, [...activeWishes(), ...added])) continue
+    added.push({ ...w, id: newId(), addedAt: now, updatedAt: now })
+  }
+  if (added.length) await save([...settings.wishlist, ...added])
+  return added.map((w) => w.id)
+}
+
+/** « Annuler » un ajout : ces envies sont retirées en une fois. */
+export async function removeWishes(ids: string[], now = Date.now()): Promise<void> {
+  await save(settings.wishlist.map((w) => (ids.includes(w.id) ? { ...w, removedAt: now, updatedAt: now } : w)))
+}
+
 /** Ajoute une envie (ou met à jour celle qui correspond déjà au même objet). */
-export async function addWish(w: Omit<Wish, 'id' | 'addedAt' | 'updatedAt'>, now = Date.now()): Promise<Wish> {
-  const existing = matchWish({ ...w, artist: w.creator ?? '' })
+export async function addWish(w: NewWish, now = Date.now()): Promise<Wish> {
+  const existing = sameWish(w)
   if (existing) {
     // Un champ laissé vide n'efface pas ce qui était noté (prix max, note, auteur, console).
     const filled = Object.fromEntries(Object.entries(w).filter(([, v]) => v !== undefined))
@@ -115,7 +143,7 @@ export async function addWish(w: Omit<Wish, 'id' | 'addedAt' | 'updatedAt'>, now
  * Étoile allumée. Si elle vient d'être éteinte, l'envie retirée revient telle quelle (prix max, note, édition) :
  * deux appuis ne changent rien. Une envie trouvée et achetée ne revient pas.
  */
-export async function starWish(w: Omit<Wish, 'id' | 'addedAt' | 'updatedAt'>, now = Date.now()): Promise<Wish> {
+export async function starWish(w: NewWish, now = Date.now()): Promise<Wish> {
   const target = { ...w, artist: w.creator ?? '' }
   if (!matchWish(target)) {
     const removed = settings.wishlist
@@ -153,17 +181,15 @@ export function mergeWishlists(local: Wish[], incoming: Wish[]): Wish[] {
 }
 
 /** Une envie à partir d'un objet trouvé (fiche), pour le bouton « Ajouter à mes envies ». */
-export function wishFromDraft(
-  draft: CdDraft,
-  media: MediaKind,
-  extra: { maxPrice?: number; note?: string } = {},
-): Omit<Wish, 'id' | 'addedAt' | 'updatedAt'> {
+export function wishFromDraft(draft: CdDraft, media: MediaKind, extra: { maxPrice?: number; note?: string } = {}): NewWish {
   return {
     media,
     title: draft.title,
     ...(media !== 'jeu' && !unknownCreator(draft.artist) ? { creator: draft.artist } : {}),
     ...(media === 'jeu' && draft.platform ? { platform: draft.platform } : {}),
     ...(draft.barcode ? { barcode: draft.barcode } : {}),
+    // Le tome d'une série : reconnu en brocante par son numéro, et jamais confondu avec un autre.
+    ...(media === 'livre' && draft.series && draft.volume ? { series: draft.series, volume: draft.volume } : {}),
     ...(draft.mbReleaseGroupId ? { mbReleaseGroupId: draft.mbReleaseGroupId } : {}),
     ...(draft.coverUrls[0] ? { coverUrl: draft.coverUrls[0] } : {}),
     ...(extra.maxPrice != null ? { maxPrice: extra.maxPrice } : {}),

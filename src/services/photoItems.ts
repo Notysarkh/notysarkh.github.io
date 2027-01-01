@@ -194,7 +194,7 @@ export async function searchItems(seen: SeenItem, media: MediaKind, code?: strin
   }
   const artist = artistRead(seen)
   const found = (await searchByText(artist, seen.title)).candidates
-  return found.length || !artist ? found : (await searchByText('', seen.title)).candidates
+  return found.length || !artist || !seen.title ? found : (await searchByText('', seen.title)).candidates
 }
 
 /** Cherche un objet lu sur la photo. `code` : code-barres déjà scanné de cet objet (jeux de société). */
