@@ -1,12 +1,13 @@
+import type { Page } from '@playwright/test'
 import { expect, fill, item, setSetting, test } from './app.ts'
 
 // « Chez moi » : relier l'appli à Jellyfin, puis lancer un film sur la télé. Réponses copiées d'un vrai serveur 12.4.
 
 const HOME = 'http://192.168.1.20:8096'
 
-test('appli : connexion par code, puis lecture et arrêt sur la télé', async ({ page }) => {
-  // Fait croire à l'appli Android : ses requêtes natives deviennent des requêtes du navigateur.
-  await page.addInitScript(() => {
+/** Fait croire à l'appli Android : ses requêtes natives deviennent des requêtes du navigateur. */
+const nativeApp = (page: Page) =>
+  page.addInitScript(() => {
     const request = async (o: { url: string; method?: string; headers?: Record<string, string>; data?: unknown }) => {
       const r = await fetch(o.url, { method: o.method, headers: o.headers, body: o.data ? JSON.stringify(o.data) : undefined })
       return { status: r.status, data: await r.text(), headers: {}, url: o.url }
@@ -25,6 +26,9 @@ test('appli : connexion par code, puis lecture et arrêt sur la télé', async (
       },
     })
   })
+
+test('appli : connexion par code, puis lecture et arrêt sur la télé', async ({ page }) => {
+  await nativeApp(page)
   const sent: string[] = []
   let approved = false
   let playing = false
@@ -76,6 +80,50 @@ test('appli : connexion par code, puis lecture et arrêt sur la télé', async (
   await home.getByRole('button', { name: 'Arrêter' }).click()
   await expect(home.getByRole('button', { name: 'Lire ici' })).toBeVisible()
   expect(sent.slice(-2)).toEqual(['/Sessions/tv/Playing', '/Sessions/tv/Playing/Stop'])
+})
+
+test('appli : une saison propose ses épisodes, et lance celui qu’on choisit', async ({ page }) => {
+  await nativeApp(page)
+  const sent: string[] = []
+  await page.route(`${HOME}/**`, (r) => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+    const url = new URL(r.request().url())
+    if (r.request().method() === 'POST') sent.push(url.searchParams.get('itemIds') ?? '')
+    const episode = (Id: string, season: number, n: number, Played = false) => ({
+      Id,
+      Name: 'TEST',
+      ParentIndexNumber: season,
+      IndexNumber: n,
+      UserData: { Played },
+    })
+    const json = {
+      '/Items': { Items: [{ Id: 's', Type: 'Series', Name: 'TEST Série' }] },
+      '/Shows/s/Episodes': { Items: [episode('a', 1, 1), episode('b', 2, 1, true), episode('c', 2, 2), episode('d', 2, 3)] },
+      '/Sessions': [{ Id: 'tv', DeviceId: 'tv', DeviceName: 'Salon TEST', SupportsRemoteControl: true, PlayableMediaTypes: ['Video'] }],
+    }[url.pathname]
+    return json === undefined ? r.fulfill({ status: 204, headers: cors }) : r.fulfill({ headers: cors, json })
+  })
+  await fill(page, [item('v', 'TEST Série, saison 2', { media: 'video', genres: ['Série TV'], volume: 2 })])
+  await setSetting(page, 'nativeWelcomeDone', 1)
+  await setSetting(page, 'jellyfin', {
+    url: HOME,
+    token: 'local-test-placeholder',
+    userId: 'u',
+    server: 'TEST',
+    user: 'test',
+    device: 'moi',
+  })
+  await page.goto('/#/cd/v')
+  await page.getByRole('button', { name: 'Regarder en ligne' }).click()
+  const home = page.getByRole('region', { name: 'Chez moi' })
+  // La saison de la fiche, au premier épisode pas encore vu.
+  await expect(home.getByLabel('Saison')).toHaveValue('2')
+  await expect(home.getByLabel('Épisode')).toHaveValue('c')
+  // Son titre se lit : la saison ne prend pas toute la ligne.
+  expect((await home.getByLabel('Épisode').boundingBox())!.width).toBeGreaterThan(200)
+  await home.getByLabel('Épisode').selectOption('d')
+  await home.getByRole('button', { name: 'Lire ici' }).click()
+  await expect.poll(() => sent).toEqual(['d'])
 })
 
 test('site : « Chez moi » n’est pas proposé (il ne peut pas joindre la maison)', async ({ page }) => {

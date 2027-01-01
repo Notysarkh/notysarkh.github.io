@@ -70,8 +70,8 @@ describe('Jellyfin', () => {
       '/Sessions/s/Playing': { status: 204, data: '' },
       '/Sessions/s/Playing/Stop': { status: 204, data: '' },
     }
-    expect((await findAtHome(film))?.Id).toBe('f')
-    expect((await listPlayers(film, 'f')).map((p) => p.name)).toEqual(['Salon'])
+    expect((await findAtHome(film))?.first.id).toBe('f')
+    expect((await listPlayers(film)).map((p) => p.name)).toEqual(['Salon'])
     await playOn('s', 'f')
     expect(request.mock.lastCall![0].url).toContain('/Sessions/s/Playing?playCommand=PlayNow&itemIds=f')
     await command('s', 'Stop')
@@ -85,6 +85,23 @@ describe('Jellyfin', () => {
     replies = { '/Items': { data: { Items: [] } } }
     expect(await findAtHome(film)).toBeUndefined()
     replies = { '/Items': { data: { Items: [{ Id: 'f', Type: 'Movie', ProviderIds: { Tmdb: '1' } }] } } }
-    expect((await findAtHome(film))?.Id).toBe('f')
+    expect((await findAtHome(film))?.first.id).toBe('f')
+  })
+
+  it('série : ses épisodes, en commençant par la saison de la fiche', async () => {
+    await link()
+    replies = {
+      '/Items': { data: { Items: [{ Id: 's', Type: 'Series', Name: 'TEST Série' }] } },
+      '/Shows/s/Episodes': {
+        data: {
+          Items: [
+            { Id: 'e1', Name: 'Un', ParentIndexNumber: 1, IndexNumber: 1 },
+            { Id: 'e2', Name: 'Un', ParentIndexNumber: 2, IndexNumber: 1 },
+          ],
+        },
+      },
+    }
+    const season = { ...film, title: 'TEST Série, saison 2', tmdbId: undefined } as Cd
+    expect(await findAtHome(season)).toMatchObject({ first: { id: 'e2', season: 2 }, choices: [{ id: 'e1' }, { id: 'e2' }] })
   })
 })

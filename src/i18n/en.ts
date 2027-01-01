@@ -3029,4 +3029,7 @@ export const EN: Record<string, string> = {
   'Saga entière': 'Whole saga',
   'Saga {name}': '{name} saga',
   'Tous les films d’une saga, à cocher d’un coup.': 'Every movie in a saga, ticked in one go.',
+  Film: 'Film',
+  Épisode: 'Episode',
+  Saison: 'Season',
 }

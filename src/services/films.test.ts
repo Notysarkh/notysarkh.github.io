@@ -3,7 +3,8 @@ import { buildPlan } from '../classification/engine'
 import { defaultVideoRules } from '../classification/themes'
 import type { Cd } from '../db/types'
 import { parseSru } from './books'
-import { filmDraftFromBnf, filmGenres, filmYearFromBnf, needsFilmYear, sagaFromBoxTitle, videoFormatFrom, videoSize } from './films'
+import { filmDraftFromBnf, filmGenres, filmYearFromBnf, needsFilmYear, videoFormatFrom, videoSize } from './films'
+import { sagaFromBoxTitle } from '../lib/saga'
 import { bestTmdbMatch, sagaName, toSaga } from './tmdb'
 
 // Vraies réponses du catalogue de la BnF (enregistrées le 14/11/2026).

@@ -1,5 +1,6 @@
 import type { Cd } from '../db/types'
 import { mediaOf } from './media'
+import { sagaFromBoxTitle } from './saga'
 import { normalizeText } from './text'
 
 // « Chez moi » (31/12/2026) : ce qui ne dépend pas du réseau. L'adresse du serveur, l'objet retrouvé dans Jellyfin, les lecteurs.
@@ -55,45 +56,139 @@ export interface JellyfinItem {
   ProductionYear?: number | null
   AlbumArtist?: string | null
   ProviderIds?: Record<string, string | undefined> | null
+  /** Épisode : sa saison et son numéro (et le dernier, pour un fichier de deux épisodes). */
+  ParentIndexNumber?: number | null
+  IndexNumber?: number | null
+  IndexNumberEnd?: number | null
+  /** « Virtual » : épisode annoncé, mais sans fichier. */
+  LocationType?: string
+  UserData?: { Played?: boolean } | null
 }
 
 /** Les types à demander pour un univers ; vide = rien à lire chez soi. */
 export function jellyfinTypes(cd: Cd): string {
   const media = mediaOf(cd)
-  return media === 'video' ? 'Movie,Series' : media === 'cd' ? 'MusicAlbum' : ''
+  return media === 'video' ? 'Movie,Series,BoxSet' : media === 'cd' ? 'MusicAlbum' : ''
+}
+
+/** Nom comparable. Sans fiche trouvée en ligne, Jellyfin garde le nom du fichier : « Titre (2001) [tmdbid-1] ». */
+const plain = (name?: string | null) => normalizeText((name ?? '').replace(/\s*(\[[^\]]*\]|\(\d{4}\))/g, ''))
+const names = (i: JellyfinItem) => [i.Name, i.OriginalTitle].map(plain).filter(Boolean)
+const idOf = (i: JellyfinItem, key: string) => i.ProviderIds?.[key]?.toLowerCase()
+const one = (list: JellyfinItem[]) => (list.length === 1 ? list[0] : undefined)
+
+/** Une série TV, une de ses saisons, ou un coffret de saisons. */
+const isShow = (cd: Cd) =>
+  cd.tmdbId?.startsWith('tv:') || !!cd.seasons?.length || !!cd.genres?.includes('Série TV') || /\bsaisons?\s*\d/i.test(cd.title)
+
+/** Les saisons de la fiche ([] = toutes, ou on ne sait pas). */
+export function seasonsOfItem(cd: Cd): number[] {
+  if (cd.seasons?.length) return cd.seasons
+  const n = cd.volume ?? Number(/\bsaison\s*(\d+)/i.exec(cd.title)?.[1])
+  return isShow(cd) && Number.isFinite(n) ? [n] : []
 }
 
 /**
  * L'objet dans la bibliothèque : par son numéro (TMDB, IMDb, MusicBrainz), sinon par le même titre, et l'année ou l'artiste.
- * Au moindre doute (deux candidats), rien : mieux vaut « pas trouvé » que le mauvais film.
+ * Au moindre doute (deux candidats), rien : mieux vaut « pas trouvé » que le mauvais film. Coffret de films : voir boxFilms.
  */
 export function matchItem(cd: Cd, items: readonly JellyfinItem[]): JellyfinItem | undefined {
-  const id = (i: JellyfinItem, key: string) => i.ProviderIds?.[key]?.toLowerCase()
-  const one = (list: JellyfinItem[]) => (list.length === 1 ? list[0] : undefined)
-  const names = (i: JellyfinItem) => [i.Name, i.OriginalTitle].map((n) => normalizeText(n ?? '')).filter(Boolean)
-  const title = normalizeText(cd.title)
+  const title = plain(cd.title)
 
   if (mediaOf(cd) === 'cd') {
     const group = cd.mbReleaseGroupId?.toLowerCase()
     const release = cd.mbReleaseId?.toLowerCase()
     const exact =
-      items.find((i) => release && id(i, 'MusicBrainzAlbum') === release) ??
-      items.find((i) => group && id(i, 'MusicBrainzReleaseGroup') === group)
+      items.find((i) => release && idOf(i, 'MusicBrainzAlbum') === release) ??
+      items.find((i) => group && idOf(i, 'MusicBrainzReleaseGroup') === group)
     const artist = normalizeText(cd.artist)
     return exact ?? one(items.filter((i) => title && names(i).includes(title) && normalizeText(i.AlbumArtist ?? '') === artist))
   }
 
   // Chez TMDB, un film et une série peuvent porter le même numéro.
   const [, kind, tmdb] = /^(movie|tv):(\d+)$/.exec(cd.tmdbId ?? '') ?? []
-  const type = kind && (kind === 'tv' ? 'Series' : 'Movie')
+  const show = isShow(cd)
+  const type = show ? 'Series' : kind || cd.boxSet ? 'Movie' : undefined
   const imdb = cd.imdbId?.toLowerCase()
-  const exact = items.find((i) => tmdb && i.Type === type && id(i, 'Tmdb') === tmdb) ?? items.find((i) => imdb && id(i, 'Imdb') === imdb)
+  const playable = items.filter((i) => i.Type !== 'BoxSet' && (!type || i.Type === type))
+  const exact =
+    playable.find((i) => tmdb && (kind === 'tv') === (i.Type === 'Series') && idOf(i, 'Tmdb') === tmdb) ??
+    playable.find((i) => imdb && idOf(i, 'Imdb') === imdb)
   if (exact) return exact
+  // Une saison : « The Witcher, saison 2 » est dans la série « The Witcher ». Son année n'est pas celle de la série.
+  if (show) {
+    const series = [cd.series, cd.title.replace(/[\s,:\-–—(]*(?:l['’]int[ée]grale.*|coffret.*|saisons?\s*\d.*)$/i, ''), cd.title].map(plain)
+    return one(playable.filter((i) => names(i).some((n) => series.includes(n))))
+  }
   // Un coffret contient plusieurs films : son titre ne dit pas lequel lire.
   if (cd.boxSet) return undefined
-  const same = items.filter((i) => title && names(i).includes(title) && (!type || i.Type === type))
+  const same = playable.filter((i) => title && names(i).includes(title))
   // Deux films du même nom : l'année tranche. Une année qui ne va pas veut dire un autre film.
   return one(same.filter((i) => !cd.year || !i.ProductionYear || Math.abs(i.ProductionYear - cd.year) <= 1))
+}
+
+/** Un coffret de films (ou une saga) : il se lit film par film. */
+export const isFilmBox = (cd: Cd): boolean => mediaOf(cd) === 'video' && !!cd.boxSet && !isShow(cd)
+
+/**
+ * Les films d'un coffret, dans son ordre. Ses titres d'abord (« La Communauté de l'anneau » est aussi la fin d'un titre plus long) ;
+ * à défaut, la collection Jellyfin de la saga (à ouvrir), ou les films dont le titre commence par son nom.
+ * La personne choisit ensuite : deux versions d'un film sont montrées toutes les deux.
+ */
+export function boxFilms(cd: Cd, items: readonly JellyfinItem[]): { films: JellyfinItem[]; collection?: JellyfinItem } {
+  const movies = items.filter((i) => i.Type === 'Movie')
+  const sagas = [cd.series, cd.title].map((n) => plain(sagaFromBoxTitle(n ?? ''))).filter(Boolean)
+  const found = (cd.contents ?? []).flatMap((content) => {
+    const c = plain(content)
+    if (!c) return []
+    const exact = movies.filter((m) => names(m).includes(c))
+    if (exact.length) return exact
+    const long = c.includes(' ')
+    return movies.filter((m) => names(m).some((n) => n.endsWith(` ${c}`) && (long || sagas.some((s) => n.startsWith(`${s} `)))))
+  })
+  if (found.length) return { films: [...new Set(found)] }
+  const collection = one(items.filter((i) => i.Type === 'BoxSet' && sagas.includes(plain(sagaFromBoxTitle(i.Name ?? '')))))
+  const films = movies.filter((m) => names(m).some((n) => sagas.some((s) => n === s || n.startsWith(`${s} `))))
+  return { films: films.sort((a, b) => (a.ProductionYear ?? 0) - (b.ProductionYear ?? 0)), ...(collection ? { collection } : {}) }
+}
+
+/** Ce qui peut être lancé depuis une fiche : un film, un album, un film de la saga, un épisode. */
+export interface Choice {
+  id: string
+  label: string
+  season?: number
+  seen: boolean
+}
+
+export const filmChoice = (i: JellyfinItem): Choice => ({
+  id: i.Id,
+  label: [i.Name ?? '', i.ProductionYear && !i.Name?.includes(String(i.ProductionYear)) ? `(${i.ProductionYear})` : '']
+    .filter(Boolean)
+    .join(' '),
+  seen: !!i.UserData?.Played,
+})
+
+export function episodeChoices(episodes: readonly JellyfinItem[]): Choice[] {
+  return episodes
+    .filter((e) => e.LocationType !== 'Virtual')
+    .map((e) => {
+      const number = e.IndexNumber == null ? '' : e.IndexNumberEnd ? `${e.IndexNumber}-${e.IndexNumberEnd}` : String(e.IndexNumber)
+      return {
+        id: e.Id,
+        label: [number, e.Name].filter(Boolean).join('. '),
+        season: e.ParentIndexNumber ?? 0,
+        seen: !!e.UserData?.Played,
+      }
+    })
+}
+
+/** Le choix proposé d'abord : le premier pas encore vu, dans les saisons de la fiche si Jellyfin les a. */
+export function firstChoice(choices: readonly Choice[], seasons: readonly number[] = []): Choice | undefined {
+  const mine = choices.filter((c) => c.season !== undefined && seasons.includes(c.season))
+  // Sans saison précise, les épisodes spéciaux (saison 0) passent après.
+  const regular = choices.filter((c) => c.season !== 0)
+  const list = mine.length ? mine : regular.length ? regular : choices
+  return list.find((c) => !c.seen) ?? list[0]
 }
 
 /** Un appareil où Jellyfin est ouvert, tel que le serveur le décrit. */
@@ -113,13 +208,13 @@ export interface Player {
   name: string
   /** Ce qui y passe en ce moment ('' = rien). */
   playing: string
-  /** C'est l'objet de la fiche (ou un épisode, un titre de l'album). */
-  mine: boolean
+  /** Ce qui passe : le film, l'épisode, ou le titre et son album. */
+  ids: string[]
   paused: boolean
 }
 
 /** Les lecteurs qui acceptent une commande pour cet univers, sans cet appareil-ci. */
-export function playersOf(sessions: readonly JellyfinSession[], media: 'Audio' | 'Video', ownDevice: string, itemId?: string): Player[] {
+export function playersOf(sessions: readonly JellyfinSession[], media: 'Audio' | 'Video', ownDevice: string): Player[] {
   const usable = sessions.filter(
     (s) => s.Id && s.DeviceId !== ownDevice && s.SupportsRemoteControl && (!s.PlayableMediaTypes || s.PlayableMediaTypes.includes(media)),
   )
@@ -133,7 +228,7 @@ export function playersOf(sessions: readonly JellyfinSession[], media: 'Audio' |
         id: s.Id!,
         name: twin && s.Client && s.Client !== device ? `${device} (${s.Client})` : device,
         playing: now ? [now.SeriesName, now.Name].filter(Boolean).join(' · ') || '…' : '',
-        mine: !!now && !!itemId && [now.Id, now.SeriesId, now.AlbumId].includes(itemId),
+        ids: [now?.Id, now?.AlbumId].filter((x): x is string => !!x),
         paused: !!s.PlayState?.IsPaused,
       }
     })
