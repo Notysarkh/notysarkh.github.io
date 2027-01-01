@@ -6,8 +6,9 @@ import { videoSize } from '../lib/videoFormats'
 import { searchBooks } from './books'
 import { searchFilms } from './films'
 import { gameSize, searchGames } from './games'
-import { searchByText } from './identify'
+import { searchByText, searchManyByText } from './identify'
 import { withSupport } from './scanQueue'
+import { recordPhotoSearch } from './perf'
 import { settings } from './settings'
 import type { SeenItem } from './vision'
 import { numbersOf } from './gaps'
@@ -150,6 +151,9 @@ export interface PhotoItem {
   error?: string
 }
 
+/** L'artiste lu, sauf « Compilation » : on cherche alors par le titre seul. */
+const artistRead = (seen: SeenItem) => (seen.creator && !/^compilation$/i.test(seen.creator) ? seen.creator : '')
+
 /** Recherche dans les bases de l'univers, avec un 2e essai plus large si rien n'est trouvé. */
 export async function searchItems(seen: SeenItem, media: MediaKind, code?: string): Promise<Candidate[]> {
   if (media === 'jeu') {
@@ -171,7 +175,7 @@ export async function searchItems(seen: SeenItem, media: MediaKind, code?: strin
     // L'auteur lu a pu être mal écrit : on réessaie avec le titre seul.
     return found.length || !seen.creator ? found : searchBooks(title, '', seen)
   }
-  const artist = seen.creator && !/^compilation$/i.test(seen.creator) ? seen.creator : ''
+  const artist = artistRead(seen)
   const found = (await searchByText(artist, seen.title)).candidates
   return found.length || !artist ? found : (await searchByText('', seen.title)).candidates
 }
@@ -217,9 +221,23 @@ export async function resolveSeenItem(seen: SeenItem, media: MediaKind, code?: s
 
 /**
  * Cherche tous les objets d'une photo, trois à la fois (chaque base garde son propre rythme). Une promesse par objet,
- * dans l'ordre de la photo : l'écran les affiche dans cet ordre.
+ * dans l'ordre de la photo. Musique : les disques sont cherchés ensemble (voir searchManyReleaseGroups).
  */
 export function resolveSeenItems(seen: SeenItem[], media: MediaKind): Promise<PhotoItem>[] {
+  const started = performance.now()
+  const found = searchAll(seen, media)
+  // Mesure pour le Diagnostic : ces promesses n'échouent jamais (l'erreur est dans l'objet).
+  const since = () => Math.round(performance.now() - started)
+  let firstMs = 0
+  for (const p of found) void p.then(() => (firstMs ||= since()))
+  void Promise.all(found).then((all) =>
+    recordPhotoSearch({ what: media, items: all.length, found: all.filter((x) => x.chosen).length, firstMs, totalMs: since() }),
+  )
+  return found
+}
+
+function searchAll(seen: SeenItem[], media: MediaKind): Promise<PhotoItem>[] {
+  if (media === 'cd' && seen.length > 1) return resolveAlbums(seen)
   const lanes: Promise<unknown>[] = [Promise.resolve(), Promise.resolve(), Promise.resolve()]
   return seen.map((s, i) => {
     const lane = i % lanes.length
@@ -227,6 +245,21 @@ export function resolveSeenItems(seen: SeenItem[], media: MediaKind): Promise<Ph
     lanes[lane] = found
     return found
   })
+}
+
+function resolveAlbums(seen: SeenItem[]): Promise<PhotoItem>[] {
+  const wanted = seen.map((s) => ({ artist: artistRead(s), title: s.title }))
+  return searchManyByText(wanted, (found, i) => !!bestCandidate(found, seen[i])).map((answer, i) =>
+    answer.then(
+      (found) => {
+        const candidates = found.slice(0, 8)
+        const chosen = bestCandidate(candidates, seen[i])
+        // Lu par le téléphone, avec d'autres lectures possibles : recherche à part, qui les essaie.
+        return !chosen && seen[i].retries?.length ? resolveSeenItem(seen[i], 'cd') : { seen: seen[i], candidates, chosen }
+      },
+      (e: unknown) => ({ seen: seen[i], candidates: [], error: e instanceof Error ? e.message : 'Recherche impossible.' }),
+    ),
+  )
 }
 
 /** Fiche minimale quand rien n'a été trouvé : le titre lu, à vérifier. */

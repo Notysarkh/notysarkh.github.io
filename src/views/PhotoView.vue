@@ -122,7 +122,7 @@ async function onPhoto(dataUrl: string) {
   }
 }
 
-/** Ajoute les objets lus à la liste, puis les cherche dans les bases, trois à la fois (chaque base garde son rythme). */
+/** Ajoute les objets lus à la liste, puis les cherche dans les bases. Chacun s'affiche dès qu'il est trouvé, sans attendre les autres. */
 async function addRows(seen: SeenItem[], m: typeof media.value) {
   const fresh = seen.map((s) => {
     const row = reactive<Row>({
@@ -150,7 +150,7 @@ async function addRows(seen: SeenItem[], m: typeof media.value) {
       fresh.map((row) => row.seen),
       m,
     )
-    for (const [i, row] of fresh.entries()) {
+    const show = async (row: Row, i: number) => {
       const r = await found[i]
       row.candidates = r.candidates
       row.chosen = r.chosen
@@ -162,6 +162,7 @@ async function addRows(seen: SeenItem[], m: typeof media.value) {
       row.resolving = false
       progress.done++
     }
+    await Promise.all(fresh.map(show))
   } finally {
     end?.()
   }

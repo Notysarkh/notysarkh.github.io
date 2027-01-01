@@ -449,6 +449,11 @@ export async function searchByText(artist: string, title: string): Promise<TextS
     if (discogsRefused) warnings.push(t('Discogs refuse ton jeton : vérifie-le dans les Réglages.'))
     throw new Error(warnings.join(' '))
   }
+  return { candidates: textCandidates(mbGroups, dgResults), warnings, discogsRefused }
+}
+
+/** Les résultats des deux bases, réunis : ceux de MusicBrainz (complétés par Discogs), puis ceux que seul Discogs connaît. */
+function textCandidates(mbGroups: mb.MbReleaseGroup[], dgResults: discogs.DgSearchResult[]): Candidate[] {
   const candidates: Candidate[] = []
   const usedDiscogs = new Set<number>()
   for (const rg of mbGroups) {
@@ -467,7 +472,36 @@ export async function searchByText(artist: string, title: string): Promise<TextS
   for (const d of dgResults) {
     if (!usedDiscogs.has(d.id)) candidates.push(makeCandidate(`dg:${d.id}`, draftFromDiscogs(d)))
   }
-  return { candidates, warnings, discogsRefused }
+  return candidates
+}
+
+/**
+ * Recherche de plusieurs albums à la fois (les disques d'une photo) : MusicBrainz en demandes groupées, et Discogs
+ * (une demande par seconde, sans groupement possible) seulement pour un album que MusicBrainz n'a pas (`good` dit si
+ * un résultat convient). Les styles de Discogs des autres arrivent ensuite, avec le remplissage à l'ouverture.
+ */
+export function searchManyByText(wanted: mb.WantedAlbum[], good: (found: Candidate[], index: number) => boolean): Promise<Candidate[]>[] {
+  return mb.searchManyReleaseGroups(wanted).map(async (answer, i) => {
+    const { groups, error } = await answer.then(
+      (groups) => ({ groups, error: undefined }),
+      (error: unknown) => ({ groups: [] as mb.MbReleaseGroup[], error }),
+    )
+    const found = textCandidates(groups, [])
+    if (good(found, i)) return found
+    const { artist, title } = wanted[i]
+    const fromDiscogs = async () => {
+      if (!discogs.hasDiscogsToken()) return []
+      const results = await discogs.searchByText(artist, title, 'high')
+      return results.length || !artist ? results : discogs.searchByText('', title, 'high')
+    }
+    const results = await fromDiscogs().catch(() => [])
+    // MusicBrainz en panne et rien chez Discogs : une panne, à dire, pas « aucun résultat ».
+    if (error && !results.length)
+      throw new Error(
+        t("{site} n'a pas répondu ({reason}).", { site: 'MusicBrainz', reason: t(error instanceof Error ? error.message : 'erreur') }),
+      )
+    return textCandidates(groups, results)
+  })
 }
 
 // ---------------------------------------------------------------------------
