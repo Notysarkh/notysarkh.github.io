@@ -13,7 +13,7 @@ import { addPicked, removeAdded } from '../services/addPicked'
 import { useAllItems } from '../services/allItems'
 import { ownedFinder } from '../services/photoItems'
 import { kept } from '../services/screenState'
-import { completeSeries, filmSagas, seriesIn, type FoundSeries } from '../services/seriesSearch'
+import { completeSeries, filmSagas, ownsSeason, seriesIn, tvSeries, type FoundSeries } from '../services/seriesSearch'
 import { hasTmdbKey } from '../services/tmdb'
 import { offerUndo } from '../services/undo'
 import CoverImage from './CoverImage.vue'
@@ -68,8 +68,8 @@ async function findSagas() {
   sagas.value = []
   if (!props.several || props.media !== 'video' || !props.query?.trim()) return
   // TMDB muet : pas de bouton, la liste des films reste.
-  const answer = await filmSagas(props.query, props.results).catch(() => [])
-  if (mine === sagaRun) sagas.value = answer
+  const [shows, films] = await Promise.all([tvSeries, filmSagas].map((find) => find(props.query!, props.results).catch(() => [])))
+  if (mine === sagaRun) sagas.value = [...shows, ...films]
 }
 watch([() => props.results, hasTmdbKey], findSagas)
 // (retour sur cet écran : les sagas déjà trouvées sont encore là)
@@ -111,9 +111,11 @@ onBeforeUnmount(() => {
 const countOf = (s: FoundSeries) => (series.value?.key === s.key ? series.value.volumes.length : s.volumes.length)
 
 const sizeOf = (s: FoundSeries) =>
-  props.media === 'video'
-    ? plural(countOf(s), '{n} film', '{n} films')
-    : `${shown(s.creator)} · ${plural(countOf(s), '{n} tome', '{n} tomes')}`
+  s.tv
+    ? plural(countOf(s), '{n} saison', '{n} saisons')
+    : props.media === 'video'
+      ? plural(countOf(s), '{n} film', '{n} films')
+      : `${shown(s.creator)} · ${plural(countOf(s), '{n} tome', '{n} tomes')}`
 
 const picked = computed(() => list.value.filter((c) => checked.value.includes(c.key)))
 
@@ -123,7 +125,11 @@ const owned = computed(
   () =>
     new Set(
       list.value
-        .filter((c) => isOwned.value({ title: c.draft.title, platform: c.draft.platform, creator: c.draft.artist, volume: c.draft.volume }))
+        .filter(
+          (c) =>
+            isOwned.value({ title: c.draft.title, platform: c.draft.platform, creator: c.draft.artist, volume: c.draft.volume }) ||
+            (!!series.value?.tv && ownsSeason(all.value, c.draft)),
+        )
         .map((c) => c.key),
     ),
 )
@@ -197,7 +203,7 @@ async function add() {
       :disabled="!!adding"
       @click="toggleSeries(s)"
     >
-      <strong>{{ media === 'video' ? t('Saga {name}', { name: s.name }) : t('Série {name}', { name: s.name }) }}</strong>
+      <strong>{{ media === 'video' && !s.tv ? t('Saga {name}', { name: s.name }) : t('Série {name}', { name: s.name }) }}</strong>
       <span class="small">{{ sizeOf(s) }}{{ series?.key === s.key && completing ? '…' : '' }}</span>
     </button>
   </div>

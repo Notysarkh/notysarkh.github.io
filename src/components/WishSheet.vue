@@ -58,7 +58,10 @@ const details = computed(() => {
     .join(' · ')
 })
 const tome = computed(() =>
-  wish.value?.series && wish.value.volume ? `${wish.value.series}, ${t('tome {n}', { n: wish.value.volume })}` : '',
+  // (une saison est déjà dans le titre)
+  wish.value?.series && wish.value.volume && wish.value.media !== 'video'
+    ? `${wish.value.series}, ${t('tome {n}', { n: wish.value.volume })}`
+    : '',
 )
 
 /**

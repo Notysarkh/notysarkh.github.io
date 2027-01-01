@@ -1,10 +1,11 @@
-import type { Candidate } from '../db/types'
+import type { Candidate, Cd, CdDraft } from '../db/types'
 import { mediaOf } from '../lib/media'
 import { normalizeText } from '../lib/text'
 import { bnfBooks, bnfRecords, cql } from './books'
-import { filmCandidate } from './films'
-import { seriesKeyOf } from './gaps'
-import { sagaName, tmdbSagasFor } from './tmdb'
+import { sameSeries } from '../lib/releases'
+import { filmCandidate, seasonCandidate } from './films'
+import { numbersOf, seriesKeyOf } from './gaps'
+import { sagaName, tmdbSagasFor, tmdbShowsFor } from './tmdb'
 
 // Une série entière depuis une recherche par titre (01/01/2027, retour d'un testeur) : les tomes trouvés sont réunis
 // par série et par auteur (« The Witcher » est une suite de romans ET des comics), un seul résultat par tome.
@@ -13,7 +14,9 @@ export interface FoundSeries {
   key: string
   name: string
   creator: string
-  /** Un résultat par tome (ou par film), dans l'ordre. */
+  /** Série TV : ses volumes sont des saisons. */
+  tv?: true
+  /** Un résultat par tome (ou par film, ou par saison), dans l'ordre. */
   volumes: Candidate[]
 }
 
@@ -51,6 +54,33 @@ export async function filmSagas(query: string, results: Candidate[]): Promise<Fo
   const movies = results.flatMap((c) => /^movie:(\d+)$/.exec(c.draft.tmdbId ?? '')?.[1] ?? []).map(Number)
   const sagas = await tmdbSagasFor(query, movies)
   return sagas.map((s) => ({ key: `tmdb:${s.id}`, name: sagaName(s.name), creator: '', volumes: s.parts.map(filmCandidate) }))
+}
+
+/** Les séries TV de cette recherche (TMDB, avec la clé), une ligne par saison. */
+export async function tvSeries(query: string, results: Candidate[]): Promise<FoundSeries[]> {
+  const shows = results.flatMap((c) => {
+    const id = /^tv:(\d+)$/.exec(c.draft.tmdbId ?? '')?.[1]
+    return id ? [{ id: Number(id), title: c.draft.title }] : []
+  })
+  return (await tmdbShowsFor(query, shows)).map((s) => ({
+    key: `tmdb:tv:${s.id}`,
+    name: s.name,
+    creator: s.creator ?? '',
+    tv: true as const,
+    volumes: s.seasons.map((x) => seasonCandidate(s, x)),
+  }))
+}
+
+/** Cette saison est-elle dans la collection, seule ou dans un coffret, quel que soit le titre de la fiche ? */
+export function ownsSeason(all: readonly Cd[], d: Pick<CdDraft, 'series' | 'volume'>): boolean {
+  return all.some(
+    (c) =>
+      mediaOf(c) === 'video' &&
+      !!c.series &&
+      (c.genres.includes('Série TV') || !!c.seasons?.length) &&
+      numbersOf(c).includes(d.volume!) &&
+      sameSeries(c.series, d.series!),
+  )
 }
 
 const PAGE = 100

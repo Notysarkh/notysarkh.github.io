@@ -262,3 +262,36 @@ test('saga de films : tous les films sortis d’un coup ; sans clé TMDB, le bou
   await page.getByRole('button', { name: 'Ajouter 2 envies' }).click()
   await expect(page.getByRole('tab', { name: 'Ma liste (2)' })).toBeVisible()
 })
+
+test('série TV : ses saisons diffusées d’un coup, sauf celle d’un coffret que tu as', async ({ page }) => {
+  await page.route('https://api.themoviedb.org/3/**', (route) => {
+    const path = new URL(route.request().url()).pathname.slice(2)
+    const season = (n: number, air_date: string | null) => ({ season_number: n, name: `Saison ${n}`, air_date })
+    const seasons = [season(0, '2001-01-01'), season(1, '2001-01-01'), season(2, '2002-01-01'), season(3, '2003-01-01'), season(4, null)]
+    const json = path.startsWith('/genre')
+      ? { genres: [] }
+      : path === '/search/movie'
+        ? { results: [{ id: 1, title: 'TEST Feuilleton, le film', release_date: '2005-01-01', genre_ids: [] }] }
+        : path === '/search/tv'
+          ? { results: [{ id: 5, name: 'TEST Feuilleton', first_air_date: '2001-01-01', genre_ids: [] }] }
+          : path === '/tv/5'
+            ? { id: 5, name: 'TEST Feuilleton', created_by: [{ name: 'Ana Ruiz' }], seasons }
+            : { results: [] }
+    return route.fulfill({ headers: cors, json })
+  })
+  await page.route(/catalogue\.bnf\.fr/, (r) =>
+    r.fulfill({ headers: cors, contentType: 'text/xml', body: '<srw:numberOfRecords>0</srw:numberOfRecords>' }),
+  )
+  await setSetting(page, 'lastMedia', 'video')
+  await setSetting(page, 'tmdbKey', 'local-test-placeholder')
+  await fill(page, [
+    item('c1', 'TEST Coffret', { media: 'video', series: 'TEST Feuilleton', boxSet: true, seasons: [1], genres: ['Série TV'] }),
+  ])
+  await openWishes(page)
+  await page.getByLabel('Titre', { exact: true }).fill('TEST Feuilleton')
+  await page.getByRole('button', { name: 'Rechercher', exact: true }).click()
+  await page.getByRole('button', { name: /Série TEST Feuilleton.*3 saisons/ }).click()
+  await expect(page.locator('.result .title')).toHaveText([1, 2, 3].map((n) => `TEST Feuilleton, saison ${n}`))
+  await page.getByRole('button', { name: 'Ajouter 2 envies' }).click()
+  await expect(page.getByRole('tab', { name: 'Ma liste (2)' })).toBeVisible()
+})
