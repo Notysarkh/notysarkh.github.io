@@ -41,8 +41,8 @@ const props = withDefaults(
   },
 )
 
-/** loaded : une image est à l'écran. missing : aucune adresse ne marche, il ne reste que les initiales. */
-const emit = defineEmits<{ loaded: []; missing: [] }>()
+/** loaded : une image est à l'écran (son adresse d'origine). missing : aucune adresse ne marche, il ne reste que les initiales. */
+const emit = defineEmits<{ loaded: [url: string]; missing: [] }>()
 
 const sources = computed(() => [...(props.photo ? [props.photo] : []), ...props.urls])
 /** Adresses qui n'ont pas marché sur cette fiche. */
@@ -95,7 +95,7 @@ function onLoad(e: Event) {
   const img = e.target as HTMLImageElement
   if (isRemote.value && img.naturalWidth <= 2 && img.naturalHeight <= 2) return onError()
   if (isRemote.value && current.value) coverShown(current.value)
-  emit('loaded')
+  if (wanted.value) emit('loaded', wanted.value)
 }
 watch(
   () => !current.value && !looking.value,

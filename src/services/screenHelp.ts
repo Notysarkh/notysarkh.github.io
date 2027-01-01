@@ -344,7 +344,11 @@ const HELP: Record<string, () => ScreenHelp> = {
     icon: 'star',
     title: t('Mes envies : mode d’emploi'),
     steps: [
-      { icon: 'plus', title: t('Ajoute ce que tu cherches'), text: t('Par code-barres, photo ou titre. Pas trouvé ? Ajoute-le tel quel.') },
+      {
+        icon: 'plus',
+        title: t('Ajoute ce que tu cherches'),
+        text: t('Par code-barres, photo, titre ou auteur. Touche un résultat pour le voir en grand, coche pour en ajouter plusieurs.'),
+      },
       { icon: 'euro', title: t('Ton prix max'), text: t('En brocante, l’appli te le rappelle quand tu scannes une envie.') },
       { icon: 'cart', title: t('Acheter'), text: t('Le chariot ouvre les sites de vente, pour l’édition que tu choisis.') },
       { icon: 'gift', title: t('Idées cadeaux'), text: t('Tes envies partent avec ta collection quand tu la partages.') },

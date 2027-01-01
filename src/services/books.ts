@@ -480,13 +480,14 @@ export function bookDraftFromOpenLibrary(b: OlBook, isbn: string): CdDraft {
 // ---------------------------------------------------------------------------
 
 /** Interroge le catalogue de la BnF (toutes notices : livres, DVD…). */
-export async function bnfRecords(query: string, max: number, priority: Priority): Promise<BnfRecord[]> {
+export async function bnfRecords(query: string, max: number, priority: Priority, start = 1): Promise<BnfRecord[]> {
   const params = new URLSearchParams({
     version: '1.2',
     operation: 'searchRetrieve',
     query,
     recordSchema: 'unimarcxchange',
     maximumRecords: String(max),
+    ...(start > 1 ? { startRecord: String(start) } : {}),
   })
   const xml = await throttledText(bnfThrottle, `${BNF_SRU}?${params}`, {}, priority)
   return parseSru(xml).records
@@ -699,7 +700,7 @@ async function searchBnfBooks(
   return bnfBooks(records, year)
 }
 
-function bnfBooks(records: BnfRecord[], year?: number): Candidate[] {
+export function bnfBooks(records: BnfRecord[], year?: number): Candidate[] {
   // Recherche par titre : pas les journaux ni les revues (« Sunday Times » pour « Sunday »).
   const books = records.filter((r) => isPrintedText(r) && r.level !== 's')
   return books.map((r, i) => {

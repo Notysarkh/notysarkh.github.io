@@ -2,7 +2,18 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import type { Cd } from '../db/types'
 import { settings } from './settings'
-import { activeWishes, addWish, matchWish, mergeWishlists, ownedForWish, removeWish, starWish, wishFromDraft, type Wish } from './wishlist'
+import {
+  activeWishes,
+  addWish,
+  addWishes,
+  matchWish,
+  mergeWishlists,
+  ownedForWish,
+  removeWish,
+  starWish,
+  wishFromDraft,
+  type Wish,
+} from './wishlist'
 
 // Liste d'envies (mode Brocante, étape 3).
 
@@ -127,4 +138,18 @@ it('étoile éteinte puis rallumée : la même envie revient, avec son prix et s
   expect(fresh.id).not.toBe(w.id)
   expect(fresh.maxPrice).toBeUndefined()
   settings.wishlist = []
+})
+
+describe('plusieurs envies d’un coup', () => {
+  it('une envie déjà notée garde son prix ; le tome 1 d’un autre auteur est une autre envie', async () => {
+    settings.wishlist = []
+    const tome = (title: string, creator: string) => ({ media: 'livre' as const, title, creator, series: 'TEST Saga', volume: 1 })
+    await addWish({ ...tome('TEST Roman', 'Ann Autrice'), maxPrice: 5 })
+    const ids = await addWishes([tome('TEST Roman', 'Ann Autrice'), tome('TEST Comics', 'Bob Dessin')])
+    expect(ids).toHaveLength(1)
+    expect(activeWishes().map((w) => [w.title, w.maxPrice])).toEqual([
+      ['TEST Roman', 5],
+      ['TEST Comics', undefined],
+    ])
+  })
 })

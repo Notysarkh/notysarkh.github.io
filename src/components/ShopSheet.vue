@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { useMood } from '../services/mood'
+import EditionPicker from './EditionPicker.vue'
 import Icon from './Icon.vue'
 import { computed, ref } from 'vue'
 import type { MediaKind } from '../lib/media'
 import { shopLinks, type ShopLink } from '../lib/shops'
-import { editionsOfWish, type Edition, type WishEditions } from '../services/editions'
+import { type Edition, type WishEditions } from '../services/editions'
 import { settings } from '../services/settings'
 import type { Wish } from '../services/wishlist'
-import { plural, t } from '../i18n'
+import { t } from '../i18n'
 
 // Volet des boutiques (19/12/2026), sans affiliation, groupé En magasin / Neuf / Occasion.
 // - « Acheter », depuis une envie (26/12/2026) : on peut choisir l'édition, les boutiques s'ouvrent alors sur son code-barres.
@@ -21,26 +21,21 @@ const media = ref<MediaKind | undefined>()
 const prices = ref<ShopLink[]>([])
 
 const wish = ref<Wish>()
-const searching = ref(false)
-const failed = ref(false)
 const found = ref<WishEditions>({ editions: [] })
 const code = ref<string>()
-const listOpen = ref(false)
 
-/** Les éditions trouvées, avec celle qu'on a scannée si les bases ne la connaissent pas. */
-const editions = computed<Edition[]>(() => {
-  const list = found.value.editions
+/** L'édition scannée ou choisie avant, si les bases ne la connaissent pas. */
+const own = computed<Edition | undefined>(() => {
   const mine = wish.value?.barcode
-  return !mine || list.some((e) => e.code === mine) ? list : [{ code: mine, label: t('Édition scannée'), detail: mine }, ...list]
+  return mine ? { code: mine, label: t('Édition scannée'), detail: mine } : undefined
 })
-const chosen = computed(() => editions.value.find((e) => e.code === code.value))
 
 const groups = computed(() =>
   shopLinks(query.value, media.value, settings.country, {
     code: code.value,
     discogsPage: found.value.discogsPage,
     inStore: !!wish.value,
-    notVinyl: chosen.value?.notVinyl,
+    notVinyl: found.value.editions.find((e) => e.code === code.value)?.notVinyl,
   }),
 )
 /** Les liens de prix, sans ceux qui sont déjà dans les boutiques (Leboncoin, Vinted : même recherche). */
@@ -64,27 +59,10 @@ function open(opts: { query: string; media?: MediaKind; prices?: ShopLink[]; wis
   wish.value = opts.wish
   code.value = opts.wish?.barcode
   found.value = { editions: [] }
-  listOpen.value = false
-  searching.value = false
-  failed.value = false
-  if (opts.wish) void findEditions(opts.wish)
   dialog.value?.showModal()
 }
-async function findEditions(w: Wish) {
-  searching.value = true
-  failed.value = false
-  // Hors connexion ou base muette : les liens par titre restent là.
-  const result = await editionsOfWish(w).catch(() => undefined)
-  // Une autre envie a été ouverte entre-temps.
-  if (wish.value !== w) return
-  if (result) found.value = result
-  else failed.value = true
-  searching.value = false
-}
-function choose(picked: string | undefined) {
-  code.value = picked
-  listOpen.value = false
-  if (wish.value) emit('edition', wish.value.id, picked)
+function keep(e: Edition | undefined) {
+  if (wish.value) emit('edition', wish.value.id, e?.code)
 }
 function close() {
   dialog.value?.close()
@@ -94,7 +72,6 @@ function onBackdrop(e: MouseEvent) {
   if (e.target === dialog.value) close()
 }
 defineExpose({ open })
-useMood(() => searching.value && 'search')
 </script>
 
 <template>
@@ -107,43 +84,7 @@ useMood(() => searching.value && 'search')
         </div>
         <button type="button" class="btn btn-small" :aria-label="t('Fermer')" @click="close"><Icon name="close" /></button>
       </div>
-      <p v-if="searching && !chosen" class="small muted searching" role="status">{{ t('Recherche des éditions…') }}</p>
-      <p v-else-if="failed && wish && !chosen" class="small muted searching" role="status">
-        {{ t('Éditions indisponibles pour le moment.') }}
-        <button type="button" class="btn btn-small" @click="findEditions(wish)">{{ t('Réessayer') }}</button>
-      </p>
-      <template v-else-if="editions.length">
-        <button type="button" class="edition current" :aria-expanded="listOpen" @click="listOpen = !listOpen">
-          <span class="text">
-            <strong>{{ chosen?.label ?? t('Toutes les éditions') }}</strong>
-            <span class="small muted">{{ chosen?.detail ?? plural(editions.length, '{n} édition', '{n} éditions') }}</span>
-          </span>
-          <Icon name="chevron-down" />
-        </button>
-        <div v-if="listOpen" class="list" role="radiogroup" :aria-label="t('Édition')">
-          <button type="button" class="edition" role="radio" :aria-checked="!code" @click="choose(undefined)">
-            <span class="text"
-              ><strong>{{ t('Toutes les éditions') }}</strong></span
-            >
-            <Icon v-if="!code" name="check" />
-          </button>
-          <button
-            v-for="e in editions"
-            :key="e.code"
-            type="button"
-            class="edition"
-            role="radio"
-            :aria-checked="e.code === code"
-            @click="choose(e.code)"
-          >
-            <span class="text">
-              <strong>{{ e.label }}</strong>
-              <span class="small muted">{{ e.detail }}</span>
-            </span>
-            <Icon v-if="e.code === code" name="check" />
-          </button>
-        </div>
-      </template>
+      <EditionPicker v-if="wish" v-model:code="code" :wish="wish" :own="own" @found="found = $event" @choose="keep" />
       <template v-for="s in sections" :key="s.title">
         <h3>{{ s.title }}</h3>
         <div class="links">
@@ -196,43 +137,6 @@ useMood(() => searching.value && 'search')
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.searching {
-  margin: 0;
-}
-.edition {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 12px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.current {
-  border-radius: 12px;
-  background: var(--surface-2);
-}
-.edition .text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.edition .text > * {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-/* Beaucoup d'éditions (un album connu en a des dizaines) : la liste défile seule, les boutiques restent visibles. */
-.list {
-  max-height: 34vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 h3 {
   margin: 6px 0 0;

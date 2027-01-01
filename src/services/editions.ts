@@ -9,8 +9,8 @@ import { filmDraftFromBnf, isVideo } from './films'
 import { gameDraftFromBnf, isGame } from './games'
 import { settings } from './settings'
 import { t } from '../i18n'
-import { discogsPageOfGroup, releasesOfGroup, searchReleaseGroups, type MbRelease } from './musicbrainz'
-import { matchWish, type Wish } from './wishlist'
+import { coverArtUrls, discogsPageOfGroup, releasesOfGroup, searchReleaseGroups, type MbRelease } from './musicbrainz'
+import { matchWish, sameCreator, type Wish } from './wishlist'
 
 // Les éditions d'une envie qui ont un code-barres (26/12/2026), pour ouvrir une boutique droit sur le produit.
 // Cherchées quand on ouvre « Acheter », gardées le temps de l'ouverture de l'appli.
@@ -23,6 +23,8 @@ export interface Edition {
   year?: number
   /** Musique : ce n'est pas un vinyle. */
   notVinyl?: boolean
+  /** Ses images, de la plus sûre à la moins sûre. */
+  covers?: string[]
 }
 
 export interface WishEditions {
@@ -59,6 +61,7 @@ export function editionOfRelease(r: MbRelease): Edition | undefined {
     detail: join([r['label-info']?.[0]?.label?.name, area(r.country), year]),
     year,
     notVinyl: !format.startsWith('vinyle'),
+    covers: coverArtUrls(r.id, undefined),
   }
 }
 
@@ -76,6 +79,7 @@ export function editionOfDraft(draft: CdDraft): Edition | undefined {
     label: kind || draft.title,
     detail: join([kind && draft.title, draft.media !== 'livre' && draft.label ? draft.label : undefined, draft.year]),
     year: draft.year,
+    covers: draft.coverUrls,
   }
 }
 
@@ -123,8 +127,11 @@ async function gameEditions(w: Wish): Promise<CdDraft[]> {
 
 async function catalogueEditions(w: Wish): Promise<WishEditions> {
   const found = await (w.media === 'livre' ? bookEditions(w) : w.media === 'video' ? filmEditions(w) : gameEditions(w))
-  // Seulement la même œuvre : une recherche par titre ramène aussi les titres voisins.
-  const same = found.map((d) => ({ ...d, media: w.media })).filter((d) => matchWish(d, [w]))
+  // Seulement la même œuvre : une recherche par titre ramène aussi les titres voisins, et le même tome d'une autre série
+  // de ce nom (les comics « The Witcher »).
+  const same = found
+    .map((d) => ({ ...d, media: w.media }))
+    .filter((d) => matchWish(d, [w]) && (w.media !== 'livre' || sameCreator(w.creator, d.artist)))
   return { editions: tidy(same.map(editionOfDraft).filter((e) => !!e)) }
 }
 

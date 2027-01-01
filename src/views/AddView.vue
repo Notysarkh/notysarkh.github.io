@@ -289,7 +289,7 @@ useMood(() => (searching.value ? 'search' : !draft.value && !boxBuilder.value &&
           /></label>
         </template>
         <template v-else-if="isBook">
-          <label class="field">{{ t('Titre') }} <input v-model="title" autocomplete="off" enterkeyhint="search" /></label>
+          <label class="field">{{ t('Titre ou série') }} <input v-model="title" autocomplete="off" enterkeyhint="search" /></label>
           <label class="field"
             >{{ t('Auteur (nom de famille)') }} <input v-model="artist" autocomplete="off" enterkeyhint="search"
           /></label>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { Candidate, Digital, MusicFormat, Platform, VideoFormat } from '../db/types'
 import { isOne, plural, shown, t } from '../i18n'
 import { boardInfoText } from '../lib/boardGames'
@@ -13,6 +13,7 @@ import { addPicked, removeAdded } from '../services/addPicked'
 import { useAllItems } from '../services/allItems'
 import { ownedFinder } from '../services/photoItems'
 import { kept } from '../services/screenState'
+import { completeSeries, seriesIn, type FoundSeries } from '../services/seriesSearch'
 import { offerUndo } from '../services/undo'
 import CoverImage from './CoverImage.vue'
 import DigitalChoice from './DigitalChoice.vue'
@@ -28,6 +29,10 @@ const props = defineProps<{
   several: boolean
   /** Résultat dont la fiche s'ouvre. */
   picking?: string
+  /** Mes envies : ce que font les cases cochées, à la place d'un ajout à la collection. */
+  addWishes?: (list: Candidate[]) => Promise<void>
+  /** Mes envies : ce résultat y est-il déjà ? */
+  wished?: (c: Candidate) => boolean
 }>()
 const emit = defineEmits<{ pick: [c: Candidate] }>()
 /** Console de la recherche : celle des jeux dont la base ne la donne pas. */
@@ -38,26 +43,69 @@ const digital = kept('digital', ref<Digital | undefined>())
 const support = kept('support', ref<VideoFormat | MusicFormat | ''>(''))
 watch(
   () => props.results,
-  () => (checked.value = []),
+  () => {
+    checked.value = []
+    series.value = undefined
+  },
 )
 
-const picked = computed(() => props.results.filter((c) => checked.value.includes(c.key)))
+// Une série entière : ses tomes seuls, dans l'ordre, tous cochés. Un 2e appui rend toute la liste.
+const series = kept('series', ref<FoundSeries | undefined>())
+const found = computed(() => (props.several ? seriesIn(props.results) : []))
+const completing = ref(false)
+const list = computed(() => series.value?.volumes ?? props.results)
+const have = (c: Candidate) => owned.value.has(c.key) || !!props.wished?.(c)
+const tick = (volumes: Candidate[]) => {
+  checked.value = [...checked.value, ...volumes.filter((c) => !have(c)).map((c) => c.key)]
+}
+async function toggleSeries(s: FoundSeries) {
+  checked.value = []
+  completing.value = false
+  if (series.value?.key === s.key) return void (series.value = undefined)
+  series.value = s
+  tick(s.volumes)
+  completing.value = true
+  const stop = () => series.value?.key !== s.key || gone
+  await completeSeries(
+    s,
+    (more) => {
+      const before = new Set(series.value?.volumes.map((c) => c.key))
+      series.value = more
+      tick(more.volumes.filter((c) => !before.has(c.key)))
+    },
+    stop,
+  ).catch(() => {
+    // BnF muette : les tomes déjà trouvés restent.
+  })
+  if (!stop()) completing.value = false
+}
+let gone = false
+onBeforeUnmount(() => (gone = true))
+const countOf = (s: FoundSeries) => (series.value?.key === s.key ? series.value.volumes.length : s.volumes.length)
+
+const picked = computed(() => list.value.filter((c) => checked.value.includes(c.key)))
 
 const all = useAllItems()
 const isOwned = computed(() => ownedFinder(all.value, props.media))
 const owned = computed(
   () =>
     new Set(
-      props.results
+      list.value
         .filter((c) => isOwned.value({ title: c.draft.title, platform: c.draft.platform, creator: c.draft.artist, volume: c.draft.volume }))
         .map((c) => c.key),
     ),
 )
 
 const supportLabels = computed<Record<string, string> | null>(() =>
-  digital.value?.only ? null : props.media === 'video' ? VIDEO_FORMAT_LABELS : props.media === 'cd' ? MUSIC_FORMAT_LABELS : null,
+  digital.value?.only || props.addWishes
+    ? null
+    : props.media === 'video'
+      ? VIDEO_FORMAT_LABELS
+      : props.media === 'cd'
+        ? MUSIC_FORMAT_LABELS
+        : null,
 )
-const needsPlatform = computed(() => props.media === 'jeu' && picked.value.some((c) => !c.draft.platform))
+const needsPlatform = computed(() => !props.addWishes && props.media === 'jeu' && picked.value.some((c) => !c.draft.platform))
 const storeMissing = computed(() => !!digital.value && !digital.value.stores.length)
 const platformMissing = computed(() => needsPlatform.value && !platform.value)
 
@@ -68,6 +116,7 @@ const addLabel = computed(() => {
   if (storeMissing.value) return t('Choisis un service')
   if (platformMissing.value) return t('Choisis la console')
   const n = picked.value.length
+  if (props.addWishes) return plural(n, 'Ajouter {n} envie', 'Ajouter {n} envies')
   if (digital.value?.only) return plural(n, 'Ajouter {n} fiche', 'Ajouter {n} fiches')
   const w = mediaInfo(props.media)
   return t('✓ Ajouter {what}', { what: `${n} ${isOne(n) ? w.one : w.many}` })
@@ -79,6 +128,15 @@ async function add() {
   const list = [...picked.value]
   const ids: string[] = []
   adding.value = { done: 0, total: list.length }
+  if (props.addWishes) {
+    try {
+      await props.addWishes(list)
+      checked.value = []
+    } finally {
+      adding.value = undefined
+    }
+    return
+  }
   try {
     await addPicked(list, { platform: platform.value, support: support.value || undefined, digital: digital.value }, (c, id) => {
       ids.push(id)
@@ -93,8 +151,26 @@ async function add() {
 </script>
 
 <template>
-  <ul v-if="results.length" class="cd-list">
-    <li v-for="c in results" :key="c.key" class="line">
+  <div v-if="found.length" class="series">
+    <button
+      v-for="s in found"
+      :key="s.key"
+      type="button"
+      class="chip"
+      :class="{ on: series?.key === s.key }"
+      :aria-pressed="series?.key === s.key"
+      :disabled="!!adding"
+      @click="toggleSeries(s)"
+    >
+      <strong>{{ t('Série {name}', { name: s.name }) }}</strong>
+      <span class="small"
+        >{{ shown(s.creator) }} · {{ plural(countOf(s), '{n} tome', '{n} tomes')
+        }}{{ series?.key === s.key && completing ? '…' : '' }}</span
+      >
+    </button>
+  </div>
+  <ul v-if="list.length" class="cd-list">
+    <li v-for="c in list" :key="c.key" class="line">
       <label v-if="several" class="tick">
         <input
           v-model="checked"
@@ -109,6 +185,7 @@ async function add() {
         <span class="grow">
           <span class="title">{{ c.draft.title }}</span>
           <span class="artist">
+            <template v-if="c.draft.series && c.draft.volume">{{ t('Tome {n}', { n: c.draft.volume }) }} · </template>
             <template v-if="c.draft.media === 'jeu'">{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} · </template>
             {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
             <template v-if="c.draft.label && c.draft.media === 'livre'"> · {{ c.draft.label }}</template>
@@ -118,13 +195,14 @@ async function add() {
           <span class="badges">
             <span class="badge badge-info">{{ picking === c.key ? '…' : sourceLabel(c.key) }}</span>
             <span v-if="several && owned.has(c.key)" class="badge badge-ok">{{ t('Déjà dans ta collection') }}</span>
+            <span v-if="wished?.(c)" class="badge badge-ok">{{ t('Dans tes envies') }}</span>
           </span>
         </span>
       </button>
     </li>
   </ul>
   <template v-if="picked.length || adding">
-    <DigitalChoice v-if="hasDigital(media)" v-model="digital" :media="media" class="flat" />
+    <DigitalChoice v-if="hasDigital(media) && !addWishes" v-model="digital" :media="media" class="flat" />
     <select v-if="supportLabels" v-model="support" :aria-label="t('Support')">
       <option value="">{{ t('Support : celui de la fiche trouvée') }}</option>
       <option v-for="(label, k) in supportLabels" :key="k" :value="k">{{ label }}</option>
@@ -175,6 +253,39 @@ async function add() {
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 4px;
+}
+/* Les séries trouvées : une ligne qui défile sur le côté s'il y en a plusieurs. */
+.series {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.series .chip {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 85%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.series .chip > * {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.series .chip.on {
+  background: var(--text);
+  color: var(--bg);
 }
 .flat {
   padding: 0;

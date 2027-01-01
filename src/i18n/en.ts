@@ -3001,4 +3001,18 @@ export const EN: Record<string, string> = {
   'Active « Connexion rapide » dans le tableau de bord de Jellyfin (Général), puis réessaie.':
     'Turn on “Quick Connect” in the Jellyfin dashboard (General), then try again.',
   'Jellyfin n’est pas connecté.': "Jellyfin isn't connected.",
+  'Ajouter à mes envies': 'Add to my wishlist',
+  'Retirer de mes envies': 'Remove from my wishlist',
+  'Série {name}': 'Series {name}',
+  'Dans tes envies': 'On your wishlist',
+  '{n} tome': '{n} volume',
+  '{n} tomes': '{n} volumes',
+  'Ajouter {n} envie': 'Add {n} wish',
+  'Ajouter {n} envies': 'Add {n} wishes',
+  'Titre ou série': 'Title or series',
+  'ou artiste': 'or artist',
+  'ou auteur': 'or author',
+  'Voir {title}': 'View {title}',
+  'Par code-barres, photo, titre ou auteur. Touche un résultat pour le voir en grand, coche pour en ajouter plusieurs.':
+    'By barcode, photo, title or author. Tap a result to see it large, tick to add several.',
 }
