@@ -454,6 +454,6 @@ async function askRelay(dataUrl: string, ask: object, tooMany?: string): Promise
   prefetchDemoToken('après lecture')
   demo.notice = demo.left
     ? plural(demo.left, 'Lecture offerte : il t’en reste {n}.', 'Lecture offerte : il t’en reste {n}.')
-    : t('C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (environ 1 centime pour 50 photos).')
+    : t('C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (moins de 1 centime pour 10 photos).')
   return out
 }

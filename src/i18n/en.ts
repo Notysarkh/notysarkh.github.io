@@ -1472,7 +1472,7 @@ export const EN: Record<string, string> = {
     'Without a key: Wikidata and Open Products Facts recognise some games by their barcode.',
   'RAWG (gratuit)': 'RAWG (free)',
   'Jaquettes, recherche par titre plus précise, notes Metacritic.': 'Box art, more precise title search, Metacritic ratings.',
-  'Anthropic (payant, environ 1 centime pour 50 photos)': 'Anthropic (paid, about 1 cent for 50 photos)',
+  'Anthropic (payant, moins de 1 centime pour 10 photos)': 'Anthropic (paid, less than 1 cent for 10 photos)',
   'Comment marche MediaMwa': 'How MediaMwa works',
   'MediaMwa : {label}': 'MediaMwa: {label}',
   'Décris tes meubles, applique : l’appli dit où va chaque {one}, case par case.':
@@ -2224,7 +2224,7 @@ export const EN: Record<string, string> = {
   'Idées cadeaux': 'Gift ideas',
   'Les trous de tes séries': 'Gaps in your series',
   'Indique le total': 'Enter the total',
-  'environ 1 centime pour 50 photos': 'about 1 cent for 50 photos',
+  'moins de 1 centime pour 10 photos': 'less than 1 cent for 10 photos',
   'environ {amount} la photo': 'about {amount} per photo',
   'Qui lit les photos': 'Who reads the photos',
   Téléphone: 'Phone',
@@ -2242,12 +2242,12 @@ export const EN: Record<string, string> = {
     'Claude reads covers and rows of spines, even stylised titles.',
   'La lecture sur l’appareil n’existe que dans l’appli.': 'On-device reading only exists in the app.',
   'Clé Anthropic à saisir pour lire avec Claude.': 'Enter your Anthropic key to read with Claude.',
-  'Ajoute un peu de crédit (payant, environ 1 centime pour 50 photos), puis crée une clé API.':
-    'Add a little credit (paid, about 1 cent for 50 photos), then create an API key.',
-  'Payant : environ 1 centime pour 50 photos. Les photos sont envoyées à Anthropic.':
-    'Paid: about 1 cent for 50 photos. Photos are sent to Anthropic.',
-  'Reconnaissance par photo (payant, environ 1 centime pour 50 photos ; photos envoyées à Anthropic).':
-    'Photo recognition (paid, about 1 cent for 50 photos; photos sent to Anthropic).',
+  'Ajoute un peu de crédit (payant, moins de 1 centime pour 10 photos), puis crée une clé API.':
+    'Add a little credit (paid, less than 1 cent for 10 photos), then create an API key.',
+  'Payant : moins de 1 centime pour 10 photos. Les photos sont envoyées à Anthropic.':
+    'Paid: less than 1 cent for 10 photos. Photos are sent to Anthropic.',
+  'Reconnaissance par photo (payant, moins de 1 centime pour 10 photos ; photos envoyées à Anthropic).':
+    'Photo recognition (paid, less than 1 cent for 10 photos; photos sent to Anthropic).',
   // --- Mode démo (lectures offertes) et « Sans clé / Avec la clé » ---
   'Sans clé ou avec la clé ?': 'With or without a key?',
   'D’accord, lire': 'OK, read it',
@@ -2287,8 +2287,8 @@ export const EN: Record<string, string> = {
   'J’ai déjà ma clé': 'I already have a key',
   '{n} lecture offerte pour essayer Claude, sans clé.': '{n} free read to try Claude, no key needed.',
   '{n} lectures offertes pour essayer Claude, sans clé.': '{n} free reads to try Claude, no key needed.',
-  'C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (environ 1 centime pour 50 photos).':
-    'That was your last free read. To carry on, add your Anthropic key (about 1 cent for 50 photos).',
+  'C’était ta dernière lecture offerte. Pour continuer, ajoute ta clé Anthropic (moins de 1 centime pour 10 photos).':
+    'That was your last free read. To carry on, add your Anthropic key (less than 1 cent for 10 photos).',
   'Le service de lecture offerte ne répond pas : réessaie dans quelques minutes.':
     'The free reading service isn’t responding: try again in a few minutes.',
   'Lecture annulée.': 'Reading cancelled.',

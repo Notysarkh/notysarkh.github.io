@@ -54,7 +54,7 @@ const GUIDE: Record<MediaKind, { free: string; keys: KeyInfo[] }> = {
 }
 const PHOTO: KeyInfo = {
   key: 'anthropicKey',
-  name: 'Anthropic (payant, environ 1 centime pour 50 photos)',
+  name: 'Anthropic (payant, moins de 1 centime pour 10 photos)',
   gives:
     'Claude lit tes photos, même les titres stylisés. Sans clé : quelques lectures offertes, ou le téléphone, dans l’appli Android ou iPhone.',
 }
