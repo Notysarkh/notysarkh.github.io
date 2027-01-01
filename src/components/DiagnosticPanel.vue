@@ -72,6 +72,12 @@ const report = computed(() =>
                 : `\n    ${r.what} · ${r.found} objets · jetons : ${r.input} envoyés, ${r.output} reçus (dont réflexion ${r.thinking ?? '?'}) · ${(r.usd * 100).toFixed(4)} centime US`),
         )
       : ['  aucune mesurée']),
+    `Recherche des objets des photos :`,
+    ...(perf.photoSearches.length
+      ? perf.photoSearches.map(
+          (s) => `  ${s.at} · ${s.what} · ${s.found} trouvés sur ${s.items} · premier en ${s.firstMs} ms · tout en ${s.totalMs} ms`,
+        )
+      : ['  aucune mesurée']),
     `Jetons anti-robot (lectures offertes) :`,
     ...(perf.tokens.length
       ? perf.tokens.map((e) => `  ${e.at} · ${e.why} · ${e.result}${e.ms ? ` en ${Math.round(e.ms / 100) / 10} s` : ''}`)

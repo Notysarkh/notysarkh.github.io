@@ -46,6 +46,17 @@ export interface PhotoRead {
   at: string
 }
 
+/** Recherche, dans les bases, des objets lus sur une photo. */
+export interface PhotoSearch {
+  what: string
+  items: number
+  found: number
+  /** Premier objet affiché, puis le dernier. */
+  firstMs: number
+  totalMs: number
+  at: string
+}
+
 function fresh() {
   return {
     /** avgMs : temps total par image ; grabAvgMs : dont la préparation de l'image (copie de la bande centrale). */
@@ -56,6 +67,8 @@ function fresh() {
     slowInteractions: [] as SlowInteraction[],
     /** Dernières lectures de photos par Claude (10 au plus), étape par étape. */
     photoReads: [] as PhotoRead[],
+    /** Dernières recherches des objets d'une photo (10 au plus). */
+    photoSearches: [] as PhotoSearch[],
     /** Derniers jetons anti-robot demandés (10 au plus). */
     tokens: [] as TokenEvent[],
     startedAt: Date.now(),
@@ -74,6 +87,7 @@ function restore(): ReturnType<typeof fresh> {
         ...saved,
         scanner: { ...base.scanner, ...saved.scanner },
         photoReads: saved.photoReads ?? [],
+        photoSearches: saved.photoSearches ?? [],
         tokens: saved.tokens ?? [],
       }
     }
@@ -163,6 +177,11 @@ export function photoReadRest(r: PhotoRead): number | undefined {
 /** Enregistre une lecture de photo par Claude (Diagnostic). */
 export function recordPhotoRead(r: Omit<PhotoRead, 'at'>): void {
   perf.photoReads = [...perf.photoReads.slice(-9), { ...r, at: new Date().toLocaleTimeString('fr-FR') }]
+}
+
+/** Enregistre la recherche des objets d'une photo (Diagnostic). */
+export function recordPhotoSearch(s: Omit<PhotoSearch, 'at'>): void {
+  perf.photoSearches = [...perf.photoSearches.slice(-9), { ...s, at: new Date().toLocaleTimeString('fr-FR') }]
 }
 
 /** Enregistre un jeton anti-robot demandé (Diagnostic). */

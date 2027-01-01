@@ -1,6 +1,7 @@
 import { barcodeVariants } from '../lib/barcode'
-import { Throttle, throttledJson, type Priority } from '../lib/throttle'
+import { HttpError, Throttle, throttledJson, type Priority } from '../lib/throttle'
 import { fuzzyTerms } from '../lib/fuzzy'
+import { normalizeText, similarity } from '../lib/text'
 
 // Accès à MusicBrainz (https://musicbrainz.org), la base musicale libre.
 //
@@ -108,6 +109,101 @@ export async function searchReleaseGroups(artist: string, title: string): Promis
   if (!query) return []
   const again = await get<{ 'release-groups'?: MbReleaseGroup[] }>('release-group/', { query, limit: '15' }, 'high')
   return again['release-groups'] ?? []
+}
+
+/** Un album cherché : artiste (vide : inconnu, ou compilation) et titre. */
+export interface WantedAlbum {
+  artist: string
+  title: string
+}
+
+/** Albums par demande groupée : MusicBrainz rend 100 résultats au plus, un album connu en occupe une dizaine. */
+const GROUPED = 8
+/** Sans artiste, un titre courant ramène bien plus de résultats. */
+const GROUPED_NO_ARTIST = 4
+
+const plain = (s: string) => normalizeText(s) || s.toLowerCase().trim()
+const sameArtist = (rg: MbReleaseGroup, artist: string) => {
+  const [a, b] = [plain(creditText(rg['artist-credit'])), plain(artist)]
+  return !b || a.includes(b) || b.includes(a) || similarity(a, b) >= 0.5
+}
+/** Les résultats d'une demande groupée qui répondent à cet album : du titre le plus proche au plus lointain, l'album avant le single. */
+function answersFor(wanted: WantedAlbum, groups: MbReleaseGroup[], anyArtist = false): MbReleaseGroup[] {
+  const title = plain(wanted.title)
+  return groups
+    .map((rg) => {
+      const found = plain(rg.title)
+      const near = found === title ? 1 : similarity(rg.title, wanted.title)
+      const artist = sameArtist(rg, wanted.artist)
+      const kind = rg['primary-type'] === 'Album' && !rg['secondary-types']?.length ? 0.02 : 0
+      return {
+        rg,
+        keep: (near >= 0.6 || ` ${found} `.includes(` ${title} `)) && (artist || anyArtist),
+        rank: near + kind + (artist ? 1 : 0),
+      }
+    })
+    .filter((x) => x.keep)
+    .sort((a, b) => b.rank - a.rank)
+    .map((x) => x.rg)
+}
+const isClose = (wanted: WantedAlbum, rg?: MbReleaseGroup) =>
+  !!rg && (plain(rg.title) === plain(wanted.title) || similarity(rg.title, wanted.title) >= 0.6)
+
+/**
+ * Cherche plusieurs albums en peu de demandes (toute une photo). MusicBrainz n'accepte qu'une demande par seconde et en
+ * refuse souvent plus de la moitié : 23 disques un par un prenaient plusieurs minutes (Florian, 01/01/2027).
+ * Une promesse par album, tenue dès que sa réponse est là. Les albums non trouvés ont une 2e demande groupée, qui
+ * accepte les fautes de lecture, ou le titre seul, comme la recherche d'un seul album.
+ */
+export function searchManyReleaseGroups(wanted: WantedAlbum[]): Promise<MbReleaseGroup[]>[] {
+  const ask = async (queries: string[]): Promise<MbReleaseGroup[]> => {
+    const query = queries.filter(Boolean).join(' OR ')
+    if (!query) return []
+    const go = () => get<{ 'release-groups'?: MbReleaseGroup[] }>('release-group/', { query, limit: '100' }, 'high')
+    // Une demande perdue, ce sont huit disques sans réponse : si le site est resté saturé, on insiste une fois de plus.
+    const data = await go().catch((e: unknown) => {
+      if (e instanceof HttpError && e.status === 503) return go()
+      throw e
+    })
+    return data['release-groups'] ?? []
+  }
+  const exact = (w: WantedAlbum) =>
+    w.title.trim() ? `(releasegroup:${quote(w.title.trim())}${w.artist.trim() ? ` AND artist:${quote(w.artist.trim())}` : ''})` : ''
+  const wider = (w: WantedAlbum) => {
+    const fuzzy = fuzzyReleaseGroupQuery(w.artist, w.title)
+    return [fuzzy && `(${fuzzy})`, w.artist.trim() && exact({ artist: '', title: w.title })].filter(Boolean).join(' OR ')
+  }
+
+  const out: Promise<MbReleaseGroup[]>[] = new Array(wanted.length)
+  const group = (indexes: number[], size: number) => {
+    for (let i = 0; i < indexes.length; i += size) {
+      const mine = indexes.slice(i, i + size)
+      const first = ask(mine.map((n) => exact(wanted[n])))
+      const second = first.then((groups) => {
+        const missing = mine.map((n) => wanted[n]).filter((w) => !isClose(w, answersFor(w, groups)[0]))
+        return missing.length ? ask(missing.map(wider)) : []
+      })
+      // Chaque album rapporte lui-même l'erreur : ici, elle ne doit pas rester sans personne pour la lire.
+      second.catch(() => {})
+      for (const n of mine)
+        out[n] = first.then(async (groups) => {
+          const found = answersFor(wanted[n], groups)
+          if (isClose(wanted[n], found[0])) return found
+          const more = answersFor(wanted[n], await second, true)
+          return [...new Map([...more, ...found].map((rg) => [rg.id, rg])).values()]
+        })
+    }
+  }
+  const all = wanted.map((_, n) => n)
+  group(
+    all.filter((n) => wanted[n].artist.trim()),
+    GROUPED,
+  )
+  group(
+    all.filter((n) => !wanted[n].artist.trim()),
+    GROUPED_NO_ARTIST,
+  )
+  return out
 }
 
 /** Recherche MusicBrainz « avec fautes » : chaque mot de 4 lettres ou plus accepte jusqu'à 2 lettres de différence. */
