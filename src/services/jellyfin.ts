@@ -1,7 +1,22 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core'
 import type { Cd } from '../db/types'
 import { t } from '../i18n'
-import { jellyfinTypes, matchItem, playersOf, serverUrl, type JellyfinItem, type JellyfinSession, type Player } from '../lib/jellyfin'
+import {
+  boxFilms,
+  episodeChoices,
+  filmChoice,
+  firstChoice,
+  isFilmBox,
+  jellyfinTypes,
+  matchItem,
+  playersOf,
+  seasonsOfItem,
+  serverUrl,
+  type Choice,
+  type JellyfinItem,
+  type JellyfinSession,
+  type Player,
+} from '../lib/jellyfin'
 import { mediaOf } from '../lib/media'
 import { APP_VERSION } from '../version'
 import { saveSetting, settings } from './settings'
@@ -149,7 +164,6 @@ function itemsOf(types: string): Promise<JellyfinItem[]> {
     includeItemTypes: types,
     fields: 'ProviderIds,OriginalTitle',
     enableImages: 'false',
-    enableUserData: 'false',
   })
   const items = call<{ Items?: JellyfinItem[] }>(a, 'GET', `/Items?${query}`).then((r) => r?.Items ?? [])
   library.set(types, { at: Date.now(), items })
@@ -157,24 +171,52 @@ function itemsOf(types: string): Promise<JellyfinItem[]> {
   return items
 }
 
-/** L'objet dans Jellyfin. Absent, la bibliothèque est relue une fois : le film vient peut-être d'y être ajouté. */
-export async function findAtHome(cd: Cd): Promise<JellyfinItem | undefined> {
+export interface AtHome {
+  /** Un seul pour un film ou un album ; les films d'un coffret, les épisodes d'une série. */
+  choices: Choice[]
+  first: Choice
+}
+
+/** Le contenu d'une collection Jellyfin, ou les épisodes d'une série (relus à chaque fois : « vu » change). */
+async function inside(path: string, query: Record<string, string> = {}): Promise<JellyfinItem[]> {
+  const a = account()
+  const q = new URLSearchParams({ userId: a.userId, enableImages: 'false', ...query })
+  return (await call<{ Items?: JellyfinItem[] }>(a, 'GET', `${path}?${q}`))?.Items ?? []
+}
+
+async function choicesFrom(cd: Cd, items: JellyfinItem[]): Promise<Choice[]> {
+  if (isFilmBox(cd)) {
+    const { films, collection } = boxFilms(cd, items)
+    const listed = collection ? (await inside('/Items', { parentId: collection.Id })).filter((i) => i.Type === 'Movie') : []
+    const list = listed.length ? listed : films
+    if (list.length) return list.map(filmChoice)
+  }
+  const item = matchItem(cd, items)
+  if (!item) return []
+  return item.Type === 'Series' ? episodeChoices(await inside(`/Shows/${encodeURIComponent(item.Id)}/Episodes`)) : [filmChoice(item)]
+}
+
+/** Ce que Jellyfin a de cette fiche. Absent, la bibliothèque est relue une fois : le film vient peut-être d'y être ajouté. */
+export async function findAtHome(cd: Cd): Promise<AtHome | undefined> {
   const types = jellyfinTypes(cd)
   if (!types) return undefined
   const cached = library.has(types)
-  const found = matchItem(cd, await itemsOf(types))
-  if (found || !cached) return found
-  library.delete(types)
-  return matchItem(cd, await itemsOf(types))
+  let choices = await choicesFrom(cd, await itemsOf(types))
+  if (!choices.length && cached) {
+    library.delete(types)
+    choices = await choicesFrom(cd, await itemsOf(types))
+  }
+  const first = firstChoice(choices, seasonsOfItem(cd))
+  return first && { choices, first }
 }
 
-export async function listPlayers(cd: Cd, itemId?: string): Promise<Player[]> {
+export async function listPlayers(cd: Cd): Promise<Player[]> {
   const a = account()
   const sessions = await call<JellyfinSession[]>(a, 'GET', `/Sessions?controllableByUserId=${encodeURIComponent(a.userId)}`)
-  return playersOf(Array.isArray(sessions) ? sessions : [], mediaOf(cd) === 'cd' ? 'Audio' : 'Video', a.device, itemId)
+  return playersOf(Array.isArray(sessions) ? sessions : [], mediaOf(cd) === 'cd' ? 'Audio' : 'Video', a.device)
 }
 
-/** Lance un film, une série (depuis le début) ou un album entier sur un lecteur. */
+/** Lance un film, un épisode ou un album entier sur un lecteur. */
 export function playOn(player: string, itemId: string): Promise<void> {
   const query = new URLSearchParams({ playCommand: 'PlayNow', itemIds: itemId })
   return call(account(), 'POST', `/Sessions/${encodeURIComponent(player)}/Playing?${query}`)

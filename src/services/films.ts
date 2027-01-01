@@ -1,3 +1,4 @@
+import { sagaFromBoxTitle } from '../lib/saga'
 import type { Candidate, CdDraft, Sure, VideoFormat } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
 import { normalizeText, similarity } from '../lib/text'
@@ -93,17 +94,6 @@ function boxContents(r: BnfRecord): string[] {
     .filter(Boolean)
   const unique = [...new Set(items)]
   return unique.length >= 2 ? unique : []
-}
-
-/** Nom de la saga d'un coffret, sans « l'intégrale », « coffret »… (« Les Tuche, l'intégrale 5 films » → « Les Tuche »). */
-export function sagaFromBoxTitle(title: string): string {
-  return title
-    .replace(
-      /\s*[,:\-–]?\s*(?:(?:le|la|l['’])\s*)?(?:coffret|int[ée]grale|trilogie|t[ée]tralogie|quadrilogie|hexalogie|saga|collection)\b.*$/i,
-      '',
-    )
-    .replace(/[\s.,;:\-–]+$/, '')
-    .trim()
 }
 
 /** Saisons citées dans le titre d'un coffret : « saisons 1 à 3 », « saisons 1 et 2 », « saisons 1-4 ». */

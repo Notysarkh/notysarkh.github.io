@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Cd } from '../db/types'
-import { matchItem, playersOf, serverUrl, type JellyfinItem } from './jellyfin'
+import { boxFilms, episodeChoices, firstChoice, matchItem, playersOf, seasonsOfItem, serverUrl, type JellyfinItem } from './jellyfin'
 
-const cd = (o: Partial<Cd>) => ({ id: 'a', title: 'TEST Film', artist: 'Artiste TEST', media: 'video', ...o }) as Cd
+const cd = (o: Partial<Cd>) => ({ id: 'a', title: 'TEST Film', artist: 'Artiste TEST', media: 'video', genres: [], ...o }) as Cd
 
 describe('adresse du serveur Jellyfin', () => {
   it('complète ce qui manque : http, port, /web copié du navigateur', () => {
@@ -59,6 +59,60 @@ describe('l’objet dans Jellyfin', () => {
   })
 })
 
+describe('saga et série', () => {
+  const movie = (Id: string, Name: string, ProductionYear?: number): JellyfinItem => ({ Id, Name, ProductionYear, Type: 'Movie' })
+  const box = (o: Partial<Cd>) => cd({ boxSet: true, title: 'TEST Trio, l’intégrale', ...o } as Partial<Cd>)
+  const items = [
+    movie('2', 'TEST Trio - La Suite (2003)', 2003),
+    movie('1', 'TEST Trio : Le Début', 2001),
+    movie('x', 'Un autre film'),
+    movie('y', 'TEST Trionyx'),
+  ]
+  const ids = (list: JellyfinItem[]) => list.map((i) => i.Id)
+
+  it('coffret : les films de sa liste, dans son ordre, même sous un titre plus long', () => {
+    expect(ids(boxFilms(box({ contents: ['La suite', 'TEST Trio : Le début', 'Absent'] }), items).films)).toEqual(['2', '1'])
+    // Un mot seul ne suffit que dans la saga.
+    expect(ids(boxFilms(box({ contents: ['film'] }), items).films)).not.toContain('x')
+  })
+  it('coffret sans liste : la collection de la saga, ou les films qui en portent le nom', () => {
+    expect(ids(boxFilms(box({}), items).films)).toEqual(['1', '2'])
+    expect(boxFilms(box({}), [...items, { Id: 'c', Name: 'TEST Trio - Saga', Type: 'BoxSet' }]).collection?.Id).toBe('c')
+  })
+  it('une saison retrouve sa série, sans numéro et malgré l’année', () => {
+    const series: JellyfinItem[] = [
+      { Id: 's', Name: 'TEST Série', Type: 'Series', ProductionYear: 2010 },
+      { Id: 'f', Name: 'TEST Série', Type: 'Movie' },
+    ]
+    for (const o of [
+      { title: 'TEST Série, saison 2', year: 2014 },
+      { title: 'TEST Série — saisons 1 à 3' },
+      { title: 'Autre', series: 'TEST Série' },
+    ])
+      expect(matchItem(cd({ genres: ['Série TV'], ...o }), series)?.Id).toBe('s')
+    expect(seasonsOfItem(cd({ title: 'TEST Série, saison 2', genres: [] }))).toEqual([2])
+    expect(seasonsOfItem(cd({ genres: ['Série TV'], volume: 3 }))).toEqual([3])
+    expect(seasonsOfItem(cd({ genres: [], volume: 3 }))).toEqual([])
+  })
+  it('propose le premier épisode pas encore vu de la bonne saison, jamais un épisode sans fichier', () => {
+    const e = (season: number, n: number, Played = false, LocationType = 'FileSystem'): JellyfinItem => ({
+      Id: `${season}-${n}`,
+      Name: 'TEST',
+      ParentIndexNumber: season,
+      IndexNumber: n,
+      LocationType,
+      UserData: { Played },
+    })
+    const list = episodeChoices([e(0, 1), e(1, 1), e(2, 1, true), e(2, 2), e(2, 3, false, 'Virtual')])
+    expect(list.map((c) => c.id)).toEqual(['0-1', '1-1', '2-1', '2-2'])
+    expect(list[3].label).toBe('2. TEST')
+    expect(firstChoice(list, [2])?.id).toBe('2-2')
+    expect(firstChoice(list)?.id).toBe('1-1')
+    // Saison absente de Jellyfin : la série reste lisible.
+    expect(firstChoice(list, [7])?.id).toBe('1-1')
+  })
+})
+
 describe('lecteurs', () => {
   const tv = {
     Id: '1',
@@ -73,14 +127,9 @@ describe('lecteurs', () => {
     expect(playersOf(list, 'Video', 'moi').map((p) => p.id)).toEqual(['1'])
     expect(playersOf(list, 'Audio', 'moi')).toEqual([])
   })
-  it('reconnaît l’objet en lecture, même par un épisode', () => {
-    const playing = {
-      ...tv,
-      NowPlayingItem: { Id: 'e1', SeriesId: 's', SeriesName: 'TEST Série', Name: 'Un' },
-      PlayState: { IsPaused: true },
-    }
-    expect(playersOf([playing], 'Video', 'moi', 's')[0]).toMatchObject({ mine: true, paused: true, playing: 'TEST Série · Un' })
-    expect(playersOf([playing], 'Video', 'moi', 'z')[0].mine).toBe(false)
+  it('dit ce qui passe, avec sa série', () => {
+    const playing = { ...tv, NowPlayingItem: { Id: 'e1', SeriesName: 'TEST Série', Name: 'Un' }, PlayState: { IsPaused: true } }
+    expect(playersOf([playing], 'Video', 'moi')[0]).toMatchObject({ ids: ['e1'], paused: true, playing: 'TEST Série · Un' })
   })
   it('deux lecteurs du même nom sont distingués', () => {
     expect(playersOf([tv, { ...tv, Id: '2', DeviceId: 'b', Client: 'Kodi' }], 'Video', 'moi').map((p) => p.name)).toEqual([

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Cd } from '../db/types'
 import { t } from '../i18n'
 import { mediaOf } from '../lib/media'
-import type { JellyfinItem, Player } from '../lib/jellyfin'
-import { command, findAtHome, listPlayers, playOn } from '../services/jellyfin'
+import type { Player } from '../lib/jellyfin'
+import { command, findAtHome, listPlayers, playOn, type AtHome } from '../services/jellyfin'
 import Icon from './Icon.vue'
 
 // « Chez moi », en haut du volet « Écouter / Regarder » : les lecteurs Jellyfin de la maison, et leurs commandes.
@@ -14,7 +14,9 @@ import Icon from './Icon.vue'
 const REFRESH = 3000
 
 const props = defineProps<{ cd: Cd }>()
-const found = ref<JellyfinItem | null>()
+const found = ref<AtHome | null>()
+/** Film de la saga ou épisode à lancer. */
+const picked = ref('')
 const players = ref<Player[]>([])
 const error = ref('')
 /** L'erreur vient d'un bouton : elle reste jusqu'au prochain appui, la relecture ne l'efface pas. */
@@ -24,6 +26,17 @@ const busy = ref('')
 let timer: ReturnType<typeof setTimeout> | undefined
 let closed = false
 
+const choices = computed(() => found.value?.choices ?? [])
+const seasons = computed(() => [...new Set(choices.value.map((c) => c.season))].filter((n) => n !== undefined))
+const season = computed(() => choices.value.find((c) => c.id === picked.value)?.season)
+const listed = computed(() => choices.value.filter((c) => c.season === season.value))
+const seasonName = (n: number) => (n ? t('Saison {n}', { n }) : t('Épisodes spéciaux'))
+/** Changer de saison propose son premier épisode pas encore vu. */
+function pickSeason(n: number) {
+  const list = choices.value.filter((c) => c.season === n)
+  picked.value = (list.find((c) => !c.seen) ?? list[0]).id
+}
+
 const say = (e: unknown) => (error.value = e instanceof Error ? e.message : String(e))
 
 async function refresh() {
@@ -32,7 +45,7 @@ async function refresh() {
   try {
     // Appli réduite : inutile d'interroger le serveur.
     if (!document.hidden) {
-      const list = await listPlayers(props.cd, found.value.Id)
+      const list = await listPlayers(props.cd)
       if (closed) return
       players.value = list
       if (!refused) error.value = ''
@@ -50,7 +63,11 @@ async function look() {
   found.value = undefined
   try {
     found.value = (await findAtHome(props.cd)) ?? null
+    picked.value = found.value?.first.id ?? ''
     await refresh()
+    // Un film du coffret ou un épisode passe déjà : c'est lui qu'on montre.
+    const now = choices.value.find((c) => players.value.some((p) => p.ids.includes(c.id)))
+    if (now) picked.value = now.id
   } catch (e) {
     say(e)
   }
@@ -72,7 +89,7 @@ async function run(player: Player, action: () => Promise<void>) {
     busy.value = ''
   }
 }
-const play = (p: Player) => run(p, () => playOn(p.id, found.value!.Id))
+const play = (p: Player) => run(p, () => playOn(p.id, picked.value))
 const send = (p: Player, what: Parameters<typeof command>[1]) => run(p, () => command(p.id, what))
 
 onMounted(look)
@@ -91,13 +108,26 @@ onBeforeUnmount(() => {
     <p v-else-if="found === undefined" class="small muted" role="status">{{ t('Recherche dans Jellyfin…') }}</p>
     <p v-else-if="found === null" class="small muted">{{ t('Pas trouvé dans Jellyfin.') }}</p>
     <p v-else-if="!players.length" class="small muted" role="status">{{ t('Aucun lecteur : ouvre Jellyfin sur ta télé.') }}</p>
+    <div v-if="choices.length > 1" class="pick">
+      <select
+        v-if="seasons.length > 1"
+        :value="season"
+        :aria-label="t('Saison')"
+        @change="pickSeason(Number(($event.target as HTMLSelectElement).value))"
+      >
+        <option v-for="n in seasons" :key="n" :value="n">{{ seasonName(n) }}</option>
+      </select>
+      <select v-model="picked" class="what" :aria-label="season === undefined ? t('Film') : t('Épisode')">
+        <option v-for="c in listed" :key="c.id" :value="c.id">{{ c.seen ? `✓ ${c.label}` : c.label }}</option>
+      </select>
+    </div>
     <ul v-if="found && players.length">
       <li v-for="p in players" :key="p.id" class="player">
         <div class="name">
           <strong>{{ p.name }}</strong>
           <span v-if="p.playing" class="small muted now">{{ p.playing }}</span>
         </div>
-        <button v-if="!p.mine" type="button" class="btn btn-small btn-primary" :disabled="!!busy" @click="play(p)">
+        <button v-if="!p.ids.includes(picked)" type="button" class="btn btn-small btn-primary" :disabled="!!busy" @click="play(p)">
           <Icon name="play" /> {{ t('Lire ici') }}
         </button>
         <template v-if="p.playing">
@@ -145,6 +175,20 @@ h3 {
 }
 p {
   margin: 0;
+}
+.pick {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pick select {
+  flex: none;
+  width: auto;
+  min-width: 0;
+}
+/* Le titre prend toute la place que la saison laisse. */
+.pick .what {
+  flex: 1 1 0;
 }
 .error {
   color: var(--danger);
