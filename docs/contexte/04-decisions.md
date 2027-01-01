@@ -253,3 +253,11 @@
 - Ordre des sources : TMDB (clé) ; film lié à la notice BnF (champ 500) ; Wikidata (même titre, même réalisateur, jamais après le DVD) ; copyright de la jaquette (champ 306). Rien de sûr : la case reste vide, jamais l'année du DVD à la place.
 - Coffrets et séries gardent l'année de l'édition : aucune base libre ne date chaque saison.
 - Films déjà dans la collection : `needsFilmYear` ne vise que les fiches BnF sans TMDB dont les deux années sont égales. « À remplir » les corrige une fois (`infoSearched.filmYear`).
+
+## Acteurs et synopsis des films (01/01/2027)
+
+- **Choix de l'utilisateur** : option B, acteurs, durée et synopsis replié. Écartées : les acteurs seuls (A), la fiche complète avec scénario, musique, pays et les autres univers (C).
+- `services/filmDetails.ts` : cherchés à l'ouverture de la fiche et par « À remplir », jamais pendant le scan (pas de ralentissement). Cases vides seulement ; une fiche cherchée ne l'est plus, sauf si la clé TMDB arrive ensuite.
+- Sans clé : notice BnF, puis Wikidata (acteurs triés par notoriété, il ne dit pas qui a le premier rôle). Pas de synopsis libre fiable : ceux de Wikipédia racontent la fin.
+- **Limite de TMDB** : 6 mois de conservation au plus (conditions de l'API, texte fourni par l'utilisateur le 01/01/2027). `lib/tmdbAge.ts` date acteurs, synopsis et durée venus de TMDB ; `keepTmdbFresh`, à l'ouverture, les redemande à 5 mois et les efface à 6 sans réponse. Une valeur corrigée à la main n'est pas touchée. Pas encore couverts : année, genres, réalisateur et affiche.
+- Le fichier « Partager ma collection » ne contient ni acteurs ni synopsis. Sauvegarde, foyer et export CSV, oui.

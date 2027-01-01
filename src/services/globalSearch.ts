@@ -11,7 +11,7 @@ import { normalizeText } from '../lib/text'
 // Texte de recherche de chaque objet, préparé une seule fois par fiche (et non à chaque lettre tapée).
 const cache = new WeakMap<Cd, string>()
 
-/** Ce sur quoi porte la recherche : artiste ou auteur, titre, série, label, genres, année, contenu, console. */
+/** Ce sur quoi porte la recherche : artiste ou auteur, titre, série, label, genres, année, contenu, acteurs, console. */
 export function searchText(cd: Cd): string {
   let text = cache.get(cd)
   if (text === undefined) {
@@ -26,6 +26,7 @@ export function searchText(cd: Cd): string {
         ...cd.styles,
         cd.year,
         ...(cd.contents ?? []),
+        ...(cd.actors ?? []),
         ...(cd.tags ?? []),
         cd.platform ? platformLabel(cd.platform) : '',
       ].join(' '),

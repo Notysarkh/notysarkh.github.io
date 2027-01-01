@@ -3,6 +3,7 @@ import { db } from '../db/database'
 import { isValidGtin } from '../lib/barcode'
 import { mediaOf } from '../lib/media'
 import { normalizeText } from '../lib/text'
+import { TMDB_FIELDS } from '../lib/tmdbAge'
 import type { Priority } from '../lib/throttle'
 import { identifyBook, isIsbn } from './books'
 import { putBack } from './collection'
@@ -134,6 +135,8 @@ const same = (a: string, b: string) => a === b || (!!normalizeText(a) && normali
 const QUIET = [
   'rawgId',
   'tmdbId',
+  'actors',
+  'synopsis',
   'imdbId',
   'googleBooksId',
   'bnfArk',
@@ -210,6 +213,9 @@ export function compareWith(cd: Cd, found: CdDraft, sameEdition = false): Comple
   }
   fill(QUIET)
   if (media === 'cd' && !cd.mbReleaseId && !cd.mbReleaseGroupId && !cd.discogsReleaseId && !cd.discogsMasterId) fill(MUSIC_IDS)
+  // Un texte de TMDB garde sa date, pour être rafraîchi ou effacé avant 6 mois.
+  const marks = TMDB_FIELDS.filter((k) => extra[k] != null && found.fromTmdb?.[k]).map((k) => [k, found.fromTmdb![k]])
+  if (marks.length) extra.fromTmdb = { ...cd.fromTmdb, ...Object.fromEntries(marks) }
   if (found.scores) extra.scores = { ...found.scores, ...cd.scores }
   return { rows, extra }
 }

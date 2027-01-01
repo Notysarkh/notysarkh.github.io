@@ -141,3 +141,31 @@ test('fiche : l’onglet Collection reste allumé, et « Modifier » donne le fo
   await page.getByRole('button', { name: 'Annuler' }).click()
   await expect(page.getByText('Ma note', { exact: true })).toHaveCount(1)
 })
+
+test('film : sans clé, le synopsis invite à l’ajouter ; avec, il se déplie, et un acteur ouvre ses films', async ({ page }) => {
+  const cors = { 'access-control-allow-origin': '*' }
+  const overview = 'TEST Un gardien de phare recueille une inconnue. '.repeat(8).trim()
+  await page.route('https://api.themoviedb.org/3/movie/1?**', (r) =>
+    r.fulfill({ headers: cors, json: { overview, runtime: 112, credits: { cast: [{ name: 'Ana TEST', order: 0 }] } } }),
+  )
+  await fill(page, [
+    item('f', 'TEST Film', { media: 'video', tmdbId: 'movie:1' }),
+    item('g', 'TEST Autre film', { media: 'video', actors: ['Ana TEST'] }),
+    item('h', 'TEST Sans elle', { media: 'video' }),
+  ])
+  await setSetting(page, 'lastMedia', 'video')
+  await page.goto('/#/cd/f')
+  await page.getByRole('button', { name: 'Ajouter ma clé TMDB gratuite' }).click()
+  await expect(page.getByText('Il manque ta clé TMDB')).toBeVisible()
+
+  await setSetting(page, 'tmdbKey', 'local-test-placeholder')
+  await page.goto('/#/cd/f')
+  await expect(page.getByText('1 h 52')).toBeVisible()
+  const text = page.getByText(overview)
+  const folded = (await text.boundingBox())!.height
+  await page.getByRole('button', { name: 'Lire la suite' }).click()
+  expect((await text.boundingBox())!.height).toBeGreaterThan(folded)
+  await page.getByRole('link', { name: 'Ana TEST' }).click()
+  await expect(page.getByText('TEST Autre film')).toBeVisible()
+  await expect(page.getByText('TEST Sans elle')).toHaveCount(0)
+})

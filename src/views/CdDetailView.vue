@@ -14,6 +14,7 @@ import ItemFacts from '../components/item/ItemFacts.vue'
 import ItemLinks from '../components/item/ItemLinks.vue'
 import ItemLoan from '../components/item/ItemLoan.vue'
 import ItemPlace from '../components/item/ItemPlace.vue'
+import ItemSynopsis from '../components/item/ItemSynopsis.vue'
 import ItemTags from '../components/item/ItemTags.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
 import StreamSheet from '../components/StreamSheet.vue'
@@ -376,7 +377,17 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
         </button>
       </div>
 
-      <dl v-if="!editing && readInfo.length" class="card read-info">
+      <ItemSynopsis v-if="live && !editing && mediaOf(live) === 'video'" :cd="live" />
+
+      <dl v-if="!editing && (readInfo.length || live?.actors?.length)" class="card read-info">
+        <template v-if="live?.actors?.length">
+          <dt>{{ t('Acteurs') }}</dt>
+          <dd>
+            <template v-for="(a, i) in live.actors" :key="a"
+              ><template v-if="i">, </template><RouterLink :to="{ path: '/collection', query: { q: a } }">{{ a }}</RouterLink></template
+            >
+          </dd>
+        </template>
         <template v-for="r in readInfo" :key="r.label">
           <dt>{{ r.label }}</dt>
           <dd>{{ r.value }}</dd>
@@ -502,6 +513,10 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
   font-weight: 600;
   text-align: right;
   overflow-wrap: anywhere;
+}
+.read-info dd a {
+  color: inherit;
+  text-underline-offset: 3px;
 }
 .code-box {
   scroll-margin-top: 64px;

@@ -6,6 +6,7 @@ import { mediaOf, type MediaKind } from '../lib/media'
 import { allItemsNow } from './allItems'
 import { artistsToCheckSortName, cdsWithoutDiscogs, cdsWithoutReleaseDetails, completeCollection, missingArtistIds } from './classification'
 import { hasDiscogsToken } from './discogs'
+import { needsFilmDetails, refreshFilmDetails } from './filmDetails'
 import { needsDuration, refreshDurations } from './durations'
 import { needsInfo, refreshInfo } from './missingSearch'
 import { canPrice, needsPrice, refreshPrices, type PricesProgress } from './prices'
@@ -105,6 +106,13 @@ export async function startEnrich(everything: boolean, media?: MediaKind, resume
     found.infos = infos?.found ?? 0
     lane.progress = null
     if (shouldStop()) return
+    if (includes('video')) {
+      lane.step = t('Acteurs et synopsis des films')
+      const films = await refreshFilmDetails((x) => (lane.progress = x), { all: everything, shouldStop, since, media })
+      found.infos += films.found
+      lane.progress = null
+      if (shouldStop()) return
+    }
     if (includes('cd')) {
       lane.step = t('Genres de la musique (MusicBrainz, Discogs)')
       await completeCollection(shouldStop)
@@ -180,7 +188,14 @@ export function resumeEnrichIfInterrupted(delayMs = 4000): void {
 async function somethingToFill(): Promise<boolean> {
   const all = await allItemsNow()
   if (
-    all.some((c) => needsInfo(c) || (scoresAvailable(mediaOf(c)) && needsScores(c)) || needsDuration(c) || (canPrice(c) && needsPrice(c)))
+    all.some(
+      (c) =>
+        needsInfo(c) ||
+        needsFilmDetails(c) ||
+        (scoresAvailable(mediaOf(c)) && needsScores(c)) ||
+        needsDuration(c) ||
+        (canPrice(c) && needsPrice(c)),
+    )
   )
     return true
   const music = await Promise.all([artistsToCheckSortName(), cdsWithoutReleaseDetails(), missingArtistIds(), cdsWithoutDiscogs()])
