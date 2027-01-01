@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseSru } from '../services/books'
-import { filmDraftFromBnf, seasonsOf } from '../services/films'
+import { filmDraftFromBnf, isSeries, seasonsOf } from '../services/films'
 import { toShow } from '../services/tmdb'
 import { seasonContent, seasonsLabel, seasonsText } from './seasons'
 // Vraie notice BnF (enregistrée le 17/11/2026) : « Sissi : l'intégrale des saisons 1 à 3 », 6 BD vidéo.
@@ -46,5 +46,43 @@ describe('coffrets de séries', () => {
     })
     expect(s.seasons.map((x) => x.number)).toEqual([0, 1, 2])
     expect(s).toMatchObject({ year: 1994, creator: 'David Crane', genres: ['Comédie'] })
+  })
+})
+
+// Libellés relevés dans le catalogue de la BnF le 01/01/2027 (Game of Thrones, Buffy, Kaamelott, Kill Bill…).
+describe('BnF : la saison, selon les façons de l’écrire', () => {
+  const draft = (a: string, sub: Record<string, string[]>, genre = 'séries télévisées', discs = 5) =>
+    filmDraftFromBnf({
+      fields: [
+        { tag: '200', sub: { a: [a], ...sub } },
+        { tag: '215', sub: { a: [`${discs} DVD vidéo`] } },
+        { tag: '608', sub: { a: [genre === 'film' ? 'film policier' : 'série'] } },
+      ],
+    })
+  it.each([
+    ['Game of thrones', { h: ["L'intégrale de la sixième saison"] }, 6],
+    ['Game of thrones', { h: ["L'intégrale de la seconde saison"] }, 2],
+    ['Desperate housewives', { h: ["L'intégrale de la 8ème et dernière saison"] }, 8],
+    ['Buffy contre les vampires', { i: ['Intégrale saison 7'] }, 7],
+    ['Buffy contre les vampires', { e: ['saison 2', 'épisodes 1-11'] }, 2],
+    ['Dexter', { h: ['Saison 5'] }, 5],
+  ])('%s %j : une saison, pas un coffret', (a, sub, n) => {
+    const d = draft(a, sub as Record<string, string[]>)
+    expect(d).toMatchObject({ title: `${a}, saison ${n}`, series: a, volume: n })
+    expect(d.boxSet).toBeUndefined()
+  })
+  it('Kaamelott, Livre II : chiffres romains', () => {
+    expect(draft('Kaamelott', { h: ['Livre II'] })).toMatchObject({ series: 'Kaamelott', volume: 2 })
+  })
+  it('plusieurs saisons : un coffret, et non la saison 1', () => {
+    const d = draft('Game of thrones', { h: ["L'intégrale des saisons 1 à 4"] }, undefined, 20)
+    expect(d).toMatchObject({ boxSet: true, seasons: [1, 2, 3, 4], volume: 1, title: "Game of thrones : L'intégrale des saisons 1 à 4" })
+    expect(draft('Game of thrones', { h: ["L'intégrale des saisons 1 & 2"] }).seasons).toEqual([1, 2])
+    expect(seasonsOf('saisons 1 et 3').seasons).toEqual([1, 3])
+  })
+  it('un film en deux volumes n’est pas une saison', () => {
+    const d = draft('Kill Bill', { h: ['Volume II'] }, 'film', 1)
+    expect(d).toMatchObject({ title: 'Kill Bill, volume II', series: 'Kill Bill', volume: 2 })
+    expect(isSeries(d)).toBe(false)
   })
 })

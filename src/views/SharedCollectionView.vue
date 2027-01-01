@@ -145,7 +145,7 @@ function showMore() {
 }
 
 function detail(i: SharedItem | SharedWish): string {
-  const volume = 'v' in i && i.v != null ? t('tome {n}', { n: i.v }) : ''
+  const volume = 'v' in i && i.v != null ? (i.m === 'video' ? t('n° {n}', { n: i.v }) : t('tome {n}', { n: i.v })) : ''
   const series = 's' in i && i.s && i.s !== i.t ? [i.s, volume].filter(Boolean).join(', ') : volume
   return [i.c, series, i.p && platformLabel(i.p), mediaInfo(i.m).label, 'd' in i && i.d && t('en numérique')].filter(Boolean).join(' · ')
 }

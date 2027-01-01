@@ -76,6 +76,9 @@ describe('manques', () => {
     expect(gapForItem(all, { series: 'Friends', seasons: [4, 5] }, 'video')?.completes).toBe(true)
     // Nom de série un peu différent à la BnF.
     expect(gapForItem(all, { series: "Une aventure d'Astérix", volume: 8 }, 'livre')).toMatchObject({ completes: true, numbers: [8] })
+    // Une série dérivée est une autre série, pas un tome qui manque.
+    const xiii = [item({ media: 'livre', series: 'XIII', volume: 1 })]
+    expect(gapForItem(xiii, { series: 'XIII Mystery', volume: 5 }, 'livre')).toBeUndefined()
     expect(gapForItem(all, { series: 'Inconnue', volume: 1 }, 'livre')).toBeUndefined()
     expect(gapForItem(all, { series: 'Astérix', volume: 3 }, 'video')).toBeUndefined()
   })

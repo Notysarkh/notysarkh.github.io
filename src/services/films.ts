@@ -98,11 +98,34 @@ function boxContents(r: BnfRecord): string[] {
 
 /** Saisons citées dans le titre d'un coffret : « saisons 1 à 3 », « saisons 1 et 2 », « saisons 1-4 ». */
 export function seasonsOf(text: string): { seasons?: number[] } {
-  const m = text.match(/saisons?\s*(\d+)\s*(?:à|a|-|–|et)\s*(\d+)/i)
+  const m = text.match(/saisons?\s*(\d+)\s*(à|a|-|–|et|&)\s*(\d+)/i)
   if (!m) return {}
-  const [from, to] = [Number(m[1]), Number(m[2])]
+  const [from, to] = [Number(m[1]), Number(m[3])]
   if (!(to >= from) || to - from > 60) return {}
+  if (/et|&/i.test(m[2]) && to > from) return { seasons: [from, to] }
   return { seasons: Array.from({ length: to - from + 1 }, (_, i) => from + i) }
+}
+
+const ORDINALS = ['premiere', 'deuxieme', 'troisieme', 'quatrieme', 'cinquieme', 'sixieme', 'septieme', 'huitieme', 'neuvieme', 'dixieme']
+const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x']
+const numberWord = (w = '') => num(w) ?? (ROMAN.indexOf(w) + 1 || undefined)
+
+/** Une seule saison, comme la BnF l'écrit : « Saison 5 », « L'intégrale de la sixième saison », « 8ème et dernière saison ». */
+export function seasonOf(text: string): number | undefined {
+  const t = normalizeText(text)
+  const after = t.match(/\bsaison (\d+|[ivx]+)\b/)?.[1]
+  if (after) return numberWord(after)
+  const before = t.match(/\b(\w+)(?: et derniere)? saison\b/)?.[1]
+  if (!before) return undefined
+  if (/^seconde?$/.test(before)) return 2
+  return ORDINALS.indexOf(before) + 1 || num(before.match(/^\d+(?:e|eme|re|ere)$/)?.[0])
+}
+
+/** Numéro d'une partie : « Volume II », « Livre 1 », « 3 ». */
+function partNumberOf(text: string | undefined, tv: boolean): number | undefined {
+  const t = normalizeText(text ?? '')
+  const named = t.match(/^(?:(?:volume|vol|partie|part|episode|chapitre|livre|n) )?(\d+|[ivx]+)\b(?! (?:et )?[ivx\d]+\b)/)?.[1]
+  return numberWord(named) ?? (tv ? num(text) : undefined)
 }
 
 /** Première année écrite dans un texte (« cop. 1982-1992 » → 1982). */
@@ -172,25 +195,34 @@ export function filmDraftFromBnf(r: BnfRecord, ean?: string): CdDraft {
   const genres = filmGenres(forms, discCount)
   const mainTitle = first(r, '200', 'a') ?? 'Titre inconnu'
   const partTitle = first(r, '200', 'i')
-  const partNumber = num(first(r, '200', 'h'))
+  const part = first(r, '200', 'h')
+  const subtitles = all(r, '200', 'e').filter((e) => !/^[ée]dition/i.test(e))
+  // La saison est écrite dans le numéro, le titre ou le sous-titre de la partie, selon les notices.
+  const parts = [...all(r, '200', 'h'), ...all(r, '200', 'i'), ...subtitles]
+  const manySeasons = parts.map((p) => seasonsOf(p).seasons).find((s) => s && s.length > 1)
+  const season = manySeasons ? undefined : parts.map(seasonOf).find((n) => n)
+  const tv = genres.includes('Série TV') || !!manySeasons || !!season
+  const partNumber = manySeasons ? undefined : (season ?? partNumberOf(part, tv))
   const s461 = r.fields.find((f) => f.tag === '461')
-  const series = s461?.sub.t?.[0] ?? (genres.includes('Série TV') || partNumber ? mainTitle : undefined)
+  const series = s461?.sub.t?.[0] ?? (tv || partNumber ? mainTitle : undefined)
   const volume = num(s461?.sub.v?.[0]) ?? partNumber
   // Coffret : liste des films (BnF), ou titre de coffret sur plusieurs disques (une saison seule n'en est pas un).
   const contents = boxContents(r)
-  const subtitles = all(r, '200', 'e').filter((e) => !/^[ée]dition/i.test(e))
-  const boxText = [mainTitle, ...subtitles, ...all(r, '073', 'b')].join(' ')
+  const boxText = [mainTitle, ...(manySeasons ? parts : subtitles), ...all(r, '073', 'b')].join(' ')
   // Une seule saison (« l'intégrale de la saison 1 ») n'est pas un coffret.
   const tvSeason =
     (genres.includes('Série TV') && !/saisons|de la s[ée]rie|coffret/i.test(boxText)) ||
     (/\bsaison\s*\d+\b/i.test(boxText) && !/saisons/i.test(boxText))
-  const boxSet = contents.length >= 2 || (discCount >= 2 && !tvSeason && BOX_WORDS.test(boxText))
-  const baseTitle = partTitle ? `${mainTitle} — ${partTitle}` : partNumber ? `${mainTitle}, saison ${partNumber}` : mainTitle
-  const title = boxSet && subtitles.length ? `${baseTitle} : ${subtitles.join(' : ')}` : baseTitle
+  const boxSet = contents.length >= 2 || !!manySeasons || (discCount >= 2 && !tvSeason && BOX_WORDS.test(boxText))
+  const partName = tv ? partNumber && `saison ${partNumber}` : part && part.charAt(0).toLowerCase() + part.slice(1)
+  const baseTitle =
+    partTitle && !seasonOf(partTitle) && !manySeasons ? `${mainTitle} — ${partTitle}` : partName ? `${mainTitle}, ${partName}` : mainTitle
+  const boxName = manySeasons ? parts : subtitles
+  const title = boxSet && boxName.length ? `${baseTitle} : ${boxName.join(' : ')}` : baseTitle
   // La saga d'un coffret : celle de la BnF, sinon le titre sans « l'intégrale »… (pour le ranger avec les films de la saga).
   const saga = series ?? (boxSet ? sagaFromBoxTitle(mainTitle) || undefined : undefined)
   // Coffret de série : ses saisons (d'après le titre), et la place de sa première saison.
-  const boxSeasons = boxSet ? seasonsOf(boxText).seasons : undefined
+  const boxSeasons = boxSet ? (manySeasons ?? seasonsOf(boxText).seasons) : undefined
   const edition = num(first(r, '100', 'a')?.slice(9, 13))
   // Coffret ou série : l'année de l'édition. Film : la sienne, ou rien (jamais celle du DVD à sa place).
   const filmYear = boxSet ? undefined : filmYearFromBnf(r).year
@@ -217,7 +249,7 @@ export function filmDraftFromBnf(r: BnfRecord, ean?: string): CdDraft {
     ...(actors.length ? { actors } : {}),
     ...(durationMin ? { durationMin } : {}),
     series: saga?.replace(/[\s.,;:]+$/, '').trim() || undefined,
-    volume: series ? volume : boxSeasons?.[0],
+    volume: boxSeasons?.[0] ?? (series ? volume : undefined),
     ...(boxSet
       ? {
           boxSet: true,
@@ -364,11 +396,19 @@ export async function findTmdbMatch(d: CdDraft, priority: Priority = 'normal'): 
   const same = [match?.title, match?.originalTitle].some((x) => x && normalizeText(x) === normalizeText(query))
   return match && same ? `${match.kind}:${match.id}` : undefined
 }
-const tmdbQuery = (d: CdDraft) => d.series ?? d.title.replace(/[—:,].*$/, '').trim()
+/** Série : son nom. Film : son titre, jamais le nom de sa saga (tous ses films deviendraient le premier). */
+function tmdbQuery(d: CdDraft): string {
+  const short = d.title.replace(/[—:,].*$/, '').trim()
+  if (isSeries(d)) return d.series ?? short
+  return d.series && normalizeText(short) === normalizeText(d.series) ? d.title : short
+}
 
 /** Le bon film quand plusieurs portent ce titre (« Dune », 1984 et 2021) : jamais sorti après le DVD, puis l'année, puis le réalisateur. */
 async function matchOf(d: CdDraft, results: TmdbResult[], query: string, priority: Priority): Promise<TmdbResult | undefined> {
-  const inTime = results.filter((r) => r.kind === 'tv' || !d.releaseYear || !r.year || r.year <= d.releaseYear)
+  // Une saison de « Fargo » n'est pas le film « Fargo ».
+  const inTime = results.filter((r) =>
+    isSeries(d) ? r.kind === 'tv' : r.kind === 'tv' || !d.releaseYear || !r.year || r.year <= d.releaseYear,
+  )
   const best = bestTmdbMatch(inTime, query)
   if (best?.kind !== 'movie') return best
   const same = inTime.filter((r) => r.kind === 'movie' && bestTmdbMatch([r], query) && normalizeText(r.title) === normalizeText(best.title))
@@ -395,7 +435,8 @@ async function enrichWithTmdb(draft: CdDraft, priority: Priority): Promise<CdDra
     match = await matchOf(d, await searchTmdb(query, priority), query, priority)
     if (match) {
       d.tmdbId = `${match.kind}:${match.id}`
-      if (match.year) d.year = match.year
+      // Saison : TMDB donne l'année de la première ; celle de l'édition reste.
+      if (match.year && !(isSeries(d) && d.year)) d.year = match.year
       if (!d.genres.length) d.genres = match.genres
       if (match.posterUrl) d.coverUrls = [match.posterUrl, ...d.coverUrls]
     }
@@ -442,6 +483,14 @@ async function enrichWithTmdb(draft: CdDraft, priority: Priority): Promise<CdDra
  */
 async function enrichBoxSet(d: CdDraft, priority: Priority): Promise<CdDraft> {
   const name = d.series ?? sagaFromBoxTitle(d.title.replace(/\s*:.*$/, ''))
+  // Coffret de série TV : l'affiche de la série, jamais les films de la saga du même nom (« Star Trek »).
+  if (isSeries(d) || d.seasons?.length) {
+    const results = (await searchTmdb(name, priority).catch(() => [])).filter((r) => r.kind === 'tv')
+    const show = bestTmdbMatch(results, name)
+    if (show?.posterUrl) d.coverUrls = [show.posterUrl, ...d.coverUrls]
+    if (!d.genres.length) d.genres = show?.genres ?? []
+    return d
+  }
   const saga = await searchTmdbSaga(name, priority).catch(() => undefined)
   if (!saga) return d
   d.series ??= sagaName(saga.name)

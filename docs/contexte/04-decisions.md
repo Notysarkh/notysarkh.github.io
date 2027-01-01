@@ -254,6 +254,13 @@
 - Coffrets et séries gardent l'année de l'édition : aucune base libre ne date chaque saison.
 - Films déjà dans la collection : `needsFilmYear` ne vise que les fiches BnF sans TMDB dont les deux années sont égales. « À remplir » les corrige une fois (`infoSearched.filmYear`).
 
+## Sagas et séries (revue du 01/01/2027)
+
+- Saison d'une notice BnF : lue dans `200 $h`, `$i` ou `$e` (chiffre, ordinal, chiffre romain). Plusieurs saisons = coffret avec `seasons`. « Volume 2 » d'un film n'est pas une saison.
+- Recherche TMDB d'une fiche : une série par son nom (jamais un film), un film par son titre (jamais par le nom de sa saga).
+- « Déjà dans ta collection » : un livre par sa série, son numéro et son auteur ; un film de saga aussi s'il est dans un coffret.
+- Même série : une seule règle, `sameSeries` (`lib/releases.ts`), aussi en Brocante.
+
 ## Acteurs et synopsis des films (01/01/2027)
 
 - **Choix de l'utilisateur** : option B, acteurs, durée et synopsis replié. Écartées : les acteurs seuls (A), la fiche complète avec scénario, musique, pays et les autres univers (C).

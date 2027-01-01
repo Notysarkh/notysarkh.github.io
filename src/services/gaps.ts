@@ -3,6 +3,7 @@ import { t } from '../i18n'
 import type { Cd, CdDraft } from '../db/types'
 import { byName } from '../lib/gapsOnline'
 import { mediaOf, type MediaKind } from '../lib/media'
+import { sameSeries } from '../lib/releases'
 import { normalizeText } from '../lib/text'
 import { saveSetting, settings } from './settings'
 
@@ -107,16 +108,10 @@ export function gapForItem(
   if (!media || !GAP_MEDIA.includes(media) || !draft.series?.trim()) return undefined
   const key = seriesKeyOf(media, draft.series)
   const list = collectSeries(all)
-  // Même série, même si les noms diffèrent un peu (« Une aventure d'Astérix » à la BnF, « Astérix » sur ta fiche).
-  const words = (k: string) => ` ${k.split(':')[1] ?? ''} `
-  const series =
-    list.find((s) => s.key === key) ??
-    list.find((s) => {
-      if (s.media !== media) return false
-      const a = words(key)
-      const b = words(s.key)
-      return Math.min(a.trim().length, b.trim().length) >= 4 && (a.includes(b) || b.includes(a))
-    })
+  // Même série, même si les noms diffèrent un peu (« Une aventure d'Astérix » à la BnF, « Astérix » sur ta fiche),
+  // mais pas une série dérivée (« XIII Mystery » n'est pas « XIII »).
+  const name = seriesLabel(draft.series)
+  const series = list.find((s) => s.key === key) ?? list.find((s) => s.media === media && sameSeries(s.name, name))
   if (!series) return undefined
   const numbers = numbersOf(draft)
   return { series, numbers, completes: numbers.some((n) => !series.owned.includes(n)) }

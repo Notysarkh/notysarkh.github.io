@@ -313,7 +313,15 @@ describe('wishFromRelease', () => {
         },
         units,
       ),
-    ).toEqual({ media: 'livre', title: 'Si les dieux…', creator: 'Francq', barcode: '978', note: 'Largo Winch, tome 25' })
+    ).toEqual({
+      media: 'livre',
+      title: 'Si les dieux…',
+      creator: 'Francq',
+      barcode: '978',
+      series: 'Largo Winch',
+      volume: 25,
+      note: 'Largo Winch, tome 25',
+    })
     expect(
       wishFromRelease(
         { id: 'b', series: 's', media: 'video', seriesName: 'The Last of Us', title: '', number: 3, source: 'tvmaze' },
@@ -322,6 +330,8 @@ describe('wishFromRelease', () => {
     ).toEqual({
       media: 'video',
       title: 'The Last of Us, saison 3',
+      series: 'The Last of Us',
+      volume: 3,
     })
   })
 })

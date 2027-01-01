@@ -12,6 +12,7 @@ import { recordPhotoSearch } from './perf'
 import { settings } from './settings'
 import type { SeenItem } from './vision'
 import { numbersOf } from './gaps'
+import { sameSeries } from '../lib/releases'
 import { t } from '../i18n'
 import { boardDraft } from '../lib/boardGames'
 import { searchBoardGames } from './boardSearch'
@@ -115,16 +116,19 @@ export function sameItem(
   return key(a.title) === key(b.title) && (!a.platform || !b.platform || a.platform === b.platform) && sameCreator(a.creator, b.creator)
 }
 
-type Owned = { title: string; platform?: Platform; creator?: string; volume?: number }
+type Owned = { title: string; platform?: Platform; creator?: string; series?: string; volume?: number }
 
 /**
  * Prépare la recherche d'un objet dans la collection : même univers, même titre (et pas un autre tome), même console ou même auteur.
+ * Livre d'une série : le même numéro suffit, quel que soit son titre (« One Piece T03 » et « Une vérité »).
  * Les titres sont préparés une fois, pour chercher toute une liste de résultats.
  */
 export function ownedFinder(all: readonly Cd[], media: MediaKind): (item: Owned) => Cd | undefined {
   const byTitle = new Map<string, Cd[]>()
+  const byVolume = new Map<number, Cd[]>()
   for (const c of all) {
     if (mediaOf(c) !== media) continue
+    if (media === 'livre' && c.series && c.volume) byVolume.set(c.volume, [...(byVolume.get(c.volume) ?? []), c])
     const k = key(c.title)
     const same = byTitle.get(k)
     if (same) same.push(c)
@@ -138,7 +142,10 @@ export function ownedFinder(all: readonly Cd[], media: MediaKind): (item: Owned)
           !otherVolume(item, c) &&
           (media !== 'jeu' || !item.platform || !c.platform || c.platform === item.platform) &&
           (media === 'jeu' || sameCreator(item.creator, c.artist)),
-      )
+      ) ??
+    (item.series && item.volume
+      ? byVolume.get(item.volume)?.find((c) => sameSeries(c.series!, item.series!) && sameCreator(item.creator, c.artist))
+      : undefined)
 }
 
 /** Cet objet est-il déjà dans la collection ? */
@@ -357,7 +364,14 @@ export function withReadVolume(
 ): { draft: CdDraft; doubt: boolean } {
   if (!seen.volume || (media !== 'livre' && media !== 'video') || draft.volume != null) return { draft, doubt: false }
   if (media === 'livre' && isOld(seen)) return { draft: { ...draft, volume: seen.volume }, doubt: false }
-  const numbered = { ...draft, series: draft.series ?? seen.title, volume: seen.volume }
+  // Une saison porte son numéro dans son titre, comme par code-barres : sinon deux saisons se ressemblent partout.
+  const season = media === 'video' && draft.genres.includes('Série TV') && !/saison/i.test(draft.title)
+  const numbered = {
+    ...draft,
+    ...(season ? { title: `${draft.title}, saison ${seen.volume}` } : {}),
+    series: draft.series ?? seen.title,
+    volume: seen.volume,
+  }
   if (media === 'video' || volumeOf(draft) === seen.volume) return { draft: numbered, doubt: false }
   const { barcode: _barcode, pages: _pages, ...rest } = numbered
   return { draft: { ...rest, coverUrls: [] }, doubt: true }

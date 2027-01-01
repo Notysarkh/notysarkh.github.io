@@ -391,6 +391,8 @@ export function wishFromRelease(r: Release, units: { volume: string; season: str
     title: r.title || numbered,
     ...(r.creator ? { creator: r.creator } : {}),
     ...(r.barcode ? { barcode: r.barcode } : {}),
+    // Le numéro aussi : reconnu en brocante dans toutes ses éditions, et par l'étoile des numéros de Mes manques.
+    ...(r.number ? { series: r.seriesName, volume: r.number } : {}),
     ...(r.title && r.number ? { note: numbered } : {}),
   }
 }
