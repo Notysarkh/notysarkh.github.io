@@ -7,6 +7,8 @@ export interface VisionUsage {
   output_tokens: number
   cache_creation_input_tokens?: number | null
   cache_read_input_tokens?: number | null
+  /** Détail de la réponse : jetons de réflexion, déjà comptés dans output_tokens. */
+  output_tokens_details?: { thinking_tokens: number } | null
 }
 
 /** Dépense cumulée sur cet appareil (pas dans les sauvegardes). */

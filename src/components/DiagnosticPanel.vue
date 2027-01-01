@@ -67,7 +67,9 @@ const report = computed(() =>
             (r.how === 'offerte'
               ? `\n    jeton anti-robot ${r.tokenMs ?? '?'} ms (${r.tokenAgeS === undefined ? 'pas préparé' : `lancé il y a ${r.tokenAgeS} s`}) · envoi photo ${r.sendMs ?? '?'} ms (reçue par le relais en ${r.uploadMs ?? '?'} ms)` +
                 `\n    vérifications ${r.checkMs ?? '?'} ms · Claude ${r.claudeMs ?? '?'} ms · reste (réseau) ${photoReadRest(r) ?? '?'} ms`
-              : ''),
+              : r.usd === undefined
+                ? ''
+                : `\n    ${r.what} · ${r.found} objets · jetons : ${r.input} envoyés, ${r.output} reçus (dont réflexion ${r.thinking ?? '?'}) · ${(r.usd * 100).toFixed(4)} centime US`),
         )
       : ['  aucune mesurée']),
     `Jetons anti-robot (lectures offertes) :`,

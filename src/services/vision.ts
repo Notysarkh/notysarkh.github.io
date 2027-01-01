@@ -5,7 +5,7 @@ import { PLATFORMS, platformFromText } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { parseBoardInfo, type BoardInfo } from '../lib/boardGames'
 import { parseEdition } from '../lib/oldBooks'
-import { addVisionCost } from '../lib/visionCost'
+import { addVisionCost, visionCostUsd, type VisionUsage } from '../lib/visionCost'
 import { saveSetting, settings } from './settings'
 import { demoReady, ensureKeyConsent, readPageWithDemo, readWithDemo } from './demo'
 import { recoverIfUpdated } from './updates'
@@ -210,6 +210,8 @@ export async function readListPage(dataUrl: string, media: MediaKind): Promise<P
   // Une page pleine fait une longue réponse : deux minutes au lieu d'une.
   const client = new Anthropic({ apiKey: settings.anthropicKey.trim(), dangerouslyAllowBrowser: true, timeout: 2 * READ_TIMEOUT_MS })
   const { system, question } = pagePrompt(media)
+  const started = performance.now()
+  const data = dataUrl.split(',', 2)[1]
   const response = await client.messages
     .create({
       model: VISION_MODEL,
@@ -220,7 +222,7 @@ export async function readListPage(dataUrl: string, media: MediaKind): Promise<P
         {
           role: 'user',
           content: [
-            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: dataUrl.split(',', 2)[1] } },
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } },
             { type: 'text', text: question },
           ],
         },
@@ -230,13 +232,36 @@ export async function readListPage(dataUrl: string, media: MediaKind): Promise<P
       throw new Error(t(visionErrorMessage(e)))
     })
   if (response.usage) saveSetting('visionSpend', addVisionCost(settings.visionSpend, response.usage)).catch(() => {})
+  let rows: PageRow[] | undefined
+  try {
+    rows = toPageRows((JSON.parse(response.content.map((b) => (b.type === 'text' ? b.text : '')).join('')) as { rows?: unknown }).rows)
+  } catch {
+    // réponse coupée, refusée ou illisible : message plus bas
+  }
+  recordKeyRead(`page ${media}`, data, started, rows?.length ?? 0, response.usage)
   if (response.stop_reason === 'refusal') throw new Error(t('Claude a refusé de lire cette photo.'))
   if (response.stop_reason === 'max_tokens') throw new Error(t(PAGE_TOO_LONG))
-  try {
-    return toPageRows((JSON.parse(response.content.map((b) => (b.type === 'text' ? b.text : '')).join('')) as { rows?: unknown }).rows)
-  } catch {
-    throw new Error(t("La réponse n'a pas pu être lue : réessaie."))
-  }
+  if (!rows) throw new Error(t("La réponse n'a pas pu être lue : réessaie."))
+  return rows
+}
+
+/** Note une lecture faite avec la clé dans le Diagnostic : durée, objets lus, jetons facturés et coût. */
+function recordKeyRead(what: string, data: string, started: number, found: number, usage?: VisionUsage): void {
+  recordPhotoRead({
+    how: 'clé',
+    what,
+    found,
+    kb: Math.round((data.length * 3) / 4 / 1024),
+    totalMs: Math.round(performance.now() - started),
+    ...(usage
+      ? {
+          input: usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0),
+          output: usage.output_tokens,
+          thinking: usage.output_tokens_details?.thinking_tokens,
+          usd: visionCostUsd(usage),
+        }
+      : {}),
+  })
 }
 
 /** Indice ajouté à la question pour les jeux vidéo : la console choisie à l'écran. */
@@ -356,6 +381,18 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
       }),
     ),
   })
+  // Réponse coupée (trop d'objets) : le module lèverait une erreur avant qu'on voie pourquoi, sans compter la dépense.
+  const strict = zodOutputFormat(Items)
+  const format = {
+    ...strict,
+    parse: (text: string) => {
+      try {
+        return strict.parse(text)
+      } catch {
+        return null
+      }
+    },
+  }
   const prompt = PROMPTS[media]
   const [header, data] = dataUrl.split(',', 2)
   const mediaType = /image\/png/.test(header) ? 'image/png' : 'image/jpeg'
@@ -364,7 +401,7 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
       model: VISION_MODEL,
       max_tokens: 8000,
       // Lecture simple : peu de réflexion suffit (moins cher, plus rapide).
-      output_config: { effort: 'low', format: zodOutputFormat(Items) },
+      output_config: { effort: 'low', format },
       system: prompt.system,
       messages: [
         {
@@ -379,7 +416,7 @@ export async function readItemsFromPhoto(dataUrl: string, media: MediaKind, hint
     .catch((e: unknown) => {
       throw new Error(visionErrorMessage(e))
     })
-  recordPhotoRead({ how: 'clé', kb: Math.round((data.length * 3) / 4 / 1024), totalMs: Math.round(performance.now() - started) })
+  recordKeyRead(media, data, started, response.parsed_output?.items.length ?? 0, response.usage)
   // Compteur de dépense (Réglages) : même une réponse refusée ou coupée est facturée.
   // Un échec d'écriture du compteur ne doit jamais bloquer la lecture.
   if (response.usage) saveSetting('visionSpend', addVisionCost(settings.visionSpend, response.usage)).catch(() => {})
