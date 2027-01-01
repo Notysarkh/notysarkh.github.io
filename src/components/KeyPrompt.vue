@@ -29,8 +29,8 @@ const FIELDS = {
     step: () =>
       isIosApp()
         ? t('Crée une clé API sur ton compte Anthropic.')
-        : t('Ajoute un peu de crédit (payant, environ 1 centime pour 50 photos), puis crée une clé API.'),
-    cost: () => t('Payant : environ 1 centime pour 50 photos. Les photos sont envoyées à Anthropic.'),
+        : t('Ajoute un peu de crédit (payant, moins de 1 centime pour 10 photos), puis crée une clé API.'),
+    cost: () => t('Payant : moins de 1 centime pour 10 photos. Les photos sont envoyées à Anthropic.'),
   },
   tmdb: {
     name: 'tmdbKey',
