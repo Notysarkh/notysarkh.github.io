@@ -2,7 +2,9 @@ import type { Candidate } from '../db/types'
 import { mediaOf } from '../lib/media'
 import { normalizeText } from '../lib/text'
 import { bnfBooks, bnfRecords, cql } from './books'
+import { filmCandidate } from './films'
 import { seriesKeyOf } from './gaps'
+import { sagaName, tmdbSagasFor } from './tmdb'
 
 // Une série entière depuis une recherche par titre (01/01/2027, retour d'un testeur) : les tomes trouvés sont réunis
 // par série et par auteur (« The Witcher » est une suite de romans ET des comics), un seul résultat par tome.
@@ -11,7 +13,7 @@ export interface FoundSeries {
   key: string
   name: string
   creator: string
-  /** Un résultat par tome, dans l'ordre des tomes. */
+  /** Un résultat par tome (ou par film), dans l'ordre. */
   volumes: Candidate[]
 }
 
@@ -42,6 +44,13 @@ export function seriesIn(results: Candidate[]): FoundSeries[] {
       volumes: [...g.byNumber].sort(([a], [b]) => a - b).map(([, c]) => c),
     }))
     .sort((a, b) => b.volumes.length - a.volumes.length)
+}
+
+/** Les sagas de films de cette recherche (TMDB, avec la clé), dans l'ordre de sortie. */
+export async function filmSagas(query: string, results: Candidate[]): Promise<FoundSeries[]> {
+  const movies = results.flatMap((c) => /^movie:(\d+)$/.exec(c.draft.tmdbId ?? '')?.[1] ?? []).map(Number)
+  const sagas = await tmdbSagasFor(query, movies)
+  return sagas.map((s) => ({ key: `tmdb:${s.id}`, name: sagaName(s.name), creator: '', volumes: s.parts.map(filmCandidate) }))
 }
 
 const PAGE = 100

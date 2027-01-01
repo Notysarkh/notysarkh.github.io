@@ -413,6 +413,7 @@ useMood(() => {
         </p>
         <SourceCredits :keys="results.map((c) => c.key)" />
         <SearchResults
+          :query="title"
           :results="results"
           :media="media"
           several

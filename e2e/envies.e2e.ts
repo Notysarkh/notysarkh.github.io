@@ -218,3 +218,47 @@ test('une envie de la liste s’ouvre en grand : prix et note se changent, ferme
   // (exact : le volet qui se ferme a aussi un « Prix max (€) »)
   await expect(page.getByLabel('Prix max', { exact: true })).toHaveValue('')
 })
+
+/** TMDB : une saga de deux films sortis et un annoncé ; le titre du 2e ne contient pas le nom de la saga. */
+const mockSaga = (page: Page) =>
+  page.route('https://api.themoviedb.org/3/**', (route) => {
+    const path = new URL(route.request().url()).pathname.slice(2)
+    const film = (id: number, title: string, release_date: string) => ({ id, title, release_date, genre_ids: [] })
+    const first = film(1, 'TEST Saga', '2001-01-01')
+    const parts = [film(2, 'TEST Autre nom', '2003-01-01'), film(3, 'TEST Annoncé', '2999-01-01'), first]
+    const json = path.startsWith('/genre')
+      ? { genres: [] }
+      : path === '/search/movie'
+        ? { results: [first] }
+        : path === '/movie/1'
+          ? { belongs_to_collection: { id: 9 } }
+          : path === '/collection/9'
+            ? { id: 9, name: 'TEST Héros - Saga', parts }
+            : { results: [] }
+    return route.fulfill({ headers: cors, json })
+  })
+
+test('saga de films : tous les films sortis d’un coup ; sans clé TMDB, le bouton propose de la saisir', async ({ page }) => {
+  await mockSaga(page)
+  await page.route(/catalogue\.bnf\.fr/, (r) =>
+    r.fulfill({ headers: cors, contentType: 'text/xml', body: '<srw:numberOfRecords>0</srw:numberOfRecords>' }),
+  )
+  await page.route(/wikidata\.org/, (r) =>
+    r.fulfill({ headers: cors, json: { search: [], results: { bindings: [] }, query: { search: [] } } }),
+  )
+  await setSetting(page, 'lastMedia', 'video')
+  const search = async () => {
+    await openWishes(page)
+    await page.getByLabel('Titre', { exact: true }).fill('TEST Saga')
+    await page.getByRole('button', { name: 'Rechercher', exact: true }).click()
+  }
+  await search()
+  await page.getByRole('button', { name: 'Saga entière' }).click()
+  await expect(page.getByText('Il manque ta clé TMDB')).toBeVisible()
+  await setSetting(page, 'tmdbKey', 'local-test-placeholder')
+  await search()
+  await page.getByRole('button', { name: /Saga TEST Héros.*2 films/ }).click()
+  await expect(page.locator('.result .title')).toHaveText(['TEST Saga', 'TEST Autre nom'])
+  await page.getByRole('button', { name: 'Ajouter 2 envies' }).click()
+  await expect(page.getByRole('tab', { name: 'Ma liste (2)' })).toBeVisible()
+})

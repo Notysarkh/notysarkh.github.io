@@ -3026,4 +3026,7 @@ export const EN: Record<string, string> = {
   'Acteurs et synopsis des films': 'Movie cast and synopsis',
   '{n} film à détailler (acteurs, synopsis)': '{n} movie to detail (cast, synopsis)',
   '{n} films à détailler (acteurs, synopsis)': '{n} movies to detail (cast, synopsis)',
+  'Saga entière': 'Whole saga',
+  'Saga {name}': '{name} saga',
+  'Tous les films d’une saga, à cocher d’un coup.': 'Every movie in a saga, ticked in one go.',
 }
