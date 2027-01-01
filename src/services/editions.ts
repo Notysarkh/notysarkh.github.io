@@ -65,6 +65,8 @@ export function editionOfRelease(r: MbRelease): Edition | undefined {
 export function editionOfDraft(draft: CdDraft): Edition | undefined {
   const code = canonicalBarcode(draft.barcode ?? '')
   if (!isValidGtin(code)) return undefined
+  // Une boutique vend une édition : son année, pas celle de l'œuvre.
+  const year = draft.releaseYear ?? draft.year
   const kind =
     draft.media === 'jeu'
       ? draft.platform && platformLabel(draft.platform)
@@ -74,8 +76,8 @@ export function editionOfDraft(draft: CdDraft): Edition | undefined {
   return {
     code,
     label: kind || draft.title,
-    detail: join([kind && draft.title, draft.media !== 'livre' && draft.label ? draft.label : undefined, draft.year]),
-    year: draft.year,
+    detail: join([kind && draft.title, draft.media !== 'livre' && draft.label ? draft.label : undefined, year]),
+    year,
   }
 }
 

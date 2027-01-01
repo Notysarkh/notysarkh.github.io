@@ -119,6 +119,8 @@ test('premiers pas : chaque étape se coche seule, la carte part une fois finie,
   ])
   await expect(card(page)).toContainText('4 / 4')
   await page.getByRole('link', { name: 'Brocante', exact: true }).click()
+  // L'accueil n'est quitté qu'une fois la Brocante chargée : revenir avant, c'est ne pas l'avoir quitté.
+  await expect(page).toHaveURL(/brocante/)
   await home(page)
   await expect(page.getByRole('button', { name: /^Livres/ })).toBeVisible()
   await expect(card(page)).toHaveCount(0)
