@@ -3001,4 +3001,15 @@ export const EN: Record<string, string> = {
   'Active « Connexion rapide » dans le tableau de bord de Jellyfin (Général), puis réessaie.':
     'Turn on “Quick Connect” in the Jellyfin dashboard (General), then try again.',
   'Jellyfin n’est pas connecté.': "Jellyfin isn't connected.",
+  Synopsis: 'Synopsis',
+  Acteurs: 'Cast',
+  'Lire la suite': 'Read more',
+  Réduire: 'Show less',
+  'Ajouter ma clé TMDB gratuite': 'Add my free TMDB key',
+  'Le synopsis et l’affiche du film.': 'The synopsis and the movie poster.',
+  'Synopsis et sagas': 'Synopsis and sagas',
+  'Acteurs (séparés par des virgules)': 'Cast (comma-separated)',
+  'Acteurs et synopsis des films': 'Movie cast and synopsis',
+  '{n} film à détailler (acteurs, synopsis)': '{n} movie to detail (cast, synopsis)',
+  '{n} films à détailler (acteurs, synopsis)': '{n} movies to detail (cast, synopsis)',
 }

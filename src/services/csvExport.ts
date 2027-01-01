@@ -429,6 +429,8 @@ const COLUMNS: Column[] = [
   { header: 'Joueurs min', get: (c) => c.playersMin, set: (d, v) => (d.playersMin = num(v)) },
   { header: 'Joueurs max', get: (c) => c.playersMax, set: (d, v) => (d.playersMax = num(v)) },
   { header: 'Durée (min)', get: (c) => c.durationMin, set: (d, v) => (d.durationMin = num(v)) },
+  { header: 'Acteurs', get: (c) => listCell(c.actors ?? []), set: (d, v) => (d.actors = list(v).length ? list(v) : undefined) },
+  { header: 'Synopsis', get: (c) => c.synopsis, set: (d, v) => (d.synopsis = v || undefined) },
   { header: 'Âge minimum', get: (c) => c.minAge, set: (d, v) => (d.minAge = num(v)) },
   {
     header: 'Extension',

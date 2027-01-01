@@ -49,6 +49,14 @@ function toggleSeason(n: number, on: boolean) {
   setSeasons(on ? [...(model.value.seasons ?? []), n] : (model.value.seasons ?? []).filter((x) => x !== n))
 }
 
+function setActors(text: string) {
+  const names = toList(text)
+  model.value.actors = names.length ? names : undefined
+}
+function setSynopsis(text: string) {
+  model.value.synopsis = text.trim() ? text : undefined
+}
+
 /** Coffret : une ligne par film (lignes vides ignorées). */
 function setContents(text: string) {
   const lines = text
@@ -148,6 +156,14 @@ function setContents(text: string) {
     <label class="field">
       {{ t('Éditeur') }}
       <input v-model="model.label" autocomplete="off" />
+    </label>
+    <label class="field">
+      {{ t('Acteurs (séparés par des virgules)') }}
+      <input :value="(model.actors ?? []).join(', ')" autocomplete="off" @change="setActors(($event.target as HTMLInputElement).value)" />
+    </label>
+    <label class="field full">
+      {{ t('Synopsis') }}
+      <textarea :value="model.synopsis ?? ''" rows="3" @input="setSynopsis(($event.target as HTMLTextAreaElement).value)"></textarea>
     </label>
     <label class="field">
       {{ t('Genres (séparés par des virgules)') }}

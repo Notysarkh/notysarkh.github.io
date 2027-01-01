@@ -258,8 +258,8 @@ export interface FilmYearQuery {
   near?: number
 }
 
-/** Année d'un film parmi les films trouvés ; rien si deux films du même titre restent possibles. */
-export function pickFilmYear(films: { titles: (string | undefined)[]; d: WdDetails }[], q: FilmYearQuery): number | undefined {
+/** Le film cherché parmi ceux trouvés ; rien si deux films du même titre restent possibles. */
+export function pickFilm(films: { titles: (string | undefined)[]; d: WdDetails }[], q: FilmYearQuery): WdDetails | undefined {
   const title = normalizeText(q.title)
   let same = films.filter(
     ({ titles, d }) =>
@@ -272,13 +272,12 @@ export function pickFilmYear(films: { titles: (string | undefined)[]; d: WdDetai
     same = by.length ? by : same.filter(({ d }) => !d.creators.length)
   }
   const near = q.near ? same.filter(({ d }) => Math.abs(d.year! - q.near!) <= 1) : []
-  const years = (near.length ? near : same).map(({ d }) => d.year!)
-  if (!years.length || Math.max(...years) - Math.min(...years) > 1) return undefined
-  return Math.min(...years)
+  const list = (near.length ? near : same).map(({ d }) => d).sort((x, y) => x.year! - y.year!)
+  if (!list.length || list.at(-1)!.year! - list[0].year! > 1) return undefined
+  return list[0]
 }
 
-/** Année de sortie d'un film dont on a le titre (et, si possible, le réalisateur). Une panne est une erreur, pas « inconnu ». */
-export async function wikidataFilmYear(q: FilmYearQuery, priority: Priority = 'normal'): Promise<number | undefined> {
+async function wikidataFilm(q: FilmYearQuery, priority: Priority): Promise<WdDetails | undefined> {
   if (!q.title.trim()) return undefined
   const hits = await searchHits(q.title, priority)
   if (!hits.length) return undefined
@@ -288,7 +287,35 @@ export async function wikidataFilmYear(q: FilmYearQuery, priority: Priority = 'n
     priority,
   )
   const films = hits.filter((h) => info.has(h.id)).map((h) => ({ titles: [h.label, h.match?.text], d: info.get(h.id)! }))
-  return pickFilmYear(films, q)
+  return pickFilm(films, q)
+}
+
+/** Année de sortie d'un film dont on a le titre (et, si possible, le réalisateur). Une panne est une erreur, pas « inconnu ». */
+export const wikidataFilmYear = async (q: FilmYearQuery, priority: Priority = 'normal') => (await wikidataFilm(q, priority))?.year
+
+/** Acteurs (les plus connus d'abord : Wikidata ne dit pas qui a le premier rôle) et durée d'un film. */
+export async function wikidataFilmDetails(
+  q: FilmYearQuery,
+  priority: Priority = 'normal',
+): Promise<{ actors?: string[]; durationMin?: number } | undefined> {
+  const film = await wikidataFilm(q, priority)
+  if (!film || !/^Q\d+$/.test(film.id)) return undefined
+  const rows = await sparql<{ actorLabel?: { value: string }; dur?: { value: string } }>(
+    filmCastQuery(film.id, settings.language),
+    priority,
+  )
+  const actors = [...new Set(rows.map((r) => r.actorLabel?.value ?? '').filter((x) => x && !/^(Q\d+$|https?:)/.test(x)))].slice(0, 6)
+  const min = Math.round(Number(rows.find((r) => r.dur)?.dur?.value))
+  return { ...(actors.length ? { actors } : {}), ...(min > 0 ? { durationMin: min } : {}) }
+}
+
+/** La durée n'est lue qu'en minutes (Q7727). La durée sort en premier, pour rester dans la limite. Le tri par nombre de Wikipédias met les acteurs connus devant. */
+export function filmCastQuery(id: string, lang: 'fr' | 'en'): string {
+  return `SELECT ?actorLabel ?dur WHERE {
+  { wd:${id} wdt:P161 ?actor. ?actor wikibase:sitelinks ?known } UNION
+  { SELECT (MIN(?d) AS ?dur) WHERE { wd:${id} p:P2047/psv:P2047 [ wikibase:quantityAmount ?d; wikibase:quantityUnit wd:Q7727 ] } }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "${lang === 'en' ? 'en,fr,mul' : 'fr,en,mul'}". }
+} ORDER BY DESC(COALESCE(?known, 9999)) LIMIT 12`
 }
 
 const typeStatements = (types: Record<string, string>) => Object.keys(types).map((q) => `P31=${q}`)

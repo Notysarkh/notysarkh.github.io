@@ -16,7 +16,7 @@ const COMPARE: Record<KeyService, () => { without: string[]; with: string[] }> =
   }),
   tmdb: () => ({
     without: [t('Titre, réalisateur, genre (BnF)'), t('Recherche par titre (Wikidata)')],
-    with: [t('Affiche du film'), t('Sagas et année de sortie'), t('Recherche par titre plus précise')],
+    with: [t('Affiche du film'), t('Synopsis et sagas'), t('Recherche par titre plus précise')],
   }),
   rawg: () => ({
     without: [t('Titre, console, éditeur (BnF)'), t('Recherche par titre (Wikidata)')],
