@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { useMood } from '../services/mood'
 import Icon from '../components/Icon.vue'
-import { computed, onMounted, ref, toRaw } from 'vue'
+import { computed, onMounted, ref, toRaw, watch } from 'vue'
 import { useDrawn } from '../composables/useDrawn'
 import { allItemsNow, useAllItems } from '../services/allItems'
+import KeyPrompt from '../components/KeyPrompt.vue'
 import { mediaInfo, type MediaKind } from '../lib/media'
 import { useUniverseFilter } from '../services/universeFilter'
 import { useUniverseOrder } from '../services/universeOrder'
 import { seasonsText } from '../lib/seasons'
-import { collectSeries, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
+import { collectSeries, groupSeries, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
 import { gapsJob, ignoreOnlineEntry, refreshOnlineGaps, stopOnlineGaps, type Lane } from '../services/gapsOnline'
+import { filmSagasOf, sagaGaps, withoutSagas } from '../services/sagas'
+import { hasTmdbKey } from '../services/tmdb'
 import { syncAge } from '../services/household'
 import { myPlatforms, saveSetting, settings } from '../services/settings'
 import { byName, onlineGaps, wishFromEntry, type OnlineEntry, type OnlineGaps } from '../lib/gapsOnline'
@@ -29,7 +32,13 @@ const universeOrder = useUniverseOrder()
 // À consulter avant d'aller en brocante ; le mode Brocante te signale aussi un objet qui complète une série.
 
 const all = useAllItems()
-const everySeries = computed(() => collectSeries(all.value, settings.seriesTotals))
+/** Sagas dont les films sont connus (TMDB) : leurs vrais titres, à la place des numéros. */
+const sagas = computed(() => sagaGaps(all.value, toRaw(settings.gapsOnline).lists, settings.gapsIgnored))
+const everySeries = computed(() =>
+  withoutSagas(collectSeries(all.value, settings.seriesTotals), sagas.value).map((s) =>
+    s.suggested && !s.source ? { ...s, source: settings.gapsOnline.totalsFrom?.[s.key]?.source ?? 'Wikidata' } : s,
+  ),
+)
 const allSeries = computed(() => followedOnly(everySeries.value, settings.releasesIgnored))
 // Filtre par univers (revue du 17/12/2026). Lot F (19/12/2026) : jeux vidéo et musique en plus, trouvés en ligne.
 const media = kept('media', ref<MediaKind | 'any'>('any'))
@@ -38,7 +47,10 @@ const gapUniverses = computed(() => universeOrder.value.filter((m) => UNIVERSES.
 /** Séries de jeux et discographies (dernière recherche en ligne), comparées à ta collection. */
 const allOnline = computed(() =>
   // toRaw : réglage toujours remplacé en entier, inutile de surveiller chacun de ses titres (lent).
-  followedOnly(onlineGaps(all.value, toRaw(settings.gapsOnline), settings.gapsIgnored, myPlatforms()), settings.releasesIgnored),
+  followedOnly(
+    [...onlineGaps(all.value, toRaw(settings.gapsOnline), settings.gapsIgnored, myPlatforms()), ...sagas.value],
+    settings.releasesIgnored,
+  ),
 )
 /** Manques par univers, affichés dans les pastilles. Un univers sans manque garde sa pastille (sans nombre) :
  *  on peut le choisir pour y lancer « Chercher en ligne » seul (21/12/2026). */
@@ -100,6 +112,12 @@ function searchOnline() {
 const searchLabel = computed(() =>
   media.value === 'any' ? t('Chercher en ligne') : t('Chercher en ligne : {label}', { label: mediaInfo(media.value).label }),
 )
+/** Sagas de films sans clé TMDB : leurs titres manquants restent proposés, avec la clé à saisir. */
+const sagasNeedKey = computed(() => !hasTmdbKey() && filmSagasOf(groupSeries(all.value)).length > 0)
+const keyAsked = ref(false)
+watch(hasTmdbKey, (key) => {
+  if (key && keyAsked.value && navigator.onLine && !job.running) void refreshOnlineGaps(all.value, { scope: 'video' })
+})
 /** Progression d'une file, ex. « 12 / 80 ». */
 const laneText = (l: Lane | null) => (l ? `${l.done} / ${l.total}` : '')
 
@@ -310,6 +328,12 @@ useMood(() => (job.running ? 'search' : !allSeries.value.length && !allOnline.va
           </p>
           <progress :value="job.music.done" :max="job.music.total || 1"></progress>
         </template>
+        <template v-if="job.films">
+          <p class="small">
+            <strong>{{ t('Films et séries (TMDB, TVmaze)') }}</strong> · {{ laneText(job.films) }}
+          </p>
+          <progress :value="job.films.done" :max="job.films.total || 1"></progress>
+        </template>
         <template v-if="job.releases">
           <p class="small">
             <strong>{{ t('Nouveautés de tes séries') }}</strong>
@@ -373,6 +397,12 @@ useMood(() => (job.running ? 'search' : !allSeries.value.length && !allOnline.va
 
     <section v-for="g in groups" :key="g.media.id" class="stack">
       <h2><Icon :name="g.media.icon" /> {{ g.media.label }}</h2>
+      <template v-if="g.media.id === 'video' && sagasNeedKey">
+        <button type="button" class="btn btn-small" :aria-expanded="keyAsked" @click="keyAsked = !keyAsked">
+          <Icon name="key" /> {{ t('Titres des films qui manquent') }}
+        </button>
+        <KeyPrompt v-if="keyAsked" service="tmdb" :why="t('Le vrai titre de chaque film qui manque à tes sagas.')" />
+      </template>
       <!-- Carte compacte (18/12/2026) : nom et auteur sur une ligne, les manques, puis ce que tu as et le total. -->
       <article v-for="s in g.series" :key="s.key" class="card serie">
         <span class="title-row">
@@ -429,7 +459,7 @@ useMood(() => (job.running ? 'search' : !allSeries.value.length && !allOnline.va
             :aria-label="t('Nombre total de {units} de {name}', { units: unitsOf(s).many, name: s.name })"
             @change="setTotal(s, ($event.target as HTMLInputElement).value)"
           />
-          <span v-if="s.suggested" class="source">Wikidata</span>
+          <span v-if="s.suggested" class="source">{{ s.source }}</span>
         </label>
       </article>
       <!-- Séries de jeux et discographies : les titres qui manquent ; ☆ pour les mettre dans tes envies, ✕ pour les écarter. -->
@@ -467,6 +497,7 @@ useMood(() => (job.running ? 'search' : !allSeries.value.length && !allOnline.va
           <button v-if="shown(l).length < l.missing.length" type="button" class="title-tag more" @click="open(l)">
             +{{ l.missing.length - shown(l).length }}
           </button>
+          <span v-if="l.media === 'video'" class="source">TMDB</span>
         </span>
       </article>
     </section>
@@ -550,6 +581,9 @@ useMood(() => (job.running ? 'search' : !allSeries.value.length && !allOnline.va
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 2px;
+}
+.titles .source {
+  align-self: center;
 }
 .title-tag {
   display: inline-flex;

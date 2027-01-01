@@ -91,4 +91,24 @@ describe('photo : musique, livres, films', () => {
     expect(alreadyOwnedItem(mine, 'livre', seen)).toBeUndefined()
     expect(alreadyOwnedItem(mine, 'livre', { ...seen, volume: 1 })).toBeTruthy()
   })
+  it('tome déjà possédé sous un autre titre : reconnu par sa série et son numéro, chez le même auteur', () => {
+    const mine = [{ media: 'livre', title: 'TEST Saga T03', artist: 'Ana Ruiz', series: 'TEST Saga', volume: 3 }] as Cd[]
+    const tome = { title: 'Une vérité', creator: 'Ana Ruiz', series: 'TEST Saga', volume: 3 }
+    expect(alreadyOwnedItem(mine, 'livre', tome)).toBeTruthy()
+    expect(alreadyOwnedItem(mine, 'livre', { ...tome, volume: 4 })).toBeUndefined()
+    expect(alreadyOwnedItem(mine, 'livre', { ...tome, creator: 'Paul Tobin' })).toBeUndefined()
+  })
+  const emptyVideo = {
+    ...draftForPhotoItem({ seen: { title: 'x', confidence: 'haute' }, candidates: [] }, 'video'),
+    status: 'identifie' as const,
+  }
+  it('saison lue sur une photo : son numéro est dans le titre, comme par code-barres', () => {
+    const chosen = {
+      key: 'tmdb:tv:1',
+      enriched: true,
+      draft: { ...emptyVideo, media: 'video' as const, title: 'TEST Série', series: 'TEST Série', genres: ['Série TV'] },
+    }
+    const seen = { title: 'TEST Série', volume: 2, confidence: 'haute' as const }
+    expect(draftForPhotoItem({ seen, candidates: [], chosen }, 'video')).toMatchObject({ title: 'TEST Série, saison 2', volume: 2 })
+  })
 })

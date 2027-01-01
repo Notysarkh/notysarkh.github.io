@@ -35,7 +35,7 @@ export const enrichProgress = computed<JobLine | null>(() => {
 /** « Chercher en ligne » de Mes manques, ou null si rien ne tourne (ou une courte recherche lancée par l'appli après un ajout). */
 export const gapsProgress = computed<JobLine | null>(() => {
   if (!gapsJob.running) return null
-  const p = sum([gapsJob.wikidata, gapsJob.music])
+  const p = sum([gapsJob.wikidata, gapsJob.music, gapsJob.films])
   if (gapsJob.auto && p.total < LONG_ENOUGH) return null
   return { ...p, text: p.total ? t('Mes manques : {done} / {total}', p) : t('Mes manques : en cours…') }
 })

@@ -254,6 +254,19 @@
 - Coffrets et séries gardent l'année de l'édition : aucune base libre ne date chaque saison.
 - Films déjà dans la collection : `needsFilmYear` ne vise que les fiches BnF sans TMDB dont les deux années sont égales. « À remplir » les corrige une fois (`infoSearched.filmYear`).
 
+## Sagas et séries (revue du 01/01/2027)
+
+- Saison d'une notice BnF : lue dans `200 $h`, `$i` ou `$e` (chiffre, ordinal, chiffre romain). Plusieurs saisons = coffret avec `seasons`. « Volume 2 » d'un film n'est pas une saison.
+- Recherche TMDB d'une fiche : une série par son nom (jamais un film), un film par son titre (jamais par le nom de sa saga).
+- « Déjà dans ta collection » : un livre par sa série, son numéro et son auteur ; un film de saga aussi s'il est dans un coffret.
+- Même série : une seule règle, `sameSeries` (`lib/releases.ts`), aussi en Brocante.
+- **Choix de l'utilisateur** : tout faire avant la prochaine version Android (affichage, ordre et Mes manques ensemble).
+- Collection, tri par titre (et par auteur pour les livres) : une série de 2 objets ou plus reste entière, dans l'ordre des numéros, à la place de son nom (livres par auteur : chez son auteur le plus fréquent), comme sur l'étagère.
+- Saga de films dans Mes manques (`services/sagas.ts`) : liste TMDB gardée dans `gapsOnline.lists` (clé = celle de la série). Un film est reconnu par son identifiant, son titre ou son année ; le numéro ne sert que s'il suit l'ordre de sortie (« Star Wars 4 » est sorti en premier). Une envie de film de saga n'a donc pas de numéro, mais un `tmdbId`. Sans clé, les numéros restent. Un film seul, n° 1 de sa saga, n'ouvre pas de carte.
+- Ce qui vient de TMDB dans `gapsOnline` est oublié à 5 mois (`forgetOldSagas`) et redemandé à la recherche suivante.
+- Coffret de films sans liste en ligne : numéros écrits dans les titres de ses films, sinon les premiers de la saga (hypothèse).
+- Deux séries du même nom (`lib/seriesKind.ts`) : séparées seulement si c'est sûr (film identifié et série TV ; romans et BD sans auteur commun). La première arrivée garde sa clé, donc ses réglages.
+
 ## Acteurs et synopsis des films (01/01/2027)
 
 - **Choix de l'utilisateur** : option B, acteurs, durée et synopsis replié. Écartées : les acteurs seuls (A), la fiche complète avec scénario, musique, pays et les autres univers (C).

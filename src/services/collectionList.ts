@@ -1,10 +1,11 @@
-import { titleSortKey } from '../classification/engine'
+import { byVolume, seriesSortKey, titleSortKey } from '../classification/engine'
 import type { Cd, CdStatus, PileStatus, PlayStatus } from '../db/types'
-import type { MediaKind } from '../lib/media'
+import { mediaOf, type MediaKind } from '../lib/media'
 import { isDigitalOnly } from '../lib/digital'
 import { externalScore } from '../lib/scores'
 import { hasTag } from '../lib/tags'
 import { withoutBarcode } from './collection'
+import { groupSeries, mostCommon, seriesNameOf } from './gaps'
 import { pileOf } from './pile'
 import { estimatedValue } from './prices'
 
@@ -66,6 +67,29 @@ export function sortItems(list: Cd[], sort: CollectionSort, shelfOrder = (cd: Cd
     collator.compare(titles.get(a.id)!, titles.get(b.id)!) ||
     (a.year ?? 0) - (b.year ?? 0) ||
     (a.platform ?? '').localeCompare(b.platform ?? '')
+  // Une série (2 objets ou plus) reste entière et dans l'ordre de ses numéros, comme sur l'étagère (01/01/2027) :
+  // par titre, à la place de son nom ; livres par auteur, chez son auteur le plus fréquent, à la date de son premier tome.
+  const places = new Map<string, { key: string; name: string; author: string; year: number }>()
+  const inSeries = sort === 'titre' || (sort === 'artiste' && !list.some((cd) => mediaOf(cd) !== 'livre'))
+  for (const { key, items } of inSeries ? groupSeries(list) : []) {
+    if (items.length < 2) continue
+    const years = items.flatMap((cd) => cd.year ?? [])
+    const place = {
+      key,
+      name: seriesSortKey(seriesNameOf(items)),
+      author: mostCommon(items.map((cd) => cd.artistSort)) ?? items[0].artistSort,
+      year: years.length ? Math.min(...years) : 0,
+    }
+    for (const cd of items) places.set(cd.id, place)
+  }
+  const placeOf = (cd: Cd) => places.get(cd.id) ?? { key: cd.id, name: titles.get(cd.id)!, author: cd.artistSort, year: cd.year ?? 0 }
+  const grouped = (between: (a: ReturnType<typeof placeOf>, b: ReturnType<typeof placeOf>) => number) => (a: Cd, b: Cd) => {
+    const [x, y] = [placeOf(a), placeOf(b)]
+    if (x.key === y.key) return byVolume(a, b)
+    // Même nom et même année : les séries d'abord, puis les objets seuls.
+    const alone = (cd: Cd) => (places.has(cd.id) ? 0 : 1)
+    return between(x, y) || alone(a) - alone(b) || (alone(a) ? byTitle(a, b) : collator.compare(x.key, y.key))
+  }
   /** Du plus grand au plus petit ; les objets sans valeur à la fin, par titre. */
   const descending = (valueOf: (cd: Cd) => number | undefined) => {
     const values = new Map(list.map((cd) => [cd.id, valueOf(cd)]))
@@ -76,8 +100,8 @@ export function sortItems(list: Cd[], sort: CollectionSort, shelfOrder = (cd: Cd
     }
   }
   const compare: Record<CollectionSort, () => (a: Cd, b: Cd) => number> = {
-    titre: () => byTitle,
-    artiste: () => (a, b) => collator.compare(a.artistSort, b.artistSort) || (a.year ?? 0) - (b.year ?? 0) || byTitle(a, b),
+    titre: () => grouped((a, b) => collator.compare(a.name, b.name) || a.year - b.year),
+    artiste: () => grouped((a, b) => collator.compare(a.author, b.author) || a.year - b.year || collator.compare(a.name, b.name)),
     recent: () => (a, b) => b.createdAt - a.createdAt,
     note: () => descending((cd) => cd.rating),
     prix: () => descending((cd) => estimatedValue(cd)?.value),

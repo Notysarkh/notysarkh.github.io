@@ -151,4 +151,13 @@ describe('CSV de tous les univers', () => {
     // Réimporter le même fichier ne change rien.
     expect((await importCsv(new File([csv], 'export.csv'))).unchanged).toBe(2)
   })
+
+  it('coffret de série : ses saisons font l’aller-retour (sans elles, Mes manques les réclame)', async () => {
+    await db.cds.clear()
+    await db.cds.add(base({ id: 'v1', media: 'video', title: 'TEST Coffret', series: 'TEST Série', boxSet: true, seasons: [1, 2, 3] }))
+    const csv = await buildCsv()
+    await db.cds.clear()
+    await importCsv(csv)
+    expect((await db.cds.toArray())[0]).toMatchObject({ boxSet: true, seasons: [1, 2, 3] })
+  })
 })

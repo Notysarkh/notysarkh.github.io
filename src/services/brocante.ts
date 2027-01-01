@@ -20,6 +20,7 @@ import { matchWish, removeWish, sameCreator, workKey, type Wish } from './wishli
 import { gapForItem, type ItemGap } from './gaps'
 import { onlineGapForItem, onlineGaps } from '../lib/gapsOnline'
 import { followedOnly } from '../lib/releases'
+import { missingInSaga, sagaGaps } from './sagas'
 import { myPlatforms, settings } from './settings'
 import { t } from '../i18n'
 import type { Country } from '../lib/region'
@@ -85,7 +86,10 @@ function onlineGapOf(all: Cd[], draft: Pick<CdDraft, 'title' | 'artist'>, media:
 /** Cet objet appartient-il à une de tes séries numérotées ? (rien pour une série que tu ne suis plus) */
 function seriesGapOf(all: Cd[], draft: CdDraft, media: MediaKind | undefined): ItemGap | undefined {
   const gap = gapForItem(all, draft, media)
-  return gap && followedOnly([gap.series], settings.releasesIgnored).length ? gap : undefined
+  if (!gap || !followedOnly([gap.series], settings.releasesIgnored).length) return undefined
+  // Saga dont les films sont connus : le film lui-même compte, pas son numéro (« Star Wars 4 » est sorti en premier).
+  const completes = media === 'video' ? missingInSaga(gap.series.key, draft, sagaGaps(all, settings.gapsOnline.lists, [])) : undefined
+  return completes === undefined ? gap : { ...gap, completes }
 }
 
 /** J'ai déjà cet objet précis (un exemplaire numérique n'en est pas un double). */

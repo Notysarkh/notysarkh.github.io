@@ -89,6 +89,7 @@ const keyOf = (r: Row) => ({
   title: titleOf(r),
   platform: r.platform,
   creator: creatorOf(r),
+  series: r.chosen?.draft.series,
   volume: (r.chosen && volumeOf(r.chosen.draft)) ?? r.seen.volume,
 })
 

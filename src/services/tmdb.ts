@@ -41,6 +41,8 @@ export interface TmdbResult {
   title: string
   originalTitle?: string
   year?: number
+  /** Date de sortie (« 2001-11-16 »). */
+  date?: string
   genres: string[]
   posterUrl?: string
   overview?: string
@@ -91,6 +93,7 @@ function toResult(r: RawResult, kind: 'movie' | 'tv', names: Map<number, string>
     title: (r.title ?? r.name ?? '').trim(),
     originalTitle: r.original_title ?? r.original_name,
     year: date ? Number(date.slice(0, 4)) || undefined : undefined,
+    ...(date ? { date } : {}),
     genres: [...(kind === 'tv' ? ['Série TV'] : []), ...(r.genre_ids ?? []).map((id) => names.get(id)).filter((n): n is string => !!n)],
     posterUrl: r.poster_path ? `https://image.tmdb.org/t/p/w185${r.poster_path}` : undefined,
     overview: r.overview,

@@ -334,6 +334,16 @@ const COLUMNS: Column[] = [
     set: (d, v) => (d.contents = list(v).length ? list(v) : undefined),
   },
   {
+    header: 'Saisons du coffret',
+    get: (c) => listCell((c.seasons ?? []).map(String)),
+    set: (d, v) => {
+      const seasons = list(v)
+        .map(Number)
+        .filter((n) => Number.isInteger(n) && n >= 0)
+      d.seasons = seasons.length ? seasons : undefined
+    },
+  },
+  {
     header: 'Sans boîte',
     get: (c) => (c.noBox ? 'oui' : 'non'),
     set: (d, v) => setFlag(d, 'noBox', v),

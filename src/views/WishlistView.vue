@@ -69,6 +69,7 @@ const foundShown = computed(() => (filter.value === 'any' ? found.value : found.
 const bySeries = (a: Wish, b: Wish) =>
   (a.series ?? a.title).localeCompare(b.series ?? b.title, 'fr') ||
   (a.volume ?? 0) - (b.volume ?? 0) ||
+  (a.series && b.series ? (a.year ?? 0) - (b.year ?? 0) : 0) ||
   a.title.localeCompare(b.title, 'fr')
 const groups = computed(() =>
   universeOrder.value

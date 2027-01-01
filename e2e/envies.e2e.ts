@@ -261,6 +261,13 @@ test('saga de films : tous les films sortis d’un coup ; sans clé TMDB, le bou
   await expect(page.locator('.result .title')).toHaveText(['TEST Saga', 'TEST Autre nom'])
   await page.getByRole('button', { name: 'Ajouter 2 envies' }).click()
   await expect(page.getByRole('tab', { name: 'Ma liste (2)' })).toBeVisible()
+  // Un film déjà dans un coffret n'est pas coché.
+  await setSetting(page, 'wishlist', [])
+  await fill(page, [item('c1', 'TEST Coffret', { media: 'video', series: 'TEST Héros', boxSet: true, contents: ['TEST Autre nom'] })])
+  await search()
+  await page.getByRole('button', { name: /Saga TEST Héros.*2 films/ }).click()
+  await expect(page.getByText('Déjà dans ta collection')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Ajouter 1 envie' })).toBeVisible()
 })
 
 test('série TV : ses saisons diffusées d’un coup, sauf celle d’un coffret que tu as', async ({ page }) => {

@@ -23,15 +23,19 @@ export interface OnlineEntry {
   year?: number
   /** Jeux : consoles connues (vide = inconnues). */
   platforms?: Platform[]
+  /** Films : affiche. */
+  coverUrl?: string
 }
 
-/** Une série de jeux ou la discographie d'un artiste. */
+/** Une série de jeux, la discographie d'un artiste ou une saga de films (services/sagas.ts). */
 export interface OnlineList {
-  /** « jeu:Q12393 » ou « cd:<identifiant MusicBrainz de l'artiste> ». */
+  /** « jeu:Q12393 », « cd:<identifiant MusicBrainz de l'artiste> », ou la clé de la saga (« video:harry potter »). */
   key: string
-  media: 'jeu' | 'cd'
+  media: 'jeu' | 'cd' | 'video'
   name: string
   entries: OnlineEntry[]
+  /** Films : date de la réponse de TMDB (gardée 6 mois au plus). */
+  at?: number
 }
 
 export interface GapsOnline {
@@ -39,6 +43,8 @@ export interface GapsOnline {
   at: number
   /** Nombre total de tomes suggéré (clé : « livre:thorgal », comme les totaux que tu indiques). */
   totals: Record<string, number>
+  /** Séries TV : la base qui a donné leur nombre de saisons, et quand. */
+  totalsFrom?: Record<string, { source: 'TMDB' | 'TVmaze'; at: number }>
   lists: OnlineList[]
   /** Musique : date de la dernière vérification de chaque artiste (nom simplifié), trouvé ou non. Évite de tout redemander. */
   checked?: Record<string, number>
@@ -47,7 +53,7 @@ export interface GapsOnline {
 /** Les manques d'une liste, comparée à ta collection. */
 export interface OnlineGaps {
   key: string
-  media: 'jeu' | 'cd'
+  media: 'jeu' | 'cd' | 'video'
   name: string
   /** Titres que tu as (parmi ceux retenus). */
   owned: number
@@ -351,6 +357,8 @@ export function onlineGaps(all: Cd[], online: Pick<GapsOnline, 'lists'>, ignored
   }
   const out: OnlineGaps[] = []
   for (const list of online.lists) {
+    // Les sagas de films se comparent à part (services/sagas.ts).
+    if (list.media === 'video') continue
     const mine =
       list.media === 'jeu'
         ? gameKeys
@@ -374,6 +382,15 @@ export function onlineGaps(all: Cd[], online: Pick<GapsOnline, 'lists'>, ignored
 
 /** L'envie créée depuis un manque (étoile) : le jeu sur la console affichée, ou l'album de cet artiste. */
 export function wishFromEntry(list: Pick<OnlineGaps, 'media' | 'name'>, e: OnlineEntry, platform?: Platform) {
+  if (list.media === 'video')
+    return {
+      media: list.media,
+      title: e.title,
+      series: list.name,
+      tmdbId: `movie:${e.id}`,
+      ...(e.year ? { year: e.year } : {}),
+      ...(e.coverUrl ? { coverUrl: e.coverUrl } : {}),
+    }
   return list.media === 'jeu'
     ? { media: list.media, title: e.title, ...(platform ? { platform } : {}) }
     : { media: list.media, title: e.title, creator: list.name, mbReleaseGroupId: e.id }
@@ -391,5 +408,5 @@ export function onlineGapForItem(
       (media === 'jeu' || normalizeText(g.name) === normalizeText(draft.artist ?? '')) &&
       g.missing.some((e) => sameTitle(draft.title, e)),
   )
-  return hit && { name: hit.name, media: hit.media }
+  return hit && { name: hit.name, media }
 }

@@ -106,6 +106,7 @@ async function start() {
   }, 1500)
   // Infos de TMDB : rafraîchies à 5 mois, effacées à 6 (ses conditions).
   setTimeout(() => void import('./services/filmDetails').then((m) => m.keepTmdbFresh()).catch(() => {}), 4000)
+  setTimeout(() => void import('./services/sagas').then((m) => m.forgetOldSagas()).catch(() => {}), 4000)
   // Valeur de la collection relevée chaque mois (courbe des Statistiques).
   startValueHistory()
   // Lecture sans clé PaddleOCR retirée (13/12/2026) : son moteur et ses modèles (≈ 25 Mo) libèrent la place.

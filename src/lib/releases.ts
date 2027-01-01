@@ -1,5 +1,6 @@
 import type { Cd, CdDraft } from '../db/types'
 import { mediaOf } from './media'
+import { isTv } from './seriesKind'
 import { normalizeText, remembering } from './text'
 import { sparqlString, titleKey } from './gapsOnline'
 
@@ -70,7 +71,7 @@ export function followedSeries(
     if (s.media !== 'livre' && s.media !== 'video') continue
     // 2 numéros différents (ou un coffret de 2 saisons) : une série que tu suis vraiment.
     if (s.owned.length < 2) continue
-    const tv = s.media === 'video' && s.items.some((c) => c.genres.includes('Série TV') || c.seasons?.length)
+    const tv = s.media === 'video' && s.items.some(isTv)
     out.push({
       key: s.key,
       media: s.media,
@@ -391,6 +392,8 @@ export function wishFromRelease(r: Release, units: { volume: string; season: str
     title: r.title || numbered,
     ...(r.creator ? { creator: r.creator } : {}),
     ...(r.barcode ? { barcode: r.barcode } : {}),
+    // Le numéro aussi : reconnu en brocante dans toutes ses éditions, et par l'étoile des numéros de Mes manques.
+    ...(r.number ? { series: r.seriesName, volume: r.number } : {}),
     ...(r.title && r.number ? { note: numbered } : {}),
   }
 }

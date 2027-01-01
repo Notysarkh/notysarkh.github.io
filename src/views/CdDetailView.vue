@@ -31,9 +31,11 @@ import { useThemes } from '../composables/useThemes'
 import { hasDigital, digitalBadge, isDigitalOnly } from '../lib/digital'
 import { mediaOf } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
+import { seriesText } from '../lib/seriesKind'
 import { streamMedia } from '../lib/streaming'
 import { shown, plural, t } from '../i18n'
 import { leaveItemTo } from '../services/screenState'
+import { saveSetting } from '../services/settings'
 import { tooOldForCode } from '../services/missingInfo'
 
 // Fiche d'un objet : lecture d'abord (« Où il est » en haut), formulaire derrière « Modifier ».
@@ -235,6 +237,12 @@ function openStream() {
 }
 
 const { themeOf } = useThemes(() => (live.value ? mediaOf(live.value) : 'cd'))
+/** La Collection s'ouvre sur l'univers de la fiche, même atteinte depuis un autre (Mes manques, recherche de l'accueil). */
+function showUniverse() {
+  if (live.value) void saveSetting('lastMedia', mediaOf(live.value))
+}
+/** La série de la fiche affichée (le formulaire la montre pendant une modification). */
+const series = computed(() => (edited.value && !editing.value ? seriesText(edited.value) : undefined))
 /** Infos utiles en lecture (le formulaire complet reste derrière « Modifier »). */
 const readInfo = computed(() => {
   const cd = live.value
@@ -243,6 +251,8 @@ const readInfo = computed(() => {
     { label: mediaOf(cd) === 'cd' ? t('Label') : t('Éditeur'), value: cd.label },
     // Jeux vidéo : la console remplace le thème.
     mediaOf(cd) === 'jeu' ? { label: t('Console'), value: platformLabel(cd.platform) } : { label: t('Thème'), value: themeOf(cd).name },
+    // Coffret de films : ses films (les saisons d'une série TV sont sous le titre).
+    { label: t('Dans le coffret'), value: cd.boxSet && !cd.seasons?.length ? cd.contents?.join(', ') : undefined },
     { label: t('Genres'), value: [...cd.genres, ...cd.styles].join(', ') },
     { label: t('Code-barres'), value: cd.barcode },
     { label: t('Notes'), value: cd.notes },
@@ -320,6 +330,10 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
             {{ shown(edited.artist) }}<template v-if="edited.year"> · {{ edited.year }}</template
             ><template v-if="live?.durationMin"> · {{ fmtMinutes(live.durationMin) }}</template>
           </p>
+          <!-- Sa série ou sa saga : un appui la montre entière, dans l'ordre. -->
+          <RouterLink v-if="series" :to="{ path: '/collection', query: { q: series.name } }" class="series-link" @click="showUniverse">
+            {{ series.name }}<template v-if="series.number"> · {{ series.number }}</template>
+          </RouterLink>
           <StatusBadge :status="edited.status" />
           <span v-if="live?.digital" class="badge badge-info digital-badge"><Icon name="cloud" /> {{ digitalBadge(live) }}</span>
         </div>
@@ -384,7 +398,8 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
           <dt>{{ t('Acteurs') }}</dt>
           <dd>
             <template v-for="(a, i) in live.actors" :key="a"
-              ><template v-if="i">, </template><RouterLink :to="{ path: '/collection', query: { q: a } }">{{ a }}</RouterLink></template
+              ><template v-if="i">, </template
+              ><RouterLink :to="{ path: '/collection', query: { q: a } }" @click="showUniverse">{{ a }}</RouterLink></template
             >
           </dd>
         </template>
@@ -625,6 +640,16 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
 }
 h1 {
   margin: 0;
+}
+/* Assez haut pour le pouce, sans écarter les lignes. */
+.series-link {
+  display: inline-block;
+  padding: 8px 6px;
+  margin: -8px 0 0;
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
 }
 .head p {
   margin: 4px 0 8px;

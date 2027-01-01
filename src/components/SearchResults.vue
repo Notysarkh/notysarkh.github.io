@@ -4,14 +4,14 @@ import type { Candidate, Digital, MusicFormat, Platform, VideoFormat } from '../
 import { isOne, plural, shown, t } from '../i18n'
 import { boardInfoText } from '../lib/boardGames'
 import { hasDigital } from '../lib/digital'
-import { mediaInfo, type MediaKind } from '../lib/media'
+import { mediaInfo, mediaOf, type MediaKind } from '../lib/media'
 import { MUSIC_FORMAT_LABELS } from '../lib/musicFormats'
 import { platformLabel } from '../lib/platforms'
 import { sourceLabel } from '../lib/sources'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { addPicked, removeAdded } from '../services/addPicked'
 import { useAllItems } from '../services/allItems'
-import { ownedFinder } from '../services/photoItems'
+import { key, ownedFinder } from '../services/photoItems'
 import { kept } from '../services/screenState'
 import { completeSeries, filmSagas, ownsSeason, seriesIn, tvSeries, type FoundSeries } from '../services/seriesSearch'
 import { hasTmdbKey } from '../services/tmdb'
@@ -121,14 +121,25 @@ const picked = computed(() => list.value.filter((c) => checked.value.includes(c.
 
 const all = useAllItems()
 const isOwned = computed(() => ownedFinder(all.value, props.media))
+/** Films de tes coffrets : une saga ne les coche pas. */
+const boxed = computed(
+  () => new Set(all.value.filter((c) => mediaOf(c) === 'video' && !c.seasons?.length).flatMap((c) => (c.contents ?? []).map(key))),
+)
 const owned = computed(
   () =>
     new Set(
       list.value
         .filter(
           (c) =>
-            isOwned.value({ title: c.draft.title, platform: c.draft.platform, creator: c.draft.artist, volume: c.draft.volume }) ||
-            (!!series.value?.tv && ownsSeason(all.value, c.draft)),
+            isOwned.value({
+              title: c.draft.title,
+              platform: c.draft.platform,
+              creator: c.draft.artist,
+              series: c.draft.series,
+              volume: c.draft.volume,
+            }) ||
+            (!!series.value?.tv && ownsSeason(all.value, c.draft)) ||
+            (!!series.value && !series.value.tv && props.media === 'video' && boxed.value.has(key(c.draft.title))),
         )
         .map((c) => c.key),
     ),

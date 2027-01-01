@@ -25,10 +25,12 @@ import {
 import { ignoreKey } from '../lib/releases'
 import { normalizeText } from '../lib/text'
 import { Throttle, throttledJson } from '../lib/throttle'
-import { collectSeries, GAP_MEDIA, seriesKeyOf } from './gaps'
+import { collectSeries, groupSeries } from './gaps'
 import * as mb from './musicbrainz'
 import { checkReleases } from './releases'
+import { fetchSaga, fetchSeasons, filmSagasOf, tvShowsOf } from './sagas'
 import { saveSetting, settings } from './settings'
+import { hasTmdbKey } from './tmdb'
 
 // Mes manques : la recherche en ligne (bouton « Chercher en ligne »). Sans clé : Wikidata et MusicBrainz.
 // Le résultat est gardé sur le téléphone (réglage « gapsOnline ») ; rien n'est ajouté aux fiches.
@@ -56,8 +58,11 @@ const SERIES_CHUNK = 5
 const gameTitles = (all: Cd[]) => [...new Set(ownedGames(all).map((g) => g.title.trim()))]
 
 /** Clés des séries (livres, films) de ces fiches. */
-const seriesKeysOf = (items: Cd[]) =>
-  new Set(items.filter((c) => GAP_MEDIA.includes(mediaOf(c)) && c.series?.trim()).map((c) => seriesKeyOf(mediaOf(c), c.series!)))
+function seriesKeysOf(all: Cd[], items: Cd[]) {
+  const ids = new Set(items.map((c) => c.id))
+  const groups = groupSeries(all.some((c) => ids.has(c.id)) ? all : [...all, ...items])
+  return new Set(groups.filter((g) => g.items.some((c) => ids.has(c.id))).map((g) => g.key))
+}
 /** Série ou artiste que tu ne suis plus. */
 const unfollowed = (key: string) => settings.releasesIgnored.includes(ignoreKey.series(key))
 
@@ -126,6 +131,8 @@ export const gapsJob = reactive({
   wikidata: null as Lane | null,
   /** Musique (MusicBrainz) : artistes vérifiés / à vérifier. */
   music: null as Lane | null,
+  /** Sagas de films (TMDB, avec la clé) et saisons des séries TV (TMDB ou TVmaze). */
+  films: null as Lane | null,
   /** Nouveautés de tes séries en cours de vérification. */
   releases: false,
   /** Hors connexion : le travail attend le retour du réseau. */
@@ -210,6 +217,7 @@ export function refreshOnlineGaps(all: Cd[], options: RefreshOptions = {}): Prom
     scope,
     wikidata: null,
     music: null,
+    films: null,
     releases: false,
     waiting: false,
     resumed: !!options.resume,
@@ -236,7 +244,7 @@ export function refreshOnlineGaps(all: Cd[], options: RefreshOptions = {}): Prom
       // Arrêté ou fini : pas de reprise automatique. (Appli fermée en route : on n'arrive pas ici, la reprise reste prévue.)
       if (!auto) remember(null)
       running = null
-      Object.assign(gapsJob, { running: false, wikidata: null, music: null, releases: false, waiting: false })
+      Object.assign(gapsJob, { running: false, wikidata: null, music: null, films: null, releases: false, waiting: false })
     })
   return running
 }
@@ -277,7 +285,7 @@ async function doRefresh(all: Cd[], scope: GapsScope, now: number, { delays, add
   // « En ligne : hier » parle d'une recherche sur toute la collection.
   const save = (patch: Partial<GapsOnline>) =>
     saveSetting('gapsOnline', JSON.parse(JSON.stringify({ ...settings.gapsOnline, ...patch, ...(added ? {} : { at: now }) })))
-  const seriesKeys = seriesKeysOf(added ?? [])
+  const seriesKeys = added ? seriesKeysOf(all, added) : new Set<string>()
   const books = bookSeries(all).filter((s) => !added || (seriesKeys.has(s.key) && !unfollowed(s.key)))
 
   const doBooks = inScope(scope, 'livre')
@@ -298,11 +306,13 @@ async function doRefresh(all: Cd[], scope: GapsScope, now: number, { delays, add
     }
     if (doBooks) {
       const totals = await fetchTotals(books, ask).catch((e) => (fail(e), settings.gapsOnline.totals))
-      await save({ totals: added ? { ...settings.gapsOnline.totals, ...totals } : totals })
+      // Les saisons des séries TV sont cherchées à part (films, plus bas).
+      const seasons = Object.fromEntries(Object.entries(settings.gapsOnline.totals).filter(([k]) => k.startsWith('video:')))
+      await save({ totals: added ? { ...settings.gapsOnline.totals, ...totals } : { ...totals, ...seasons } })
     }
     if (doGames && !stop) {
       const games = await fetchGameSeries(all, ask, (n) => (lane.total += n), added).catch((e) => (fail(e), undefined))
-      if (games) await save({ lists: [...games, ...settings.gapsOnline.lists.filter((l) => l.media === 'cd')] })
+      if (games) await save({ lists: [...games, ...settings.gapsOnline.lists.filter((l) => l.media !== 'jeu')] })
     }
     lane.done = lane.total
   })()
@@ -342,6 +352,50 @@ async function doRefresh(all: Cd[], scope: GapsScope, now: number, { delays, add
     if (!stop) lane.done = due.length
   })()
 
+  const films = (async () => {
+    if (!inScope(scope, 'video')) return
+    const mine = groupSeries(all).filter((g) => !added || (seriesKeys.has(g.key) && !unfollowed(g.key)))
+    // Après un ajout, la liste des films d'une saga déjà connue suffit : elle est comparée à ta collection à l'affichage.
+    const known = new Set(added ? settings.gapsOnline.lists.map((l) => l.key) : [])
+    const sagas = hasTmdbKey() ? filmSagasOf(mine).filter((g) => !known.has(g.key)) : []
+    const shows = tvShowsOf(mine)
+    if (!sagas.length && !shows.length) return
+    gapsJob.films = { done: 0, total: sagas.length + shows.length }
+    const lane = gapsJob.films
+    let failures = 0
+    /** Une série en échec garde son ancien résultat ; plusieurs de suite : le service est en panne. */
+    const each = async (groups: typeof mine, task: (g: (typeof mine)[number]) => Promise<void>) => {
+      failures = 0
+      for (const g of groups) {
+        if (shouldStop() || failures >= MAX_FAILURES_IN_A_ROW) break
+        try {
+          await withRetry(() => task(g), retry)
+          failures = 0
+        } catch (e) {
+          if (e instanceof Stopped) return
+          fail(e)
+          failures++
+        }
+        lane.done++
+      }
+    }
+    await each(sagas, async (g) => {
+      const found = await fetchSaga(g, now)
+      const others = settings.gapsOnline.lists.filter((l) => l.key !== g.key)
+      await save({ lists: found ? [...others, found] : others })
+    })
+    await each(shows, async (g) => {
+      const found = await fetchSeasons(g, now)
+      const { [g.key]: _total, ...totals } = settings.gapsOnline.totals
+      const { [g.key]: _from, ...totalsFrom } = settings.gapsOnline.totalsFrom ?? {}
+      if (found?.total) {
+        totals[g.key] = found.total
+        totalsFrom[g.key] = { source: found.source, at: now }
+      }
+      await save({ totals, totalsFrom })
+    })
+  })()
+
   // Nouveautés de tes séries (tomes, saisons, jeux, films) : revérifiées aussi, sauf pour la seule musique.
   const releases = (async () => {
     if (scope === 'cd' || (added && !seriesKeys.size)) return
@@ -350,7 +404,7 @@ async function doRefresh(all: Cd[], scope: GapsScope, now: number, { delays, add
     gapsJob.releases = false
   })()
 
-  await Promise.all([wikidata, music, releases])
+  await Promise.all([wikidata, music, films, releases])
   return error
 }
 
