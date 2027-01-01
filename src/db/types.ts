@@ -396,6 +396,9 @@ export interface Candidate {
   factors?: ConfidenceFactors
 }
 
+/** Ces résultats contiennent-ils déjà l'objet lu sur la photo ? Sinon, la recherche continue plus loin. */
+export type Sure = (found: Candidate[]) => boolean
+
 /** État d'un code-barres dans la file d'attente du scan en rafale. */
 export type ScanState =
   | 'en_attente' // pas encore cherché (ex. hors connexion)

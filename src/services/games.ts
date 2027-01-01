@@ -1,9 +1,9 @@
-import type { Candidate, CdDraft, Platform } from '../db/types'
+import type { Candidate, CdDraft, Platform, Sure } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
 import { platformFromText, platformInfo } from '../lib/platforms'
 import { normalizeText } from '../lib/text'
 import type { Priority } from '../lib/throttle'
-import { all, bnfByEan, bnfRecords, cql, first, num, type BnfRecord } from './books'
+import { all, bnfByEan, bnfUntil, cql, first, num, settled, type BnfRecord } from './books'
 import { bestRawgMatch, hasRawgKey, searchRawg, type RawgResult } from './rawg'
 import { searchWikidataGames } from './wikidata'
 
@@ -173,8 +173,9 @@ export async function enrichGame(draft: CdDraft, priority: Priority = 'normal'):
 
 /**
  * Recherche un jeu par son titre (et sa console, si tu la choisis) : RAWG (si clé) puis le catalogue de la BnF.
+ * `sure` (rangée lue sur une photo) : la BnF n'est interrogée que si les autres bases n'ont pas le titre exact.
  */
-export async function searchGames(title: string, platform?: Platform): Promise<Candidate[]> {
+export async function searchGames(title: string, platform?: Platform, sure?: Sure): Promise<Candidate[]> {
   if (!title.trim()) return []
   // Seulement les jeux (« Ressource électronique ») : sinon les livres et guides passent devant.
   // Les pré-notices des jeux récents n'ont pas cette mention : elles se trouvent par le code-barres.
@@ -182,27 +183,29 @@ export async function searchGames(title: string, platform?: Platform): Promise<C
   const words = info ? ` and bib.anywhere all ${cql(info.bnfWords ?? info.label)}` : ''
   const bnfQuery = `bib.title all ${cql(title)} and bib.anywhere all "Ressource électronique"${words}`
   const keyless = !hasRawgKey()
-  const [rawg, bnf, wd] = await Promise.allSettled([
-    searchRawg(title, platform, 'high'),
-    bnfRecords(bnfQuery, 40, 'high').then((rs) => rs.filter(isGame)),
+  const fromRecords = (records: BnfRecord[]): Candidate[] =>
+    records
+      .filter(isGame)
+      .map((r, i) => {
+        const draft = gameDraftFromBnf(r, undefined, platform)
+        draft.confidenceReasons = ['Choisi par toi dans le catalogue de la BnF']
+        return { key: `bnf:${r.ark ?? i}`, draft, enriched: !hasRawgKey() }
+      })
+      // Console choisie : seulement les jeux de cette console (ou dont la console est inconnue).
+      .filter((c) => !platform || c.draft.platform === platform)
+  const others = Promise.allSettled([
+    searchRawg(title, platform, 'high').then((list) =>
+      list.map((g): Candidate => ({ key: `rawg:${g.id}`, draft: gameDraftFromRawg(g, platform), enriched: true })),
+    ),
     keyless ? searchWikidataGames(title, platform) : Promise.resolve([] as Candidate[]),
   ])
-  const fromRawg =
-    rawg.status === 'fulfilled'
-      ? rawg.value.map((g) => ({ key: `rawg:${g.id}`, draft: gameDraftFromRawg(g, platform), enriched: true }))
-      : []
-  const fromBnf =
-    bnf.status === 'fulfilled'
-      ? bnf.value
-          .map((r, i) => {
-            const draft = gameDraftFromBnf(r, undefined, platform)
-            draft.confidenceReasons = ['Choisi par toi dans le catalogue de la BnF']
-            return { key: `bnf:${r.ark ?? i}`, draft, enriched: !hasRawgKey() }
-          })
-          // Console choisie : seulement les jeux de cette console (ou dont la console est inconnue).
-          .filter((c) => !platform || c.draft.platform === platform)
-      : []
-  const fromWd = wd.status === 'fulfilled' ? wd.value : []
+  // La BnF est lente : une rangée ne l'attend pas quand une autre base a le titre exact (c'est elle qui serait retenue).
+  const known = sure ? (await others).flatMap(settled) : []
+  if (sure?.(known)) return known
+  const good = sure && (async (records: BnfRecord[]) => sure([...known, ...fromRecords(records)]))
+  const [bnf] = await Promise.allSettled([bnfUntil(bnfQuery, 40, good).then(fromRecords)])
+  const [rawg, wd] = await others
+  const [fromRawg, fromWd, fromBnf] = [settled(rawg), settled(wd), settled(bnf)]
   if (keyless && bnf.status === 'rejected' && wd.status === 'rejected') {
     throw new Error('Aucune base de jeux ne répond pour le moment.')
   }

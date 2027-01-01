@@ -1,4 +1,4 @@
-import type { BookKind, Candidate, CdDraft } from '../db/types'
+import type { BookKind, Candidate, CdDraft, Sure } from '../db/types'
 import { bnfEanVariants, canonicalBarcode, isbn10 } from '../lib/barcode'
 import { normalizeText } from '../lib/text'
 import { Throttle, throttledJson, throttledText, type Priority } from '../lib/throttle'
@@ -18,7 +18,8 @@ import { publisherRank, sameOpening, shortTitle, type Edition } from '../lib/old
 // 3. Google Books (googleBooks.ts), avec la clé de l'utilisateur ; sans clé, son quota gratuit est souvent épuisé.
 
 const BNF_SRU = 'https://catalogue.bnf.fr/api/SRU'
-const bnfThrottle = new Throttle(300, { maxInFlight: 3 })
+// La BnF refuse parfois quelques demandes (429) quand une rangée entière est cherchée : plusieurs essais, même si tu attends.
+const bnfThrottle = new Throttle(300, { maxInFlight: 4, busyDelaysMs: { high: [1500, 3000, 5000], normal: [2000, 4000, 6000] } })
 const olThrottle = new Throttle(1000)
 
 /** Un ISBN imprimé en code-barres : EAN-13 commençant par 978 ou 979 (sauf 9790 = partitions). */
@@ -491,6 +492,23 @@ export async function bnfRecords(query: string, max: number, priority: Priority)
   return parseSru(xml).records
 }
 
+/** Notices demandées d'abord pour un objet d'une rangée lue sur une photo. */
+const BNF_FEW = 10
+
+/**
+ * Recherche par titre à la BnF. Elle met environ 0,1 s par notice envoyée (mesuré le 01/01/2027 : 5 s pour 30, 2 à 3 s
+ * pour 10). Pour une rangée lue sur une photo (`good`), dix notices sont donc demandées, puis `max` si elles ne suffisent pas.
+ */
+export async function bnfUntil(query: string, max: number, good?: (records: BnfRecord[]) => Promise<boolean>): Promise<BnfRecord[]> {
+  if (!good) return bnfRecords(query, max, 'high')
+  const few = await bnfRecords(query, BNF_FEW, 'high')
+  if (few.length < BNF_FEW || (await good(few))) return few
+  return bnfRecords(query, max, 'high').catch(() => few)
+}
+
+/** La réponse d'une base, ou rien si elle est en panne. */
+export const settled = <T>(r: PromiseSettledResult<T[]>): T[] => (r.status === 'fulfilled' ? r.value : [])
+
 /** Réponses récentes de la BnF par code-barres : la même demande (film et jeu en Brocante, code relu) ne part qu'une fois. */
 const eanAnswers = new Map<string, { at: number; records: Promise<BnfRecord[]> }>()
 const EAN_KEEP_MS = 10 * 60_000
@@ -666,13 +684,25 @@ function lastYear(r: BnfRecord): number | undefined {
   return num(first(r, '100', 'a')?.slice(13, 17)) ?? num(first(r, '100', 'a')?.slice(9, 13))
 }
 
-async function searchBnfBooks(title: string, author: string, year?: number): Promise<Candidate[]> {
+async function searchBnfBooks(
+  title: string,
+  author: string,
+  year?: number,
+  good?: (found: Candidate[]) => Promise<boolean>,
+): Promise<Candidate[]> {
   const parts = [title.trim() && `bib.title all ${cql(title)}`, author.trim() && `bib.author all ${cql(author)}`].filter(Boolean)
   if (!parts.length) return []
   if (year) parts.push(`bib.publicationdate all ${cql(String(year))}`)
+  // Dix notices seulement : toutes des livres (« a » : texte imprimé).
+  if (good) parts.push('bib.doctype any "a"')
+  const records = await bnfUntil(parts.join(' and '), 30, good && ((rs) => good(bnfBooks(rs, year))))
+  return bnfBooks(records, year)
+}
+
+function bnfBooks(records: BnfRecord[], year?: number): Candidate[] {
   // Recherche par titre : pas les journaux ni les revues (« Sunday Times » pour « Sunday »).
-  const records = (await bnfSearch(parts.join(' and '), 30, 'high')).filter((r) => r.level !== 's')
-  return records.map((r, i) => {
+  const books = records.filter((r) => isPrintedText(r) && r.level !== 's')
+  return books.map((r, i) => {
     const draft = bookDraftFromBnf(r)
     draft.confidenceReasons = ['Choisi par toi dans le catalogue de la BnF']
     // L'exemplaire en main est de cette année, comprise dans celles de la notice.
@@ -688,23 +718,47 @@ async function searchBnfBooks(title: string, author: string, year?: number): Pro
  * déjà proposé par Google. Collection française : BnF, puis Google, puis Open Library ; sinon Google d'abord.
  * `edition` (année lue sur la photo) : la BnF est aussi interrogée pour cette année, et ces notices passent devant,
  * l'éditeur lu en premier.
+ * `sure` (rangée lue sur une photo) : les deux premières bases du pays suffisent si elles ont déjà le livre. Open Library
+ * n'accepte qu'une demande par seconde, et la BnF est lente (voir `bnfUntil`).
  */
-export async function searchBooks(title: string, author: string, edition: Edition = {}): Promise<Candidate[]> {
+export async function searchBooks(title: string, author: string, edition: Edition = {}, sure?: Sure): Promise<Candidate[]> {
   if (!title.trim() && !author.trim()) return []
+  const googleAnswer = searchGoogleBooks(title, author)
+  const french = frenchFirst(settings.country)
+  const arrange = (bnf: Candidate[], google: Candidate[], ol: Candidate[]) => arrangeBooks(title, edition, bnf, google, ol, [])
+  let firstAnswer: Promise<Candidate[]> | undefined
+  if (sure && !edition.year) {
+    firstAnswer = french
+      ? searchBnfBooks(title, author, undefined, async (bnf) => sure(arrange(bnf, await googleAnswer.catch(() => []), [])))
+      : searchOpenLibrary(title, author)
+    const [first, google] = (await Promise.allSettled([firstAnswer, googleAnswer])).map(settled)
+    const found = french ? arrange(first, google, []) : arrange([], google, first)
+    if (sure(found)) return found
+  }
   const [bnf, google, ol, dated] = await Promise.allSettled([
-    searchBnfBooks(title, author),
-    searchGoogleBooks(title, author),
-    searchOpenLibrary(title, author),
+    (french && firstAnswer) || searchBnfBooks(title, author),
+    googleAnswer,
+    (!french && firstAnswer) || searchOpenLibrary(title, author),
     edition.year ? searchBnfBooks(shortTitle(title), author, edition.year) : Promise.resolve([]),
   ])
   if ([bnf, google, ol].every((r) => r.status === 'rejected') && !(dated.status === 'fulfilled' && dated.value.length))
     throw new Error('Aucune base de livres ne répond pour le moment.')
-  const ok = (r: PromiseSettledResult<Candidate[]>) => (r.status === 'fulfilled' ? r.value : [])
-  if (![bnf, google, ol, dated].some((r) => ok(r).length)) {
+  if (![bnf, google, ol, dated].some((r) => settled(r).length)) {
     // Rien avec l'orthographe exacte : on retente sur Open Library en acceptant des fautes (« Harry Poter »).
     return fuzzyOpenLibrary(title, author).catch(() => [])
   }
-  const fromGoogle = ok(google)
+  return arrangeBooks(title, edition, settled(bnf), settled(google), settled(ol), settled(dated))
+}
+
+/** Les réponses des bases de livres dans une seule liste (ordre : voir `searchBooks`). */
+function arrangeBooks(
+  title: string,
+  edition: Edition,
+  bnf: Candidate[],
+  fromGoogle: Candidate[],
+  ol: Candidate[],
+  dated: Candidate[],
+): Candidate[] {
   const wanted = normalizeText(title)
   // Le titre exact d'abord (« Le Petit Prince » avant « Le Petit Prince pour les bébés »), puis les titres qui commencent pareil.
   const score = (t: string) => {
@@ -728,12 +782,12 @@ export async function searchBooks(title: string, author: string, edition: Editio
   // Même année et titre ressemblant : devant, l'éditeur lu en premier (tri stable : l'ordre du titre reste à égalité).
   // Même année mais autre titre (« Esprit de Marivaux ») : après les autres éditions du livre.
   const maker = (c: Candidate) => publisherRank(edition.publisher, c.draft.label)
-  const ofYear = sorted(ok(dated))
+  const ofYear = sorted(dated)
   const sameTitle = (c: Candidate) => score(c.draft.title) > 0 || sameOpening(title, c.draft.title)
   const sameEdition = ofYear.filter(sameTitle).sort((a, b) => maker(b) - maker(a))
   const others = ofYear.filter((c) => !sameTitle(c))
   const already = new Set(ofYear.map((c) => c.key))
-  const fromBnf = ok(bnf).filter((c) => !already.has(c.key))
-  if (frenchFirst(settings.country)) return [...sameEdition, ...sorted(fromBnf), ...others, ...fromGoogle, ...sorted(ok(ol))]
-  return [...sameEdition, ...fromGoogle, ...sorted([...ok(ol), ...fromBnf]), ...others]
+  const fromBnf = bnf.filter((c) => !already.has(c.key))
+  if (frenchFirst(settings.country)) return [...sameEdition, ...sorted(fromBnf), ...others, ...fromGoogle, ...sorted(ol)]
+  return [...sameEdition, ...fromGoogle, ...sorted([...ol, ...fromBnf]), ...others]
 }

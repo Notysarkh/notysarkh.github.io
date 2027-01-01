@@ -1,5 +1,5 @@
 import type { ExactLinks } from '../lib/streaming'
-import type { Candidate, CdDraft, Platform } from '../db/types'
+import type { Candidate, CdDraft, Platform, Sure } from '../db/types'
 import { platformFromText } from '../lib/platforms'
 import { invertPersonName } from './books'
 import { Throttle, throttledJson, type Priority } from '../lib/throttle'
@@ -19,7 +19,55 @@ import { barcodeVariants } from '../lib/barcode'
 
 const SEARCH = 'https://www.wikidata.org/w/api.php'
 const SPARQL = 'https://query.wikidata.org/sparql'
-const throttle = new Throttle(400)
+// Trois demandes à la fois au plus (conseil de Wikimedia), 150 par minute : la limite d'un navigateur est de 200.
+const throttle = new Throttle(400, { maxInFlight: 3 })
+/** Détails (SPARQL) : un autre service, avec sa propre limite. Ils n'attendent pas derrière les recherches d'une rangée. */
+const detailsThrottle = new Throttle(400, { maxInFlight: 2 })
+
+/** Objets par demande de détails : au-delà, la réponse devient lourde. */
+const GROUPED_IDS = 100
+
+/**
+ * Détails demandés pour plusieurs recherches à la fois (rangée lue sur une photo) : la première demande part tout de
+ * suite, celles qui arrivent pendant qu'elle est en cours partent ensemble ensuite. Une recherche seule n'attend rien.
+ */
+function grouped<V>(ask: (ids: string[], lang: 'fr' | 'en', priority: Priority) => Promise<Map<string, V>>) {
+  interface Wanted {
+    ids: string[]
+    resolve: (found: Map<string, V>) => void
+    reject: (e: unknown) => void
+  }
+  const waiting = new Map<string, Wanted[]>()
+  async function send(key: string, list: Wanted[], lang: 'fr' | 'en', priority: Priority): Promise<void> {
+    while (list.length) {
+      const group = [list.shift()!]
+      let size = group[0].ids.length
+      while (list.length && size + list[0].ids.length <= GROUPED_IDS) {
+        size += list[0].ids.length
+        group.push(list.shift()!)
+      }
+      try {
+        const found = await ask([...new Set(group.flatMap((w) => w.ids))], lang, priority)
+        for (const w of group) w.resolve(found)
+      } catch (e) {
+        // Le groupe a échoué : chacun est redemandé seul, pour qu'une demande trop lourde ne prive pas les autres.
+        if (group.length === 1) group[0].reject(e)
+        else await Promise.all(group.map((w) => ask(w.ids, lang, priority).then(w.resolve, w.reject)))
+      }
+    }
+    // Tout de suite après la dernière vérification : une demande arrivée entre les deux resterait sans réponse.
+    waiting.delete(key)
+  }
+  return (ids: string[], lang: 'fr' | 'en', priority: Priority): Promise<Map<string, V>> =>
+    new Promise((resolve, reject) => {
+      const key = `${lang} ${priority}`
+      const list = waiting.get(key)
+      if (list) return void list.push({ ids, resolve, reject })
+      const fresh = [{ ids, resolve, reject }]
+      waiting.set(key, fresh)
+      void send(key, fresh, lang, priority)
+    })
+}
 
 /** Types Wikidata retenus (vérifiés le 05/12/2026 : Inception, Friends, Toy Story, Halo 3…). */
 const FILM_TYPES = {
@@ -126,12 +174,12 @@ export function groupDetails(rows: SparqlRow[], kinds: Record<string, WdDetails[
   return out
 }
 
-async function details(ids: string[], kinds: Record<string, WdDetails['kind']>, priority: Priority): Promise<Map<string, WdDetails>> {
-  if (!ids.length) return new Map()
-  const params = new URLSearchParams({ query: detailsQuery(ids, Object.keys(kinds), settings.language), format: 'json' })
-  const data = await throttledJson<{ results?: { bindings?: SparqlRow[] } }>(throttle, `${SPARQL}?${params}`, {}, priority, 0)
-  return groupDetails(data.results?.bindings ?? [], kinds)
-}
+const detailsOf = (kinds: Record<string, WdDetails['kind']>) =>
+  grouped(async (ids, lang, priority) =>
+    groupDetails(await sparql<SparqlRow>(detailsQuery(ids, Object.keys(kinds), lang), priority), kinds),
+  )
+const filmDetails = detailsOf(FILM_TYPES)
+const gameDetails = detailsOf(GAME_TYPES)
 
 /** Fiche d'un film ou d'une série trouvé sur Wikidata. */
 export function filmDraftFromWikidata(hit: Hit, d: WdDetails): CdDraft {
@@ -205,9 +253,9 @@ const typeStatements = (types: Record<string, string>) => Object.keys(types).map
 
 async function filmCandidates(hits: Hit[], priority: Priority): Promise<Candidate[]> {
   if (!hits.length) return []
-  const info = await details(
+  const info = await filmDetails(
     hits.map((h) => h.id),
-    FILM_TYPES,
+    settings.language,
     priority,
   )
   return hits
@@ -227,9 +275,9 @@ export async function searchWikidataGames(title: string, platform?: Platform, pr
 
 async function gameCandidates(hits: Hit[], platform: Platform | undefined, priority: Priority): Promise<Candidate[]> {
   if (!hits.length) return []
-  const info = await details(
+  const info = await gameDetails(
     hits.map((h) => h.id),
-    GAME_TYPES,
+    settings.language,
     priority,
   )
   return hits
@@ -308,6 +356,8 @@ export interface WdBoard {
   image?: string
   /** Titre de l'article de la Wikipedia anglaise (son image d'en-tête est en général la boîte). */
   enTitle?: string
+  /** Cette image, une fois lue. */
+  boxImage?: string
 }
 
 const posInt = (v?: { value: string }) => {
@@ -405,10 +455,16 @@ export function shorterBoardTitles(title: string): string[] {
 /**
  * Jeux de société par leur titre, cherché en français ET en anglais (« Les Aventuriers du Rail » comme
  * « Ticket to Ride »). Les noms affichés sont dans la langue de l'appli.
+ * `sure` (rangée lue sur une photo) : la recherche parmi les seuls jeux suffit si elle donne déjà le bon.
  */
-export async function searchWikidataBoardGames(title: string, priority: Priority = 'high'): Promise<Candidate[]> {
+export async function searchWikidataBoardGames(title: string, priority: Priority = 'high', sure?: Sure): Promise<Candidate[]> {
   if (!title.trim()) return []
-  const found = await boardsByTitle(title, priority)
+  const games = textHits(boardSearchText(title), priority).catch(() => [] as Hit[])
+  if (sure) {
+    const list = sameTitleFirst(title, await boardCandidates(await games, settings.language, priority))
+    if (sure(list)) return list
+  }
+  const found = await boardsByTitle(title, priority, games)
   if (found.length) return found
   // Rien avec le titre exact : on retente en acceptant des fautes de frappe (« Carcassone » → Carcassonne).
   const lang = settings.language
@@ -426,10 +482,14 @@ export async function searchWikidataBoardGames(title: string, priority: Priority
  * Deux recherches se complètent : celle qui ne regarde que les jeux de société (un titre courant comme « Heat » ou
  * « Azul » n'y est pas noyé parmi des dizaines d'homonymes), et celle qui comprend un titre en cours de frappe.
  */
-async function boardsByTitle(title: string, priority: Priority): Promise<Candidate[]> {
+async function boardsByTitle(
+  title: string,
+  priority: Priority,
+  onlyGames = textHits(boardSearchText(title), priority).catch(() => [] as Hit[]),
+): Promise<Candidate[]> {
   const lang = settings.language
   const [games, a, b] = await Promise.all([
-    textHits(boardSearchText(title), priority).catch(() => [] as Hit[]),
+    onlyGames,
     searchHits(title, priority, lang),
     searchHits(title, priority, lang === 'fr' ? 'en' : 'fr').catch(() => [] as Hit[]),
   ])
@@ -448,8 +508,13 @@ async function boardsByTitle(title: string, priority: Priority): Promise<Candida
     const match = hits.get(c.key.slice(3))?.match?.text
     return match && normalizeText(match) === typed ? { ...c, draft: { ...c.draft, title: match } } : c
   })
+  return sameTitleFirst(title, named)
+}
+
+function sameTitleFirst(title: string, list: Candidate[]): Candidate[] {
+  const typed = normalizeText(title)
   const same = (c: Candidate) => normalizeText(c.draft.title) === typed
-  return [...named.filter(same), ...named.filter((c) => !same(c))]
+  return [...list.filter(same), ...list.filter((c) => !same(c))]
 }
 
 /** Jeux de société par leur code-barres (P3962) : peu de jeux l'ont sur Wikidata, mais la réponse est sûre. */
@@ -486,7 +551,7 @@ export async function wikidataBoardsByBgg(bggIds: string[], priority: Priority =
 
 async function sparql<Row>(query: string, priority: Priority): Promise<Row[]> {
   const params = new URLSearchParams({ query, format: 'json' })
-  const data = await throttledJson<{ results?: { bindings?: Row[] } }>(throttle, `${SPARQL}?${params}`, {}, priority, 0)
+  const data = await throttledJson<{ results?: { bindings?: Row[] } }>(detailsThrottle, `${SPARQL}?${params}`, {}, priority, 0)
   return data.results?.bindings ?? []
 }
 
@@ -510,27 +575,28 @@ export async function filmPages(tmdbId: string, priority: Priority = 'high'): Pr
   }
 }
 
+const boardDetails = grouped(async (ids, lang, priority) => {
+  const info = groupBoards(await sparql<BoardRow>(boardQuery(ids, lang), priority))
+  // Image de l'article Wikipedia anglais : sans elle, la fiche garde l'image Commons, ou rien.
+  const titles = [...info.values()].map((d) => d.enTitle).filter((x): x is string => !!x)
+  const boxes = await enwikiImages(titles, priority)
+  for (const d of info.values()) if (d.enTitle) d.boxImage = boxes.get(d.enTitle)
+  return info
+})
+
 /** Les détails (SPARQL) des objets trouvés, en ne gardant que les jeux de société. */
 async function boardCandidates(hits: Hit[], lang: 'fr' | 'en', priority: Priority): Promise<Candidate[]> {
   if (!hits.length) return []
-  const rows = await sparql<BoardRow>(
-    boardQuery(
-      hits.map((h) => h.id),
-      lang,
-    ),
+  const info = await boardDetails(
+    hits.map((h) => h.id),
+    lang,
     priority,
   )
-  const info = groupBoards(rows)
   // (un objet sans nom en français ni en anglais s'afficherait « Q123 »)
   const kept = hits.filter((h) => info.has(h.id) && (info.get(h.id)!.label ?? h.label))
-  // Image de l'article Wikipedia anglais : sans elle, la fiche garde l'image Commons, ou rien.
-  const boxes = await enwikiImages(
-    kept.map((h) => info.get(h.id)!.enTitle).filter((x): x is string => !!x),
-    priority,
-  ).catch(() => new Map<string, string>())
   return kept.map((h) => {
     const d = info.get(h.id)!
-    return { key: `wd:${h.id}`, draft: boardDraftFromWikidata(h, d, d.enTitle ? boxes.get(d.enTitle) : undefined), enriched: true }
+    return { key: `wd:${h.id}`, draft: boardDraftFromWikidata(h, d, d.boxImage), enriched: true }
   })
 }
 
@@ -592,9 +658,13 @@ export function readEnwikiImages(titles: string[], data: PageImagesAnswer): Map<
 
 async function enwikiImages(titles: string[], priority: Priority): Promise<Map<string, string>> {
   const unique = [...new Set(titles)]
-  if (!unique.length) return new Map()
-  const data = await throttledJson<PageImagesAnswer>(throttle, `${ENWIKI}?${enwikiImagesParams(unique)}`, {}, priority, 0)
-  return readEnwikiImages(unique, data)
+  const images = new Map<string, string>()
+  for (let i = 0; i < unique.length; i += 50) {
+    const part = unique.slice(i, i + 50)
+    const data = await throttledJson<PageImagesAnswer>(throttle, `${ENWIKI}?${enwikiImagesParams(part)}`, {}, priority, 0).catch(() => ({}))
+    for (const [title, image] of readEnwikiImages(part, data)) images.set(title, image)
+  }
+  return images
 }
 
 /**

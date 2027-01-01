@@ -1,8 +1,8 @@
-import type { Candidate, CdDraft, VideoFormat } from '../db/types'
+import type { Candidate, CdDraft, Sure, VideoFormat } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
 import { normalizeText } from '../lib/text'
 import type { Priority } from '../lib/throttle'
-import { all, bnfByEan, bnfRecords, cleanResponsibility, cql, first, invertPersonName, num, person, type BnfRecord } from './books'
+import { all, bnfByEan, bnfUntil, cleanResponsibility, cql, first, invertPersonName, num, person, settled, type BnfRecord } from './books'
 import {
   bestTmdbMatch,
   hasTmdbKey,
@@ -335,28 +335,32 @@ async function enrichBoxSet(d: CdDraft, priority: Priority): Promise<CdDraft> {
 /**
  * Recherche un film par son titre : TMDB (si clé) ou, sans clé, Wikidata (mondial et libre), puis le catalogue vidéo
  * de la BnF. Avec une clé, Wikidata sert de secours si TMDB et la BnF ne trouvent rien.
+ * `sure` (rangée lue sur une photo) : la BnF n'est interrogée que si les autres bases n'ont pas le titre exact.
  */
-export async function searchFilms(title: string): Promise<Candidate[]> {
+export async function searchFilms(title: string, sure?: Sure): Promise<Candidate[]> {
   if (!title.trim()) return []
   const keyless = !hasTmdbKey()
-  const [tmdb, bnf, wd] = await Promise.allSettled([
-    searchTmdb(title),
-    bnfRecords(`bib.title all ${cql(title)}`, 30, 'high').then((rs) => rs.filter(isVideo)),
+  const fromRecords = (records: BnfRecord[]): Candidate[] =>
+    records.filter(isVideo).map((r, i) => {
+      const draft = filmDraftFromBnf(r)
+      draft.confidenceReasons = ['Choisi par toi dans le catalogue de la BnF']
+      return { key: `bnf:${r.ark ?? i}`, draft, enriched: !hasTmdbKey() }
+    })
+  const others = Promise.allSettled([
+    searchTmdb(title).then((list) =>
+      list.map((t): Candidate => ({ key: `tmdb:${t.kind}:${t.id}`, draft: filmDraftFromTmdb(t), enriched: false })),
+    ),
     keyless ? searchWikidataFilms(title) : Promise.resolve([] as Candidate[]),
   ])
-  const fromTmdb =
-    tmdb.status === 'fulfilled'
-      ? tmdb.value.map((t) => ({ key: `tmdb:${t.kind}:${t.id}`, draft: filmDraftFromTmdb(t), enriched: false }))
-      : []
-  const fromBnf =
-    bnf.status === 'fulfilled'
-      ? bnf.value.map((r, i) => {
-          const draft = filmDraftFromBnf(r)
-          draft.confidenceReasons = ['Choisi par toi dans le catalogue de la BnF']
-          return { key: `bnf:${r.ark ?? i}`, draft, enriched: !hasTmdbKey() }
-        })
-      : []
-  const fromWd = wd.status === 'fulfilled' ? wd.value : []
+  // Seulement les images animées (« h ») : sinon les livres et les disques du même titre prennent toute la place.
+  const query = `bib.title all ${cql(title)} and bib.doctype any "h"`
+  // La BnF est lente : une rangée ne l'attend pas quand une autre base a le titre exact (c'est elle qui serait retenue).
+  const known = sure ? (await others).flatMap(settled) : []
+  if (sure?.(known)) return known
+  const good = sure && (async (records: BnfRecord[]) => sure([...known, ...fromRecords(records)]))
+  const [bnf] = await Promise.allSettled([bnfUntil(query, 30, good).then(fromRecords)])
+  const [tmdb, wd] = await others
+  const [fromTmdb, fromWd, fromBnf] = [settled(tmdb), settled(wd), settled(bnf)]
   if (keyless && bnf.status === 'rejected' && wd.status === 'rejected') {
     throw new Error('Aucune base de films ne répond pour le moment.')
   }
