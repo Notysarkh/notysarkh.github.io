@@ -35,6 +35,14 @@ export interface PhotoRead {
   checkMs?: number
   /** Temps de Claude (mesuré par le relais pour une lecture offerte). */
   claudeMs?: number
+  /** Avec la clé : ce qui a été lu (univers, ou page de liste) et nombre d'objets trouvés. */
+  what?: string
+  found?: number
+  /** Avec la clé : jetons facturés par Anthropic (consignes et photo ; réponse, dont réflexion) et coût en dollars US. */
+  input?: number
+  output?: number
+  thinking?: number
+  usd?: number
   at: string
 }
 

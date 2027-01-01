@@ -17,6 +17,7 @@ vi.mock('@anthropic-ai/sdk', () => ({
 }))
 
 import { db } from '../db/database'
+import { perf } from './perf'
 import { settings } from './settings'
 import {
   promptsForRelay,
@@ -117,12 +118,34 @@ describe('compteur de dépense (Claude simulé)', () => {
     settings.visionSpend = { usd: 0, photos: 0, since: 0 }
     parse.mockResolvedValue({
       stop_reason: 'end_turn',
-      usage: { input_tokens: 2500, output_tokens: 600 },
+      usage: { input_tokens: 2500, output_tokens: 600, output_tokens_details: { thinking_tokens: 90 } },
       parsed_output: { items: [] },
     })
     await readGamesFromPhoto('data:image/jpeg;base64,AAAA')
     expect(settings.visionSpend.photos).toBe(1)
     expect(settings.visionSpend.usd).toBeCloseTo(0.00055, 8)
+    // Le Diagnostic garde le détail de cette lecture (pour savoir ce qui coûte : la photo, la réponse ou la réflexion).
+    expect(perf.photoReads.at(-1)).toMatchObject({ how: 'clé', what: 'jeu', found: 0, input: 2500, output: 600, thinking: 90 })
+    expect(perf.photoReads.at(-1)!.usd).toBeCloseTo(0.00055, 8)
+    // Seule la clé créée par ce test est effacée.
+    settings.visionSpend = { usd: 0, photos: 0, since: 0 }
+    await new Promise((r) => setTimeout(r, 0))
+    await db.settings.delete('visionSpend')
+  })
+})
+
+describe('réponse coupée : trop d’objets sur la photo (Claude simulé)', () => {
+  it('dit de photographier en deux fois, et compte la dépense', async () => {
+    settings.anthropicKey = 'sk-ant-test'
+    settings.visionSpend = { usd: 0, photos: 0, since: 0 }
+    // Comme le vrai module : il lit le texte avec le format demandé, et toute erreur de lecture remonte.
+    parse.mockImplementation(async (p: { output_config: { format: { parse(text: string): unknown } } }) => ({
+      stop_reason: 'max_tokens',
+      usage: { input_tokens: 2500, output_tokens: 8000 },
+      parsed_output: p.output_config.format.parse('{"items":[{"title":"TEST cou'),
+    }))
+    await expect(readGamesFromPhoto('data:image/jpeg;base64,AAAA')).rejects.toThrow(/deux fois/)
+    expect(settings.visionSpend.usd).toBeCloseTo(0.00425, 8)
     // Seule la clé créée par ce test est effacée.
     settings.visionSpend = { usd: 0, photos: 0, since: 0 }
     await new Promise((r) => setTimeout(r, 0))
