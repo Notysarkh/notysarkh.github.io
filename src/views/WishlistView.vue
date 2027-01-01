@@ -32,6 +32,7 @@ import { currentMedia, settings } from '../services/settings'
 import { activeWishes, addWish, ownedForWish, removeWish, updateWish, wishFromDraft, type Wish } from '../services/wishlist'
 import { fmtDate, plural, shown, t } from '../i18n'
 import { kept } from '../services/screenState'
+import { yearText } from '../lib/yearText'
 
 /** Les univers, du plus rempli au moins rempli. */
 const universeOrder = useUniverseOrder()
@@ -392,7 +393,7 @@ useMood(() => {
                   <template v-if="c.draft.media === 'jeu'"
                     >{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} ·
                   </template>
-                  {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
+                  {{ shown(c.draft.artist) }}<template v-if="yearText(c.draft)"> · {{ yearText(c.draft) }}</template>
                   <template v-if="c.draft.label && c.draft.media === 'livre'"> · {{ c.draft.label }}</template>
                 </span>
               </span>

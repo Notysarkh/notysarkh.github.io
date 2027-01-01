@@ -160,7 +160,7 @@ export interface Cd {
   /** Nom utilisé pour le tri alphabétique, ex. « Beatles, The » ou « Brassens, Georges ». */
   artistSort: string
   title: string
-  /** Année de première sortie de l'album (sert au tri chronologique des albums d'un artiste). */
+  /** Année de première sortie de l'album ou du film (sert au tri chronologique des albums d'un artiste). */
   year?: number
   /** Année de cette édition précise (réédition, remaster…). */
   releaseYear?: number
@@ -239,8 +239,11 @@ export interface Cd {
   notes?: string
   /** Date de la dernière recherche automatique de pochette restée sans résultat (pas recherchée à nouveau d’office). */
   coverSearchedAt?: number
-  /** Dernière recherche automatique des infos manquantes ; `key` : faite avec la clé facultative de l'univers. */
-  infoSearched?: { at: number; key: boolean }
+  /**
+   * Dernière recherche automatique des infos manquantes ; `key` : faite avec la clé facultative de l'univers ;
+   * `filmYear` : l'année du film a été cherchée (avant le 01/01/2027, c'était celle du DVD).
+   */
+  infoSearched?: { at: number; key: boolean; filmYear?: true }
 
   // --- Livres & BD (v2) : « artist » = auteur, « artistSort » = « Nom, Prénom », « label » = éditeur ---
   /** Livre, BD, manga ou comics. */

@@ -3,7 +3,7 @@ import { buildPlan } from '../classification/engine'
 import { defaultVideoRules } from '../classification/themes'
 import type { Cd } from '../db/types'
 import { parseSru } from './books'
-import { filmDraftFromBnf, filmGenres, sagaFromBoxTitle, videoFormatFrom, videoSize } from './films'
+import { filmDraftFromBnf, filmGenres, filmYearFromBnf, needsFilmYear, sagaFromBoxTitle, videoFormatFrom, videoSize } from './films'
 import { bestTmdbMatch, sagaName, toSaga } from './tmdb'
 
 // Vraies réponses du catalogue de la BnF (enregistrées le 14/11/2026).
@@ -43,6 +43,38 @@ describe('films : notices BnF', () => {
     const d = draftOf(intouchablesDvd, '3384442252317')
     expect(d.artistSort).toBe('Toledano, Éric')
     expect(d.genres.join(' ')).toMatch(/comédie/)
+  })
+})
+
+describe('films : année du film, pas celle du DVD', () => {
+  it('copyright de la jaquette : 2001 et non 2010 ; l’année du DVD est gardée à part', () => {
+    expect(draftOf(amelieDvd, '3384442032803')).toMatchObject({ year: 2001, releaseYear: 2010 })
+    expect(draftOf(intouchablesDvd, '3384442252317')).toMatchObject({ year: 2011, releaseYear: 2012 })
+  })
+  it('notice sans année du film : la case reste vide', () => {
+    const d = draftOf(intouchablesBr, '3384442252324')
+    expect(d.year).toBeUndefined()
+    expect(d.releaseYear).toBe(2012)
+  })
+  it('le film lié à la notice l’emporte sur les copyrights', () => {
+    const f = (tag: string, sub: Record<string, string[]>) => ({ tag, sub })
+    const r = { fields: [f('100', { a: ['20181115d2018       y0frey50'] }), f('306', { a: ['cop. 1979', 'cop. 2031'] })] }
+    expect(filmYearFromBnf(r)).toEqual({ year: 1979, sure: false })
+    r.fields.push(f('500', { n: ['film', '1982'] }))
+    expect(filmYearFromBnf(r)).toEqual({ year: 1982, sure: true })
+  })
+  it('coffret et saison de série : l’année de l’édition', () => {
+    const box = draftOf(hpBox, '7321910230527')
+    expect(box.year).toBe(2009)
+    expect(needsFilmYear(box)).toBe(false)
+    expect(needsFilmYear({ ...draftOf(dawsonS1, '3333290001387'), year: 2004, releaseYear: 2004 })).toBe(false)
+  })
+  it('fiches déjà dans la collection : seule une année reprise du DVD est à revoir', () => {
+    const d = { ...draftOf(intouchablesBr, '3384442252324'), year: 2012 }
+    expect(needsFilmYear(d)).toBe(true)
+    expect(needsFilmYear({ ...d, year: 2011 })).toBe(false)
+    expect(needsFilmYear({ ...d, source: 'manuel' })).toBe(false)
+    expect(needsFilmYear({ ...d, tmdbId: 'movie:1' })).toBe(false)
   })
 })
 

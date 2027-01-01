@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Candidate, Cd, CdDraft } from '../db/types'
 
 // Recherche automatique des infos manquantes : bases simulées, aucune vraie demande.
-const m = vi.hoisted(() => ({ code: vi.fn(), title: vi.fn(), wikidata: vi.fn(), key: false }))
+const m = vi.hoisted(() => ({ code: vi.fn(), title: vi.fn(), wikidata: vi.fn(), filmYear: vi.fn(), key: false }))
 vi.mock('./completeItem', async (orig) => ({ ...(await orig<object>()), searchByCode: m.code, searchByTitle: m.title }))
-vi.mock('./wikidata', async (orig) => ({ ...(await orig<object>()), searchWikidataGames: m.wikidata }))
+vi.mock('./wikidata', async (orig) => ({ ...(await orig<object>()), searchWikidataGames: m.wikidata, wikidataFilmYear: m.filmYear }))
 vi.mock('./rawg', async (orig) => ({ ...(await orig<object>()), hasRawgKey: () => m.key }))
 
 import { db } from '../db/database'
@@ -154,5 +154,50 @@ describe('refreshInfo', () => {
   it('titre corrigé : nouvelle recherche permise ; simple ponctuation : non', () => {
     expect(searchTermsChanged(cd(), cd({ title: 'Autre' }))).toBe(true)
     expect(searchTermsChanged(cd(), cd({ title: 'Star harbor: lost crew' }))).toBe(false)
+  })
+})
+
+describe('films dont l’année était celle du DVD', () => {
+  const film = (over: Partial<Cd> = {}) =>
+    cd({
+      media: 'video',
+      title: 'Le Phare',
+      artist: 'Hugo Blanc',
+      source: 'bnf',
+      genres: ['drame'],
+      coverUrls: ['a.jpg'],
+      year: 2005,
+      releaseYear: 2005,
+      scoresAt: 3,
+      infoSearched: { at: 1, key: false },
+      ...over,
+    })
+  it('corrigée une fois, l’année du DVD gardée, et l’avis cherché à nouveau', async () => {
+    m.code.mockResolvedValue([])
+    m.title.mockResolvedValue([])
+    m.filmYear.mockResolvedValue(1984)
+    await db.cds.add(film())
+    await refreshInfo(() => {}, { loads: yes })
+    const after = (await db.cds.get('test-info'))!
+    expect(after).toMatchObject({ year: 1984, releaseYear: 2005, infoSearched: { filmYear: true } })
+    expect(after.scoresAt).toBeUndefined()
+    expect(needsInfo(after)).toBe(false)
+  })
+  it('année tapée à la main : jamais touchée', async () => {
+    await db.cds.add(film({ year: 1990 }))
+    expect(await refreshInfo(() => {}, { loads: yes })).toMatchObject({ total: 0 })
+    expect((await db.cds.get('test-info'))!.year).toBe(1990)
+  })
+  it('introuvable : l’année reste, sans nouvelle recherche ; en panne : à refaire', async () => {
+    m.code.mockResolvedValue([])
+    m.title.mockResolvedValue([])
+    m.filmYear.mockRejectedValueOnce(new Error('panne')).mockResolvedValue(undefined)
+    await db.cds.add(film())
+    await refreshInfo(() => {}, { loads: yes })
+    expect(needsInfo((await db.cds.get('test-info'))!)).toBe(true)
+    await refreshInfo(() => {}, { loads: yes })
+    const after = (await db.cds.get('test-info'))!
+    expect(after.year).toBe(2005)
+    expect(needsInfo(after)).toBe(false)
   })
 })

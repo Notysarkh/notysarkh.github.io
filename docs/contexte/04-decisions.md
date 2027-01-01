@@ -246,3 +246,10 @@
 - **Mauvais univers** : un code introuvable propose les autres univers (`searchInUniverse`), sauf un ISBN ou un objet déjà placé sur une étagère. Une Collection vide montre les univers qui ont des objets.
 - **Consoles** : « Plus tard » n'en suppose aucune (`myPlatforms()` est vide) ; tous les jeux vont dans « Autres consoles » jusqu'au choix, dans Rangement, « Mes consoles ».
 - **Carte « Premiers pas »** (`FirstSteps.vue`, `services/firstSteps.ts`) : 4 étapes qui se cochent seules (ajouter un objet, choisir un meuble, vérifier un objet en brocante, sauvegarder). Pas pour qui a déjà une collection, ni après la reprise d'une sauvegarde. Finie, elle se voit une fois à 4 / 4 puis part ; le mode d'emploi général la remontre.
+
+## Année des films (01/01/2027, retour d'un testeur)
+
+- `year` = sortie du film, `releaseYear` = édition (DVD). Avant, sans clé TMDB, `year` recevait l'année du DVD lue à la BnF.
+- Ordre des sources : TMDB (clé) ; film lié à la notice BnF (champ 500) ; Wikidata (même titre, même réalisateur, jamais après le DVD) ; copyright de la jaquette (champ 306). Rien de sûr : la case reste vide, jamais l'année du DVD à la place.
+- Coffrets et séries gardent l'année de l'édition : aucune base libre ne date chaque saison.
+- Films déjà dans la collection : `needsFilmYear` ne vise que les fiches BnF sans TMDB dont les deux années sont égales. « À remplir » les corrige une fois (`infoSearched.filmYear`).

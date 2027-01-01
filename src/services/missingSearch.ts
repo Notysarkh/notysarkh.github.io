@@ -5,6 +5,7 @@ import { normalizeText, similarity } from '../lib/text'
 import { compareWith, searchByCode, searchByTitle, type RowKey } from './completeItem'
 import { firstLoading, imageLoads, knownCreator, sureMatches, type Loader } from './covers'
 import { hasDiscogsToken } from './discogs'
+import { findFilmYear, needsFilmYear } from './films'
 import { enrichCandidate } from './identify'
 import { key } from './photoItems'
 import { hasRawgKey } from './rawg'
@@ -24,7 +25,7 @@ function wantedInfo(cd: Cd): RowKey[] {
   const out: RowKey[] = []
   if (!cd.coverPhoto && !cd.coverUrls?.length) out.push('cover')
   if (!cd.genres?.length && !cd.styles?.length) out.push('genres')
-  if (!cd.year) out.push('year')
+  if (!cd.year || needsFilmYear(cd)) out.push('year')
   if (!cd.isCompilation && !knownCreator(cd.artist)) out.push('artist')
   if (media === 'livre' && !cd.pages && cd.barcode) out.push('pages')
   if (media === 'societe' && !cd.playersMin) out.push('players')
@@ -42,7 +43,7 @@ export function needsInfo(cd: Cd, all = false): boolean {
   // Coffrets et compilations perso : un titre ne suffit pas. Fiche « à vérifier » : son titre est peut-être faux.
   if (cd.boxSet || cd.personalCompilation || cd.status === 'a_verifier') return false
   if (!wantedInfo(cd).length) return false
-  return all || !cd.infoSearched || (keyFor(mediaOf(cd)) && !cd.infoSearched.key)
+  return all || !cd.infoSearched || (needsFilmYear(cd) && !cd.infoSearched.filmYear) || (keyFor(mediaOf(cd)) && !cd.infoSearched.key)
 }
 
 /** Même code-barres : le titre doit quand même se ressembler (un chiffre mal tapé donne un autre objet). */
@@ -104,6 +105,8 @@ function gapsFilledBy(cd: Cd, c: Candidate, sameEdition: boolean): Partial<Cd> {
 export interface InfoSearch {
   /** Champs à écrire (vide : rien de sûr). */
   changes: Partial<Cd>
+  /** Dates de recherche à effacer, pour que l'avis ou la durée soient cherchés à nouveau. */
+  recheck: ('scoresAt' | 'durationCheckedAt')[]
   /** Une base n'a pas répondu : à refaire la prochaine fois. */
   failed: boolean
 }
@@ -114,8 +117,11 @@ export interface InfoSearch {
  */
 export async function findInfo(cd: Cd, loads: Loader = imageLoads, byCode?: Candidate[]): Promise<InfoSearch> {
   const media = mediaOf(cd)
-  const work: Cd = { ...cd }
+  // Année du DVD prise pour celle du film : la case compte comme vide, l'année du DVD reste dans `releaseYear`.
+  const start: Cd = needsFilmYear(cd) ? { ...cd, year: undefined } : cd
+  const work: Cd = { ...start }
   const changes: Partial<Cd> = {}
+  const recheck: InfoSearch['recheck'] = []
   let failed = false
   const titled = !/^(Code|ISBN) /.test(cd.title)
   const steps: { sameEdition: boolean; find: () => Promise<Candidate[]> }[] = [
@@ -127,7 +133,7 @@ export async function findInfo(cd: Cd, loads: Loader = imageLoads, byCode?: Cand
             find: async () =>
               sureTitleMatches(
                 await searchByTitle(cd, { title: cd.title, creator: cd.artist, platform: cd.platform, byCode: false, bulk: true }),
-                cd,
+                start,
               ),
           },
         ]
@@ -155,11 +161,21 @@ export async function findInfo(cd: Cd, loads: Loader = imageLoads, byCode?: Cand
       Object.assign(changes, add)
     }
   }
-  return { changes: JSON.parse(JSON.stringify(changes)) as Partial<Cd>, failed }
+  // Toujours pas d'année pour ce film : une dernière question à Wikidata, qui dit aussi s'il est en panne.
+  if (titled && needsFilmYear(work)) {
+    const year = await findFilmYear(work).catch(() => void (failed = true))
+    if (year) changes.year = year
+  }
+  // Avis et durée cherchés avec la mauvaise année : à refaire avec la bonne.
+  if (cd.year && changes.year && changes.year !== cd.year && !cd.imdbId) {
+    if (!cd.scores && !changes.scores) recheck.push('scoresAt')
+    if (!cd.durationMin && !changes.durationMin) recheck.push('durationCheckedAt')
+  }
+  return { recheck, changes: JSON.parse(JSON.stringify(changes)) as Partial<Cd>, failed }
 }
 
 /** Écrit les infos trouvées, sans toucher à ce qui a été rempli ou modifié pendant la recherche. */
-async function saveInfo(cd: Cd, { changes, failed }: InfoSearch): Promise<{ found: boolean; written: Partial<Cd> }> {
+async function saveInfo(cd: Cd, { changes, recheck, failed }: InfoSearch): Promise<{ found: boolean; written: Partial<Cd> }> {
   const now = await db.cds.get(cd.id)
   if (!now) return { found: false, written: {} }
   const same = (k: string) => JSON.stringify(now[k as keyof Cd]) === JSON.stringify(cd[k as keyof Cd])
@@ -169,9 +185,12 @@ async function saveInfo(cd: Cd, { changes, failed }: InfoSearch): Promise<{ foun
   const before = wantedInfo(now).length
   const found = wantedInfo({ ...now, ...kept }).length < before
   await db.cds.update(cd.id, {
+    ...(kept.year ? Object.fromEntries(recheck.map((k) => [k, undefined])) : {}),
     ...kept,
     ...(Object.keys(kept).length ? { updatedAt: Date.now() } : {}),
-    ...(failed ? {} : { infoSearched: { at: Date.now(), key: keyFor(mediaOf(cd)) } }),
+    ...(failed
+      ? {}
+      : { infoSearched: { at: Date.now(), key: keyFor(mediaOf(cd)), ...(mediaOf(cd) === 'video' ? { filmYear: true as const } : {}) } }),
   })
   return { found, written: kept }
 }

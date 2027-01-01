@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
-import { detailsQuery, filmDraftFromWikidata, gameDraftFromWikidata, groupDetails } from './wikidata'
+import { detailsQuery, filmDraftFromWikidata, gameDraftFromWikidata, groupDetails, pickFilmYear } from './wikidata'
 
 // Wikidata : films, séries et jeux par leur titre, sans clé. Réponses SPARQL enregistrées (simplifiées).
 
@@ -83,5 +83,23 @@ describe('Wikidata', () => {
     const multi = { ...base, platforms: ['Xbox 360', 'Microsoft Windows'] }
     expect(gameDraftFromWikidata({ id: 'Q1', label: 'Halo 3' }, multi).platform).toBeUndefined()
     expect(gameDraftFromWikidata({ id: 'Q1', label: 'Halo 3' }, multi, 'x360').platform).toBe('x360')
+  })
+})
+
+describe('année d’un film (pickFilmYear)', () => {
+  const film = (year: number, creators: string[], title = 'Le Phare') => ({
+    titles: [title],
+    d: { id: `Q${year}`, kind: 'film' as const, year, creators, genres: [], platforms: [], publishers: [] },
+  })
+  const both = [film(2021, ['Ana Ruiz']), film(1984, ['Léa Nord', 'Hugo Blanc'])]
+  it('le réalisateur départage deux films du même titre, même s’il n’est pas le premier cité', () => {
+    expect(pickFilmYear(both, { title: 'le phare', director: 'Hugo Blanc' })).toBe(1984)
+    expect(pickFilmYear(both, { title: 'Le Phare', director: 'Paul Autre' })).toBeUndefined()
+  })
+  it('jamais un film sorti après le DVD, et rien si le doute reste', () => {
+    expect(pickFilmYear(both, { title: 'Le Phare' })).toBeUndefined()
+    expect(pickFilmYear(both, { title: 'Le Phare', edition: 2005 })).toBe(1984)
+    expect(pickFilmYear(both, { title: 'Le Phare', near: 2020 })).toBe(2021)
+    expect(pickFilmYear([film(1984, [], 'Le Phare 2')], { title: 'Le Phare' })).toBeUndefined()
   })
 })

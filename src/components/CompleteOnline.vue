@@ -28,6 +28,7 @@ import Icon from './Icon.vue'
 import KeyPrompt from './KeyPrompt.vue'
 import PlatformSelect from './PlatformSelect.vue'
 import SourceCredits from './SourceCredits.vue'
+import { yearText } from '../lib/yearText'
 
 // « Compléter en ligne » : 1. la recherche part toute seule avec ce que dit la fiche ; 2. on touche le bon résultat ;
 // 3. on voit ce qui va changer (cases à cocher) avant d'enregistrer.
@@ -147,7 +148,7 @@ const subtitle = (c: Candidate) =>
   [
     media === 'jeu' && c.draft.platform && platformLabel(c.draft.platform),
     knownCreator(c.draft.artist) && shown(c.draft.artist),
-    c.draft.year,
+    yearText(c.draft),
     media === 'livre' && c.draft.label,
     media === 'societe' && boardInfoText(c.draft),
   ]

@@ -40,6 +40,7 @@ import SourceCredits from './SourceCredits.vue'
 import { mediaInfo } from '../lib/media'
 import { useUniverseOrder } from '../services/universeOrder'
 import { shown, t } from '../i18n'
+import { yearText } from '../lib/yearText'
 
 // Un code-barres dans la file d'attente, avec son état et les actions possibles.
 
@@ -352,7 +353,7 @@ useMood(() => searching.value && 'search')
                 <template v-if="c.draft.media === 'jeu'"
                   >{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} ·
                 </template>
-                {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
+                {{ shown(c.draft.artist) }}<template v-if="yearText(c.draft)"> · {{ yearText(c.draft) }}</template>
               </span>
             </span>
             <span class="badge badge-info">{{ picking === c.key ? '…' : sourceOf(c.key) }}</span>
@@ -368,7 +369,7 @@ useMood(() => searching.value && 'search')
           <span class="grow">
             <strong>{{ c.draft.title }}</strong><br />
             <span class="muted small">
-              {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
+              {{ shown(c.draft.artist) }}<template v-if="yearText(c.draft)"> · {{ yearText(c.draft) }}</template>
               <template v-if="c.draft.label"> · {{ c.draft.label }}</template>
             </span>
           </span>
