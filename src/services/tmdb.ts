@@ -219,6 +219,32 @@ export async function searchTmdbSaga(name: string, priority: Priority = 'normal'
   return toSaga(await get<RawCollection>(`collection/${best.id}`, {}, priority), await genres(priority))
 }
 
+/**
+ * Les sagas d'une recherche par titre : celles de ce nom, et celles des premiers films trouvés (« À l'école des
+ * sorciers » mène à Harry Potter). Au plus trois, avec au moins deux films déjà sortis.
+ */
+export async function tmdbSagasFor(query: string, movieIds: number[], priority: Priority = 'high'): Promise<TmdbSaga[]> {
+  const q = normalizeText(query)
+  if (!hasTmdbKey() || !q) return []
+  const [named, ofMovies] = await Promise.all([
+    get<{ results: { id: number; name: string }[] }>('search/collection', { query }, priority).then(
+      (r) => r.results.filter((c) => normalizeText(c.name).includes(q)).slice(0, 2),
+      () => [],
+    ),
+    Promise.all(movieIds.slice(0, 4).map((id) => tmdbMovieDetails(id, priority).catch(() => undefined))),
+  ])
+  const ids = [...new Set([...named.map((c) => c.id), ...ofMovies.map((m) => m?.belongs_to_collection?.id)])]
+    .filter((id) => !!id)
+    .slice(0, 3)
+  const names = await genres(priority)
+  const sagas = await Promise.all(ids.map((id) => get<RawCollection>(`collection/${id}`, {}, priority).catch(() => undefined)))
+  const today = new Date().toISOString().slice(0, 10)
+  return sagas
+    .filter((c) => !!c)
+    .map((c) => toSaga({ ...c, parts: c.parts?.filter((p) => !!p.release_date && p.release_date <= today) }, names))
+    .filter((s) => s.parts.length > 1)
+}
+
 // --- Séries TV (coffrets de saisons) ---
 
 export interface TmdbShow {

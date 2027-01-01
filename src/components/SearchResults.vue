@@ -13,10 +13,13 @@ import { addPicked, removeAdded } from '../services/addPicked'
 import { useAllItems } from '../services/allItems'
 import { ownedFinder } from '../services/photoItems'
 import { kept } from '../services/screenState'
-import { completeSeries, seriesIn, type FoundSeries } from '../services/seriesSearch'
+import { completeSeries, filmSagas, seriesIn, type FoundSeries } from '../services/seriesSearch'
+import { hasTmdbKey } from '../services/tmdb'
 import { offerUndo } from '../services/undo'
 import CoverImage from './CoverImage.vue'
 import DigitalChoice from './DigitalChoice.vue'
+import Icon from './Icon.vue'
+import KeyPrompt from './KeyPrompt.vue'
 import PlatformSelect from './PlatformSelect.vue'
 import { yearText } from '../lib/yearText'
 
@@ -30,6 +33,8 @@ const props = defineProps<{
   several: boolean
   /** Résultat dont la fiche s'ouvre. */
   picking?: string
+  /** Le titre cherché : sert à trouver la saga d'un film. */
+  query?: string
   /** Mes envies : ce que font les cases cochées, à la place d'un ajout à la collection. */
   addWishes?: (list: Candidate[]) => Promise<void>
   /** Mes envies : ce résultat y est-il déjà ? */
@@ -52,7 +57,23 @@ watch(
 
 // Une série entière : ses tomes seuls, dans l'ordre, tous cochés. Un 2e appui rend toute la liste.
 const series = kept('series', ref<FoundSeries | undefined>())
-const found = computed(() => (props.several ? seriesIn(props.results) : []))
+const sagas = kept('sagas', ref<FoundSeries[]>([]))
+const found = computed(() => (!props.several ? [] : props.media === 'video' ? sagas.value : seriesIn(props.results)))
+/** Films sans clé TMDB : le bouton reste, et propose de la saisir. */
+const sagaNeedsKey = computed(() => props.several && props.media === 'video' && !!props.query?.trim() && !hasTmdbKey())
+const keyAsked = ref(false)
+let sagaRun = 0
+async function findSagas() {
+  const mine = ++sagaRun
+  sagas.value = []
+  if (!props.several || props.media !== 'video' || !props.query?.trim()) return
+  // TMDB muet : pas de bouton, la liste des films reste.
+  const answer = await filmSagas(props.query, props.results).catch(() => [])
+  if (mine === sagaRun) sagas.value = answer
+}
+watch([() => props.results, hasTmdbKey], findSagas)
+// (retour sur cet écran : les sagas déjà trouvées sont encore là)
+if (!sagas.value.length) void findSagas()
 const completing = ref(false)
 const list = computed(() => series.value?.volumes ?? props.results)
 const have = (c: Candidate) => owned.value.has(c.key) || !!props.wished?.(c)
@@ -65,6 +86,8 @@ async function toggleSeries(s: FoundSeries) {
   if (series.value?.key === s.key) return void (series.value = undefined)
   series.value = s
   tick(s.volumes)
+  // Une saga arrive entière ; les tomes d'un livre se complètent à la BnF.
+  if (props.media !== 'livre') return
   completing.value = true
   const stop = () => series.value?.key !== s.key || gone
   await completeSeries(
@@ -81,8 +104,16 @@ async function toggleSeries(s: FoundSeries) {
   if (!stop()) completing.value = false
 }
 let gone = false
-onBeforeUnmount(() => (gone = true))
+onBeforeUnmount(() => {
+  gone = true
+  sagaRun++
+})
 const countOf = (s: FoundSeries) => (series.value?.key === s.key ? series.value.volumes.length : s.volumes.length)
+
+const sizeOf = (s: FoundSeries) =>
+  props.media === 'video'
+    ? plural(countOf(s), '{n} film', '{n} films')
+    : `${shown(s.creator)} · ${plural(countOf(s), '{n} tome', '{n} tomes')}`
 
 const picked = computed(() => list.value.filter((c) => checked.value.includes(c.key)))
 
@@ -152,7 +183,10 @@ async function add() {
 </script>
 
 <template>
-  <div v-if="found.length" class="series">
+  <div v-if="found.length || sagaNeedsKey" class="series">
+    <button v-if="sagaNeedsKey" type="button" class="chip" :aria-expanded="keyAsked" @click="keyAsked = !keyAsked">
+      <strong><Icon name="key" /> {{ t('Saga entière') }}</strong>
+    </button>
     <button
       v-for="s in found"
       :key="s.key"
@@ -163,13 +197,11 @@ async function add() {
       :disabled="!!adding"
       @click="toggleSeries(s)"
     >
-      <strong>{{ t('Série {name}', { name: s.name }) }}</strong>
-      <span class="small"
-        >{{ shown(s.creator) }} · {{ plural(countOf(s), '{n} tome', '{n} tomes')
-        }}{{ series?.key === s.key && completing ? '…' : '' }}</span
-      >
+      <strong>{{ media === 'video' ? t('Saga {name}', { name: s.name }) : t('Série {name}', { name: s.name }) }}</strong>
+      <span class="small">{{ sizeOf(s) }}{{ series?.key === s.key && completing ? '…' : '' }}</span>
     </button>
   </div>
+  <KeyPrompt v-if="sagaNeedsKey && keyAsked" service="tmdb" :why="t('Tous les films d’une saga, à cocher d’un coup.')" />
   <ul v-if="list.length" class="cd-list">
     <li v-for="c in list" :key="c.key" class="line">
       <label v-if="several" class="tick">
@@ -186,7 +218,7 @@ async function add() {
         <span class="grow">
           <span class="title">{{ c.draft.title }}</span>
           <span class="artist">
-            <template v-if="c.draft.series && c.draft.volume">{{ t('Tome {n}', { n: c.draft.volume }) }} · </template>
+            <template v-if="media === 'livre' && c.draft.series && c.draft.volume">{{ t('Tome {n}', { n: c.draft.volume }) }} · </template>
             <template v-if="c.draft.media === 'jeu'">{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} · </template>
             {{ shown(c.draft.artist) }}<template v-if="yearText(c.draft)"> · {{ yearText(c.draft) }}</template>
             <template v-if="c.draft.label && c.draft.media === 'livre'"> · {{ c.draft.label }}</template>

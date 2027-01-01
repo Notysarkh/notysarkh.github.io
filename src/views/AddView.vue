@@ -339,6 +339,7 @@ useMood(() => (searching.value ? 'search' : !draft.value && !boxBuilder.value &&
         <SourceCredits :keys="results.map((c) => c.key)" />
         <SearchResults
           v-model:platform="platform"
+          :query="title"
           :results="results"
           :media="media"
           :several="!cdId && !barcode"

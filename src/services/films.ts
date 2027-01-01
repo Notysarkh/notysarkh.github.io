@@ -278,6 +278,9 @@ export async function identifyFilm(ean: string, priority: Priority = 'normal'): 
   return { state: candidates.length === 1 ? 'trouve' : 'a_choisir', candidates }
 }
 
+/** Un film ou une série de TMDB, comme résultat de recherche. */
+export const filmCandidate = (r: TmdbResult): Candidate => ({ key: `tmdb:${r.kind}:${r.id}`, draft: filmDraftFromTmdb(r), enriched: false })
+
 /** Fiche à partir d'un résultat TMDB (recherche par titre). */
 function filmDraftFromTmdb(t: TmdbResult): CdDraft {
   const tv = t.kind === 'tv'
@@ -459,9 +462,7 @@ export async function searchFilms(title: string, sure?: Sure): Promise<Candidate
       return bnfCandidate(r, i, draft)
     })
   const others = Promise.allSettled([
-    searchTmdb(title).then((list) =>
-      list.map((t): Candidate => ({ key: `tmdb:${t.kind}:${t.id}`, draft: filmDraftFromTmdb(t), enriched: false })),
-    ),
+    searchTmdb(title).then((list) => list.map(filmCandidate)),
     keyless ? searchWikidataFilms(title) : Promise.resolve([] as Candidate[]),
   ])
   // Seulement les images animées (« h ») : sinon les livres et les disques du même titre prennent toute la place.
