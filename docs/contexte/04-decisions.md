@@ -259,4 +259,5 @@
 - **Choix de l'utilisateur** : option B, acteurs, durée et synopsis replié. Écartées : les acteurs seuls (A), la fiche complète avec scénario, musique, pays et les autres univers (C).
 - `services/filmDetails.ts` : cherchés à l'ouverture de la fiche et par « À remplir », jamais pendant le scan (pas de ralentissement). Cases vides seulement ; une fiche cherchée ne l'est plus, sauf si la clé TMDB arrive ensuite.
 - Sans clé : notice BnF, puis Wikidata (acteurs triés par notoriété, il ne dit pas qui a le premier rôle). Pas de synopsis libre fiable : ceux de Wikipédia racontent la fin.
+- **Limite de TMDB** : 6 mois de conservation au plus (conditions de l'API, texte fourni par l'utilisateur le 01/01/2027). `lib/tmdbAge.ts` date acteurs, synopsis et durée venus de TMDB ; `keepTmdbFresh`, à l'ouverture, les redemande à 5 mois et les efface à 6 sans réponse. Une valeur corrigée à la main n'est pas touchée. Pas encore couverts : année, genres, réalisateur et affiche.
 - Le fichier « Partager ma collection » ne contient ni acteurs ni synopsis. Sauvegarde, foyer et export CSV, oui.

@@ -97,6 +97,7 @@ const IDENTITY_FIELDS = [
   'actors',
   'synopsis',
   'detailsAt',
+  'fromTmdb',
   'rawgId',
   'playersMin',
   'playersMax',

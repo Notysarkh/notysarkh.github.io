@@ -274,6 +274,8 @@ export interface Cd {
   synopsis?: string
   /** Dernière recherche des acteurs, du synopsis et de la durée ; `key` : faite avec la clé TMDB. */
   detailsAt?: { at: number; key: boolean }
+  /** Infos reçues de TMDB, à rafraîchir ou effacer avant 6 mois (lib/tmdbAge.ts). */
+  fromTmdb?: Partial<Record<'actors' | 'synopsis' | 'durationMin', { at: number; print: string }>>
   /** Film ou série sur TMDB (« movie:194 », « tv:1399 »). */
   tmdbId?: string
 

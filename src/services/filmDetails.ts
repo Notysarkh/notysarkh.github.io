@@ -2,6 +2,7 @@ import { db } from '../db/database'
 import type { Cd, CdDraft } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { normalizeText } from '../lib/text'
+import { ERASE_AFTER, REFRESH_AFTER, tmdbMarks, tmdbOlderThan } from '../lib/tmdbAge'
 import { findTmdbMatch, identifyFilm, isSeries } from './films'
 import { hasTmdbKey, tmdbDetails } from './tmdb'
 import { wikidataFilmDetails } from './wikidata'
@@ -12,7 +13,7 @@ import { wikidataFilmDetails } from './wikidata'
 // Cherchés à l'ouverture de la fiche et par « À remplir ». Seules les cases VIDES sont remplies, et une fiche
 // déjà cherchée ne l'est plus (sauf si la clé est ajoutée ensuite) : un texte effacé à la main ne revient pas.
 
-type Found = Partial<Pick<Cd, 'actors' | 'synopsis' | 'durationMin' | 'tmdbId'>>
+type Found = Partial<Pick<Cd, 'actors' | 'synopsis' | 'durationMin' | 'tmdbId' | 'fromTmdb'>>
 
 export function needsFilmDetails(cd: Cd, all = false): boolean {
   if (mediaOf(cd) !== 'video' || cd.boxSet || cd.status === 'a_verifier') return false
@@ -26,7 +27,10 @@ export function needsFilmDetails(cd: Cd, all = false): boolean {
 async function findDetails(cd: Cd): Promise<Found> {
   if (hasTmdbKey()) {
     const id = cd.tmdbId ?? (await findTmdbMatch(cd))
-    if (id) return { tmdbId: id, ...(await tmdbDetails(id)) }
+    if (id) {
+      const values = await tmdbDetails(id)
+      return { tmdbId: id, ...values, fromTmdb: tmdbMarks(values) }
+    }
   }
   const found: Found = {}
   const take = (d: Pick<CdDraft, 'actors' | 'durationMin'> | undefined) => {
@@ -59,6 +63,8 @@ async function fill(cd: Cd): Promise<boolean> {
     if (!now.durationMin && found.durationMin && !isSeries(now)) changes.durationMin = found.durationMin
     if (!now.tmdbId && found.tmdbId) changes.tmdbId = found.tmdbId
     const some = Object.keys(changes).length > 0
+    const taken = Object.entries(found.fromTmdb ?? {}).filter(([k]) => k in changes)
+    if (taken.length) changes.fromTmdb = { ...now.fromTmdb, ...Object.fromEntries(taken) }
     await db.cds.update(cd.id, {
       ...changes,
       detailsAt: { at: Date.now(), key: hasTmdbKey() },
@@ -66,6 +72,34 @@ async function fill(cd: Cd): Promise<boolean> {
     })
     return some
   })
+}
+
+/**
+ * Limite des 6 mois de TMDB, vérifiée à chaque ouverture de l'appli : à 5 mois, les infos sont redemandées ;
+ * à 6 mois, si TMDB n'a pas répondu (clé retirée, hors ligne…), elles sont effacées et pourront être cherchées à nouveau.
+ */
+export async function keepTmdbFresh(): Promise<void> {
+  const old = await db.cds.filter((c) => tmdbOlderThan(c, REFRESH_AFTER).length > 0).toArray()
+  for (const cd of old) {
+    const online = hasTmdbKey() && !!cd.tmdbId && navigator.onLine !== false
+    const values = online ? await tmdbDetails(cd.tmdbId!).catch(() => undefined) : undefined
+    await db.transaction('rw', db.cds, async () => {
+      const now = await db.cds.get(cd.id)
+      if (!now) return
+      if (values && now.tmdbId === cd.tmdbId) {
+        const keys = tmdbOlderThan(now, REFRESH_AFTER)
+        const fresh = Object.fromEntries(keys.map((k) => [k, values[k]]))
+        const marks = { ...now.fromTmdb, ...Object.fromEntries(keys.map((k) => [k, undefined])), ...tmdbMarks(fresh) }
+        // La date change : le téléphone du foyer qui n'a pas la clé reçoit aussi les infos à jour.
+        if (keys.length) await db.cds.update(cd.id, { ...fresh, fromTmdb: marks, updatedAt: Date.now() })
+        return
+      }
+      const gone = tmdbOlderThan(now, ERASE_AFTER)
+      // Sans toucher à updatedAt : cet effacement ne doit pas écraser les infos rafraîchies sur l'autre téléphone.
+      const cleared = Object.fromEntries([...gone, 'detailsAt', 'durationCheckedAt'].map((k) => [k, undefined]))
+      if (gone.length) await db.cds.update(cd.id, cleared)
+    })
+  }
 }
 
 const running = new Set<string>()

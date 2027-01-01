@@ -8,8 +8,9 @@ vi.mock('./tmdb', async (orig) => ({ ...(await orig<object>()), hasTmdbKey: () =
 vi.mock('./wikidata', async (orig) => ({ ...(await orig<object>()), wikidataFilmDetails: m.wikidata }))
 
 import { db } from '../db/database'
+import { tmdbMarks } from '../lib/tmdbAge'
 import { buildCsv, importCsv } from './csvExport'
-import { needsFilmDetails, refreshFilmDetails } from './filmDetails'
+import { keepTmdbFresh, needsFilmDetails, refreshFilmDetails } from './filmDetails'
 import { searchText } from './globalSearch'
 
 const film = (over: Partial<Cd> = {}): Cd => ({
@@ -57,6 +58,8 @@ describe('acteurs, synopsis et durée', () => {
     await run()
     // Ce qui est déjà écrit ne bouge pas.
     expect(await stored()).toMatchObject({ actors: ['Ana Ruiz'], durationMin: 95, synopsis: 'Une tempête.', tmdbId: 'movie:7' })
+    // Seul ce qui vient de TMDB est daté.
+    expect(Object.keys((await stored()).fromTmdb!)).toEqual(['synopsis'])
   })
   it('un film au titre voisin n’est pas pris', async () => {
     m.key = true
@@ -74,6 +77,39 @@ describe('acteurs, synopsis et durée', () => {
     await db.cds.add(film({ tmdbId: 'movie:7' }))
     await run()
     expect(needsFilmDetails(await stored())).toBe(true)
+  })
+  it('TMDB : redemandé à 5 mois, effacé à 6 sans réponse, sauf ce qui est corrigé à la main', async () => {
+    const day = 86_400_000
+    const old = (days: number) =>
+      film({
+        tmdbId: 'movie:7',
+        actors: ['Corrigé à la main'],
+        synopsis: 'Ancien.',
+        durationMin: 90,
+        detailsAt: { at: 1, key: true },
+        fromTmdb: tmdbMarks({ actors: ['Ana Ruiz'], synopsis: 'Ancien.', durationMin: 90 }, Date.now() - days * day),
+      })
+    m.key = true
+    m.tmdb.mockResolvedValue({ actors: ['Ana Ruiz'], synopsis: 'Nouveau.', durationMin: 91 })
+    await db.cds.put(old(140))
+    await keepTmdbFresh()
+    expect(m.tmdb).not.toHaveBeenCalled()
+
+    await db.cds.put(old(160))
+    await keepTmdbFresh()
+    expect(await stored()).toMatchObject({ actors: ['Corrigé à la main'], synopsis: 'Nouveau.', durationMin: 91 })
+    await keepTmdbFresh()
+    expect(m.tmdb).toHaveBeenCalledTimes(1)
+
+    m.tmdb.mockRejectedValue(new Error('panne'))
+    await db.cds.put(old(160))
+    await keepTmdbFresh()
+    expect((await stored()).synopsis).toBe('Ancien.')
+    await db.cds.put(old(181))
+    await keepTmdbFresh()
+    const cd = await stored()
+    expect([cd.actors, cd.synopsis, cd.durationMin, cd.updatedAt]).toEqual([['Corrigé à la main'], undefined, undefined, 1])
+    expect(needsFilmDetails(cd)).toBe(true)
   })
   it('pas pour un coffret, une fiche à vérifier ou un autre univers', () => {
     expect(needsFilmDetails(film({ boxSet: true }))).toBe(false)

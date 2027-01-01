@@ -1,6 +1,7 @@
 import type { Candidate, CdDraft, Sure, VideoFormat } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
 import { normalizeText, similarity } from '../lib/text'
+import { tmdbMarks } from '../lib/tmdbAge'
 import type { Priority } from '../lib/throttle'
 import { all, bnfByEan, bnfUntil, cleanResponsibility, cql, first, invertPersonName, num, person, settled, type BnfRecord } from './books'
 import {
@@ -402,13 +403,17 @@ async function enrichWithTmdb(draft: CdDraft, priority: Priority): Promise<CdDra
       if (more.actors?.length) d.actors = more.actors
       if (more.synopsis) d.synopsis = more.synopsis
       d.detailsAt = { at: Date.now(), key: true }
+      d.fromTmdb = tmdbMarks({ actors: more.actors, synopsis: more.synopsis })
     }
   }
   // Saga (Harry Potter, Star Wars…) : le film sera rangé avec les autres films de la saga, à son numéro.
   if (match?.kind === 'movie') {
     // Durée (pour « Ce soir ? ») : déjà dans les détails du film, lus une seule fois pour la saga.
     const details = await tmdbMovieDetails(match.id, priority).catch(() => undefined)
-    if (details?.runtime) d.durationMin = details.runtime
+    if (details?.runtime) {
+      d.durationMin = details.runtime
+      d.fromTmdb = { ...d.fromTmdb, ...tmdbMarks({ durationMin: details.runtime }) }
+    }
   }
   if (match?.kind === 'movie' && !d.series) {
     const saga = await tmdbSagaOfMovie(match.id, priority).catch(() => undefined)

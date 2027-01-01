@@ -1,6 +1,7 @@
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
+import { tmdbMarks } from '../lib/tmdbAge'
 import { releaseLengthMin } from './musicbrainz'
 import { hasOmdbKey, omdbScores } from './omdb'
 import { hasTmdbKey, tmdbMovieDetails } from './tmdb'
@@ -26,16 +27,19 @@ export function needsDuration(cd: Cd, all = false): boolean {
   return all || (!cd.durationMin && !cd.durationCheckedAt)
 }
 
-async function durationOf(cd: Cd): Promise<number | undefined> {
-  if (mediaOf(cd) === 'cd') return releaseLengthMin(cd.mbReleaseId!)
+type Duration = Pick<Cd, 'durationMin' | 'fromTmdb'>
+
+async function durationOf(cd: Cd): Promise<Duration> {
+  const plain = (min?: number): Duration => (min ? { durationMin: min } : {})
+  if (mediaOf(cd) === 'cd') return plain(await releaseLengthMin(cd.mbReleaseId!))
   const id = tmdbMovie(cd)
   if (id && hasTmdbKey()) {
     const d = await tmdbMovieDetails(id)
-    if (d.runtime) return d.runtime
+    if (d.runtime) return { durationMin: d.runtime, fromTmdb: { ...cd.fromTmdb, ...tmdbMarks({ durationMin: d.runtime }) } }
   }
-  if (!hasOmdbKey()) return undefined
+  if (!hasOmdbKey()) return {}
   const s = await omdbScores(cd.imdbId ? { imdbId: cd.imdbId } : { title: cd.title, year: cd.year })
-  return s?.runtimeMin
+  return plain(s?.runtimeMin)
 }
 
 /** Durée d'une seule fiche, juste après l'avoir complétée (sans attendre ; une erreur est ignorée). */
@@ -43,8 +47,8 @@ export async function refreshDurationOf(id: string): Promise<void> {
   const cd = await db.cds.get(id)
   if (!cd || cd.durationMin || !canFindDuration(cd)) return
   try {
-    const min = await durationOf(cd)
-    await db.cds.update(id, { ...(min ? { durationMin: min, updatedAt: Date.now() } : {}), durationCheckedAt: Date.now() })
+    const found = await durationOf(cd)
+    await db.cds.update(id, { ...(found.durationMin ? { ...found, updatedAt: Date.now() } : {}), durationCheckedAt: Date.now() })
   } catch {
     // Source injoignable : « À remplir » pourra le refaire.
   }
@@ -73,9 +77,9 @@ export async function refreshDurations(
   for (const cd of items) {
     if (options.shouldStop?.()) break
     try {
-      const min = await durationOf(cd)
-      if (min) p.found++
-      await db.cds.update(cd.id, { ...(min ? { durationMin: min, updatedAt: Date.now() } : {}), durationCheckedAt: Date.now() })
+      const found = await durationOf(cd)
+      if (found.durationMin) p.found++
+      await db.cds.update(cd.id, { ...(found.durationMin ? { ...found, updatedAt: Date.now() } : {}), durationCheckedAt: Date.now() })
     } catch {
       // Source injoignable : on retentera.
     }
