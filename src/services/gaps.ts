@@ -4,6 +4,7 @@ import type { Cd, CdDraft } from '../db/types'
 import { byName } from '../lib/gapsOnline'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { sameSeries } from '../lib/releases'
+import { boxNumbers, isTv, splitSameName } from '../lib/seriesKind'
 import { normalizeText } from '../lib/text'
 import { saveSetting, settings } from './settings'
 
@@ -27,8 +28,10 @@ export interface SeriesGaps {
   owned: number[]
   /** Nombre total indiqué par toi, ou trouvé en ligne (sinon : le plus grand numéro possédé). */
   total?: number
-  /** Le total vient de Wikidata (bouton « Chercher en ligne »), pas de toi. */
+  /** Le total vient d'internet (bouton « Chercher en ligne »), pas de toi. */
   suggested?: boolean
+  /** La base qui a donné ce total. */
+  source?: string
   missing: number[]
   items: Cd[]
 }
@@ -37,26 +40,26 @@ export function seriesKeyOf(media: MediaKind, series: string): string {
   return `${media}:${normalizeText(seriesSortKey(series))}`
 }
 
-/** Numéros d'un objet : son tome / épisode / saison, ou les saisons de son coffret. */
-export function numbersOf(cd: Pick<Cd, 'volume' | 'seasons'>): number[] {
+type Numbered = Pick<Cd, 'volume'> & Partial<Pick<Cd, 'seasons' | 'boxSet' | 'contents' | 'genres' | 'title'>>
+
+/** Numéros d'un objet : son tome / épisode / saison, ou les saisons ou les films de son coffret. */
+export function numbersOf(cd: Numbered): number[] {
+  const films = boxNumbers(cd)
+  if (films.length) return films
   const out = new Set<number>()
   if (cd.volume && cd.volume > 0) out.add(cd.volume)
   for (const s of cd.seasons ?? []) if (s > 0) out.add(s)
   return [...out]
 }
 
-const mostCommon = (values: string[]) => {
+export const mostCommon = (values: string[]) => {
   const n = new Map<string, number>()
   for (const v of values) if (v) n.set(v, (n.get(v) ?? 0) + 1)
   return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
 
-/** Toutes les séries numérotées de la collection, avec leurs manques. */
-export function collectSeries(
-  all: Cd[],
-  totals: Record<string, number> = settings.seriesTotals,
-  suggested: Record<string, number> = settings.gapsOnline.totals,
-): SeriesGaps[] {
+/** Les fiches de livres et de films réunies par série, numérotées ou non ; deux séries du même nom sont séparées. */
+export function groupSeries(all: Cd[]): { key: string; items: Cd[] }[] {
   const groups = new Map<string, Cd[]>()
   for (const cd of all) {
     const media = mediaOf(cd)
@@ -66,8 +69,20 @@ export function collectSeries(
     if (group) group.push(cd)
     else groups.set(key, [cd])
   }
+  return [...groups].flatMap(([key, items]) => splitSameName(key, items))
+}
+
+/** Le nom de série le plus courant d'un groupe. */
+export const seriesNameOf = (items: Cd[]) => seriesLabel(mostCommon(items.map((c) => c.series ?? '')) ?? items[0].series!)
+
+/** Toutes les séries numérotées de la collection, avec leurs manques. */
+export function collectSeries(
+  all: Cd[],
+  totals: Record<string, number> = settings.seriesTotals,
+  suggested: Record<string, number> = settings.gapsOnline.totals,
+): SeriesGaps[] {
   const out: SeriesGaps[] = []
-  for (const [key, items] of groups) {
+  for (const { key, items } of groupSeries(all)) {
     const owned = [...new Set(items.flatMap(numbersOf))].sort((a, b) => a - b)
     if (!owned.length) continue
     // Ton total l'emporte toujours sur celui trouvé en ligne.
@@ -79,7 +94,7 @@ export function collectSeries(
     out.push({
       key,
       media: mediaOf(items[0]),
-      name: seriesLabel(mostCommon(items.map((c) => c.series ?? '')) ?? items[0].series!),
+      name: seriesNameOf(items),
       creator: mostCommon(items.map((c) => c.artist).filter((a) => !/inconnu|divers/i.test(a))),
       owned,
       ...(total ? { total } : {}),
@@ -99,10 +114,17 @@ export interface ItemGap {
   completes: boolean
 }
 
+/** De deux séries du même nom, celle de cet objet : film ou série TV, romans ou bande dessinée. */
+function sameKind(s: SeriesGaps, draft: Partial<CdDraft>, media: MediaKind): boolean {
+  if (media === 'video') return s.items.some(isTv) === isTv(draft)
+  const drawn = (c: Partial<CdDraft>) => !!c.bookKind && c.bookKind !== 'livre'
+  return s.items.some(drawn) === drawn(draft)
+}
+
 /** Un objet vu en brocante appartient-il à une de tes séries ? Et la complète-t-il ? */
 export function gapForItem(
   all: Cd[],
-  draft: Pick<CdDraft, 'series' | 'volume' | 'seasons'>,
+  draft: Pick<CdDraft, 'series' | 'volume'> & Partial<Pick<CdDraft, 'seasons' | 'boxSet' | 'contents' | 'genres' | 'title' | 'bookKind'>>,
   media: MediaKind | undefined,
 ): ItemGap | undefined {
   if (!media || !GAP_MEDIA.includes(media) || !draft.series?.trim()) return undefined
@@ -111,7 +133,10 @@ export function gapForItem(
   // Même série, même si les noms diffèrent un peu (« Une aventure d'Astérix » à la BnF, « Astérix » sur ta fiche),
   // mais pas une série dérivée (« XIII Mystery » n'est pas « XIII »).
   const name = seriesLabel(draft.series)
-  const series = list.find((s) => s.key === key) ?? list.find((s) => s.media === media && sameSeries(s.name, name))
+  const base = (k: string) => k.split('|')[0]
+  const same = list.filter((s) => base(s.key) === key)
+  const near = same.length ? same : list.filter((s) => s.media === media && sameSeries(s.name, name))
+  const series = near.length > 1 ? (near.find((s) => sameKind(s, draft, media)) ?? near[0]) : near[0]
   if (!series) return undefined
   const numbers = numbersOf(draft)
   return { series, numbers, completes: numbers.some((n) => !series.owned.includes(n)) }
@@ -128,6 +153,6 @@ export async function setSeriesTotal(key: string, total: number | undefined): Pr
 /** « tomes », « saisons » ou « films » selon la série. */
 export function unitsOf(s: Pick<SeriesGaps, 'media' | 'items'>): { one: string; many: string } {
   if (s.media === 'livre') return { one: t('tome'), many: t('tomes') }
-  const tv = s.items.some((c) => c.genres.includes('Série TV') || c.seasons?.length)
+  const tv = s.items.some(isTv)
   return tv ? { one: t('saison'), many: t('saisons') } : { one: t('film'), many: t('films') }
 }

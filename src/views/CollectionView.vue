@@ -19,6 +19,7 @@ import { fuzzyFilter } from '../lib/fuzzy'
 import { useDrawn } from '../composables/useDrawn'
 import { useThemes } from '../composables/useThemes'
 import { useDebounced } from '../composables/useDebounced'
+import { seriesText } from '../lib/seriesKind'
 import { normalizeText } from '../lib/text'
 import { shelvedDate, withoutBarcode } from '../services/collection'
 import { defaultSort, filterItems, sortItems, type CollectionFilter, type CollectionSort } from '../services/collectionList'
@@ -132,7 +133,15 @@ const filtered = computed(() => {
     const byCode = qDigits.length >= 5 ? list.filter((cd) => cd.barcode?.includes(qDigits)) : []
     // Sinon recherche tolérante (fautes de frappe, accents) sur l'artiste, le titre, le label, les genres…
     // Avec le tri par défaut, les meilleures correspondances d'abord ; avec un autre tri (prix, note…), ce tri-là.
-    const found = byCode.length ? byCode : fuzzyFilter(list, query.value, searchText)
+    // Le nom exact d'une série : elle d'abord, entière et dans l'ordre (bouton de la fiche, ou nom tapé).
+    const series = byCode.length
+      ? []
+      : sortItems(
+          list.filter((cd) => cd.series && normalizeText(seriesLabel(cd.series)) === q),
+          'titre',
+        )
+    const inSeries = new Set(series.map((cd) => cd.id))
+    const found = byCode.length ? byCode : [...series, ...fuzzyFilter(list, query.value, searchText).filter((cd) => !inSeries.has(cd.id))]
     return sort.value === baseSort.value ? found : sortItems(found, sort.value, shelfOrderOf)
   }
   return sortItems(list, sort.value, shelfOrderOf)
@@ -207,6 +216,10 @@ const creatorFirst = (cd: Cd) => (mediaOf(cd) === 'cd' || mediaOf(cd) === 'livre
 /** Deuxième ligne de la liste, après le titre s'il y est : support, série, auteur (s'il n'est pas déjà en gras), année, genres. */
 function details(cd: Cd): string[] {
   const out: string[] = []
+  // « Capitaine Comète T4 » dit déjà la série et le tome : la place reste pour la suite.
+  const series = titleSaysSeries(cd) ? undefined : seriesText(cd)
+  // Film : sa saga en premier, pour que le numéro ne soit pas coupé au bout de la ligne.
+  if (!isBook.value && series) out.push(`${series.name} ${series.number}`.trim())
   if (cd.media === 'jeu') out.push(platformLabel(cd.platform) + (gameCopyText(cd) ? ` (${gameCopyText(cd)})` : ''))
   if (cd.media === 'societe') out.push(boardInfoText(cd))
   if (cd.isExpansion) out.push(t('Extension'))
@@ -215,8 +228,7 @@ function details(cd: Cd): string[] {
   if (cd.boxSet && cd.seasons?.length) out.push(t('Coffret {seasons}', { seasons: seasonsLabel(cd.seasons) }))
   else if (cd.boxSet)
     out.push(cd.contents?.length ? plural(cd.contents.length, 'Coffret de {n} film', 'Coffret de {n} films') : t('Coffret'))
-  // « Capitaine Comète T4 » dit déjà la série et le tome : la place reste pour la suite.
-  if (cd.series && !cd.videoFormat && !titleSaysSeries(cd)) out.push(seriesLabel(cd.series) + (cd.volume ? ` ${cd.volume}` : ''))
+  if (isBook.value && series) out.push(seriesLabel(cd.series!) + (cd.volume ? ` ${cd.volume}` : ''))
   if (!creatorFirst(cd)) out.push(shown(cd.artist))
   if (cd.year) out.push(String(cd.year))
   if (cd.genres.length) out.push(cd.genres.join(', '))

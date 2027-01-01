@@ -17,24 +17,20 @@ import {
   type GameTitleRow,
   type Release,
   type ReleasesState,
-  type TvmazeShow,
   type UpcomingGameRow,
 } from '../lib/releases'
 import { ownedGames, sparqlString, titleVariants } from '../lib/gapsOnline'
-import { HttpError, Throttle, throttledJson } from '../lib/throttle'
 import { bnfRecords, bookDraftFromBnf, isPrintedText } from './books'
 import { collectSeries } from './gaps'
 import { sparql } from './gapsOnline'
 import { saveSetting, settings } from './settings'
+import { tvmazeShow } from './tvmaze'
 
 // Nouveautés de tes séries (2.2, 20/12/2026) : vérifiées toutes seules à l'ouverture de l'appli, sans clé.
 // - au plus une vérification par jour, et chaque série au plus une fois par semaine ;
 // - quelques séries par ouverture (la BnF demande 300 ms entre deux appels, TVmaze 20 appels / 10 s) ;
 // - le résultat est gardé sur l'appareil (réglage « releases ») ; rien n'est ajouté à la collection ni aux envies
 //   sans ton appui.
-
-const TVMAZE = 'https://api.tvmaze.com'
-const tvmazeThrottle = new Throttle(600)
 
 /** Séries de livres et séries TV vérifiées par ouverture (les autres attendent la prochaine). */
 const PER_RUN = 12
@@ -44,17 +40,6 @@ const RUN_EVERY_MS = 20 * 3_600_000
 let running: Promise<void> | null = null
 
 const today = (now: number) => new Date(now).toISOString().slice(0, 10)
-
-async function tvmazeShow(name: string): Promise<TvmazeShow | null> {
-  const params = new URLSearchParams({ q: name, embed: 'seasons' })
-  try {
-    return await throttledJson<TvmazeShow>(tvmazeThrottle, `${TVMAZE}/singlesearch/shows?${params}`)
-  } catch (e) {
-    // 404 : TVmaze ne connaît pas cette série.
-    if (e instanceof HttpError && e.status === 404) return null
-    throw e
-  }
-}
 
 /** Les nouveautés d'une série de livres (BnF). */
 async function bookReleases(s: ReturnType<typeof followedSeries>[number], now: number): Promise<Release[]> {

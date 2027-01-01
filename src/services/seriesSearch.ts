@@ -53,7 +53,11 @@ export function seriesIn(results: Candidate[]): FoundSeries[] {
 export async function filmSagas(query: string, results: Candidate[]): Promise<FoundSeries[]> {
   const movies = results.flatMap((c) => /^movie:(\d+)$/.exec(c.draft.tmdbId ?? '')?.[1] ?? []).map(Number)
   const sagas = await tmdbSagasFor(query, movies)
-  return sagas.map((s) => ({ key: `tmdb:${s.id}`, name: sagaName(s.name), creator: '', volumes: s.parts.map(filmCandidate) }))
+  return sagas.map((s) => {
+    const name = sagaName(s.name)
+    const volumes = s.parts.map(filmCandidate).map((c) => ({ ...c, draft: { ...c.draft, series: name } }))
+    return { key: `tmdb:${s.id}`, name, creator: '', volumes }
+  })
 }
 
 /** Les séries TV de cette recherche (TMDB, avec la clé), une ligne par saison. */

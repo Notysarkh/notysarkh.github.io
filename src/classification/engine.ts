@@ -154,7 +154,7 @@ export function seriesLabel(series: string): string {
  * Dans un groupe : les tomes (ou épisodes d'une saga) dans l'ordre, puis l'ordre chronologique.
  * Un coffret sans numéro passe en tête de sa saga.
  */
-function byVolume(a: Cd, b: Cd): number {
+export function byVolume(a: Cd, b: Cd): number {
   // Jeux de société : le jeu de base avant ses extensions, puis les extensions par titre.
   if (!!a.isExpansion !== !!b.isExpansion) return a.isExpansion ? 1 : -1
   if (a.isExpansion && b.isExpansion) return collator.compare(titleSortKey(a.title), titleSortKey(b.title))

@@ -369,7 +369,7 @@ const HELP: Record<string, () => ScreenHelp> = {
         icon: 'globe',
         title: t('Chercher en ligne'),
         text: t(
-          'Trouve aussi les jeux de tes séries et les albums des artistes dont tu as au moins 2 disques. Après des ajouts, la recherche part toute seule en Wi-Fi.',
+          'Trouve aussi les jeux de tes séries, les films de tes sagas (clé TMDB), les saisons des séries TV et les albums des artistes dont tu as au moins 2 disques. Après des ajouts, la recherche part toute seule en Wi-Fi.',
         ),
       },
       { icon: 'new', title: t('Nouveautés'), text: t('Les sorties de tes séries, vérifiées à l’ouverture de l’appli.') },

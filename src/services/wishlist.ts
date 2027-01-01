@@ -3,6 +3,7 @@ import type { Cd, CdDraft, Platform } from '../db/types'
 import { sameBarcode } from '../lib/barcode'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { sameSeries } from '../lib/releases'
+import { isTv } from '../lib/seriesKind'
 import { normalizeText, remembering, similarity } from '../lib/text'
 import { numbersOf } from './gaps'
 import { key } from './photoItems'
@@ -31,6 +32,10 @@ export interface Wish {
   series?: string
   /** Tome, saison ou épisode voulu. */
   volume?: number
+  /** Film : son identifiant TMDB (« movie:672 »), pour le reconnaître sous un autre titre. */
+  tmdbId?: string
+  /** Film d'une saga : son année, pour les garder dans l'ordre. */
+  year?: number
   /** Prix maximum que je suis prêt à payer (euros). */
   maxPrice?: number
   note?: string
@@ -62,12 +67,10 @@ export function activeWishes(list: Wish[] = settings.wishlist): Wish[] {
 }
 
 /** Ce qu'on compare à une envie : l'objet trouvé (fiche) ou une fiche de la collection. */
-export type WishTarget = Pick<
-  CdDraft,
-  'title' | 'artist' | 'platform' | 'barcode' | 'mbReleaseGroupId' | 'series' | 'volume' | 'seasons'
-> & {
-  media?: MediaKind
-}
+export type WishTarget = Pick<CdDraft, 'title' | 'artist' | 'platform' | 'barcode' | 'mbReleaseGroupId' | 'series' | 'volume' | 'seasons'> &
+  Partial<Pick<CdDraft, 'tmdbId' | 'boxSet' | 'contents' | 'genres'>> & {
+    media?: MediaKind
+  }
 
 /** L'envie qui correspond à cet objet : même code-barres, même album MusicBrainz, même numéro d'une série, ou même œuvre (titre + auteur / console). */
 export function matchWish(target: WishTarget, list: Wish[] = activeWishes()): Wish | undefined {
@@ -78,6 +81,7 @@ export function matchWish(target: WishTarget, list: Wish[] = activeWishes()): Wi
     // Même code : c'est elle. Un autre code n'exclut rien (une autre édition de la même œuvre convient aussi).
     if (sameBarcode(w.barcode, target.barcode)) return true
     if (w.mbReleaseGroupId && target.mbReleaseGroupId) return w.mbReleaseGroupId === target.mbReleaseGroupId
+    if (w.tmdbId?.startsWith('movie:') && target.tmdbId?.startsWith('movie:')) return w.tmdbId === target.tmdbId
     if (w.series && w.volume && target.series && numbersOf(target).includes(w.volume) && sameSeries(w.series, target.series)) return true
     if (!t || workKey(w.title) !== t) return false
     // Un autre tome de la série n'est pas celui que je cherche.
@@ -191,6 +195,14 @@ export function wishFromDraft(draft: CdDraft, media: MediaKind, extra: { maxPric
     // Le tome d'une série (ou la saison d'une série TV) : reconnu en brocante par son numéro, et jamais confondu avec un autre.
     ...((media === 'livre' || draft.genres.includes('Série TV')) && draft.series && draft.volume
       ? { series: draft.series, volume: draft.volume }
+      : {}),
+    // Film d'une saga : avec les autres de la saga dans la liste, sans numéro (il n'a pas le même sens partout).
+    ...(media === 'video' && !isTv(draft) && !draft.boxSet
+      ? {
+          ...(draft.series ? { series: draft.series } : {}),
+          ...(draft.tmdbId ? { tmdbId: draft.tmdbId } : {}),
+          ...(draft.year ? { year: draft.year } : {}),
+        }
       : {}),
     ...(draft.mbReleaseGroupId ? { mbReleaseGroupId: draft.mbReleaseGroupId } : {}),
     ...(draft.coverUrls[0] ? { coverUrl: draft.coverUrls[0] } : {}),

@@ -1,3 +1,4 @@
+import { seriesLabel } from '../classification/engine'
 import { sagaFromBoxTitle } from '../lib/saga'
 import type { Candidate, CdDraft, Sure, VideoFormat } from '../db/types'
 import { canonicalBarcode } from '../lib/barcode'
@@ -466,11 +467,13 @@ async function enrichWithTmdb(draft: CdDraft, priority: Priority): Promise<CdDra
       d.fromTmdb = { ...d.fromTmdb, ...tmdbMarks({ durationMin: details.runtime }) }
     }
   }
-  if (match?.kind === 'movie' && !d.series) {
+  if (match?.kind === 'movie' && (!d.series || !d.volume)) {
     const saga = await tmdbSagaOfMovie(match.id, priority).catch(() => undefined)
     const n = saga ? saga.parts.findIndex((p) => p.id === match.id) : -1
-    if (saga && n >= 0 && saga.parts.length >= 2) {
-      d.series = sagaName(saga.name)
+    const name = saga && sagaName(saga.name)
+    // Série déjà donnée : le numéro seulement si c'est bien cette saga.
+    if (name && n >= 0 && saga.parts.length >= 2 && (!d.series || normalizeText(seriesLabel(d.series)) === normalizeText(name))) {
+      d.series ??= name
       d.volume = n + 1
     }
   }

@@ -50,6 +50,20 @@ describe('tri de la Collection', () => {
     const list = [cd('Dune', { id: 'b', year: 2021 }), cd('Dune', { id: 'a', year: 1984 })]
     expect(sortItems(list, 'titre').map((c) => c.year)).toEqual([1984, 2021])
   })
+  it('une série reste entière, dans l’ordre de ses numéros', () => {
+    const tome = (volume: number, year: number, artistSort = 'B') =>
+      cd(`Tome ${volume}`, { media: 'livre', series: 'Série', volume, year, artistSort })
+    const book = (title: string, artistSort: string, year: number) => cd(title, { media: 'livre', artistSort, year })
+    // Rééditions : les années ne suivent pas les numéros. Un tome d'un autre auteur reste avec les siens.
+    const books = [tome(10, 1990), tome(2, 2020), tome(1, 2001), tome(3, 1995, 'Z'), book('Avant', 'A', 2000), book('Après', 'C', 2000)]
+    expect(titles(sortItems(books, 'artiste'))).toEqual(['Avant', 'Tome 1', 'Tome 2', 'Tome 3', 'Tome 10', 'Après'])
+
+    const film = (title: string, o: Partial<Cd> = {}) => cd(title, { media: 'video', ...o })
+    const saga = (title: string, volume: number) => film(title, { series: 'Mages', volume })
+    const films = [film('Nuit'), saga('Zéro', 1), film('Loup'), saga('Aube', 2), film('Seul', { series: 'Autre saga', volume: 1 })]
+    expect(titles(sortItems(films, 'titre'))).toEqual(['Loup', 'Zéro', 'Aube', 'Nuit', 'Seul'])
+  })
+
   it('note : la meilleure d’abord, sans note à la fin, par titre', () => {
     const list = [cd('B'), cd('C', { rating: 50 }), cd('A'), cd('D', { rating: 90 })]
     expect(titles(sortItems(list, 'note'))).toEqual(['D', 'C', 'A', 'B'])

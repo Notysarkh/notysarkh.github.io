@@ -2154,8 +2154,8 @@ export const EN: Record<string, string> = {
   'Tes envies partent avec ta collection quand tu la partages.': 'Your wishes go along when you share your collection.',
   'Les tomes, films ou saisons qui manquent. Il faut la série et le numéro sur tes fiches. Indique le total pour voir aussi la fin.':
     'Missing volumes, films or seasons. Your items need the series and the number. Enter the total to see the end too.',
-  'Trouve aussi les jeux de tes séries et les albums des artistes dont tu as au moins 2 disques. Après des ajouts, la recherche part toute seule en Wi-Fi.':
-    'Also finds the games in your series and the albums of artists you own at least 2 records by. After you add items, the search starts by itself on Wi-Fi.',
+  'Trouve aussi les jeux de tes séries, les films de tes sagas (clé TMDB), les saisons des séries TV et les albums des artistes dont tu as au moins 2 disques. Après des ajouts, la recherche part toute seule en Wi-Fi.':
+    'Also finds the games in your series, the movies in your sagas (TMDB key), the seasons of TV series and the albums of artists you have at least 2 records by. After you add items, the search starts by itself on Wi-Fi.',
   'Les sorties de tes séries, vérifiées à l’ouverture de l’appli.': 'Releases in your series, checked when you open the app.',
   '☆ et ✕': '☆ and ✕',
   '☆ met un titre dans tes envies, ✕ l’écarte. La ✕ en haut d’une carte arrête de suivre la série, qui reste en bas de l’écran.':
@@ -2655,6 +2655,11 @@ export const EN: Record<string, string> = {
   'BD et jeux (Wikidata)': 'Comics and games (Wikidata)',
   'Musique (MusicBrainz)': 'Music (MusicBrainz)',
   'Nouveautés de tes séries': 'New in your series',
+  'Films et séries (TMDB, TVmaze)': 'Movies and series (TMDB, TVmaze)',
+  'Titres des films qui manquent': 'Titles of missing movies',
+  'Le vrai titre de chaque film qui manque à tes sagas.': 'The real title of each movie missing from your sagas.',
+  'Dans le coffret': 'In the box set',
+  'n°': 'no.',
   'Connexion perdue : reprise dès son retour.': 'Connection lost: resuming as soon as it is back.',
   'Recherche en ligne terminée.': 'Online search finished.',
   'Mes manques : {done} / {total}': 'My gaps: {done} / {total}',

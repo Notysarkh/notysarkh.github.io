@@ -1,5 +1,6 @@
 import type { Cd, CdDraft } from '../db/types'
 import { mediaOf } from './media'
+import { isTv } from './seriesKind'
 import { normalizeText, remembering } from './text'
 import { sparqlString, titleKey } from './gapsOnline'
 
@@ -70,7 +71,7 @@ export function followedSeries(
     if (s.media !== 'livre' && s.media !== 'video') continue
     // 2 numéros différents (ou un coffret de 2 saisons) : une série que tu suis vraiment.
     if (s.owned.length < 2) continue
-    const tv = s.media === 'video' && s.items.some((c) => c.genres.includes('Série TV') || c.seasons?.length)
+    const tv = s.media === 'video' && s.items.some(isTv)
     out.push({
       key: s.key,
       media: s.media,
