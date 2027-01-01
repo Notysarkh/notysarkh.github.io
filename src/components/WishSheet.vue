@@ -5,6 +5,7 @@ import { largeCover } from '../lib/largeCover'
 import { mediaInfo } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { currencySymbol } from '../lib/region'
+import { yearText } from '../lib/yearText'
 import { VIDEO_FORMAT_LABELS } from '../lib/videoFormats'
 import { pickedDetails } from '../services/addPicked'
 import { useAllItems } from '../services/allItems'
@@ -49,7 +50,7 @@ const details = computed(() => {
   return [
     w.creator ?? (d && !/inconnu/i.test(d.artist) ? shown(d.artist) : undefined),
     w.platform && platformLabel(w.platform),
-    d?.year,
+    d && yearText(d),
     d?.media === 'livre' ? d.label : undefined,
     d?.videoFormat && VIDEO_FORMAT_LABELS[d.videoFormat],
   ]

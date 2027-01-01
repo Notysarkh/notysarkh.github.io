@@ -8,7 +8,7 @@ import { videoSize } from '../lib/videoFormats'
 import { settings } from './settings'
 import { BOARD_BOX } from '../lib/boardGames'
 import { fuzzyScore, fuzzyTerms } from '../lib/fuzzy'
-import { normalizeText } from '../lib/text'
+import { normalizeText, similarity } from '../lib/text'
 import { barcodeVariants } from '../lib/barcode'
 
 // Wikidata (préparation publique, étape 3) : recherche de films, séries et jeux par leur titre, SANS clé.
@@ -247,6 +247,48 @@ export async function searchWikidataFilms(title: string, priority: Priority = 'h
   // Rien avec le titre exact : on retente en acceptant des fautes de frappe (« Incepton » → Inception).
   const fuzzy = await fuzzyHits(title, typeStatements(FILM_TYPES), priority).catch(() => [] as Hit[])
   return byResemblance(title, await filmCandidates(fuzzy, priority))
+}
+
+export interface FilmYearQuery {
+  title: string
+  director?: string
+  /** Année du DVD : le film n'est pas sorti après. */
+  edition?: number
+  /** Année approchée déjà connue (copyright de la jaquette). */
+  near?: number
+}
+
+/** Année d'un film parmi les films trouvés ; rien si deux films du même titre restent possibles. */
+export function pickFilmYear(films: { titles: (string | undefined)[]; d: WdDetails }[], q: FilmYearQuery): number | undefined {
+  const title = normalizeText(q.title)
+  let same = films.filter(
+    ({ titles, d }) =>
+      d.kind === 'film' && d.year && (!q.edition || d.year <= q.edition) && titles.some((x) => x && normalizeText(x) === title),
+  )
+  if (q.director) {
+    const mine = normalizeText(q.director)
+    const by = same.filter(({ d }) => d.creators.some((c) => similarity(normalizeText(c), mine) >= 0.6))
+    // Un autre réalisateur : c'est un autre film du même titre.
+    same = by.length ? by : same.filter(({ d }) => !d.creators.length)
+  }
+  const near = q.near ? same.filter(({ d }) => Math.abs(d.year! - q.near!) <= 1) : []
+  const years = (near.length ? near : same).map(({ d }) => d.year!)
+  if (!years.length || Math.max(...years) - Math.min(...years) > 1) return undefined
+  return Math.min(...years)
+}
+
+/** Année de sortie d'un film dont on a le titre (et, si possible, le réalisateur). Une panne est une erreur, pas « inconnu ». */
+export async function wikidataFilmYear(q: FilmYearQuery, priority: Priority = 'normal'): Promise<number | undefined> {
+  if (!q.title.trim()) return undefined
+  const hits = await searchHits(q.title, priority)
+  if (!hits.length) return undefined
+  const info = await filmDetails(
+    hits.map((h) => h.id),
+    settings.language,
+    priority,
+  )
+  const films = hits.filter((h) => info.has(h.id)).map((h) => ({ titles: [h.label, h.match?.text], d: info.get(h.id)! }))
+  return pickFilmYear(films, q)
 }
 
 const typeStatements = (types: Record<string, string>) => Object.keys(types).map((q) => `P31=${q}`)

@@ -4,6 +4,7 @@ import type { Cd, MusicFormat, Platform, VideoFormat } from '../db/types'
 import type { MediaKind } from '../lib/media'
 import type { PhotoItem } from '../services/photoItems'
 import type { PhotoReader } from '../services/photoReader'
+import { yearText } from '../lib/yearText'
 
 interface Row extends PhotoItem {
   id: number
@@ -368,7 +369,7 @@ useMood(() => (busy.value ? 'search' : !!error.value && 'puzzled'))
               {{ c.draft.title }}<template v-if="!isGame && c.draft.artist"> · {{ c.draft.artist }}</template
               ><template v-if="c.draft.platform"> · {{ platformLabel(c.draft.platform) }}</template
               ><template v-if="row.seen.year && c.draft.label"> · {{ c.draft.label }}</template
-              ><template v-if="c.draft.year"> · {{ c.draft.year }}</template>
+              ><template v-if="yearText(c.draft)"> · {{ yearText(c.draft) }}</template>
             </option>
           </select>
           <PlatformSelect

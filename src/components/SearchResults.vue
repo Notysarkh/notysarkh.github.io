@@ -18,6 +18,7 @@ import { offerUndo } from '../services/undo'
 import CoverImage from './CoverImage.vue'
 import DigitalChoice from './DigitalChoice.vue'
 import PlatformSelect from './PlatformSelect.vue'
+import { yearText } from '../lib/yearText'
 
 // Résultats d'une recherche par titre. Toucher une ligne ouvre sa fiche avant de l'enregistrer ;
 // cocher plusieurs lignes les ajoute d'un coup, sans perdre la liste.
@@ -187,7 +188,7 @@ async function add() {
           <span class="artist">
             <template v-if="c.draft.series && c.draft.volume">{{ t('Tome {n}', { n: c.draft.volume }) }} · </template>
             <template v-if="c.draft.media === 'jeu'">{{ c.draft.platform ? platformLabel(c.draft.platform) : t('Console ?') }} · </template>
-            {{ shown(c.draft.artist) }}<template v-if="c.draft.year"> · {{ c.draft.year }}</template>
+            {{ shown(c.draft.artist) }}<template v-if="yearText(c.draft)"> · {{ yearText(c.draft) }}</template>
             <template v-if="c.draft.label && c.draft.media === 'livre'"> · {{ c.draft.label }}</template>
             <template v-if="c.draft.genres.length"> · {{ c.draft.genres.join(', ') }}</template>
             <template v-if="c.draft.media === 'societe' && boardInfoText(c.draft)"> · {{ boardInfoText(c.draft) }}</template>

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { reactive } from 'vue'
 import type { MediaKind as Kind } from '../lib/media'
+import { yearText } from '../lib/yearText'
 
 /** Gardé tant que l'appli est ouverte : ouvrir une fiche depuis la liste puis revenir ne fait rien perdre. */
 const session = reactive({
@@ -669,7 +670,7 @@ useMood(() => (reading.value || searching.value ? 'search' : step.value === 'sca
               <option value="">{{ t('— garder le titre lu —') }}</option>
               <option v-for="c in l.entry.item.candidates" :key="c.key" :value="c.key">
                 {{
-                  [c.draft.title, shownName(c.draft.artist), c.draft.platform && platformLabel(c.draft.platform), c.draft.year]
+                  [c.draft.title, shownName(c.draft.artist), c.draft.platform && platformLabel(c.draft.platform), yearText(c.draft)]
                     .filter(Boolean)
                     .join(' · ')
                 }}
