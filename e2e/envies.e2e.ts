@@ -215,5 +215,6 @@ test('une envie de la liste s’ouvre en grand : prix et note se changent, ferme
   await sheet.getByLabel(/Prix max/).fill('')
   await sheet.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(page.getByText('relié')).toBeVisible()
-  await expect(page.getByLabel('Prix max')).toHaveValue('')
+  // (exact : le volet qui se ferme a aussi un « Prix max (€) »)
+  await expect(page.getByLabel('Prix max', { exact: true })).toHaveValue('')
 })
