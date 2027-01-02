@@ -1,3 +1,5 @@
+import { currentTurn } from './upright'
+
 /**
  * Réduit une photo (ex. 4000 px prise au téléphone) en petite vignette JPEG,
  * pour ne pas encombrer la base : environ 20 Ko par pochette.
@@ -27,12 +29,19 @@ export async function shrinkPhoto(dataUrl: string, maxSize: number): Promise<str
   return canvas.toDataURL('image/jpeg', 0.8)
 }
 
-/** Capture l'image actuelle d'une vidéo (caméra) en petite vignette JPEG. */
-export function videoToThumbnail(video: HTMLVideoElement, maxSize = 320): string {
+/** Capture l'image actuelle d'une vidéo (caméra) en JPEG, droite même si le téléphone est couché (lib/upright.ts). */
+export function videoToThumbnail(video: HTMLVideoElement, maxSize = 320, quality = 0.8): string {
   const scale = Math.min(1, maxSize / Math.max(video.videoWidth, video.videoHeight))
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(video.videoWidth * scale)
-  canvas.height = Math.round(video.videoHeight * scale)
-  canvas.getContext('2d')!.drawImage(video, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/jpeg', 0.8)
+  const w = Math.round(video.videoWidth * scale)
+  const h = Math.round(video.videoHeight * scale)
+  const turn = currentTurn()
+  const sideways = turn % 180 !== 0
+  canvas.width = sideways ? h : w
+  canvas.height = sideways ? w : h
+  const ctx = canvas.getContext('2d')!
+  ctx.translate(canvas.width / 2, canvas.height / 2)
+  ctx.rotate((turn * Math.PI) / 180)
+  ctx.drawImage(video, -w / 2, -h / 2, w, h)
+  return canvas.toDataURL('image/jpeg', quality)
 }

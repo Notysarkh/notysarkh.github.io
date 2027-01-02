@@ -24,11 +24,19 @@
   </head>
   <body>
     <script>
-      // Barre de gestes d'Android : le manifeste du mode choisi, avant que Chrome ne le lise (services/appearance.ts).
+      // Site installé (Android) : le manifeste du mode choisi, avant que Chrome ne le lise (services/appearance.ts).
+      // Téléphone (petit côté de moins de 600) : manifeste « telephone », qui garde l'appli debout. Une tablette tourne. Un
+      // pliant déjà vu ouvert aussi : fermé, il ne doit pas bloquer son grand écran.
       ;(function () {
+        var phone = Math.min(screen.width, screen.height) < 600
+        try {
+          if (!phone) localStorage.setItem('mediamwa-grand-ecran', '1')
+          else if (localStorage.getItem('mediamwa-grand-ecran')) phone = false
+        } catch (e) {}
+        if (phone) document.documentElement.dataset.phone = '1'
         var mode = { light: 'clair', dark: 'sombre' }[document.documentElement.dataset.theme]
         var link = document.querySelector('link[rel="manifest"]')
-        if (mode && link) link.setAttribute('href', '/manifest-' + mode + '.webmanifest')
+        if (link) link.setAttribute('href', '/manifest' + (phone ? '-telephone' : '') + (mode ? '-' + mode : '') + '.webmanifest')
       })()
     </script>
     <div id="app"></div>

@@ -23,7 +23,7 @@ test('barres du téléphone : elles suivent le mode choisi dans l’appli', asyn
     await page.emulateMedia({ colorScheme: phone })
     await setSetting(page, 'appearance', mode)
     await page.reload()
-    await expect(link).toHaveAttribute('href', `/manifest-${mode}.webmanifest`)
+    await expect(link).toHaveAttribute('href', `/manifest-telephone-${mode}.webmanifest`)
     await expect(bar).toHaveAttribute('content', color)
     expect(await manifest()).toEqual({ ...auto, theme_color: color, background_color: color })
   }
@@ -31,7 +31,7 @@ test('barres du téléphone : elles suivent le mode choisi dans l’appli', asyn
   // Au démarrage suivant, le bon manifeste est désigné par la page elle-même, avant le code de l'appli.
   await page.route('**/assets/*.js', (r) => r.abort())
   await page.reload()
-  await expect(link).toHaveAttribute('href', '/manifest-sombre.webmanifest')
+  await expect(link).toHaveAttribute('href', '/manifest-telephone-sombre.webmanifest')
   await page.unroute('**/assets/*.js')
   await page.reload()
 
@@ -78,4 +78,22 @@ test('sous la barre d’état, le bandeau est à la même place sur tous les éc
     .click()
   await expect(page.getByRole('heading', { name: 'TEST Album' })).toBeVisible()
   await expect.poll(top).toBe(48)
+})
+
+// 02/01/2027 : le paysage est bloqué sur téléphone seulement. Le manifeste vaut pour tout appareil : chacun a donc le sien.
+test('site installé : debout sur un téléphone, libre sur une tablette ou un pliant déjà ouvert', async ({ page }) => {
+  const orientation = async () => {
+    await page.reload()
+    const href = (await page.locator('link[rel="manifest"]').getAttribute('href'))!
+    return (await (await page.request.get(href)).json()).orientation
+  }
+  expect(await orientation()).toBe('portrait')
+  // Ouvert alors que le téléphone est couché.
+  await page.setViewportSize({ width: 850, height: 412 })
+  expect(await orientation()).toBe('portrait')
+  await page.setViewportSize({ width: 1133, height: 744 })
+  expect(await orientation()).toBeUndefined()
+  // Pliant refermé.
+  await page.setViewportSize({ width: 412, height: 850 })
+  expect(await orientation()).toBeUndefined()
 })
