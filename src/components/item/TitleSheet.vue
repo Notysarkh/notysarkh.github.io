@@ -5,6 +5,7 @@ import type { TitleInfo } from '../../services/titleDb'
 import { hasTmdbKey } from '../../services/tmdb'
 import { fmtMinutes } from '../../services/tonight'
 import CoverImage from '../CoverImage.vue'
+import Icon from '../Icon.vue'
 import KeyPrompt from '../KeyPrompt.vue'
 import EpisodeList from './EpisodeList.vue'
 import FoldedText from './FoldedText.vue'
@@ -12,7 +13,14 @@ import FoldedText from './FoldedText.vue'
 // La page d'un titre : dans un coffret (TitleView) ou manquant (MissingTitleView). Chacune pose ses gestes autour.
 // Emplacements : `under` (sous le nom), défaut (sous l'en-tête), `end` (en bas).
 
-const props = defineProps<{ name: string; info?: TitleInfo; isSeason?: boolean; isBook?: boolean }>()
+const props = defineProps<{
+  name: string
+  info?: TitleInfo
+  isSeason?: boolean
+  isBook?: boolean
+  /** Possédé : il se regarde. */ playable?: boolean
+}>()
+defineEmits<{ play: [episode?: number] }>()
 
 const covers = computed(() => props.info?.coverUrls ?? (props.info?.posterUrl ? [props.info.posterUrl] : []))
 const line = computed(() => {
@@ -35,7 +43,12 @@ watch(
 
 <template>
   <div class="head">
-    <CoverImage :key="name" :urls="covers" :label="name" class="poster" />
+    <div class="cover">
+      <CoverImage :key="name" :urls="covers" :label="name" class="poster" />
+      <button v-if="playable" type="button" class="play" :aria-label="t('Regarder en ligne')" @click="$emit('play')">
+        <Icon name="play" />
+      </button>
+    </div>
     <h1>{{ name }}</h1>
     <p v-if="line" class="muted">{{ line }}</p>
     <slot name="under"></slot>
@@ -56,7 +69,7 @@ watch(
 
   <section v-if="info?.episodes?.length" class="card">
     <h2>{{ t('Épisodes') }}</h2>
-    <EpisodeList :key="name" :episodes="info.episodes" />
+    <EpisodeList :key="name" :episodes="info.episodes" :playable="playable" @play="$emit('play', $event)" />
   </section>
 
   <dl v-if="info?.actors?.length || info?.genres?.length" class="card facts">
@@ -82,10 +95,31 @@ watch(
   gap: 6px;
   text-align: center;
 }
+.cover {
+  position: relative;
+  display: flex;
+  margin-bottom: 8px;
+}
+/* Comme sur la pochette d'une fiche. */
+.play {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
 .poster {
   width: 156px !important;
   height: 222px !important;
-  margin-bottom: 8px;
   border-radius: 13px;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
   font-size: 1.8rem;

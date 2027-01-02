@@ -3071,4 +3071,6 @@ export const EN: Record<string, string> = {
   'D’où ça vient': 'Where it comes from',
   'Les titres manquants viennent de TMDB, de TVmaze ou de la BnF.': 'Missing titles come from TMDB, TVmaze or the BnF.',
   'Un titre qui manque : mode d’emploi': 'A missing title: how it works',
+  'Regarder « {title} »': 'Watch “{title}”',
+  'L’épisode {n} n’est pas dans Jellyfin.': 'Episode {n} isn’t in Jellyfin.',
 }

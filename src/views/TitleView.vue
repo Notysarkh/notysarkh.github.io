@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
+import StreamSheet from '../components/StreamSheet.vue'
 import TitleSheet from '../components/item/TitleSheet.vue'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
@@ -14,6 +15,7 @@ import { seriesLink } from '../services/seriesPage'
 import { useScreenTitle } from '../services/screenTitle'
 import type { TitleInfo } from '../services/titleDb'
 import { loadEpisodes, refreshTitles, titleInfos } from '../services/titleInfo'
+import { titleItem } from '../services/titleItem'
 import { titleName } from '../services/titleName'
 import { hasTmdbKey } from '../services/tmdb'
 
@@ -54,6 +56,11 @@ const status = computed(() => (cd.value && title.value ? titleStatusOf(cd.value,
 function choose(s: PileStatus) {
   void setTitleStatus(props.id, props.cle, status.value === s ? undefined : s)
 }
+/** Ce film seul, ou cette saison, et l'épisode touché. */
+const streamSheet = ref<InstanceType<typeof StreamSheet>>()
+function play(episode?: number) {
+  if (cd.value && title.value) streamSheet.value?.open(titleItem(cd.value, title.value, info.value), episode)
+}
 /** D'un titre à l'autre sans empiler les écrans : Retour ramène au coffret. */
 function go(key: string) {
   void router.replace({ name: 'titre', params: { id: props.id, cle: key } })
@@ -64,7 +71,7 @@ function go(key: string) {
   <main class="page stack title-page">
     <p v-if="cd !== undefined && !title" class="notice notice-danger">{{ t('Ce titre n’est plus dans le coffret.') }}</p>
     <template v-if="cd && title">
-      <TitleSheet :name="name" :info="info" :is-season="isSeason">
+      <TitleSheet :name="name" :info="info" :is-season="isSeason" playable @play="play">
         <template #under>
           <RouterLink v-if="series" :to="seriesLink(cd)" class="series-link">
             {{ series }}
@@ -101,6 +108,7 @@ function go(key: string) {
           </nav>
         </template>
       </TitleSheet>
+      <StreamSheet ref="streamSheet" />
     </template>
   </main>
 </template>

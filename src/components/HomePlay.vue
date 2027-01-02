@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Cd } from '../db/types'
 import { t } from '../i18n'
 import { mediaOf } from '../lib/media'
-import type { Player } from '../lib/jellyfin'
+import { episodeChoice, seasonsOfItem, type Player } from '../lib/jellyfin'
 import { command, findAtHome, listPlayers, playOn, type AtHome } from '../services/jellyfin'
 import Icon from './Icon.vue'
 
@@ -13,7 +13,13 @@ import Icon from './Icon.vue'
 /** L'état des lecteurs se relit seul : une télé qu'on allume apparaît, une lecture arrêtée ailleurs disparaît. */
 const REFRESH = 3000
 
-const props = defineProps<{ cd: Cd }>()
+const props = defineProps<{
+  cd: Cd
+  /** Épisode touché sur la fiche : il est proposé d'office. */
+  episode?: number
+}>()
+/** L'épisode demandé n'est pas dans Jellyfin : on le dit, sans en lancer un autre à sa place. */
+const absent = ref(false)
 const found = ref<AtHome | null>()
 /** Film de la saga ou épisode à lancer. */
 const picked = ref('')
@@ -63,9 +69,12 @@ async function look() {
   found.value = undefined
   try {
     found.value = (await findAtHome(props.cd)) ?? null
-    picked.value = found.value?.first.id ?? ''
+    const wanted = props.episode === undefined ? undefined : episodeChoice(choices.value, seasonsOfItem(props.cd)[0] ?? 1, props.episode)
+    absent.value = !!found.value && props.episode !== undefined && !wanted
+    picked.value = (wanted ?? found.value?.first)?.id ?? ''
     await refresh()
     // Un film du coffret ou un épisode passe déjà : c'est lui qu'on montre.
+    if (props.episode !== undefined) return
     const now = choices.value.find((c) => players.value.some((p) => p.ids.includes(c.id)))
     if (now) picked.value = now.id
   } catch (e) {
@@ -108,6 +117,9 @@ onBeforeUnmount(() => {
     <p v-else-if="found === undefined" class="small muted" role="status">{{ t('Recherche dans Jellyfin…') }}</p>
     <p v-else-if="found === null" class="small muted">{{ t('Pas trouvé dans Jellyfin.') }}</p>
     <p v-else-if="!players.length" class="small muted" role="status">{{ t('Aucun lecteur : ouvre Jellyfin sur ta télé.') }}</p>
+    <p v-if="absent" class="small muted absent" role="status">
+      {{ t('L’épisode {n} n’est pas dans Jellyfin.', { n: episode! }) }}
+    </p>
     <div v-if="choices.length > 1" class="pick">
       <select
         v-if="seasons.length > 1"
@@ -175,6 +187,9 @@ h3 {
 }
 p {
   margin: 0;
+}
+.absent {
+  margin-bottom: 8px;
 }
 .pick {
   display: flex;

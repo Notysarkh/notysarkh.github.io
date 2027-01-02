@@ -1,3 +1,5 @@
+import { isTv } from '../lib/seriesKind'
+import { groupName } from './titleInfo'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { Cd } from '../db/types'
 import { mediaOf } from '../lib/media'
@@ -69,7 +71,8 @@ async function film(cd: Cd): Promise<Found> {
 /** Ce qu'on tape dans la recherche d'un service. */
 export function searchTextOf(cd: Cd): string {
   // Un film se cherche par son seul titre ; un disque ou un livre, avec son artiste ou son auteur.
-  if (mediaOf(cd) === 'video') return cd.title
+  // Une saison, par le nom de sa série : les services n'ont pas de page par saison.
+  if (mediaOf(cd) === 'video') return isTv(cd) ? groupName(cd) : cd.title
   const volume = mediaOf(cd) === 'livre' && cd.series && cd.volume ? `${cd.series} ${cd.volume}` : cd.title
   return [volume, cd.isCompilation ? '' : cd.artist].filter(Boolean).join(' ')
 }

@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Cd } from '../db/types'
-import { boxFilms, episodeChoices, firstChoice, matchItem, playersOf, seasonsOfItem, serverUrl, type JellyfinItem } from './jellyfin'
+import {
+  boxFilms,
+  episodeChoice,
+  episodeChoices,
+  firstChoice,
+  matchItem,
+  playersOf,
+  seasonsOfItem,
+  serverUrl,
+  type JellyfinItem,
+} from './jellyfin'
 
 const cd = (o: Partial<Cd>) => ({ id: 'a', title: 'TEST Film', artist: 'Artiste TEST', media: 'video', genres: [], ...o }) as Cd
 
@@ -79,6 +89,12 @@ describe('saga et série', () => {
     expect(ids(boxFilms(box({}), items).films)).toEqual(['1', '2'])
     expect(boxFilms(box({}), [...items, { Id: 'c', Name: 'TEST Trio - Saga', Type: 'BoxSet' }]).collection?.Id).toBe('c')
   })
+  it('un film du coffret, seul : par la fin de son titre, dans sa saga', () => {
+    const alone = (title: string) => matchItem(cd({ title, series: 'TEST Trio', genres: [] }), items)?.Id
+    expect(alone('La suite')).toBe('2')
+    expect(alone('Début')).toBe('1')
+    expect(alone('film')).toBeUndefined()
+  })
   it('une saison retrouve sa série, sans numéro et malgré l’année', () => {
     const series: JellyfinItem[] = [
       { Id: 's', Name: 'TEST Série', Type: 'Series', ProductionYear: 2010 },
@@ -88,6 +104,7 @@ describe('saga et série', () => {
       { title: 'TEST Série, saison 2', year: 2014 },
       { title: 'TEST Série — saisons 1 à 3' },
       { title: 'Autre', series: 'TEST Série' },
+      { title: 'X', series: 'TEST Série, l’intégrale des saisons 1 à 5' },
     ])
       expect(matchItem(cd({ genres: ['Série TV'], ...o }), series)?.Id).toBe('s')
     expect(seasonsOfItem(cd({ title: 'TEST Série, saison 2', genres: [] }))).toEqual([2])
@@ -106,6 +123,8 @@ describe('saga et série', () => {
     const list = episodeChoices([e(0, 1), e(1, 1), e(2, 1, true), e(2, 2), e(2, 3, false, 'Virtual')])
     expect(list.map((c) => c.id)).toEqual(['0-1', '1-1', '2-1', '2-2'])
     expect(list[3].label).toBe('2. TEST')
+    expect(episodeChoice(list, 2, 2)?.id).toBe('2-2')
+    expect(episodeChoice(list, 2, 3)).toBeUndefined()
     expect(firstChoice(list, [2])?.id).toBe('2-2')
     expect(firstChoice(list)?.id).toBe('1-1')
     // Saison absente de Jellyfin : la série reste lisible.

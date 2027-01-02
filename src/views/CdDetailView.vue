@@ -369,8 +369,8 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
       <StreamSheet ref="streamSheet" />
 
       <!-- Coffret : chaque film ou saison s'ouvre. Saison seule : ses épisodes. -->
-      <ItemTitles v-if="live && !editing" :cd="live" />
-      <ItemEpisodes v-if="live && !editing" :cd="live" />
+      <ItemTitles v-if="live && !editing" :cd="live" @play="(item) => streamSheet?.open(item)" />
+      <ItemEpisodes v-if="live && !editing" :cd="live" @play="(n) => streamSheet?.open(live!, n)" />
 
       <ItemPlace v-if="live && !editing" :key="live.id" :cd="live" />
 
