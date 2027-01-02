@@ -12,11 +12,11 @@ import { normalizeText, similarity } from './text'
 /** Le nom du service noté sur une fiche (« En numérique »). */
 export const JELLYFIN = 'Jellyfin'
 
-/** Une fiche dont seule une partie est sur Jellyfin : films d'un coffret, saisons d'une série. */
+/** Une fiche dont seule une partie est sur Jellyfin : films d'un coffret, saisons d'une série, tomes d'une intégrale. */
 export interface Part {
   found: number
   total: number
-  what: 'films' | 'saisons'
+  what: 'films' | 'saisons' | 'tomes'
 }
 
 export interface Comparison {
@@ -24,9 +24,9 @@ export interface Comparison {
   /** Même titre, mais l'année ou l'artiste ne va pas : à la personne de dire si c'est le même. */
   doubt: { cd: Cd; candidates: JellyfinItem[] }[]
   mineOnly: { cd: Cd; part?: Part }[]
-  /** `seasons` : les saisons que je n'ai pas (série). */
   /** Chaque fiche et ce qu'elle est sur le serveur ; `title` : ce film du coffret (repère de lib/boxTitles.ts). */
   links: { cd: Cd; item: JellyfinItem; title?: string }[]
+  /** `seasons` : les saisons que je n'ai pas (série). */
   serverOnly: { item: JellyfinItem; seasons?: number[] }[]
 }
 
@@ -207,5 +207,5 @@ export function compareWithJellyfin(
   return out
 }
 
-/** Les univers que Jellyfin sait ranger comme MediaMwa (ses livres n’ont ni auteur ni ISBN sûrs). */
-export const COMPARED: readonly MediaKind[] = ['video', 'cd']
+/** Les univers que Jellyfin sait ranger comme MediaMwa. Livres et BD : lib/jellyfinBooks.ts. */
+export const COMPARED: readonly MediaKind[] = ['video', 'cd', 'livre']

@@ -3,7 +3,9 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
 import StreamSheet from '../components/StreamSheet.vue'
+import SendSeen from '../components/item/SendSeen.vue'
 import TitleSheet from '../components/item/TitleSheet.vue'
+import { useHomeDetails } from '../composables/useHomeDetails'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { db } from '../db/database'
 import type { Cd, PileStatus } from '../db/types'
@@ -57,6 +59,11 @@ const status = computed(() => (cd.value && title.value ? titleStatusOf(cd.value,
 function choose(s: PileStatus) {
   void setTitleStatus(props.id, props.cle, status.value === s ? undefined : s)
 }
+/** Ce que Jellyfin sait de ce film ou de cette saison. */
+const { home, reread: rereadHome } = useHomeDetails(
+  () => (cd.value && title.value ? titleItem(cd.value, title.value, info.value) : undefined),
+  () => cd.value && title.value && JSON.stringify([cd.value.id, title.value, cd.value.series, info.value?.year]),
+)
 /** Une saison : ses épisodes vus. */
 const numbers = computed(() => info.value?.episodes?.map((e) => e.number) ?? [])
 const seen = computed(() => (cd.value && isSeason.value ? seenIn(cd.value, props.cle, numbers.value) : undefined))
@@ -76,7 +83,7 @@ function go(key: string) {
   <main class="page stack title-page">
     <p v-if="cd !== undefined && !title" class="notice notice-danger">{{ t('Ce titre n’est plus dans le coffret.') }}</p>
     <template v-if="cd && title">
-      <TitleSheet :name="name" :info="info" :is-season="isSeason" :seen="seen" playable @play="play" @tick="tick">
+      <TitleSheet :name="name" :info="info" :is-season="isSeason" :seen="seen" :home="home" playable @play="play" @tick="tick">
         <template #under>
           <RouterLink v-if="series" :to="seriesLink(cd)" class="series-link">
             {{ series }}
@@ -94,6 +101,7 @@ function go(key: string) {
               {{ pileLabel('video', s) }}
             </button>
           </div>
+          <SendSeen :id="`${cd.id}/${title.key}`" :home="home" :seen="status === 'fini'" @changed="rereadHome" />
         </template>
         <RouterLink :to="`/cd/${id}`" class="card box-link">
           <span

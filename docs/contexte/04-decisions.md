@@ -325,4 +325,9 @@
 - Une saison n'est « vue » que si la liste des épisodes de MediaMwa, quand elle est connue, est complète : le serveur n'en a parfois qu'une partie.
 - **Reprise** : la position est toujours envoyée, 0 compris. Sans elle, l'appli Android TV reprend seule et le navigateur repart du début.
 - **Avancer, reculer** : plusieurs appuis font un seul saut, 0,6 s après le dernier. Le serveur fait avancer lui-même la position entre deux nouvelles du lecteur : ne rien y ajouter.
-- Prévus ensuite, chacun avec l'accord de l'utilisateur : textes et affiches du serveur quand il en manque (jamais gardés), livres et BD numériques (souvent sans ISBN : par titre et tome), « Vu » envoyé vers Jellyfin par un bouton, film par film.
+
+## Jellyfin : textes, livres, « Vu » envoyé (02/01/2027)
+
+- **Textes et affiche du serveur** (`services/homeDetails.ts`) : seulement quand il en manque, avec la mention « Jellyfin », et **jamais écrits** (fiche, sauvegarde, foyer). Le serveur ne dit pas d'où ils viennent, et ceux de TMDB ne peuvent pas être gardés plus de 6 mois. Serveur muet : rien ne s'affiche, et on attend 2 minutes avant de le redemander.
+- **Livres et BD** (`lib/jellyfinBooks.ts`) : un vrai serveur 12.4 ne donne pas de tome à « Koro T07.cbz », et prend le dossier pour série. On lit donc le nom du fichier. Ordre : ISBN, série et tome, titre avec l'auteur. Le nom du fichier l'emporte sur le dossier (« XIII Mystery » rangé dans « XIII »). Nom proche ou titre d'un seul mot sans auteur : une question.
+- **« Vu » envoyé** : par un bouton, film par film, jamais tout seul ; pas les saisons ni les épisodes. Date inconnue ici : « Vu » sans date là-bas. `DELETE /UserPlayedItems` efface aussi la position, que « Annuler » réécrit.

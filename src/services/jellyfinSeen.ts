@@ -97,7 +97,7 @@ export function seenRows(
 export async function readSeen(cds: readonly Cd[], again = false): Promise<SeenRow[]> {
   const played = await playedAtHome()
   if (!played.length) return []
-  const library = await readLibrary(again)
+  const library = await readLibrary(again, ['video'])
   const seasons = played.some((i) => i.Type === 'Episode') ? await seasonsNow() : []
   const { links } = compareWithJellyfin(
     cds.filter((c) => mediaOf(c) === 'video'),

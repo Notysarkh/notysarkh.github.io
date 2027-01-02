@@ -372,3 +372,50 @@ test('appli : reprendre un film commencé, et noter les « Vu » du serveur apr�
   await expect(page.getByText('12/12/2026')).toBeVisible()
   await expect(await state('c')).not.toBeChecked()
 })
+
+test('appli : texte, acteurs et affiche du serveur à défaut, et « Vu » envoyé d’un bouton', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!localhost|192\.168)/, (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: {} }))
+  const seen = { media: 'video', pileStatus: 'fini', enjoyedAt: [Date.parse('2026-12-12T20:00:00Z')] }
+  await linked(page, [item('a', 'TEST Film bleu', seen)])
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+  const sent: string[] = []
+  let Played = false
+  await page.route(/192\.168\.1\.20:8096\/(Items|UserPlayedItems|UserItems)/, (r) => {
+    const method = r.request().method()
+    if (method === 'OPTIONS') return r.fulfill({ status: 204, headers: cors })
+    const url = new URL(r.request().url())
+    if (method !== 'GET') {
+      sent.push(`${method} ${url.pathname} ${url.searchParams.get('datePlayed') ?? r.request().postData() ?? ''}`.trim())
+      if (url.pathname.startsWith('/UserPlayedItems')) Played = method === 'POST'
+      return r.fulfill({ headers: cors, json: {} })
+    }
+    const UserData = { Played, PlaybackPositionTicks: Played ? 0 : 7 }
+    const People = [{ Name: 'TEST Actrice', Type: 'Actor' }]
+    return r.fulfill({
+      headers: cors,
+      json: { Items: [{ Id: 'bleu', Type: 'Movie', Name: 'TEST Film bleu', Overview: 'TEST texte du serveur', People, UserData }] },
+    })
+  })
+  await page.goto('/#/cd/a')
+  await expect(page.getByText('TEST texte du serveur')).toBeVisible()
+  await expect(page.getByText('TEST Actrice')).toBeVisible()
+  const button = page.getByRole('button', { name: 'Noter « Vu » sur Jellyfin' })
+  await button.click()
+  await expect(button).toHaveCount(0)
+  expect(sent).toEqual(['POST /UserPlayedItems/bleu 2026-12-12T20:00:00.000Z'])
+  await page.getByRole('button', { name: 'Annuler' }).click()
+  await expect(button).toBeVisible()
+  expect(sent.slice(1)).toEqual(['DELETE /UserPlayedItems/bleu', 'POST /UserItems/bleu/UserData {"PlaybackPositionTicks":7}'])
+  // Rien du serveur n'est gardé : sans lui, la fiche est comme avant.
+  const kept = await page.evaluate(
+    () =>
+      new Promise<string>((done) => {
+        const open = indexedDB.open('trieur-cd')
+        open.onsuccess = () => {
+          const all = open.result.transaction('cds').objectStore('cds').getAll()
+          all.onsuccess = () => done(JSON.stringify(all.result))
+        }
+      }),
+  )
+  expect(kept).not.toMatch(/texte du serveur|Actrice/)
+})

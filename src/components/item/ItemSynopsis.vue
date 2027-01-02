@@ -9,7 +9,11 @@ import FoldedText from './FoldedText.vue'
 
 // Fiche d'un film : le synopsis, replié sur 3 lignes. Sans clé TMDB, le bloc reste et propose de l'ajouter.
 
-const props = defineProps<{ cd: Cd }>()
+const props = defineProps<{
+  cd: Cd
+  /** Texte du serveur Jellyfin, quand la fiche n'en a pas : montré, jamais gardé. */
+  fromHome?: string
+}>()
 
 const keyAsked = ref(false)
 
@@ -19,6 +23,7 @@ watch([() => props.cd.id, hasTmdbKey], () => void refreshFilmDetailsOf(props.cd.
 
 <template>
   <FoldedText v-if="cd.synopsis" :title="t('Synopsis')" :text="cd.synopsis" />
+  <FoldedText v-else-if="fromHome" :title="t('Synopsis')" :text="fromHome" source="Jellyfin" />
   <template v-else-if="!cd.boxSet && !hasTmdbKey()">
     <KeyPrompt v-if="keyAsked" service="tmdb" :why="t('Le synopsis et l’affiche du film.')" />
     <section v-else class="card synopsis">

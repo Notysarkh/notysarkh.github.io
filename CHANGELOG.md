@@ -40,6 +40,9 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 - **« Vu » repris de Jellyfin** (applis) : l'onglet « Vus » de l'écran Jellyfin montre les films et épisodes vus sur le serveur, à valider avant d'être notés avec leur date. Ensuite, une case permet de les noter tout seul à l'ouverture. Rien n'est jamais changé sur le serveur.
 - **Reprendre un film** (applis) : un film commencé sur Jellyfin apparaît dans « À continuer », et se relance où il en était ou depuis le début. Le mini lecteur recule de 10 secondes et avance de 30.
 - **Dans la même veine** : en bas d'une fiche, ce que tu as qui lui ressemble (même auteur, même genre), et le livre, le film ou le jeu de la même saga.
+- **Jellyfin sur les fiches** (applis) : quand il manque le synopsis, le résumé, les acteurs ou l'image, ceux du serveur s'affichent, avec la mention « Jellyfin ». Ils ne sont jamais enregistrés.
+- **Livres et BD de Jellyfin** (applis) : l'écran Jellyfin les compare aussi à la collection, par ISBN, puis série et tome, puis titre. Le nom du fichier suffit (« Série T07 »).
+- **« Vu » envoyé à Jellyfin** (applis) : sur un film vu ici et pas là-bas, un bouton le note sur le serveur, avec sa date. « Annuler » remet tout comme avant.
 
 ## 26 décembre 2026
 

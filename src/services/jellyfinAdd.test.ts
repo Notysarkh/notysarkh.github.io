@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import type { Cd } from '../db/types'
 import type { JellyfinItem } from '../lib/jellyfin'
+import { compareBooks } from '../lib/jellyfinBooks'
 import { compareWithJellyfin } from '../lib/jellyfinCompare'
 import { rowOf } from './jellyfinAdd'
 
@@ -44,5 +45,11 @@ describe('une fiche depuis Jellyfin', () => {
     const { draft } = rowOf(album, undefined, 'cd')
     expect(draft).toMatchObject({ title: 'TEST Album', artist: 'Les Testeurs', mbReleaseGroupId: 'g' })
     expect(again(draft, album)).toMatchObject({ both: [{ id: 'a' }] })
+  })
+  it('BD : série et tome lus dans le nom du fichier, et elle n’est plus proposée ensuite', () => {
+    const file = { Id: '1', Type: 'Book', Name: 'TEST Brume T05', SeriesName: 'bd', Path: '/bd/TEST Brume T05.cbz' }
+    const { draft } = rowOf(file, undefined, 'livre')
+    expect(draft).toMatchObject({ title: 'TEST Brume', series: 'TEST Brume', volume: 5, noBox: true })
+    expect(compareBooks([{ ...draft, id: 'a' } as Cd], [file])).toMatchObject({ both: [{ id: 'a' }], serverOnly: [] })
   })
 })
