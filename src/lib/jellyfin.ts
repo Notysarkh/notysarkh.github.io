@@ -61,6 +61,8 @@ export interface JellyfinItem {
   ParentIndexNumber?: number | null
   IndexNumber?: number | null
   IndexNumberEnd?: number | null
+  /** Épisode : le numéro de sa série. */
+  SeriesId?: string | null
   /** « Virtual » : épisode annoncé, mais sans fichier. */
   LocationType?: string
   UserData?: { Played?: boolean } | null
@@ -167,6 +169,8 @@ export interface Choice {
   /** Numéros d'épisode du fichier (deux pour un épisode double). */
   from?: number
   to?: number
+  /** Épisode : le numéro de sa série dans Jellyfin. */
+  series?: string
   seen: boolean
 }
 
@@ -188,6 +192,7 @@ export function episodeChoices(episodes: readonly JellyfinItem[]): Choice[] {
         label: [number, e.Name].filter(Boolean).join('. '),
         season: e.ParentIndexNumber ?? 0,
         ...(e.IndexNumber == null ? {} : { from: e.IndexNumber, to: e.IndexNumberEnd ?? e.IndexNumber }),
+        ...(e.SeriesId ? { series: e.SeriesId } : {}),
         seen: !!e.UserData?.Played,
       }
     })
@@ -214,18 +219,75 @@ export interface JellyfinSession {
   Client?: string
   SupportsRemoteControl?: boolean
   PlayableMediaTypes?: string[]
-  NowPlayingItem?: { Id?: string; Name?: string; SeriesId?: string; SeriesName?: string; AlbumId?: string } | null
-  PlayState?: { IsPaused?: boolean } | null
+  SupportedCommands?: string[]
+  NowPlayingItem?: {
+    Id?: string
+    Name?: string
+    SeriesId?: string
+    SeriesName?: string
+    AlbumId?: string
+    RunTimeTicks?: number
+    MediaStreams?: { Type?: string; Index?: number; Language?: string | null; DisplayTitle?: string | null }[]
+  } | null
+  PlayState?: {
+    IsPaused?: boolean
+    PositionTicks?: number
+    VolumeLevel?: number | null
+    AudioStreamIndex?: number | null
+    SubtitleStreamIndex?: number | null
+  } | null
 }
+
+/** Une piste de langue ou de sous-titres du fichier. */
+export interface Track {
+  index: number
+  /** Code de langue (« fra ») et nom donné par Jellyfin. */
+  language: string
+  title: string
+}
+
+/** Ce que le lecteur accepte de régler pendant la lecture. Une liste vide : rien à choisir. */
+export interface Tuning {
+  /** De 0 à 100 ; absent : le lecteur ne le laisse pas régler, ou ne le dit pas. */
+  volume?: number
+  audio: Track[]
+  audioNow?: number
+  subtitles: Track[]
+  /** NO_SUBTITLE : aucun. */
+  subtitleNow: number
+}
+export const NO_SUBTITLE = -1
+
+function tuningOf(s: JellyfinSession): Tuning {
+  const can = (command: string) => !!s.SupportedCommands?.includes(command)
+  const tracks = (type: string): Track[] =>
+    (s.NowPlayingItem?.MediaStreams ?? [])
+      .filter((m) => m.Type === type && m.Index !== undefined)
+      .map((m) => ({ index: m.Index!, language: m.Language ?? '', title: m.DisplayTitle ?? '' }))
+  const audio = can('SetAudioStreamIndex') ? tracks('Audio') : []
+  return {
+    ...(can('SetVolume') && s.PlayState?.VolumeLevel != null ? { volume: s.PlayState.VolumeLevel } : {}),
+    // Une seule langue : rien à choisir.
+    audio: audio.length > 1 ? audio : [],
+    audioNow: s.PlayState?.AudioStreamIndex ?? undefined,
+    subtitles: can('SetSubtitleStreamIndex') ? tracks('Subtitle') : [],
+    subtitleNow: s.PlayState?.SubtitleStreamIndex ?? NO_SUBTITLE,
+  }
+}
+
+export const canTune = (t: Tuning): boolean => t.volume !== undefined || !!t.audio.length || !!t.subtitles.length
 
 export interface Player {
   id: string
   name: string
   /** Ce qui y passe en ce moment ('' = rien). */
   playing: string
-  /** Ce qui passe : le film, l'épisode, ou le titre et son album. */
+  /** Ce qui passe : le film, l'épisode et sa série, ou le titre et son album. */
   ids: string[]
   paused: boolean
+  /** Où en est la lecture, de 0 à 1 (absent : durée inconnue). */
+  done?: number
+  tuning: Tuning
 }
 
 /** Les lecteurs qui acceptent une commande pour cet univers, sans cet appareil-ci. */
@@ -236,6 +298,7 @@ export function playersOf(sessions: readonly JellyfinSession[], media: 'Audio' |
   return usable
     .map((s) => {
       const now = s.NowPlayingItem
+      const [at, length] = [s.PlayState?.PositionTicks, now?.RunTimeTicks]
       const device = s.DeviceName || s.Client || 'Jellyfin'
       // Deux lecteurs du même nom (deux onglets « Chrome ») : le nom de l'appli les distingue.
       const twin = usable.some((o) => o !== s && o.DeviceName === s.DeviceName)
@@ -243,8 +306,10 @@ export function playersOf(sessions: readonly JellyfinSession[], media: 'Audio' |
         id: s.Id!,
         name: twin && s.Client && s.Client !== device ? `${device} (${s.Client})` : device,
         playing: now ? [now.SeriesName, now.Name].filter(Boolean).join(' · ') || '…' : '',
-        ids: [now?.Id, now?.AlbumId].filter((x): x is string => !!x),
+        ids: [now?.Id, now?.AlbumId, now?.SeriesId].filter((x): x is string => !!x),
         paused: !!s.PlayState?.IsPaused,
+        tuning: tuningOf(s),
+        ...(at !== undefined && length ? { done: Math.min(1, at / length) } : {}),
       }
     })
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))

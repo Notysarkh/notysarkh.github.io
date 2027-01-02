@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import type { Cd } from '../db/types'
 import { t } from '../i18n'
 import { mediaOf } from '../lib/media'
 import { episodeChoice, seasonsOfItem, type Player } from '../lib/jellyfin'
 import { command, findAtHome, listPlayers, playOn, type AtHome } from '../services/jellyfin'
+import { played, seePlayers } from '../services/nowPlaying'
 import Icon from './Icon.vue'
+import PlayerTuning from './PlayerTuning.vue'
 
 // « Chez moi », en haut du volet « Écouter / Regarder » : les lecteurs Jellyfin de la maison, et leurs commandes.
 // Monté seulement quand le volet est ouvert et Jellyfin connecté.
@@ -54,6 +57,7 @@ async function refresh() {
       const list = await listPlayers(props.cd)
       if (closed) return
       players.value = list
+      seePlayers(list)
       if (!refused) error.value = ''
     }
   } catch (e) {
@@ -98,7 +102,13 @@ async function run(player: Player, action: () => Promise<void>) {
     busy.value = ''
   }
 }
-const play = (p: Player) => run(p, () => playOn(p.id, picked.value))
+const route = useRoute()
+const play = (p: Player) =>
+  run(p, async () => {
+    const choice = choices.value.find((c) => c.id === picked.value)!
+    await playOn(p.id, choice.id)
+    void played(p, choice, props.cd, route.fullPath)
+  })
 const send = (p: Player, what: Parameters<typeof command>[1]) => run(p, () => command(p.id, what))
 
 onMounted(look)
@@ -166,6 +176,7 @@ onBeforeUnmount(() => {
             <Icon name="stop" />
           </button>
         </template>
+        <PlayerTuning v-if="p.playing" :player="p" class="tuning" />
       </li>
     </ul>
   </section>
@@ -216,8 +227,13 @@ ul {
   padding: 0;
   list-style: none;
 }
+/* Les réglages, sur leur propre ligne. */
+.tuning {
+  flex: 1 0 100%;
+}
 .player {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }

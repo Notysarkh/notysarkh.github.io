@@ -33,6 +33,8 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 - **Jeux vidéo** : la console remplace le thème dans la Collection et sur la fiche. Le filtre propose chaque console que tu possèdes.
 - **Écouter, regarder ou lire en ligne** : sur la pochette d'une fiche, un bouton ouvre l'objet dans tes services (Qobuz, Deezer, Netflix, Kindle…), cochés une fois. L'album s'ouvre à sa page quand elle est connue ; pour un film, la clé TMDB montre dans quels abonnements il est annoncé ; sinon, le service cherche le titre. L'appli du service s'ouvre d'abord quand elle est installée ; Kindle ouvre ta bibliothèque, pas la boutique, avec le titre copié.
 - **Lire chez moi** (applis Android et iPhone) : reliée à ton serveur Jellyfin par un code, l'appli lance un film, une série ou un album sur ta télé ou ta chaîne depuis sa fiche, avec pause, titre suivant et arrêt. Le site ne peut pas le faire. Pour un coffret, tu choisis le film ; pour une série, la saison et l'épisode, en commençant par le premier pas encore vu. Chaque film d'un coffret et chaque épisode a aussi son bouton de lecture, sur la fiche, sur sa page et sur celle de la saga.
+- **À remplir** : quand la recherche est partie toute seule à l'ouverture, « Tout compléter » reste disponible. Un appui la fait continuer appli réduite, avec sa notification.
+- **Lecture chez moi, sous la main** (applis) : un mini lecteur sur l'accueil montre ce qui passe, avec pause, titre suivant et arrêt ; un appui ramène à la fiche. Le volume, la langue et les sous-titres se règlent pendant la lecture, sur l'accueil et dans la fiche, si la télé l'accepte. Sur Android, une notification commande aussi la lecture, même écran verrouillé ou appli fermée.
 
 ## 26 décembre 2026
 

@@ -148,7 +148,7 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
       }}
     </RouterLink>
     <label class="row small"
-      ><input v-model="everything" type="checkbox" :disabled="running" />
+      ><input v-model="everything" type="checkbox" :disabled="running && !enrichJob.auto" />
       {{ t('Tout remettre à jour (notes et prix déjà connus aussi)') }}</label
     >
 
@@ -178,9 +178,12 @@ const infoShown = computed(() => (completion.running ? { done: completion.done, 
           })
         }}
       </p>
-      <button class="btn btn-small btn-stop" @click="stopEnrich">{{ t('Arrêter') }}</button>
     </template>
-    <button v-else class="btn btn-primary" :disabled="!total" @click="run"><Icon name="search" /> {{ runLabel }}</button>
+    <!-- Lancé par l'appli à l'ouverture : le bouton reste, pour que la recherche continue appli réduite, avec sa notification. -->
+    <button v-if="!running || enrichJob.auto" class="btn btn-primary" :disabled="!total" @click="run">
+      <Icon name="search" /> {{ runLabel }}
+    </button>
+    <button v-if="running" class="btn btn-small btn-stop" @click="stopEnrich">{{ t('Arrêter') }}</button>
 
     <p v-if="enrichJob.result" class="notice notice-ok small" role="status">{{ jobLabel }}{{ enrichJob.result }}</p>
     <p v-if="enrichJob.priceRefused" class="notice notice-warn small">

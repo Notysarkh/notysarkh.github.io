@@ -48,15 +48,19 @@ interface Target {
   token?: string
 }
 
-async function call<T>(to: Target, method: 'GET' | 'POST', path: string, body?: object): Promise<T> {
-  // (pas de guillemet dans ces valeurs : ils les délimitent)
+/** Qui demande, et le jeton (pas de guillemet dans ces valeurs : ils les délimitent). */
+function authorization(to: Target): string {
   const who = `MediaBrowser Client="MediaMwa", Device="MediaMwa", DeviceId="${to.device}", Version="${APP_VERSION}"`
+  return to.token ? `${who}, Token="${to.token}"` : who
+}
+
+async function call<T>(to: Target, method: 'GET' | 'POST', path: string, body?: object): Promise<T> {
   const r = await CapacitorHttp.request({
     method,
     url: to.url + path,
     headers: {
       Accept: 'application/json',
-      Authorization: to.token ? `${who}, Token="${to.token}"` : who,
+      Authorization: authorization(to),
       ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
     },
     // Les commandes n'ont pas de corps et répondent à vide : un corps « {} » et une réponse en texte passent partout.
@@ -210,10 +214,16 @@ export async function findAtHome(cd: Cd): Promise<AtHome | undefined> {
   return first && { choices, first }
 }
 
-export async function listPlayers(cd: Cd): Promise<Player[]> {
+export async function listPlayers(cd: Pick<Cd, 'media'>): Promise<Player[]> {
   const a = account()
   const sessions = await call<JellyfinSession[]>(a, 'GET', `/Sessions?controllableByUserId=${encodeURIComponent(a.userId)}`)
   return playersOf(Array.isArray(sessions) ? sessions : [], mediaOf(cd) === 'cd' ? 'Audio' : 'Video', a.device)
+}
+
+/** De quoi parler au serveur sans la page : la notification de lecture (PlayerNotice.java). */
+export function directAccess(): { url: string; authorization: string; user: string } {
+  const a = account()
+  return { url: a.url, authorization: authorization(a), user: a.userId }
 }
 
 /** Lance un film, un épisode ou un album entier sur un lecteur. */
@@ -224,4 +234,10 @@ export function playOn(player: string, itemId: string): Promise<void> {
 
 export function command(player: string, what: 'PlayPause' | 'Stop' | 'NextTrack' | 'PreviousTrack'): Promise<void> {
   return call(account(), 'POST', `/Sessions/${encodeURIComponent(player)}/Playing/${what}`)
+}
+
+/** Volume, langue, sous-titres. (La forme « /Command/SetVolume » de Jellyfin ne prend pas de valeur : tout va dans le corps.) */
+export function tune(player: string, what: 'SetVolume' | 'SetAudioStreamIndex' | 'SetSubtitleStreamIndex', value: number): Promise<void> {
+  const Arguments = { [what === 'SetVolume' ? 'Volume' : 'Index']: String(value) }
+  return call(account(), 'POST', `/Sessions/${encodeURIComponent(player)}/Command`, { Name: what, Arguments })
 }

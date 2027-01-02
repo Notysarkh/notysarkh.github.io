@@ -75,6 +75,7 @@ const ICONS = {
   settings: 'gear-six',
   share: 'share-network',
   sliders: 'sliders-horizontal',
+  sound: 'speaker-high',
   star: 'star',
   stop: 'stop',
   sun: 'sun',
@@ -110,7 +111,9 @@ writeFileSync(
     '// Dessins : Phosphor Icons, https://phosphoricons.com, licence MIT, © 2023 Phosphor Icons.',
     '// prettier-ignore',
     'export const ICONS = {',
-    ...Object.entries(ICONS).map(([k, n]) => line(k, draw(n, k === 'tick' || k.startsWith('chevron') || k === 'plus' ? 'bold' : 'regular'))),
+    ...Object.entries(ICONS).map(([k, n]) =>
+      line(k, draw(n, k === 'tick' || k.startsWith('chevron') || k === 'plus' ? 'bold' : 'regular')),
+    ),
     '} as const',
     '// prettier-ignore',
     'export const FILLED: Partial<Record<keyof typeof ICONS, string>> = {',
