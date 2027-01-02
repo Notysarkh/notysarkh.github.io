@@ -4,6 +4,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 
 ## À venir
 
+- **Téléphone : l'appli reste debout** quand tu le tournes ; sur tablette et pliant ouvert, le paysage reste possible. Une photo prise téléphone couché part droite, même si la rotation de l'écran est coupée.
 - **Sagas et séries, films et livres** : un DVD scanné reconnaît sa saison même écrite « L'intégrale de la sixième saison », et un coffret « saisons 1 à 4 » n'est plus pris pour la saison 1. Un film d'une saga n'est plus confondu avec le premier film, ni une saison avec le film du même nom. Un tome ou un film de coffret que tu as déjà n'est plus coché dans « Série » ou « Saga ». En Brocante, « XIII Mystery » ne complète plus « XIII ». L'étoile d'une nouveauté retient son numéro.
 - **Sagas et séries à l'écran** : la fiche montre la série ou la saga et le numéro ; un appui la donne entière, dans l'ordre. La fiche d'un coffret liste ses films. Dans la Collection, les tomes et les films d'une saga restent ensemble, dans l'ordre, et la liste des films montre la saga.
 - **Mes manques, films et séries TV** : « Chercher en ligne » donne les vrais titres des films qui manquent à tes sagas (clé TMDB gratuite) et le nombre de saisons des séries TV (sans clé). Un coffret compte pour tous ses films. Deux séries du même nom (films et série TV, romans et BD) ne sont plus mélangées. Dans Mes envies, les films d'une saga sont regroupés.

@@ -290,3 +290,12 @@
 - `services/seriesInfo.ts` cherche à l'ouverture de la page, dans la base `mediamwa-titres` : films (TMDB, clé), saisons (TMDB ou TVmaze), tomes manquants (BnF, sans clé).
 - Tomes à la BnF : sous un même nom se cachent plusieurs numérotations (mangas et livres d'images « One Piece », romans et BD « Largo Winch »). Seules comptent celles (champ 461 `$0`) où un tome de la collection se retrouve au même numéro. Au moindre doute, « Tome 4 » reste seul. Pas d'année : c'est souvent celle d'une réédition.
 - Résumé d'un livre (champ 330) : sur sa fiche, dans la même base à part, donc ni modifiable ni sauvegardé. La BnF n'en a pas pour tous (121 notices sur 320 mesurées le 02/01/2027).
+
+## Paysage bloqué sur téléphone (02/01/2027)
+
+- **Demande de l'utilisateur** : plus de paysage sur téléphone, gardé sur tablette et iPad.
+- Téléphone = petit côté de moins de 600 (dp sur Android, pixels CSS sur le site). Un pliant est bloqué fermé, libre ouvert.
+- **Appli Android** : `MainActivity.java`, revu à chaque changement d'écran.
+- **Site installé (Android)** : Chrome refuse `screen.orientation.lock()` hors plein écran. L'orientation vient donc d'un manifeste `telephone`, désigné par `index.html` ; Chrome ne le relit qu'une fois par jour environ. Ne pas supprimer ces fichiers : les applis installées les relisent. Site dans un onglet, et Safari : blocage impossible, la mise en page basse reste.
+- **Photo téléphone couché** : écran bloqué, la caméra donne une image de côté. `lib/upright.ts` lit le capteur de mouvement pendant que la caméra est ouverte et redresse la photo. Les codes-barres se lisent dans les deux sens.
+- **Appli iPhone** : pas encore bloquée. iOS demande une permission pour le capteur, et l'iPhone Duo ouvert doit garder le paysage : à faire avec un essai sur un vrai iPhone.

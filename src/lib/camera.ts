@@ -10,14 +10,18 @@
 //    l'appli a encore ouvert ; si elle est occupée, on réessaie après une courte pause.
 
 import { t } from '../i18n'
+import { watchHeld } from './upright'
 /** Les ouvertures en cours, chacune avec ce que son écran doit faire si une autre prend la caméra. */
 const open = new Map<MediaStream, (() => void) | undefined>()
+/** Le sens du téléphone est suivi tant que la caméra est ouverte (photo prise couché). */
+const heldWatches = new WeakMap<MediaStream, () => void>()
 const SAVED_KEY = 'mediamwa-camera-principale'
 
 /** Referme une ouverture de la caméra (sans erreur si elle l'est déjà). */
 export function closeCamera(stream: MediaStream | null | undefined): void {
   if (!stream) return
   stream.getTracks().forEach((t) => t.stop())
+  heldWatches.get(stream)?.()
   open.delete(stream)
 }
 
@@ -81,6 +85,7 @@ function save(id: string | undefined) {
 
 function track(stream: MediaStream, onTaken?: () => void): MediaStream {
   open.set(stream, onTaken)
+  heldWatches.set(stream, watchHeld())
   // Mise au point continue (quand la caméra le permet) : net quand on approche ou recule l'objet, code ou photo.
   const video = stream.getVideoTracks()[0]
   const caps = (video?.getCapabilities?.() ?? {}) as { focusMode?: string[] }
@@ -88,7 +93,10 @@ function track(stream: MediaStream, onTaken?: () => void): MediaStream {
     video.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {})
   }
   // La caméra s'arrête (reprise par une autre appli…) : on l'oublie.
-  stream.getVideoTracks()[0]?.addEventListener('ended', () => open.delete(stream))
+  stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+    heldWatches.get(stream)?.()
+    open.delete(stream)
+  })
   return stream
 }
 

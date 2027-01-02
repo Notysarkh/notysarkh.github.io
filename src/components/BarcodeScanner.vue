@@ -6,6 +6,7 @@ import { createScanFilter, type Detection } from '../lib/scanFilter'
 import { unlockAudio } from '../lib/feedback'
 import { perf, recordScanFrame } from '../services/perf'
 import { cameraErrorMessage, closeCamera, isCameraDead, openCamera, hasTorch, setTorch } from '../lib/camera'
+import { videoToThumbnail } from '../lib/image'
 import { onFold } from '../services/foldable'
 import { wakeGameUpc } from '../services/gameUpc'
 import { recoverIfUpdated } from '../services/updates'
@@ -261,12 +262,7 @@ onBeforeUnmount(() => {
 function snapshot(): string | null {
   const v = video.value
   if (status.value !== 'running' || !v?.videoWidth) return null
-  const scale = Math.min(1, 1568 / Math.max(v.videoWidth, v.videoHeight))
-  const c = document.createElement('canvas')
-  c.width = Math.round(v.videoWidth * scale)
-  c.height = Math.round(v.videoHeight * scale)
-  c.getContext('2d')?.drawImage(v, 0, 0, c.width, c.height)
-  return c.toDataURL('image/jpeg', 0.85)
+  return videoToThumbnail(v, 1568, 0.85)
 }
 
 /** L'image est à l'écran : une réponse posée dessus se voit. */

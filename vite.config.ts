@@ -39,14 +39,22 @@ function androidVersion(date = new Date()): { name: string; code: number } {
 /**
  * Barre de gestes du téléphone (Android), sous les onglets : Chrome la peint avec le theme_color du manifeste, la page ne
  * peut pas la changer. D'où un manifeste par mode choisi dans les Réglages, identique au principal sauf ces deux couleurs ;
- * la page désigne le bon (index.html et services/appearance.ts).
+ * la page désigne le bon (index.html et services/appearance.ts). Chacun existe aussi pour les téléphones, gardés debout
+ * (« telephone ») : l'orientation du manifeste vaut pour tout appareil, et Chrome refuse de la bloquer par un script.
  */
 const MANIFEST_COLORS = { clair: '#ffffff', sombre: '#0c0c0f' }
 
 function writeThemeManifests(dir: string) {
   const main = JSON.parse(readFileSync(join(dir, 'manifest.webmanifest'), 'utf8'))
-  for (const [mode, color] of Object.entries(MANIFEST_COLORS))
-    writeFileSync(join(dir, `manifest-${mode}.webmanifest`), JSON.stringify({ ...main, theme_color: color, background_color: color }))
+  const write = (suffix: string, changes: object) =>
+    writeFileSync(join(dir, `manifest${suffix}.webmanifest`), JSON.stringify({ ...main, ...changes }))
+  const phone = { orientation: 'portrait' }
+  write('-telephone', phone)
+  for (const [mode, color] of Object.entries(MANIFEST_COLORS)) {
+    const colors = { theme_color: color, background_color: color }
+    write(`-${mode}`, colors)
+    write(`-telephone-${mode}`, { ...colors, ...phone })
+  }
 }
 
 // Configuration de Vite (l'outil qui lance l'appli en développement et la "construit" pour la mise en ligne).
@@ -69,7 +77,7 @@ export default defineConfig(({ mode }) => ({
 
     mode !== 'native' && {
       name: 'mediamwa-theme-manifests',
-      // Avant le service worker, qui garde aussi ces deux fichiers.
+      // Avant le service worker, qui garde aussi ces fichiers.
       writeBundle: (options: { dir?: string }) => writeThemeManifests(options.dir ?? 'dist'),
     },
 
