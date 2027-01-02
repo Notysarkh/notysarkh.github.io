@@ -18,6 +18,7 @@ import {
   type Player,
 } from '../lib/jellyfin'
 import { COMPARED } from '../lib/jellyfinCompare'
+import { bookFileName, compareBooks, homeBook } from '../lib/jellyfinBooks'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { APP_VERSION } from '../version'
 import { saveSetting, settings } from './settings'
@@ -294,6 +295,62 @@ export async function findAtHome(cd: Cd): Promise<AtHome | undefined> {
   }
   const first = firstChoice(choices, seasonsOfItem(cd))
   return first && { choices, first }
+}
+
+// --- Ouvrir sur ce téléphone, dans une autre appli (services/openMedia.ts) ---
+
+/**
+ * L'adresse du fichier d'un film, SANS le jeton : elle part dans une autre appli. Jellyfin 12.4 la sert telle quelle.
+ * Essayée d'abord : un serveur qui la refuserait laisserait l'appli vidéo sur un écran noir, sans explication.
+ */
+export async function videoAddress(id: string): Promise<string> {
+  const url = `${account().url}/Videos/${encodeURIComponent(id)}/stream?static=true`
+  const r = await CapacitorHttp.request({ method: 'HEAD', url, disableRedirects: true, connectTimeout: 6_000, readTimeout: 10_000 }).catch(
+    () => {
+      throw unreachable()
+    },
+  )
+  if (r.status === 401 || r.status === 403) throw new JellyfinError(t('Ton serveur ne laisse pas une autre appli lire ce film.'))
+  if (r.status < 200 || r.status >= 300) throw new JellyfinError(t('Jellyfin ne trouve plus ce fichier.'))
+  return url
+}
+
+/** Dit au serveur où le film s'est arrêté, comme le fait tout lecteur : c'est lui qui note « vu », ou l'endroit où reprendre. */
+export async function reportStopped(id: string, position: number): Promise<void> {
+  const body = { ItemId: id, PositionTicks: Math.round(position) }
+  await call(account(), 'POST', '/Sessions/Playing', body)
+  await call(account(), 'POST', '/Sessions/Playing/Stopped', body)
+}
+
+export interface BookChoice {
+  id: string
+  label: string
+  /** Nom du fichier, avec son extension. */
+  file: string
+}
+
+/** Les fichiers de ce livre ; plusieurs pour une intégrale. Un doute ne propose rien : il se règle dans l'écran Jellyfin. */
+export async function booksAtHome(cd: Cd): Promise<BookChoice[]> {
+  const look = async () => compareBooks([cd], await homeItems('livre')).links.map((l) => homeBook(l.item))
+  const cached = library.has(BOOKS)
+  let books = await look()
+  if (!books.length && cached) {
+    library.delete(BOOKS)
+    books = await look()
+  }
+  return books
+    .sort((a, b) => (a.volume ?? 0) - (b.volume ?? 0))
+    .map((b) => ({
+      id: b.item.Id,
+      label: [b.volume === undefined ? '' : t('Tome {n}', { n: b.volume }), b.title || b.series].filter(Boolean).join(' · '),
+      file: bookFileName(b.item),
+    }))
+}
+
+/** De quoi télécharger un livre ; l'en-tête reste entre MediaMwa et le serveur. */
+export function bookAccess(id: string): { url: string; authorization: string } {
+  const a = account()
+  return { url: `${a.url}/Items/${encodeURIComponent(id)}/Download`, authorization: authorization(a) }
 }
 
 /** Les films et épisodes vus, le dernier vu d'abord. */

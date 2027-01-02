@@ -24,6 +24,7 @@ import { gapsJob, resumeOnlineGapsIfInterrupted } from './services/gapsOnline'
 import { longWorks } from './services/longWork'
 import { startFoldable } from './services/foldable'
 import { startIncomingFiles, startShortcuts } from './services/native'
+import { startWatchedHere } from './services/openMedia'
 import { startReleaseChecks } from './services/releases'
 import { watchNativeVisibility } from './lib/appVisible'
 import { watchNetworkKind } from './lib/metered'
@@ -70,6 +71,7 @@ async function start() {
     startIncomingFiles(router)
     // Raccourcis de l'icône (appui long) : Scanner, Brocante, Chercher.
     void startShortcuts(router)
+    void startWatchedHere()
     // Recherches longues : elles continuent quand l'appli est réduite (notification permanente).
     ;(await import('./services/backgroundWork')).startBackgroundWork()
     void watchNativeVisibility()

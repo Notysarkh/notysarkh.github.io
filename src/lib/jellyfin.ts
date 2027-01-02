@@ -68,6 +68,7 @@ export interface JellyfinItem {
   Path?: string | null
   People?: { Name?: string; Type?: string }[] | null
   Overview?: string | null
+  RunTimeTicks?: number | null
   /** « Virtual » : épisode annoncé, mais sans fichier. */
   LocationType?: string
   UserData?: { Played?: boolean; PlaybackPositionTicks?: number; LastPlayedDate?: string | null } | null
@@ -205,11 +206,15 @@ export interface Choice {
   seen: boolean
   /** Commencé : où on en est, en unités Jellyfin (voir TICKS). */
   at?: number
+  length?: number
 }
 
 /** Jellyfin compte le temps en dix-millionièmes de seconde. */
 export const TICKS = 10_000_000
-const startedAt = (i: JellyfinItem) => (i.UserData?.PlaybackPositionTicks ? { at: i.UserData.PlaybackPositionTicks } : {})
+const startedAt = (i: JellyfinItem) => ({
+  ...(i.UserData?.PlaybackPositionTicks ? { at: i.UserData.PlaybackPositionTicks } : {}),
+  ...(i.RunTimeTicks ? { length: i.RunTimeTicks } : {}),
+})
 
 export const filmChoice = (i: JellyfinItem): Choice => ({
   id: i.Id,

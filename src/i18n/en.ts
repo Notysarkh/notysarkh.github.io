@@ -3005,8 +3005,8 @@ export const EN: Record<string, string> = {
   'Lire chez moi (Jellyfin)': 'Play at home (Jellyfin)',
   connecté: 'connected',
   'Lire chez moi avec Jellyfin': 'Play at home with Jellyfin',
-  'Relie l’appli à ton serveur Jellyfin : le bouton de lecture d’une fiche lance alors le film ou l’album sur ta télé.':
-    'Link the app to your Jellyfin server: the play button on an item then starts the film or album on your TV.',
+  'Relie l’appli à ton serveur Jellyfin : une fiche lance alors son film ou son album sur ta télé. Sur Android, films et livres s’ouvrent aussi dans une appli du téléphone.':
+    'Link the app to your Jellyfin server: an item then starts its film or album on your TV. On Android, films and books also open in an app on your phone.',
   'Jellyfin ne répond pas : même Wi-Fi que le serveur ? Serveur allumé ?':
     "Jellyfin isn't answering: same Wi-Fi as the server? Server switched on?",
   'Jellyfin a oublié cet appareil : reconnecte-le dans les Réglages.': 'Jellyfin has forgotten this device: reconnect it in Settings.',
@@ -3122,6 +3122,15 @@ export const EN: Record<string, string> = {
     'Mood, genre, time, players or rating, to narrow the choice. “At home”: what is on your Jellyfin server.',
   Lancer: 'Play',
   'Artiste inconnu': 'Unknown artist',
+  // Ouvrir dans une appli du téléphone (03/01/2027)
+  'Ce téléphone': 'This phone',
+  Ouvrir: 'Open',
+  'Ton serveur ne laisse pas une autre appli lire ce film.': "Your server doesn't let another app play this film.",
+  'Jellyfin ne trouve plus ce fichier.': "Jellyfin can't find this file any more.",
+  'Aucune appli vidéo sur ce téléphone : VLC est gratuite.': 'No video app on this phone: VLC is free.',
+  'Ton compte Jellyfin n’a pas le droit de télécharger.': "Your Jellyfin account isn't allowed to download.",
+  'Pas assez de place sur le téléphone pour ce livre.': 'Not enough space on the phone for this book.',
+  'Aucune appli pour ce fichier : installe une liseuse qui lit {type}.': 'No app for this file: install a reader that opens {type}.',
   // Livres et BD de Jellyfin, ses textes et ses affiches, « Vu » à lui envoyer (02/01/2027)
   '{series}, tome {n}': '{series}, volume {n}',
   'Le même': 'The same',

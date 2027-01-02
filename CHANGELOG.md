@@ -43,6 +43,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 - **Jellyfin sur les fiches** (applis) : quand il manque le synopsis, le résumé, les acteurs ou l'image, ceux du serveur s'affichent, avec la mention « Jellyfin ». Ils ne sont jamais enregistrés.
 - **Livres et BD de Jellyfin** (applis) : l'écran Jellyfin les compare aussi à la collection, par ISBN, puis série et tome, puis titre. Le nom du fichier suffit (« Série T07 »).
 - **« Vu » envoyé à Jellyfin** (applis) : sur un film vu ici et pas là-bas, un bouton le note sur le serveur, avec sa date. « Annuler » remet tout comme avant.
+- **Films et livres du serveur, dans tes applis** (Android) : sur une fiche, « Chez moi » propose aussi « Ce téléphone ». Un film ou un épisode s'ouvre dans ton appli vidéo (VLC, par exemple), là où tu en étais ; à la fermeture, Jellyfin retient l'endroit si l'appli vidéo le donne. Un livre ou une BD se télécharge, puis s'ouvre dans ta liseuse.
 
 ## 26 décembre 2026
 

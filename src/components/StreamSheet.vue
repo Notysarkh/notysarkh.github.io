@@ -3,6 +3,7 @@ import { useMood } from '../services/mood'
 import { computed, ref, shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import HomePlay from './HomePlay.vue'
+import HomeRead from './HomeRead.vue'
 import Icon from './Icon.vue'
 import type { Cd } from '../db/types'
 import { mediaInfo, mediaOf } from '../lib/media'
@@ -18,6 +19,7 @@ import {
 } from '../lib/streaming'
 import { saveSetting, settings } from '../services/settings'
 import { jellyfinAvailable } from '../services/jellyfin'
+import { opensHere } from '../services/openMedia'
 import { findOnline, openInApp, searchTextOf, type Found } from '../services/streaming'
 import { hasTmdbKey } from '../services/tmdb'
 import { shown, t } from '../i18n'
@@ -46,8 +48,8 @@ const icon = computed(() => (media.value === 'livre' ? 'book' : 'play'))
 const services = computed(() => servicesFor(media.value, settings.country))
 const chosen = computed(() => services.value.filter((s) => settings.streamServices.includes(s.id)))
 
-/** Un film ou un album peut se lire chez soi ; dans les applis seulement (services/jellyfin.ts). */
-const homeAble = computed(() => jellyfinAvailable() && media.value !== 'livre')
+/** Un film ou un album peut se lire chez soi ; dans les applis seulement (services/jellyfin.ts). Un livre, dans la liseuse (Android). */
+const homeAble = computed(() => (media.value === 'livre' ? opensHere() : jellyfinAvailable()))
 const atHome = computed(() => homeAble.value && !!settings.jellyfin)
 
 const sections = computed(() => {
@@ -134,7 +136,8 @@ useMood(() => searching.value && 'search')
         <button type="button" class="btn btn-small" :aria-label="t('Fermer')" @click="close"><Icon name="close" /></button>
       </div>
 
-      <HomePlay v-if="opened && atHome && !picking" :key="`${cd.id} ${episode}`" :cd="cd" :episode="episode" />
+      <HomeRead v-if="opened && atHome && !picking && media === 'livre'" :key="cd.id" :cd="cd" />
+      <HomePlay v-else-if="opened && atHome && !picking" :key="`${cd.id} ${episode}`" :cd="cd" :episode="episode" />
 
       <div v-if="picking" class="links">
         <button
