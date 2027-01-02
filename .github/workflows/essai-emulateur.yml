@@ -28,10 +28,10 @@ jobs:
           mkdir -p /tmp/apk && cd /tmp/apk
           V=$(curl -s --retry 5 --retry-all-errors https://get.videolan.org/vlc-android/ | grep -oE '3\.[0-9]+\.[0-9]+/' | sort -Vu | tail -1 | tr -d /)
           F=$(curl -s --retry 5 --retry-all-errors "https://get.videolan.org/vlc-android/$V/" | grep -oE 'VLC-Android-[0-9.]+-x86_64\.apk' | head -1)
-          echo "VLC $V $F"; curl -s --retry 5 --retry-all-errorsL -o vlc.apk "https://get.videolan.org/vlc-android/$V/$F"
+          echo "VLC $V $F"; curl -s --retry 5 --retry-all-errors -L -o vlc.apk "https://get.videolan.org/vlc-android/$V/$F"
           curl -s --retry 5 --retry-all-errors https://f-droid.org/api/v1/packages/com.artifex.mupdf.viewer.app | tee mu.json
           for C in $(node -p "require('/tmp/apk/mu.json').packages.map(p=>p.versionCode).join(' ')"); do
-            curl -s --retry 5 --retry-all-errorsfL -o "mu-$C.apk" "https://f-droid.org/repo/com.artifex.mupdf.viewer.app_$C.apk" || true
+            curl -s --retry 5 --retry-all-errors -fL -o "mu-$C.apk" "https://f-droid.org/repo/com.artifex.mupdf.viewer.app_$C.apk" || true
           done
           ls -l
       - uses: reactivecircus/android-emulator-runner@v2
