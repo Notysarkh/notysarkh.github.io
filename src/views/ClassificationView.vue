@@ -181,7 +181,12 @@ const etaMinutes = computed(() => Math.max(1, Math.ceil((toComplete.value * 1.1)
 
       <details v-if="plan.disputed.length" class="card">
         <summary>
-          <strong>{{ t('{n} {creators} à cheval sur plusieurs thèmes', { n: plan.disputed.length, creators: info.creators }) }}</strong>
+          <strong>{{
+            t('{n} {creators} à cheval sur plusieurs thèmes', {
+              n: plan.disputed.length,
+              creators: isOne(plan.disputed.length) ? info.creator : info.creators,
+            })
+          }}</strong>
           <span class="muted small"> — {{ t('vérifie que le thème choisi te convient') }}</span>
         </summary>
         <ul class="plain">

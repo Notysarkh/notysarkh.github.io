@@ -70,6 +70,12 @@ test('Mes manques : les vrais titres d’une saga, mis en envie sous le nom de l
   await expect(page.getByRole('button', { name: 'Mes envies : 2. TEST Milieu' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('link', { name: /TEST Milieu/ }).click()
   await expect(page.getByRole('button', { name: 'Retirer de mes envies' })).toBeVisible()
+  // La flèche recule : la page de la saga, puis Mes manques, sans tourner en rond entre les deux.
+  const back = page.getByRole('link', { name: 'Retour :' })
+  await back.click()
+  await expect(page.locator('.rows li')).toHaveCount(3)
+  await back.click()
+  await expect(card).toHaveCount(1)
   await page.goto('/#/envies')
   await expect(page.getByText('TEST Milieu')).toBeVisible()
 })

@@ -21,6 +21,13 @@ test('la flèche ramène à l’écran d’où l’on vient', async ({ page }) =
   await page.locator('summary', { hasText: 'Sauvegarde et export' }).click()
   await page.getByRole('link', { name: 'Importer une liste' }).click()
   await expect(back(page)).toHaveText(/Réglages/)
+
+  // Et depuis la carte « Premiers pas » de l'accueil.
+  await page.goto('/#/')
+  await page.getByRole('link', { name: 'Importer une liste' }).click()
+  await expect(back(page)).toHaveText(/Accueil/)
+  await back(page).click()
+  await expect(page.getByRole('heading', { name: 'MediaMwa' })).toBeVisible()
 })
 
 test('ouvert directement, un écran secondaire a quand même sa flèche', async ({ page }) => {

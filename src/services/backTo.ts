@@ -25,11 +25,13 @@ function parentsOf(route: RouteLocationNormalizedLoaded): BackTarget[] {
   const cameFrom = (otherwise: BackTarget): BackTarget[] => (before ? [{ to: before, label: t('écran précédent') }] : [otherwise])
   switch (route.name) {
     case 'ranger':
-    case 'meubles':
-    case 'sans-code':
     case 'etiquettes':
     case 'classement':
       return [shelving]
+    case 'sans-code':
+      return [shelving, { to: '/rangement/ranger', label: t('Ranger') }]
+    case 'meubles':
+      return [shelving, { to: '/rangement/sur-place', label: t('Scanner une étagère') }]
     case 'imprimer-plan':
       return route.query.sansCode === '1' ? [{ to: '/sans-code', label: t('Sans code-barres') }] : [shelving]
     case 'sur-place':
@@ -46,7 +48,7 @@ function parentsOf(route: RouteLocationNormalizedLoaded): BackTarget[] {
     case 'photo':
       return [scan]
     case 'importer':
-      return [scan, settingsScreen, collection]
+      return [scan, settingsScreen, collection, home, { to: '/partager', label: t('Partager') }]
     case 'pochettes':
       return [toFill, settingsScreen]
     case 'a-coter':
@@ -67,7 +69,9 @@ function parentsOf(route: RouteLocationNormalizedLoaded): BackTarget[] {
     case 'serie':
       return cameFrom(collection)
     case 'manque':
-      return [{ to: `/serie/${encodeURIComponent(String(route.params.cle))}`, label: t('Série') }]
+      // L'adresse telle qu'on l'a quittée (« ?fiche= » compris) : réécrite, elle ne serait pas reconnue et la flèche
+      // ouvrirait une page de plus au lieu de reculer.
+      return [{ to: before?.startsWith('/serie/') ? before : `/serie/${encodeURIComponent(String(route.params.cle))}`, label: t('Série') }]
     case 'titre':
       // Ouvert depuis la page de la saga : on y revient ; sinon, au coffret.
       return before?.startsWith('/serie/')
