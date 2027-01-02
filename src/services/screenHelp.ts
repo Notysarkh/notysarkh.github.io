@@ -94,6 +94,27 @@ const HELP: Record<string, () => ScreenHelp> = {
       },
     ],
   }),
+  jellyfin: () => ({
+    icon: 'home',
+    title: t('Jellyfin : mode d’emploi'),
+    steps: [
+      {
+        icon: 'check',
+        title: t('Dans les deux'),
+        text: t('La marque « Jellyfin » sert dans Ce soir, au filtre « Chez moi ». Un doute sur l’année se règle dans « À vérifier ».'),
+      },
+      {
+        icon: 'cloud',
+        title: t('Seulement sur Jellyfin'),
+        text: t('Coche ce que tu veux dans ta collection : une fiche sans objet, hors de tes meubles.'),
+      },
+      {
+        icon: 'box',
+        title: t('Seulement dans ta collection'),
+        text: t('Ce qui reste à copier sur ton serveur. « Retirer la marque » si un film n’y est plus.'),
+      },
+    ],
+  }),
   collection: () => ({
     icon: 'collection',
     title: t('Collection : mode d’emploi'),
@@ -579,7 +600,11 @@ const HELP: Record<string, () => ScreenHelp> = {
         title: t('Trois idées'),
         text: t('Tirées de ta collection, sans les objets prêtés. « Autre chose » en propose trois autres.'),
       },
-      { icon: 'sliders', title: t('Filtres'), text: t('Envie, genre, temps, joueurs ou note, pour resserrer le choix.') },
+      {
+        icon: 'sliders',
+        title: t('Filtres'),
+        text: t('Envie, genre, temps, joueurs ou note, pour resserrer le choix. « Chez moi » : ce qui est sur ton serveur Jellyfin.'),
+      },
       { icon: 'history', title: t('Mon historique'), text: t('Ce que tu as lu, vu, écouté ou joué, année par année.') },
     ],
   }),

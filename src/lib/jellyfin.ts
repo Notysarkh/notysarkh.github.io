@@ -75,13 +75,32 @@ export function jellyfinTypes(cd: Cd): string {
 }
 
 /** Nom comparable. Sans fiche trouvée en ligne, Jellyfin garde le nom du fichier : « Titre (2001) [tmdbid-1] ». */
-const plain = (name?: string | null) => normalizeText((name ?? '').replace(/\s*(\[[^\]]*\]|\(\d{4}\))/g, ''))
-const names = (i: JellyfinItem) => [i.Name, i.OriginalTitle].map(plain).filter(Boolean)
-const idOf = (i: JellyfinItem, key: string) => i.ProviderIds?.[key]?.toLowerCase()
+export const cleanName = (name?: string | null): string => (name ?? '').replace(/\s*(\[[^\]]*\]|\(\d{4}\))/g, '').trim()
+export const plain = (name?: string | null) => normalizeText(cleanName(name))
+/** Comparer toute la collection relit chaque nom des milliers de fois : simplifié une seule fois. */
+const known = new WeakMap<JellyfinItem, string[]>()
+export function names(i: JellyfinItem): string[] {
+  let list = known.get(i)
+  if (!list) known.set(i, (list = [i.Name, i.OriginalTitle].map(plain).filter(Boolean)))
+  return list
+}
+export const idOf = (i: JellyfinItem, key: string) => i.ProviderIds?.[key]?.toLowerCase()
+/** Ses numéros, sous la forme gardée sur une fiche. */
+export function idsForSheet(i: JellyfinItem): Partial<Pick<Cd, 'tmdbId' | 'imdbId' | 'mbReleaseId' | 'mbReleaseGroupId'>> {
+  const tmdb = idOf(i, 'Tmdb')
+  const [imdb, release, group] = [idOf(i, 'Imdb'), idOf(i, 'MusicBrainzAlbum'), idOf(i, 'MusicBrainzReleaseGroup')]
+  return {
+    ...(tmdb && /^\d+$/.test(tmdb) ? { tmdbId: `${i.Type === 'Series' ? 'tv' : 'movie'}:${tmdb}` } : {}),
+    ...(imdb ? { imdbId: imdb } : {}),
+    ...(release ? { mbReleaseId: release } : {}),
+    ...(group ? { mbReleaseGroupId: group } : {}),
+  }
+}
 const one = (list: JellyfinItem[]) => (list.length === 1 ? list[0] : undefined)
 
 /** Nom de la série, sans ce qui dit l'édition : « The Witcher, saison 2 », « Friends, l'intégrale des saisons 1 à 5 ». */
-const showName = (name: string) => plain(name.replace(/[\s,:·\-–—(]*(?:(?:l['’])?int[ée]grale\b.*|coffret\b.*|saisons?\s*\d.*)$/i, ''))
+export const showName = (name: string) =>
+  plain(name.replace(/[\s,:·\-–—(]*(?:(?:l['’])?int[ée]grale\b.*|coffret\b.*|saisons?\s*\d.*)$/i, ''))
 
 /** Les films de ce titre ; à défaut, ceux dont il est la fin (« La Communauté de l'anneau »). Un mot seul : dans la saga seulement. */
 function filmsTitled(title: string, movies: readonly JellyfinItem[], sagas: readonly string[]): JellyfinItem[] {
@@ -113,8 +132,9 @@ export function matchItem(cd: Cd, items: readonly JellyfinItem[]): JellyfinItem 
     const exact =
       items.find((i) => release && idOf(i, 'MusicBrainzAlbum') === release) ??
       items.find((i) => group && idOf(i, 'MusicBrainzReleaseGroup') === group)
+    if (exact || !title) return exact
     const artist = normalizeText(cd.artist)
-    return exact ?? one(items.filter((i) => title && names(i).includes(title) && normalizeText(i.AlbumArtist ?? '') === artist))
+    return one(items.filter((i) => names(i).includes(title) && normalizeText(i.AlbumArtist ?? '') === artist))
   }
 
   // Chez TMDB, un film et une série peuvent porter le même numéro.
@@ -146,6 +166,12 @@ export function matchItem(cd: Cd, items: readonly JellyfinItem[]): JellyfinItem 
 /** Un coffret de films (ou une saga) : il se lit film par film. */
 export const isFilmBox = (cd: Cd): boolean => mediaOf(cd) === 'video' && !!cd.boxSet && !isTv(cd)
 
+const sagasOf = (cd: Cd) => [cd.series, cd.title].map((n) => plain(sagaFromBoxTitle(n ?? ''))).filter(Boolean)
+
+/** Pour chaque titre écrit dans le coffret, ses films dans Jellyfin (vide : il n'y est pas). */
+export const filmsOfTitles = (cd: Cd, movies: readonly JellyfinItem[]): JellyfinItem[][] =>
+  (cd.contents ?? []).filter((c) => c.trim()).map((content) => filmsTitled(content, movies, sagasOf(cd)))
+
 /**
  * Les films d'un coffret, dans son ordre. Ses titres d'abord (« La Communauté de l'anneau » est aussi la fin d'un titre plus long) ;
  * à défaut, la collection Jellyfin de la saga (à ouvrir), ou les films dont le titre commence par son nom.
@@ -153,8 +179,8 @@ export const isFilmBox = (cd: Cd): boolean => mediaOf(cd) === 'video' && !!cd.bo
  */
 export function boxFilms(cd: Cd, items: readonly JellyfinItem[]): { films: JellyfinItem[]; collection?: JellyfinItem } {
   const movies = items.filter((i) => i.Type === 'Movie')
-  const sagas = [cd.series, cd.title].map((n) => plain(sagaFromBoxTitle(n ?? ''))).filter(Boolean)
-  const found = (cd.contents ?? []).flatMap((content) => filmsTitled(content, movies, sagas))
+  const sagas = sagasOf(cd)
+  const found = filmsOfTitles(cd, movies).flat()
   if (found.length) return { films: [...new Set(found)] }
   const collection = one(items.filter((i) => i.Type === 'BoxSet' && sagas.includes(plain(sagaFromBoxTitle(i.Name ?? '')))))
   const films = movies.filter((m) => names(m).some((n) => sagas.some((s) => n === s || n.startsWith(`${s} `))))

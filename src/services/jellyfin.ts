@@ -17,7 +17,8 @@ import {
   type JellyfinSession,
   type Player,
 } from '../lib/jellyfin'
-import { mediaOf } from '../lib/media'
+import { COMPARED } from '../lib/jellyfinCompare'
+import { mediaOf, type MediaKind } from '../lib/media'
 import { APP_VERSION } from '../version'
 import { saveSetting, settings } from './settings'
 
@@ -173,6 +174,41 @@ function itemsOf(types: string): Promise<JellyfinItem[]> {
   library.set(types, { at: Date.now(), items })
   items.catch(() => library.delete(types))
   return items
+}
+
+/** Les univers à comparer, et ce que Jellyfin a de chacun. Un univers absent du serveur n'est pas comparé. */
+export interface HomeLibrary {
+  items: Partial<Record<MediaKind, JellyfinItem[]>>
+  seasons: JellyfinItem[]
+  at: number
+}
+
+/** Toute la bibliothèque. `again` : relue, même si elle vient de l'être. */
+export async function readLibrary(again = false): Promise<HomeLibrary> {
+  if (again) library.clear()
+  // L'une après l'autre : un petit serveur répond mieux qu'à trois demandes à la fois.
+  const items: HomeLibrary['items'] = {}
+  for (const media of COMPARED) {
+    const list = await itemsOf(jellyfinTypes({ media } as Cd))
+    if (list.some((i) => i.Type !== 'BoxSet')) items[media] = list
+  }
+  const seasons = items.video?.some((i) => i.Type === 'Series') ? await itemsOf('Season') : []
+  return { items, seasons, at: Math.min(...[...library.values()].map((x) => x.at)) }
+}
+
+/** L'affiche d'un film ou d'un album, en petit. Elle est montrée, jamais gardée. Aucune image : vide. */
+export async function posterOf(id: string): Promise<string> {
+  const a = account()
+  const r = await CapacitorHttp.get({
+    url: `${a.url}/Items/${encodeURIComponent(id)}/Images/Primary?maxHeight=180&quality=80&format=Jpg`,
+    headers: { Authorization: authorization(a) },
+    responseType: 'blob',
+    disableRedirects: true,
+    connectTimeout: 6_000,
+    readTimeout: 10_000,
+  }).catch(() => undefined)
+  // (les applis rendent l'image en texte base64)
+  return r?.status === 200 && typeof r.data === 'string' && r.data ? `data:image/jpeg;base64,${r.data}` : ''
 }
 
 export interface AtHome {

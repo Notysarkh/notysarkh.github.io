@@ -32,6 +32,7 @@ const TITLES: Record<string, () => string> = {
   statistiques: () => t('Statistiques'),
   ventes: () => t('Mes ventes'),
   importer: () => t('Importer'),
+  jellyfin: () => 'Jellyfin',
   'imprimer-listes': () => t('Mes listes'),
   'a-coter': () => t('À coter'),
   pochettes: () => t('Pochettes'),

@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { useMood } from '../services/mood'
-import { digitalBadge, isDigitalOnly } from '../lib/digital'
+import StreamSheet from '../components/StreamSheet.vue'
+import { JELLYFIN } from '../lib/jellyfinCompare'
+import { jellyfinAvailable } from '../services/jellyfin'
+import { settings } from '../services/settings'
+import { digitalBadge, hasStore, isDigitalOnly } from '../lib/digital'
 import { computed, onMounted, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
@@ -42,7 +46,7 @@ onMounted(async () => {
 // L'univers le plus rempli est présélectionné (demande du 26/12/2026 ; avant : l'univers en cours).
 const filters = kept(
   'filters',
-  ref<TonightFilters>({ media: universeOrder.value[0].id, genre: '', time: 'any', mood: 'any', minRating: 0 }),
+  ref<TonightFilters>({ media: universeOrder.value[0].id, genre: '', time: 'any', mood: 'any', minRating: 0, home: false }),
 ).value
 
 /** Univers présents dans la collection (les autres ne sont pas proposés). */
@@ -124,9 +128,18 @@ const pileUseful = computed(() => filters.media === 'any' || hasPile(filters.med
 watch(pileUseful, (ok) => {
   if (!ok && filters.mood === 'pile') filters.mood = 'any'
 })
+/** « Chez moi » : dès qu'une fiche de cet univers porte la marque « Jellyfin ». */
+const onJellyfin = (cd: Cd) => hasStore(cd.digital, JELLYFIN)
+const homeUseful = computed(() => all.value.some((c) => (filters.media === 'any' || mediaOf(c) === filters.media) && onJellyfin(c)))
+watch(homeUseful, (ok) => {
+  if (!ok) filters.home = false
+})
+const streamSheet = ref<InstanceType<typeof StreamSheet>>()
+const canPlay = (cd: Cd) => jellyfinAvailable() && !!settings.jellyfin && onJellyfin(cd)
 /** Les filtres choisis, en clair (affichés à côté du bouton quand ils sont repliés). */
 const activeParts = computed(() => {
   const parts: string[] = []
+  if (filters.home) parts.push(t('Chez moi'))
   if (filters.mood !== 'any') parts.push(MOOD_LABELS.value[filters.mood])
   if (filters.genre) parts.push(filters.genre)
   if (filters.time === 'court') parts.push(t('Court'))
@@ -141,7 +154,7 @@ function toggleFilters() {
   filtersOpen.value = !filtersOpen.value
 }
 function clearFilters() {
-  Object.assign(filters, { genre: '', time: 'any', mood: 'any', minRating: 0, players: 0 })
+  Object.assign(filters, { genre: '', time: 'any', mood: 'any', minRating: 0, players: 0, home: false })
 }
 
 const creatorOf = (cd: Cd) => shownName(cd.artist)
@@ -219,6 +232,13 @@ useMood(() => !picks.value.length && (loaded.value || !!all.value.length || read
             <option v-for="r in RATING_CHOICES" :key="r" :value="r">{{ t('{n}/100 et plus', { n: r }) }}</option>
           </select>
         </label>
+        <label v-if="homeUseful" class="field">
+          {{ t('Où') }}
+          <select v-model="filters.home">
+            <option :value="false">{{ t('Peu importe') }}</option>
+            <option :value="true">{{ t('Chez moi (Jellyfin)') }}</option>
+          </select>
+        </label>
       </div>
       <p v-if="timeHelp" class="small muted">{{ timeHelp }}.</p>
       <button v-if="activeCount" type="button" class="btn btn-small" @click="clearFilters">
@@ -272,7 +292,12 @@ useMood(() => !picks.value.length && (loaded.value || !!all.value.length || read
                   : (locationLabel(cd) ?? (cd.noBox ? t('Rangé à part (sans boîte)') : t('Pas encore rangé')))
               }}</span>
             </p>
-            <EnjoyButton :cd="cd" compact />
+            <div class="actions">
+              <button v-if="canPlay(cd)" type="button" class="btn btn-small btn-primary" @click="streamSheet?.open(cd)">
+                <Icon name="play" /> {{ t('Lancer') }}
+              </button>
+              <EnjoyButton :cd="cd" compact />
+            </div>
           </div>
         </li>
       </ul>
@@ -287,6 +312,7 @@ useMood(() => !picks.value.length && (loaded.value || !!all.value.length || read
       </div>
       <button v-if="found.items.length && picks.length" class="btn" @click="another"><Icon name="dice" /> {{ t('Autre chose') }}</button>
     </template>
+    <StreamSheet ref="streamSheet" />
   </main>
 </template>
 
@@ -353,6 +379,12 @@ useMood(() => !picks.value.length && (loaded.value || !!all.value.length || read
   text-decoration: none;
   /* La zone à toucher reste haute, sans creuser un trou au-dessus de l'auteur. */
   margin-block: -9px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .reasons {
   list-style: none;

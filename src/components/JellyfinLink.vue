@@ -11,6 +11,9 @@ import Icon from './Icon.vue'
 /** Durée de vie d'un code chez Jellyfin : dix minutes. */
 const LIFE = 10 * 60_000
 
+/** Relié à l'instant : l'écran « Jellyfin » lit alors la bibliothèque. */
+const emit = defineEmits<{ linked: [] }>()
+
 const address = ref(settings.jellyfin?.url ?? '')
 // shallowRef : comparée telle quelle dans wait().
 const pending = shallowRef<PendingLink>()
@@ -42,7 +45,10 @@ function wait(p: PendingLink, until: number) {
     // Un autre code a été demandé, ou l'écran a été quitté.
     if (pending.value !== p) return
     try {
-      if (await finishLink(p)) return stop()
+      if (await finishLink(p)) {
+        emit('linked')
+        return stop()
+      }
       error.value = ''
     } catch (e) {
       say(e)
@@ -65,12 +71,15 @@ onBeforeUnmount(stop)
   <p v-if="!jellyfinAvailable()" class="small">
     {{ t('Jellyfin se commande seulement depuis l’appli Android ou iPhone, pas depuis le site.') }}
   </p>
-  <div v-else-if="settings.jellyfin" class="row linked">
-    <span class="grow">
-      <strong>{{ settings.jellyfin.server }}</strong> <span class="small muted">{{ settings.jellyfin.user }}</span>
-    </span>
-    <button type="button" class="btn btn-small" @click="forget">{{ t('Déconnecter') }}</button>
-  </div>
+  <template v-else-if="settings.jellyfin">
+    <div class="row linked">
+      <span class="grow">
+        <strong>{{ settings.jellyfin.server }}</strong> <span class="small muted">{{ settings.jellyfin.user }}</span>
+      </span>
+      <button type="button" class="btn btn-small" @click="forget">{{ t('Déconnecter') }}</button>
+    </div>
+    <RouterLink to="/jellyfin" class="btn"><Icon name="layers" /> {{ t('Comparer à ma collection') }}</RouterLink>
+  </template>
   <template v-else>
     <form class="stack" @submit.prevent="connect">
       <label class="field">
