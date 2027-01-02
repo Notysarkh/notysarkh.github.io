@@ -27,6 +27,9 @@ export const router = createRouter({
     { path: '/cd/:id', name: 'cd', component: () => import('./views/CdDetailView.vue'), props: true },
     // Un film ou une saison d'un coffret.
     { path: '/cd/:id/titre/:cle', name: 'titre', component: () => import('./views/TitleView.vue'), props: true },
+    // Une saga ou une série : ses titres seuls, en coffret et manquants ; puis un titre manquant.
+    { path: '/serie/:cle', name: 'serie', component: () => import('./views/SeriesView.vue'), props: true },
+    { path: '/serie/:cle/manque/:titre', name: 'manque', component: () => import('./views/MissingTitleView.vue'), props: true },
     { path: '/classement', name: 'classement', component: () => import('./views/ClassificationView.vue') },
     { path: '/classement/themes', name: 'themes', component: () => import('./views/ThemesView.vue') },
     { path: '/rangement', name: 'rangement', component: () => import('./views/LayoutView.vue') },
@@ -108,6 +111,9 @@ router.beforeEach((to) => {
   const free = [
     'accueil',
     'cd',
+    'titre',
+    'serie',
+    'manque',
     'sante',
     'prets',
     'completer-fiches',

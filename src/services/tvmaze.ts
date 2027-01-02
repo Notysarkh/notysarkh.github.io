@@ -34,7 +34,7 @@ interface RawEpisodes {
 }
 
 /** « <p>Texte &amp; suite</p> » → « Texte & suite ». */
-const plainText = (html: string) =>
+export const plainText = (html: string) =>
   html
     .replace(/<[^>]*>/g, '')
     .replace(/&quot;/g, '"')

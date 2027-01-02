@@ -64,8 +64,15 @@ function parentsOf(route: RouteLocationNormalizedLoaded): BackTarget[] {
       return [{ to: '/partager', label: t('Partager') }]
     case 'cd':
       return cameFrom(collection)
+    case 'serie':
+      return cameFrom(collection)
+    case 'manque':
+      return [{ to: `/serie/${encodeURIComponent(String(route.params.cle))}`, label: t('Série') }]
     case 'titre':
-      return [{ to: `/cd/${String(route.params.id)}`, label: t('Fiche') }]
+      // Ouvert depuis la page de la saga : on y revient ; sinon, au coffret.
+      return before?.startsWith('/serie/')
+        ? [{ to: before, label: t('écran précédent') }]
+        : [{ to: `/cd/${String(route.params.id)}`, label: t('Fiche') }]
     case 'ajouter':
       return cameFrom(scan)
     case 'reglages':

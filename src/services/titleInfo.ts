@@ -32,7 +32,7 @@ const DAY = 86_400_000
 /** Rien trouvé : on ne redemande pas à chaque ouverture. */
 const RETRY_NOTHING = 30 * DAY
 
-type Found = Omit<TitleInfo, 'id' | 'query' | 'at' | 'withKey'>
+export type Found = Omit<TitleInfo, 'id' | 'query' | 'at' | 'withKey'>
 
 export const titleId = (cdId: string, key: string) => `${cdId}/${key}`
 
@@ -82,24 +82,26 @@ async function movieNamed(cd: Cd, title: string): Promise<TmdbResult | undefined
 
 const directorOf = (d: Awaited<ReturnType<typeof tmdbMovieDetails>>) => d.credits?.crew?.find((c) => c.job === 'Director')?.name
 
+/** Réalisateur, durée, acteurs et synopsis d'un film TMDB. */
+export async function movieFacts(id: number): Promise<Found> {
+  const d = await tmdbMovieDetails(id)
+  const cast = [...(d.credits?.cast ?? [])].sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
+  return {
+    source: 'TMDB',
+    director: directorOf(d),
+    durationMin: d.runtime || undefined,
+    synopsis: d.overview?.trim() || undefined,
+    actors: [...new Set(cast.map((c) => c.name.trim()).filter(Boolean))].slice(0, 6),
+  }
+}
+
 async function findFilm(cd: Cd, x: BoxTitle, saga: TmdbSaga | undefined): Promise<Found> {
   if (hasTmdbKey()) {
     const entries = (saga?.parts ?? []).map((p) => ({ id: String(p.id), title: p.title, alt: p.originalTitle ? [p.originalTitle] : [] }))
     const id = byTitle(x.title, entries)?.id
     const movie = saga?.parts.find((p) => String(p.id) === id) ?? (await movieNamed(cd, x.title))
     if (movie) {
-      const d = await tmdbMovieDetails(movie.id)
-      const cast = [...(d.credits?.cast ?? [])].sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
-      return {
-        source: 'TMDB',
-        year: movie.year,
-        director: directorOf(d),
-        durationMin: d.runtime || undefined,
-        posterUrl: movie.posterUrl,
-        synopsis: d.overview?.trim() || undefined,
-        actors: [...new Set(cast.map((c) => c.name.trim()).filter(Boolean))].slice(0, 6),
-        genres: movie.genres,
-      }
+      return { year: movie.year, posterUrl: movie.posterUrl, genres: movie.genres, ...(await movieFacts(movie.id)) }
     }
   }
   const film = await wikidataFilmInfo({ title: x.title, edition: cd.releaseYear ?? cd.year })
@@ -108,9 +110,9 @@ async function findFilm(cd: Cd, x: BoxTitle, saga: TmdbSaga | undefined): Promis
 
 // --- Saisons ---
 
-type Show = { tmdb: TmdbShow } | { tvmaze: TvmazeSeason[] } | undefined
+export type Show = { tmdb: TmdbShow } | { tvmaze: TvmazeSeason[] } | undefined
 
-async function findShow(cd: Cd): Promise<Show> {
+export async function findShow(cd: Cd): Promise<Show> {
   const name = groupName(cd)
   if (hasTmdbKey()) {
     const tmdbId = cd.tmdbId?.startsWith('tv:') ? cd.tmdbId : await findTmdbMatch({ ...cd, series: name, genres: ['Série TV'] })
@@ -121,7 +123,7 @@ async function findShow(cd: Cd): Promise<Show> {
   return show && sameSeries(show.name, name) ? { tvmaze: show.seasons } : undefined
 }
 
-function findSeason(n: number, show: Show): Found {
+export function findSeason(n: number, show: Show): Found {
   if (!show) return {}
   if ('tmdb' in show) {
     const s = show.tmdb.seasons.find((x) => x.number === n)
@@ -144,7 +146,7 @@ function findSeason(n: number, show: Show): Found {
 
 const running = new Set<string>()
 
-const clean = <T extends object>(o: T): T => JSON.parse(JSON.stringify(o)) as T
+export const clean = <T extends object>(o: T): T => JSON.parse(JSON.stringify(o)) as T
 
 /** Cherche ce qui manque pour les titres d'une fiche, à son ouverture. Une panne est ignorée : on réessaiera. */
 export async function refreshTitles(cd: Cd, now = Date.now()): Promise<void> {
@@ -185,8 +187,7 @@ export async function loadEpisodes(info: TitleInfo, season: number): Promise<voi
 
 /** À l'ouverture de l'appli : ce qui a 6 mois est effacé (conditions de TMDB). */
 export async function forgetOldTitles(now = Date.now()): Promise<void> {
-  await titleDb.infos
-    .where('at')
-    .belowOrEqual(now - ERASE_AFTER)
-    .delete()
+  const old = now - ERASE_AFTER
+  await titleDb.infos.where('at').belowOrEqual(old).delete()
+  await titleDb.series.where('at').belowOrEqual(old).delete()
 }

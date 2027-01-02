@@ -249,7 +249,11 @@ async function neededCovers(): Promise<{ lists: string[][]; used: Set<string> }>
   const titles = await titleDb.infos.toArray().catch(() => [])
   return {
     lists: [...cds.filter(needsKeeping).map((c) => c.coverUrls), ...wishes],
-    used: new Set([...cds.flatMap((c) => c.coverUrls), ...wishes.flat(), ...titles.flatMap((x) => x.posterUrl ?? [])]),
+    used: new Set([
+      ...cds.flatMap((c) => c.coverUrls),
+      ...wishes.flat(),
+      ...titles.flatMap((x) => [...(x.coverUrls ?? []), ...(x.posterUrl ? [x.posterUrl] : [])]),
+    ]),
   }
 }
 

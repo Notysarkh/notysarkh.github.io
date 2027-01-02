@@ -41,7 +41,19 @@ const openItem = useLiveQuery(
 )
 /** Recherche en arrière-plan : la ligne bleue la montre partout. Inscrit en premier : l'écran affiché passe devant. */
 useMood(() => !!(enrichProgress.value || gapsProgress.value) && 'search')
-const media = computed(() => mediaInfo(openItem.value ? mediaOf(openItem.value) : currentMedia()))
+/** Page d'une série : son univers est au début de sa clé (« livre:asterix »). */
+const onSeries = computed(() => route.name === 'serie' || route.name === 'manque')
+const media = computed(() =>
+  mediaInfo(
+    onSeries.value
+      ? String(route.params.cle).startsWith('livre:')
+        ? 'livre'
+        : 'video'
+      : openItem.value
+        ? mediaOf(openItem.value)
+        : currentMedia(),
+  ),
+)
 /** Écrans de la Brocante (barre du bas commune). */
 // Partager a quitté la Brocante pour l'onglet « Plus » (revue UX du 13/12/2026).
 const HUB = ['brocante', 'envies', 'manques']
@@ -113,7 +125,7 @@ const FROM_HOME = [
 const statsFromCollection = computed(() => route.name === 'statistiques' && !!route.query.univers)
 /** Une fiche, ou sa correction : elle fait partie de la Collection, d'où qu'on l'ait ouverte. */
 const onItem = computed(() => route.name === 'cd' || route.name === 'titre' || (route.name === 'ajouter' && !!route.query.cd))
-const onCollection = computed(() => route.name === 'collection' || statsFromCollection.value || onItem.value)
+const onCollection = computed(() => route.name === 'collection' || onSeries.value || statsFromCollection.value || onItem.value)
 const onHomeTab = computed(() => (FROM_HOME.includes(String(route.name)) && !statsFromCollection.value) || hubFromHome.value)
 /** Barre du bas principale : partout, accueil compris (revue UX du 13/12/2026), sauf Brocante, collection reçue et transfert. */
 const NO_BAR = ['partage', 'transfert', 'bienvenue-appli']

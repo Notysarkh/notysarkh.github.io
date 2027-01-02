@@ -23,7 +23,7 @@ const emit = defineEmits<{ help: [] }>()
 const route = useRoute()
 const router = useRouter()
 
-const onItem = computed(() => route.name === 'cd' || route.name === 'titre')
+const onItem = computed(() => ['cd', 'titre', 'manque'].includes(String(route.name)))
 const title = computed(() => screenTitle(route.name))
 const mode = computed(() => universeMode(route.name))
 const order = useUniverseOrder()

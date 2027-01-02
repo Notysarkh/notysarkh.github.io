@@ -7,6 +7,7 @@ import { sameSeries } from '../lib/releases'
 import { boxNumbers, isTv, splitSameName } from '../lib/seriesKind'
 import { normalizeText } from '../lib/text'
 import { saveSetting, settings } from './settings'
+import type { NewWish } from './wishlist'
 
 // Manques (mode Brocante, étape 4) : les numéros qui manquent dans tes séries numérotées.
 // - Livres & BD / mangas : les tomes d'une série ;
@@ -156,3 +157,12 @@ export function unitsOf(s: Pick<SeriesGaps, 'media' | 'items'>): { one: string; 
   const tv = s.items.some(isTv)
   return tv ? { one: t('saison'), many: t('saisons') } : { one: t('film'), many: t('films') }
 }
+
+/** L'envie d'un numéro qui manque : « Astérix, tome 4 ». */
+export const numberWish = (s: Pick<SeriesGaps, 'media' | 'items' | 'name' | 'creator'>, n: number): NewWish => ({
+  media: s.media,
+  title: `${s.name}, ${unitsOf(s).one} ${n}`,
+  series: s.name,
+  volume: n,
+  ...(s.media === 'livre' && s.creator ? { creator: s.creator } : {}),
+})
