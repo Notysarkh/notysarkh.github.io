@@ -45,7 +45,7 @@ public class OpenMediaPlugin extends Plugin {
 
     // --- Film, épisode ---
 
-    /** id, url, title, position et length (ms). Les noms d'« extras » sont ceux de VLC, MX Player, Just Player et mpv. */
+    /** id, url, title, position et length (ms), started (heure du départ). Les noms d'« extras » sont ceux de VLC, MX Player, Just Player et mpv. */
     @PluginMethod
     public void video(PluginCall call) {
         String url = call.getString("url", "");
@@ -72,12 +72,17 @@ public class OpenMediaPlugin extends Plugin {
     @ActivityCallback
     private void videoClosed(PluginCall call, ActivityResult result) {
         if (call == null) return;
-        Bundle extras = result.getData() == null ? null : result.getData().getExtras();
+        Intent data = result.getData();
+        Bundle extras = data == null ? null : data.getExtras();
+        // La demande repart avec la réponse : la page qui la reçoit n'est pas toujours celle qui l'a faite.
         JSObject answer = new JSObject();
         answer.put("id", call.getString("id", ""));
+        answer.put("from", call.getInt("position", 0));
         answer.put("length", call.getInt("length", 0));
+        answer.put("started", call.getData().optLong("started", 0));
         answer.put("position", number(extras, "extra_position", "position"));
         answer.put("ended", extras != null && "playback_completion".equals(extras.getString("end_by")));
+        answer.put("vlc", data != null && "org.videolan.vlc.player.result".equals(data.getAction()));
         call.resolve(answer);
     }
 

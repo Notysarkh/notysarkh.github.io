@@ -13,9 +13,13 @@ interface Closed {
   length: number
   position: number
   ended: boolean
+  /** La demande : d'où (ms), et à quelle heure. */
+  from: number
+  started: number
+  vlc: boolean
 }
 interface OpenMediaPlugin {
-  video(o: { id: string; url: string; title: string; position: number; length: number }): Promise<Closed>
+  video(o: { id: string; url: string; title: string; position: number; length: number; started: number }): Promise<Closed>
   book(o: { id: string; url: string; authorization: string; name: string; types: string[] }): Promise<void>
   cancelBook(): Promise<void>
   addListener(event: 'progress', heard: (p: { done: number }) => void): Promise<{ remove(): Promise<void> }>
@@ -30,7 +34,9 @@ const MS = TICKS / 1000
 /** Rend « vrai » si le serveur sait maintenant où on en est. */
 async function closed(c: Closed): Promise<boolean> {
   // Zéro : film jamais commencé, ou appli qui a déjà oublié. Le dire effacerait l'endroit où reprendre.
-  const at = c.ended && c.length ? c.length : c.position
+  // Un film lu jusqu'au bout : VLC se ferme tout seul et répond zéro (vu sur 3.7.1). Le temps passé le distingue d'un film jamais commencé.
+  const silentEnd = c.vlc && c.position <= 0 && Date.now() - c.started > (c.length - c.from) / 2
+  const at = (c.ended || silentEnd) && c.length ? c.length : c.position
   if (!c.id || at <= 0) return false
   await reportStopped(c.id, at * MS)
   return true
@@ -43,11 +49,16 @@ export async function watchHere(id: string, title: string, at = 0, length = 0): 
   // VLC préfère l'endroit qu'il a retenu lui-même pour une adresse déjà lue, même si la télé est allée plus loin (vu sur 3.7.1).
   // Une adresse jamais vue lui fait suivre le nôtre ; Jellyfin ignore ce mot en plus.
   const url = `${await videoAddress(id)}&lecture=${Date.now()}`
-  const end = await OpenMedia.video({ id, url, title, position: Math.round(at / MS), length: Math.round(length / MS) }).catch(
-    (e: unknown) => {
-      throw codeOf(e) === 'noApp' ? new JellyfinError(t('Aucune appli vidéo sur ce téléphone : VLC est gratuite.')) : e
-    },
-  )
+  const end = await OpenMedia.video({
+    id,
+    url,
+    title,
+    position: Math.round(at / MS),
+    length: Math.round(length / MS),
+    started: Date.now(),
+  }).catch((e: unknown) => {
+    throw codeOf(e) === 'noApp' ? new JellyfinError(t('Aucune appli vidéo sur ce téléphone : VLC est gratuite.')) : e
+  })
   return closed(end)
 }
 

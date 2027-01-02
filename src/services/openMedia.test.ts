@@ -15,7 +15,7 @@ vi.mock('@capacitor/core', async (original) => ({
 
 const TOKEN = 'local-test-placeholder'
 const sent = () => request.mock.calls.map(([o]) => o).filter((o) => o.method === 'POST')
-const back = (o: object) => video.mockImplementation(async (asked: object) => ({ ...asked, ended: false, ...o }))
+const back = (o: object) => video.mockImplementation(async (asked: object) => ({ ...asked, from: 30_000, ended: false, vlc: false, ...o }))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -34,6 +34,7 @@ describe('film dans une appli du téléphone', () => {
       title: 'TEST Film',
       position: 30_000,
       length: 100_000,
+      started: expect.any(Number),
     })
     expect(JSON.stringify(video.mock.calls)).not.toContain(TOKEN)
     // L'essai de l'adresse se fait comme l'autre appli le fera : sans se présenter.
@@ -53,6 +54,18 @@ describe('film dans une appli du téléphone', () => {
     back({ position: -1, ended: true })
     await watchHere('f', 'TEST Film', 0, 100 * TICKS)
     expect(sent().at(-1).data.PositionTicks).toBe(100 * TICKS)
+  })
+
+  it('VLC se tait en fin de film : fini après assez de temps, rien s’il se ferme aussitôt', async () => {
+    back({ position: 0, vlc: true, started: Date.now() - 5_000 })
+    expect(await watchHere('f', 'TEST Film', 30 * TICKS, 100 * TICKS)).toBe(false)
+    back({ position: 0, vlc: true, started: Date.now() - 69_000 })
+    await watchHere('f', 'TEST Film', 30 * TICKS, 100 * TICKS)
+    expect(sent().at(-1).data.PositionTicks).toBe(100 * TICKS)
+    // Une autre appli qui ne dit rien n'a peut-être pas lu le film.
+    request.mockClear()
+    back({ position: -1, started: Date.now() - 69_000 })
+    expect(await watchHere('f', 'TEST Film', 30 * TICKS, 100 * TICKS)).toBe(false)
   })
 
   it('un serveur qui refuse l’adresse se dit, sans ouvrir d’appli', async () => {
