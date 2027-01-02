@@ -35,9 +35,9 @@ const enrichLine = computed(() => (route.name === 'completer-fiches' ? '' : enri
 const gapsLine = computed(() => (route.name === 'manques' ? '' : gapsProgress.value?.text))
 /** Fiche ouverte : elle peut venir d'un autre univers que celui en cours (Prêtés, Ce soir, recherche de l'accueil…). */
 const openItem = useLiveQuery(
-  () => (route.name === 'cd' ? db.cds.get(String(route.params.id)) : undefined),
+  () => (route.name === 'cd' || route.name === 'titre' ? db.cds.get(String(route.params.id)) : undefined),
   undefined as Cd | undefined,
-  () => (route.name === 'cd' ? route.params.id : undefined),
+  () => (route.name === 'cd' || route.name === 'titre' ? route.params.id : undefined),
 )
 /** Recherche en arrière-plan : la ligne bleue la montre partout. Inscrit en premier : l'écran affiché passe devant. */
 useMood(() => !!(enrichProgress.value || gapsProgress.value) && 'search')
@@ -112,7 +112,7 @@ const FROM_HOME = [
 /** Statistiques ouvertes depuis la Collection (filtrées sur l'univers) : c'est l'onglet Collection qui reste allumé. */
 const statsFromCollection = computed(() => route.name === 'statistiques' && !!route.query.univers)
 /** Une fiche, ou sa correction : elle fait partie de la Collection, d'où qu'on l'ait ouverte. */
-const onItem = computed(() => route.name === 'cd' || (route.name === 'ajouter' && !!route.query.cd))
+const onItem = computed(() => route.name === 'cd' || route.name === 'titre' || (route.name === 'ajouter' && !!route.query.cd))
 const onCollection = computed(() => route.name === 'collection' || statsFromCollection.value || onItem.value)
 const onHomeTab = computed(() => (FROM_HOME.includes(String(route.name)) && !statsFromCollection.value) || hubFromHome.value)
 /** Barre du bas principale : partout, accueil compris (revue UX du 13/12/2026), sauf Brocante, collection reçue et transfert. */

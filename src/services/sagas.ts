@@ -27,7 +27,7 @@ export const stillValid = (at: number | undefined, now = Date.now()) => !!at && 
 // ---------------------------------------------------------------------------
 
 /** Ce titre est-il celui d'un de ces films ? Le même, sinon un titre qui finit par lui (« Star Wars : Le Retour du Jedi »). */
-function byTitle(title: string, entries: OnlineEntry[]): OnlineEntry | undefined {
+export function byTitle(title: string, entries: OnlineEntry[]): OnlineEntry | undefined {
   const mine = titleKey(title)
   if (!mine) return undefined
   const names = entries.flatMap((e) => [e.title, ...(e.alt ?? [])].map((n) => ({ e, k: titleKey(n) })).filter((n) => n.k))

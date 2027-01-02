@@ -64,6 +64,8 @@ function parentsOf(route: RouteLocationNormalizedLoaded): BackTarget[] {
       return [{ to: '/partager', label: t('Partager') }]
     case 'cd':
       return cameFrom(collection)
+    case 'titre':
+      return [{ to: `/cd/${String(route.params.id)}`, label: t('Fiche') }]
     case 'ajouter':
       return cameFrom(scan)
     case 'reglages':

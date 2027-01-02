@@ -3040,4 +3040,19 @@ export const EN: Record<string, string> = {
   Film: 'Film',
   Épisode: 'Episode',
   Saison: 'Season',
+  Épisodes: 'Episodes',
+  '{n} épisode': '{n} episode',
+  '{n} épisodes': '{n} episodes',
+  '« {title} » : vu': '“{title}”: watched',
+  'Les épisodes et l’affiche de la saison.': 'The season’s episodes and poster.',
+  'Ce titre n’est plus dans le coffret.': 'This title is no longer in the box set.',
+  'Infos : {source}': 'Details: {source}',
+  'Un titre du coffret : mode d’emploi': 'A title in the box set: how it works',
+  '« À voir » ou « Vu » se note titre par titre. Le coffret garde le sien.':
+    '“To watch” or “Watched” is set title by title. The box set keeps its own.',
+  'Le coffret': 'The box set',
+  '« Dans le coffret » ramène à sa fiche : place, prêt et valeur y restent.':
+    '“In the box set” goes back to its page: place, loan and value stay there.',
+  'D’un titre à l’autre': 'From one title to the next',
+  'Les deux boutons du bas ouvrent le précédent et le suivant.': 'The two buttons at the bottom open the previous and the next one.',
 }

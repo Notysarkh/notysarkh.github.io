@@ -25,6 +25,8 @@ export const router = createRouter({
     { path: '/scan', name: 'scan', component: () => import('./views/ScanView.vue') },
     { path: '/ajouter', name: 'ajouter', component: () => import('./views/AddView.vue') },
     { path: '/cd/:id', name: 'cd', component: () => import('./views/CdDetailView.vue'), props: true },
+    // Un film ou une saison d'un coffret.
+    { path: '/cd/:id/titre/:cle', name: 'titre', component: () => import('./views/TitleView.vue'), props: true },
     { path: '/classement', name: 'classement', component: () => import('./views/ClassificationView.vue') },
     { path: '/classement/themes', name: 'themes', component: () => import('./views/ThemesView.vue') },
     { path: '/rangement', name: 'rangement', component: () => import('./views/LayoutView.vue') },

@@ -5,6 +5,7 @@ import type { Cd } from '../db/types'
 import { isAppHidden, onAppVisibility } from '../lib/appVisible'
 import { allItemsNow, onItemsChanged } from './allItems'
 import { settings } from './settings'
+import { titleDb } from './titleDb'
 
 // Pochettes gardées sur le téléphone (2.0, lot B) : une petite vignette de chaque pochette de la collection,
 // pour les voir hors ligne et ne plus dépendre des sites d'images. Base à part (« mediamwa-pochettes ») :
@@ -244,9 +245,11 @@ const wishCovers = (): string[][] => settings.wishlist.filter((w) => w.coverUrl)
 async function neededCovers(): Promise<{ lists: string[][]; used: Set<string> }> {
   const cds = await allItemsNow()
   const wishes = wishCovers()
+  // Affiches des films d'un coffret : gardées une fois montrées, jamais téléchargées d'avance.
+  const titles = await titleDb.infos.toArray().catch(() => [])
   return {
     lists: [...cds.filter(needsKeeping).map((c) => c.coverUrls), ...wishes],
-    used: new Set([...cds.flatMap((c) => c.coverUrls), ...wishes.flat()]),
+    used: new Set([...cds.flatMap((c) => c.coverUrls), ...wishes.flat(), ...titles.flatMap((x) => x.posterUrl ?? [])]),
   }
 }
 

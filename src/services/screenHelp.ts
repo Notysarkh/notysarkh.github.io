@@ -150,6 +150,15 @@ const HELP: Record<string, () => ScreenHelp> = {
       { icon: 'tag', title: t('Plus bas'), text: t('Version numérique, étiquettes, prêt, échange et vente.') },
     ],
   }),
+  titre: () => ({
+    icon: 'film',
+    title: t('Un titre du coffret : mode d’emploi'),
+    steps: [
+      { icon: 'check', title: t('Où j’en suis'), text: t('« À voir » ou « Vu » se note titre par titre. Le coffret garde le sien.') },
+      { icon: 'box', title: t('Le coffret'), text: t('« Dans le coffret » ramène à sa fiche : place, prêt et valeur y restent.') },
+      { icon: 'arrow-right', title: t('D’un titre à l’autre'), text: t('Les deux boutons du bas ouvrent le précédent et le suivant.') },
+    ],
+  }),
   rangement: () => ({
     icon: 'box',
     title: t('Rangement : mode d’emploi'),

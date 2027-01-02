@@ -15,6 +15,8 @@ import ItemLinks from '../components/item/ItemLinks.vue'
 import ItemLoan from '../components/item/ItemLoan.vue'
 import ItemPlace from '../components/item/ItemPlace.vue'
 import ItemSynopsis from '../components/item/ItemSynopsis.vue'
+import ItemEpisodes from '../components/item/ItemEpisodes.vue'
+import ItemTitles from '../components/item/ItemTitles.vue'
 import ItemTags from '../components/item/ItemTags.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
 import StreamSheet from '../components/StreamSheet.vue'
@@ -251,8 +253,6 @@ const readInfo = computed(() => {
     { label: mediaOf(cd) === 'cd' ? t('Label') : t('Éditeur'), value: cd.label },
     // Jeux vidéo : la console remplace le thème.
     mediaOf(cd) === 'jeu' ? { label: t('Console'), value: platformLabel(cd.platform) } : { label: t('Thème'), value: themeOf(cd).name },
-    // Coffret de films : ses films (les saisons d'une série TV sont sous le titre).
-    { label: t('Dans le coffret'), value: cd.boxSet && !cd.seasons?.length ? cd.contents?.join(', ') : undefined },
     { label: t('Genres'), value: [...cd.genres, ...cd.styles].join(', ') },
     { label: t('Code-barres'), value: cd.barcode },
     { label: t('Notes'), value: cd.notes },
@@ -365,6 +365,10 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
       </section>
 
       <StreamSheet ref="streamSheet" />
+
+      <!-- Coffret : chaque film ou saison s'ouvre. Saison seule : ses épisodes. -->
+      <ItemTitles v-if="live && !editing" :cd="live" />
+      <ItemEpisodes v-if="live && !editing" :cd="live" />
 
       <ItemPlace v-if="live && !editing" :key="live.id" :cd="live" />
 
