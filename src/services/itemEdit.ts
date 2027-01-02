@@ -1,6 +1,7 @@
 import { artistKey, groupKeyOf } from '../classification/engine'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
+import { movedStatuses } from '../lib/boxTitles'
 import { mediaOf } from '../lib/media'
 import { computePlan } from './classification'
 import { updateCd } from './collection'
@@ -15,6 +16,11 @@ import { closeGaps } from './shelfGaps'
  */
 export async function saveItem(before: Cd, after: Cd): Promise<{ sortSpread: number; moved: number }> {
   const id = before.id
+  // « Vu » par titre : relu dans la base, il a pu être noté depuis l'ouverture du formulaire.
+  if (JSON.stringify([before.contents, before.seasons]) !== JSON.stringify([after.contents, after.seasons])) {
+    const titleStatus = (await db.cds.get(id))?.titleStatus
+    if (titleStatus) after = { ...after, titleStatus: movedStatuses(before, { ...after, titleStatus }) }
+  }
   // Seuls les champs changés dans le formulaire sont écrits : le reste (place, prêt, étiquettes, image ou genres trouvés
   // par une recherche…) a pu changer pendant que la fiche était ouverte.
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])] as (keyof Cd)[]

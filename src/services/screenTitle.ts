@@ -10,6 +10,7 @@ const TITLES: Record<string, () => string> = {
   scan: () => t('Scanner'),
   ajouter: () => t('Par titre'),
   cd: () => t('Fiche'),
+  titre: () => t('Film'),
   classement: () => t('Ordre'),
   themes: () => t('Thèmes'),
   consoles: () => t('Consoles'),
@@ -74,7 +75,7 @@ const SWITCH = [
   'a-verifier',
 ]
 /** Écrans propres à un univers, mais où une saisie est en cours : il se lit, sans se changer. */
-const SHOW = ['cd', 'ajouter', 'photo', 'consoles']
+const SHOW = ['cd', 'titre', 'ajouter', 'photo', 'consoles']
 /** Ce que le bandeau montre de l'univers : rien sur un écran qui les couvre tous. */
 export const universeMode = (name: unknown): 'switch' | 'show' | undefined =>
   SWITCH.includes(String(name)) ? 'switch' : SHOW.includes(String(name)) ? 'show' : undefined

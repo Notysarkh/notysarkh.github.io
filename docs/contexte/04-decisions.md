@@ -274,3 +274,11 @@
 - Sans clé : notice BnF, puis Wikidata (acteurs triés par notoriété, il ne dit pas qui a le premier rôle). Pas de synopsis libre fiable : ceux de Wikipédia racontent la fin.
 - **Limite de TMDB** : 6 mois de conservation au plus (conditions de l'API, texte fourni par l'utilisateur le 01/01/2027). `lib/tmdbAge.ts` date acteurs, synopsis et durée venus de TMDB ; `keepTmdbFresh`, à l'ouverture, les redemande à 5 mois et les efface à 6 sans réponse. Une valeur corrigée à la main n'est pas touchée. Pas encore couverts : année, genres, réalisateur et affiche.
 - Le fichier « Partager ma collection » ne contient ni acteurs ni synopsis. Sauvegarde, foyer et export CSV, oui.
+
+## Films et saisons d'un coffret (02/01/2027)
+
+- **Choix de l'utilisateur** : option C, une page de la saga qui réunit titres seuls, en coffret et manquants, en deux étapes. Étape 1 (faite) : chaque film ou saison d'un coffret a sa page, ouverte depuis la fiche. Étape 2 : la page de la saga, ouverte par son nom (fiche, page d'un titre, Mes manques), sans bouton de plus sur l'accueil ni dans la Collection. Écartés : tout déplier dans la fiche (A), les liens seuls (B), une vraie fiche par film (comptes, rangement et valeur faussés).
+- Un coffret reste un seul objet. `lib/boxTitles.ts` lit ses titres dans `contents` ou `seasons` : rien à ressaisir.
+- « Vu » par titre : `titleStatus` sur la fiche (sauvegarde et foyer compris). Rien de noté : comme le coffret. Cocher un titre ne change jamais le coffret.
+- Infos trouvées : base à part `mediamwa-titres` (`services/titleDb.ts`), hors sauvegarde, redemandées à 5 mois et effacées à 6 (TMDB). Cherchées à l'ouverture de la fiche ; les épisodes TMDB, à l'ouverture de la saison.
+- Sans clé : Wikidata pour les films, TVmaze pour les épisodes (résumés en anglais). Deux films du même nom : aucun n'est pris au hasard.

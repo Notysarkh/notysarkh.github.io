@@ -41,6 +41,26 @@ export async function setPileStatus(id: string, status: PileStatus | undefined, 
   await db.cds.update(id, { pileStatus: status, updatedAt: now })
 }
 
+/** Où j'en suis d'un titre du coffret ; rien de noté : vu si tout le coffret l'est. */
+export const titleStatusOf = (cd: Cd, key: string): PileStatus | undefined =>
+  cd.titleStatus?.[key] ?? (pileOf(cd) === 'fini' ? 'fini' : undefined)
+
+/**
+ * Note où j'en suis d'un titre, sans toucher au coffret. Choix retiré d'un coffret déjà vu : « à voir »,
+ * sinon le titre redeviendrait vu aussitôt.
+ */
+export async function setTitleStatus(id: string, key: string, status: PileStatus | undefined, now = Date.now()): Promise<void> {
+  await db.transaction('rw', db.cds, async () => {
+    const cd = await db.cds.get(id)
+    if (!cd) return
+    const next = { ...cd.titleStatus }
+    const value = status ?? (pileOf(cd) === 'fini' ? 'a_faire' : undefined)
+    if (value) next[key] = value
+    else delete next[key]
+    await db.cds.update(id, { titleStatus: Object.keys(next).length ? next : undefined, updatedAt: now })
+  })
+}
+
 /** Après « Lu / Vu ce soir » : un objet de la pile passe à « lu » / « vu ». Rien à changer sinon. */
 export function finishedChanges(cd: Cd): Partial<Cd> {
   return inPile(cd) ? { pileStatus: 'fini' } : {}

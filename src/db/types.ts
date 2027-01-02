@@ -269,6 +269,8 @@ export interface Cd {
   contents?: string[]
   /** Coffret de série : numéros des saisons qu'il contient (0 = épisodes spéciaux). */
   seasons?: number[]
+  /** Coffret : où j'en suis de chaque film ou saison (repère : lib/boxTitles.ts). Absent : comme le coffret. */
+  titleStatus?: Record<string, PileStatus>
   /** Acteurs principaux (6 au plus). */
   actors?: string[]
   synopsis?: string

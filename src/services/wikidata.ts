@@ -293,13 +293,24 @@ async function wikidataFilm(q: FilmYearQuery, priority: Priority): Promise<WdDet
 /** Année de sortie d'un film dont on a le titre (et, si possible, le réalisateur). Une panne est une erreur, pas « inconnu ». */
 export const wikidataFilmYear = async (q: FilmYearQuery, priority: Priority = 'normal') => (await wikidataFilm(q, priority))?.year
 
-/** Acteurs (les plus connus d'abord : Wikidata ne dit pas qui a le premier rôle) et durée d'un film. */
+/** Acteurs et durée d'un film. */
 export async function wikidataFilmDetails(
   q: FilmYearQuery,
   priority: Priority = 'normal',
 ): Promise<{ actors?: string[]; durationMin?: number } | undefined> {
   const film = await wikidataFilm(q, priority)
+  return film && /^Q\d+$/.test(film.id) ? castOf(film, priority) : undefined
+}
+
+/** Un film d'un coffret, dont on n'a que le titre : année, réalisateur et genres en plus. */
+export async function wikidataFilmInfo(q: FilmYearQuery, priority: Priority = 'normal') {
+  const film = await wikidataFilm(q, priority)
   if (!film || !/^Q\d+$/.test(film.id)) return undefined
+  return { year: film.year, director: film.creators[0], genres: film.genres.slice(0, 4), ...(await castOf(film, priority)) }
+}
+
+/** Les acteurs les plus connus d'abord : Wikidata ne dit pas qui a le premier rôle. */
+async function castOf(film: WdDetails, priority: Priority): Promise<{ actors?: string[]; durationMin?: number }> {
   const rows = await sparql<{ actorLabel?: { value: string }; dur?: { value: string } }>(
     filmCastQuery(film.id, settings.language),
     priority,

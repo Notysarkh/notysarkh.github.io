@@ -105,6 +105,7 @@ async function start() {
     }
   }, 1500)
   // Infos de TMDB : rafraîchies à 5 mois, effacées à 6 (ses conditions).
+  setTimeout(() => void import('./services/titleInfo').then((m) => m.forgetOldTitles()).catch(() => {}), 4000)
   setTimeout(() => void import('./services/filmDetails').then((m) => m.keepTmdbFresh()).catch(() => {}), 4000)
   setTimeout(() => void import('./services/sagas').then((m) => m.forgetOldSagas()).catch(() => {}), 4000)
   // Valeur de la collection relevée chaque mois (courbe des Statistiques).

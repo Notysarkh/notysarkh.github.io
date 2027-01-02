@@ -326,6 +326,26 @@ export async function tmdbShowsFor(
     .slice(0, 2)
 }
 
+/** Le synopsis et les épisodes d'une saison. */
+export async function tmdbSeason(
+  showId: number,
+  season: number,
+): Promise<{ synopsis?: string; episodes: { number: number; title: string; minutes?: number; synopsis?: string }[] }> {
+  const s = await get<{
+    overview?: string
+    episodes?: { episode_number: number; name?: string; runtime?: number | null; overview?: string }[]
+  }>(`tv/${showId}/season/${season}`, {}, 'high')
+  return {
+    synopsis: s.overview?.trim() || undefined,
+    episodes: (s.episodes ?? []).map((e) => ({
+      number: e.episode_number,
+      title: e.name?.trim() ?? '',
+      minutes: e.runtime || undefined,
+      synopsis: e.overview?.trim() || undefined,
+    })),
+  }
+}
+
 /** Les services du pays où un film (« movie:194 ») ou une série (« tv:1399 ») est annoncé sans supplément. Données JustWatch, à citer. */
 export async function tmdbOffers(tmdbId: string, country: Country, priority: Priority = 'high'): Promise<ServiceId[]> {
   if (!/^(movie|tv):\d+$/.test(tmdbId)) return []
