@@ -49,6 +49,8 @@ function parentsOf(route: RouteLocationNormalizedLoaded): BackTarget[] {
       return [scan]
     case 'importer':
       return [scan, settingsScreen, collection, home, { to: '/partager', label: t('Partager') }]
+    case 'jellyfin':
+      return [{ to: '/importer', label: t('Importer') }, settingsScreen, { ...settingsScreen, to: '/reglages?ouvrir=jellyfin' }]
     case 'pochettes':
       return [toFill, settingsScreen]
     case 'a-coter':

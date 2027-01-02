@@ -266,3 +266,50 @@ test('site : « Chez moi » n’est pas proposé (il ne peut pas joindre la mais
   await expect(page.getByRole('dialog').getByRole('link', { name: /Netflix/ })).toBeVisible()
   await expect(page.getByText('Jellyfin')).toHaveCount(0)
 })
+
+test('appli : comparer la collection à Jellyfin, marquer, ajouter, puis « Chez moi » dans Ce soir', async ({ page }) => {
+  const film = (id: string, title: string, o = {}) => item(id, title, { media: 'video', year: 2001, ...o })
+  await linked(page, [film('a', 'TEST Film bleu'), film('b', 'TEST Film rouge'), film('c', 'TEST Film vert')])
+  // « rouge » : deux films de ce nom, d'une autre année que la mienne ; « jaune » n'est que sur le serveur.
+  const Items = [
+    { Id: 'bleu', Type: 'Movie', Name: 'TEST Film bleu', ProductionYear: 2001 },
+    { Id: 'rouge', Type: 'Movie', Name: 'TEST Film rouge', ProductionYear: 2015 },
+    { Id: 'jaune', Type: 'Movie', Name: 'TEST Film jaune (1999)', ProductionYear: 1999 },
+  ]
+  await page.route(`${HOME}/Items?**`, (r) => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors })
+    const types = new URL(r.request().url()).searchParams.get('includeItemTypes')
+    return r.fulfill({ headers: cors, json: { Items: types?.includes('Movie') ? Items : [] } })
+  })
+  await page.goto('/#/reglages?ouvrir=jellyfin')
+  await page.getByRole('link', { name: 'Comparer à ma collection' }).click()
+  const tab = (name: string) => page.getByRole('tab', { name })
+  await expect(tab('Les deux')).toContainText('2')
+  await expect(tab('Collection seule')).toContainText('1')
+
+  // Une question par doute ; rien n'est marqué sans réponse.
+  await expect(page.getByText('2001 ici, 2015 sur Jellyfin')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Marquer 1 fiche « Jellyfin »' })).toBeVisible()
+  await page.getByRole('combobox', { name: 'TEST Film rouge' }).selectOption('2015')
+  await page.getByRole('button', { name: 'Marquer 2 fiches « Jellyfin »' }).click()
+  await expect(page.locator('.badge', { hasText: 'Jellyfin' })).toHaveCount(2)
+  await page.getByRole('button', { name: 'Annuler' }).click()
+  await expect(page.locator('.badge', { hasText: 'Jellyfin' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Marquer 2 fiches « Jellyfin »' }).click()
+
+  await tab('Jellyfin seul').click()
+  await page.getByRole('checkbox', { name: 'TEST Film jaune' }).check()
+  await page.getByRole('button', { name: 'Ajouter 1 fiche en numérique' }).click()
+  await expect(page.getByText('1 fiche ajoutée.')).toBeVisible()
+  await expect(tab('Jellyfin seul')).toContainText('0')
+  await expect(tab('Les deux')).toContainText('3')
+
+  await page.goto('/#/ce-soir')
+  await page.getByRole('button', { name: 'Filtres' }).click()
+  await page.getByLabel('Où').selectOption('Chez moi (Jellyfin)')
+  await expect(page.locator('.pick')).toHaveCount(3)
+  await expect(page.locator('.pick', { hasText: 'vert' })).toHaveCount(0)
+  await page.locator('.pick', { hasText: 'bleu' }).getByRole('button', { name: 'Lancer' }).click()
+  await expect(page.getByRole('region', { name: 'Chez moi' }).getByText('Salon TEST')).toBeVisible()
+})

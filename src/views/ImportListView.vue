@@ -467,6 +467,7 @@ useMood(() => (running.value || reading.value || readingFile.value || !!importRu
 
       <!-- Toujours là, quel que soit l'univers (30/12/2026) : la liste lue passe d'elle-même en Jeux vidéo. -->
       <SteamSync v-if="!running" @read="useSteam" />
+      <RouterLink v-if="!running" to="/jellyfin" class="btn"><Icon name="home" /> {{ t('Comparer à Jellyfin') }}</RouterLink>
 
       <!-- 2. Les colonnes -->
       <section v-if="table && !fromSteam" class="card stack">

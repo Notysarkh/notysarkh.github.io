@@ -308,3 +308,11 @@
 - **Image du film en fond** de la notification (demande du 02/01/2027, après essai) : l'image large de Jellyfin, sinon l'affiche. Android garde l'en-tête et les marges, l'image ne peut pas aller jusqu'aux bords. Le lecteur multimédia du système irait plus loin, mais il disparaît quand Android ferme l'appli, sauf avec un service déclaré à Google Play. Sans image : la notification simple.
 - Limites : pas de notification sur iPhone ; les boutons de volume du téléphone ne règlent pas la télé ; volume, langue et sous-titres n'apparaissent que si le lecteur annonce les accepter (`SupportedCommands`).
 - Jellyfin ne confirme un changement de langue ou de sous-titres qu'après une dizaine de secondes : l'écran garde le choix demandé 15 secondes (`PlayerTuning.vue`).
+
+## Comparer la collection et Jellyfin (02/01/2027)
+
+- **Choix de l'utilisateur** (option B, « Comparer et suivre ») : 1. comparer ; 2. « Vu » repris de Jellyfin, dans un seul sens ; 3. reprise et épisode suivant. Seule l'étape 1 est faite (`views/JellyfinView.vue`, `lib/jellyfinCompare.ts`, `services/jellyfinAdd.ts`).
+- Être sur le serveur se note comme les autres services, « En numérique : Jellyfin » : rien de nouveau dans la base, la sauvegarde ou la synchro du foyer. L'adresse et le jeton restent sur l'appareil.
+- **Au moindre doute, une question** : même titre mais une autre année ou un autre artiste. Un numéro TMDB ou MusicBrainz différent n'en pose pas : c'est une autre œuvre. Un coffret ou une série n'est « des deux côtés » que si tous ses films ou saisons y sont.
+- **Ajouter depuis Jellyfin** : rien n'est coché d'avance. Du serveur, la fiche ne garde que le titre, l'année, l'artiste et les numéros ; l'affiche, les genres et les acteurs viennent des sources habituelles, car Jellyfin ne dit pas d'où il tient les siens. Ses affiches sont montrées, jamais gardées.
+- Un univers absent du serveur n'est pas comparé. Les livres ne le sont pas.

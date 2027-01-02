@@ -1,5 +1,7 @@
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
+import { hasStore } from '../lib/digital'
+import { JELLYFIN } from '../lib/jellyfinCompare'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { fmtDate, shown, t } from '../i18n'
 import { enjoyCount, enjoymentsOf, whenLabel } from './history'
@@ -24,6 +26,8 @@ export interface TonightFilters {
   minRating: number
   /** Jeux de société : nombre de joueurs ce soir (absent ou 0 = peu importe). */
   players?: number
+  /** Seulement ce qui est sur mon serveur Jellyfin (marque « Jellyfin », écran du même nom). */
+  home?: boolean
 }
 
 /** Seuils proposés pour le filtre « Note » (sur 100). */
@@ -117,6 +121,7 @@ export function candidates(all: Cd[], f: TonightFilters): Candidates {
     const media = mediaOf(cd)
     if (cd.loan) return false
     if (f.media !== 'any' && media !== f.media) return false
+    if (f.home && !hasStore(cd.digital, JELLYFIN)) return false
     if (genre && !cd.genres.some((g) => g.toLowerCase() === genre)) return false
     // Une extension ne se joue pas seule : on propose son jeu de base.
     if (cd.isExpansion) return false

@@ -1,6 +1,6 @@
 import { db } from '../db/database'
 import type { Cd, CdDraft, Digital } from '../db/types'
-import { withStore } from '../lib/digital'
+import { hasStore, withoutStore, withStore } from '../lib/digital'
 import { closeGaps, openGaps } from './shelfGaps'
 
 // Écrit « En numérique » sur une fiche.
@@ -52,17 +52,26 @@ export async function setDigital(id: string, digital: Digital | undefined): Prom
   }
 }
 
-/** Ajoute un service à des fiches que j'ai déjà (l'objet reste). Rend le nombre de fiches changées. */
-export async function addStoreMany(ids: string[], store: string): Promise<number> {
+async function changeMany(ids: string[], change: (cd: Cd) => Digital | undefined): Promise<string[]> {
   const now = Date.now()
-  let n = 0
+  const changed: string[] = []
   await db.transaction('rw', db.cds, async () => {
     for (const cd of await db.cds.bulkGet(ids)) {
-      const digital = cd && withStore(cd.digital, store)
+      const digital = cd && change(cd)
       if (!cd || digital === cd.digital) continue
       await db.cds.update(cd.id, { digital, updatedAt: now })
-      n++
+      changed.push(cd.id)
     }
   })
-  return n
+  return changed
 }
+
+/** Ajoute un service à des fiches que j'ai déjà (l'objet reste). Rend les fiches changées. */
+export const addStoreMany = (ids: string[], store: string): Promise<string[]> => changeMany(ids, (cd) => withStore(cd.digital, store))
+
+/** Retire un service. Une fiche « Numérique seul » garde son dernier : sans lui, elle deviendrait un objet à ranger. */
+export const removeStoreMany = (ids: string[], store: string): Promise<string[]> =>
+  changeMany(ids, (cd) => {
+    if (!hasStore(cd.digital, store)) return cd.digital
+    return withoutStore(cd.digital, store) ?? (cd.digital?.only ? cd.digital : undefined)
+  })

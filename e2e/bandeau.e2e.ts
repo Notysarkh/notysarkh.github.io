@@ -161,7 +161,7 @@ test('le bandeau : même hauteur partout, rien ne dépasse, titres de la même t
   await setSetting(page, 'platformsSetupDone', true)
   const SCREENS =
     'collection scan rangement reglages brocante envies a-completer classement classement/themes rangement/meubles rangement/ranger ' +
-    'rangement/sur-place sans-code consoles photo ajouter importer statistiques ce-soir prets historique partager completer-fiches codes-barres ' +
+    'rangement/sur-place sans-code consoles photo ajouter importer jellyfin statistiques ce-soir prets historique partager completer-fiches codes-barres ' +
     'sante a-coter ventes a-verifier pochettes a-propos imprimer/plan imprimer/etiquettes imprimer/listes cd/a'
   // Mwa : même place et même taille partout, accueil compris (demande du 30/12/2026).
   const mwaBox = async () => {

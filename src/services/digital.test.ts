@@ -12,7 +12,7 @@ import { buildBackup, importBackup } from './backup'
 import { withoutBarcode } from './collection'
 import { filterItems } from './collectionList'
 import { buildCsv, importCsvText } from './csvExport'
-import { digitalDraft, addStoreMany, setDigital } from './digital'
+import { digitalDraft, addStoreMany, removeStoreMany, setDigital } from './digital'
 import { asDigital, digitalRows, guessMapping, knownExport, readTable, rowsToDrafts, zipCsvFiles } from './listImport'
 import { missingOf } from './missingInfo'
 import { estimatedValue } from './prices'
@@ -212,9 +212,15 @@ describe('imports (fichiers inventés, d’après la documentation)', () => {
   })
   it('ajoute le service aux fiches que j’ai, une seule fois', async () => {
     await db.cds.add(cd())
-    expect(await addStoreMany(['d1', 'absent'], 'Kindle')).toBe(1)
-    expect(await addStoreMany(['d1'], 'Kindle')).toBe(0)
+    expect(await addStoreMany(['d1', 'absent'], 'Kindle')).toEqual(['d1'])
+    expect(await addStoreMany(['d1'], 'Kindle')).toEqual([])
     expect((await db.cds.get('d1'))?.digital).toEqual({ stores: ['Kindle'] })
+  })
+  it('le retire aussi, mais pas le dernier d’une fiche « Numérique seul » : elle deviendrait un objet', async () => {
+    await db.cds.bulkAdd([cd({ digital: { stores: ['Kindle'] } }), cd({ id: 'd2', digital: { stores: ['Kindle'], only: true } })])
+    expect(await removeStoreMany(['d1', 'd2'], 'Kindle')).toEqual(['d1'])
+    expect((await db.cds.get('d1'))?.digital).toBeUndefined()
+    expect((await db.cds.get('d2'))?.digital).toEqual({ stores: ['Kindle'], only: true })
   })
 })
 
