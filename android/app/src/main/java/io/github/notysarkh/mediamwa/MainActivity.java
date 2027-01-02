@@ -20,6 +20,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BackgroundWorkPlugin.class);
         // « Écouter / Regarder / Lire » : l'appli du service d'abord.
         registerPlugin(OpenServicePlugin.class);
+        // Lecture chez soi : la télé se commande depuis une notification.
+        registerPlugin(PlayerNoticePlugin.class);
         super.onCreate(savedInstanceState);
         keepPhoneUpright(getResources().getConfiguration());
         IncomingFilePlugin.keep(this, getIntent());

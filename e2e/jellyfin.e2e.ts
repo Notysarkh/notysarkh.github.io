@@ -86,10 +86,22 @@ test('appli : connexion par code, puis lecture et arrêt sur la télé', async (
 async function linked(page: Page, items: object[]): Promise<string[]> {
   await nativeApp(page)
   const sent: string[] = []
+  let now = ''
+  let paused = false
   await page.route(`${HOME}/**`, (r) => {
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
     const url = new URL(r.request().url())
-    if (r.request().method() === 'POST') sent.push(url.searchParams.get('itemIds') ?? '')
+    if (r.request().method() === 'POST') {
+      const body = r.request().postDataJSON() as { Name?: string; Arguments?: Record<string, string> }
+      if (body.Name) {
+        sent.push(`${body.Name} ${Object.values(body.Arguments!)[0]}`)
+        return r.fulfill({ status: 204, headers: cors })
+      }
+      const order = url.pathname.split('/Playing/')[1]
+      now = order === 'Stop' ? '' : (url.searchParams.get('itemIds') ?? now)
+      paused = order === 'PlayPause' && !paused
+      sent.push(order ?? now)
+    }
     const episode = (Id: string, season: number, n: number, Played = false) => ({
       Id,
       Name: 'TEST',
@@ -97,6 +109,16 @@ async function linked(page: Page, items: object[]): Promise<string[]> {
       IndexNumber: n,
       UserData: { Played },
     })
+    const MediaStreams = [
+      { Type: 'Audio', Index: 1, Language: 'fra' },
+      { Type: 'Audio', Index: 2, Language: 'eng' },
+      { Type: 'Subtitle', Index: 3, Language: 'fra' },
+    ]
+    const PlayState = { IsPaused: paused, PositionTicks: 40, VolumeLevel: 50, AudioStreamIndex: 1, SubtitleStreamIndex: 3 }
+    const SupportedCommands = ['SetVolume', 'SetAudioStreamIndex', 'SetSubtitleStreamIndex']
+    const playing = now
+      ? { NowPlayingItem: { Id: now, Name: `TEST ${now}`, RunTimeTicks: 100, MediaStreams }, PlayState, SupportedCommands }
+      : {}
     const json = {
       '/Items': {
         Items: [
@@ -106,7 +128,9 @@ async function linked(page: Page, items: object[]): Promise<string[]> {
         ],
       },
       '/Shows/s/Episodes': { Items: [episode('a', 1, 1), episode('b', 2, 1, true), episode('c', 2, 2), episode('d', 2, 3)] },
-      '/Sessions': [{ Id: 'tv', DeviceId: 'tv', DeviceName: 'Salon TEST', SupportsRemoteControl: true, PlayableMediaTypes: ['Video'] }],
+      '/Sessions': [
+        { Id: 'tv', DeviceId: 'tv', DeviceName: 'Salon TEST', SupportsRemoteControl: true, PlayableMediaTypes: ['Video'], ...playing },
+      ],
     }[url.pathname]
     return json === undefined ? r.fulfill({ status: 204, headers: cors }) : r.fulfill({ headers: cors, json })
   })
@@ -201,6 +225,37 @@ test('appli : un film d’un coffret se lance depuis la fiche, sa page et la pag
   await page.getByRole('button', { name: /Regarder « 2\. TEST Film bleu »/ }).click()
   await playThis()
   await expect.poll(() => sent).toEqual(['bleu', 'rouge', 'bleu'])
+})
+
+test('appli : le mini lecteur de l’accueil commande la lecture et ramène à sa fiche', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!localhost|192\.168)/, (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: {} }))
+  const sent = await linked(page, [item('v', 'TEST Film bleu', { media: 'video' })])
+  const mini = page.getByRole('region', { name: 'En cours de lecture' })
+  await page.goto('/#/cd/v')
+  await page.getByRole('button', { name: 'Regarder en ligne' }).click()
+  await page.getByRole('region', { name: 'Chez moi' }).getByRole('button', { name: 'Lire ici' }).click()
+  await expect.poll(() => sent).toEqual(['bleu'])
+  await page.getByRole('button', { name: 'Fermer' }).click()
+  await page.goto('/#/')
+  // Appli rouverte pendant le film : il est toujours là.
+  await page.reload()
+  await expect(mini.getByText('Salon TEST')).toBeVisible()
+  await mini.getByRole('button', { name: 'Pause' }).click()
+  await expect(mini.getByText('Salon TEST · En pause')).toBeVisible()
+  // Volume, langue et sous-titres : le choix reste affiché, même si le serveur tarde à le confirmer.
+  await mini.getByRole('button', { name: 'Volume et langue' }).click()
+  await mini.getByLabel('Volume', { exact: true }).fill('20')
+  await mini.getByLabel('Langue audio').selectOption('Anglais')
+  await mini.getByLabel('Sous-titres').selectOption('Sans sous-titres')
+  await expect.poll(() => sent.slice(2)).toEqual(['SetVolume 20', 'SetAudioStreamIndex 2', 'SetSubtitleStreamIndex -1'])
+  await page.waitForTimeout(3500)
+  await expect(mini.getByLabel('Langue audio')).toHaveValue('2')
+  await mini.getByRole('link').click()
+  await expect(page).toHaveURL(/#\/cd\/v$/)
+  await page.goto('/#/')
+  await mini.getByRole('button', { name: 'Arrêter' }).click()
+  await expect(mini).toHaveCount(0)
+  expect([sent[1], sent.at(-1)]).toEqual(['PlayPause', 'Stop'])
 })
 
 test('site : « Chez moi » n’est pas proposé (il ne peut pas joindre la maison)', async ({ page }) => {

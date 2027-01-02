@@ -46,6 +46,9 @@
             android:foregroundServiceType="dataSync"
             android:stopWithTask="true" />
 
+        <!-- Lecture chez soi (Jellyfin) : boutons de la notification (PlayerNotice.java). Pas de service de premier plan. -->
+        <receiver android:name=".PlayerNotice" android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

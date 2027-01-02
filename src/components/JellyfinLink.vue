@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
 import { t } from '../i18n'
 import { finishLink, jellyfinAvailable, startLink, unlink, type PendingLink } from '../services/jellyfin'
+import { forgetPlaying } from '../services/nowPlaying'
 import { settings } from '../services/settings'
 import Icon from './Icon.vue'
 
@@ -53,6 +54,7 @@ function wait(p: PendingLink, until: number) {
   }, 2000)
 }
 async function forget() {
+  await forgetPlaying()
   await unlink()
   error.value = ''
 }

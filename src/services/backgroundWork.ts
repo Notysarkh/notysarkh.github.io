@@ -35,6 +35,9 @@ interface BackgroundWorkPlugin {
 }
 const BackgroundWork = registerPlugin<BackgroundWorkPlugin>('BackgroundWork')
 
+/** Demande l'autorisation des notifications, une seule fois (sans effet hors d'Android 13 et plus). */
+export const askNotifications = (): Promise<void> => BackgroundWork.askNotifications()
+
 /** Le contenu de la notification, ou null si aucune recherche ne tourne. */
 export function workNotice(lines: (JobLine | null)[], canStop = true): WorkNotice | null {
   const active = lines.filter((l) => l !== null)

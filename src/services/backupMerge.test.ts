@@ -58,7 +58,7 @@ const NOT_SAVED: (keyof Settings)[] = [
   // Dates et état propres à cet appareil.
   ...(['lastBackupAt', 'autoBackupOn', 'autoBackupUri', 'autoBackupName', 'autoBackupProvider', 'autoBackupAt'] as const),
   ...(['autoBackupError', 'autoBackupHash', 'localBackupAt', 'localBackupHash', 'backupCount', 'backupHeld'] as const),
-  ...(['nativeWelcomeDone', 'welcomeDone', 'firstSteps', 'brocanteTried'] as const),
+  ...(['nativeWelcomeDone', 'welcomeDone', 'firstSteps', 'brocanteTried', 'launched'] as const),
   ...(['backupWatchSince', 'backupSnoozedUntil', 'loanSnoozedUntil', 'householdSentAt', 'householdReceivedAt'] as const),
   ...(['platformsSetupDone', 'furnitureV2', 'platformsVersion'] as const),
   // Trouvé en ligne : se recherche de nouveau.

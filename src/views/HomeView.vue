@@ -9,6 +9,7 @@ const knownMissing = new Set<string>()
 import { useMood } from '../services/mood'
 import BackupHeld from '../components/BackupHeld.vue'
 import BackupReminder from '../components/BackupReminder.vue'
+import NowPlaying from '../components/NowPlaying.vue'
 import MwaPlay from '../components/MwaPlay.vue'
 import { digitalBadge } from '../lib/digital'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -28,6 +29,7 @@ import { shortLocation } from '../services/layout'
 import CoverImage from '../components/CoverImage.vue'
 import { currentMedia, saveSetting, settings } from '../services/settings'
 import { FIRST_STEPS } from '../services/firstSteps'
+import { jellyfinAvailable } from '../services/jellyfin'
 import { activeWishes } from '../services/wishlist'
 import { householdStatus, syncAge } from '../services/household'
 import Icon from '../components/Icon.vue'
@@ -269,6 +271,7 @@ useMood(() => (searching.value ? !groups.value.length && 'puzzled' : showSteps.v
           </span>
         </RouterLink>
       </nav>
+      <NowPlaying v-if="settings.launched && settings.jellyfin && jellyfinAvailable()" :all="all" />
       <InstallHint v-if="!apple" :item-count="itemCount" />
     </template>
   </main>
