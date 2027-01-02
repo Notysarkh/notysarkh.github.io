@@ -82,7 +82,8 @@ test('appli : connexion par code, puis lecture et arrêt sur la télé', async (
   expect(sent.slice(-2)).toEqual(['/Sessions/tv/Playing', '/Sessions/tv/Playing/Stop'])
 })
 
-test('appli : une saison propose ses épisodes, et lance celui qu’on choisit', async ({ page }) => {
+/** Appli reliée à un Jellyfin simulé ; rend ce qu'elle lui fait lire. */
+async function linked(page: Page, items: object[]): Promise<string[]> {
   await nativeApp(page)
   const sent: string[] = []
   await page.route(`${HOME}/**`, (r) => {
@@ -97,13 +98,19 @@ test('appli : une saison propose ses épisodes, et lance celui qu’on choisit',
       UserData: { Played },
     })
     const json = {
-      '/Items': { Items: [{ Id: 's', Type: 'Series', Name: 'TEST Série' }] },
+      '/Items': {
+        Items: [
+          { Id: 's', Type: 'Series', Name: 'TEST Série' },
+          { Id: 'bleu', Type: 'Movie', Name: 'TEST Film bleu' },
+          { Id: 'rouge', Type: 'Movie', Name: 'TEST Film rouge' },
+        ],
+      },
       '/Shows/s/Episodes': { Items: [episode('a', 1, 1), episode('b', 2, 1, true), episode('c', 2, 2), episode('d', 2, 3)] },
       '/Sessions': [{ Id: 'tv', DeviceId: 'tv', DeviceName: 'Salon TEST', SupportsRemoteControl: true, PlayableMediaTypes: ['Video'] }],
     }[url.pathname]
     return json === undefined ? r.fulfill({ status: 204, headers: cors }) : r.fulfill({ headers: cors, json })
   })
-  await fill(page, [item('v', 'TEST Série, saison 2', { media: 'video', genres: ['Série TV'], volume: 2 })])
+  await fill(page, items)
   await setSetting(page, 'nativeWelcomeDone', 1)
   await setSetting(page, 'jellyfin', {
     url: HOME,
@@ -113,6 +120,11 @@ test('appli : une saison propose ses épisodes, et lance celui qu’on choisit',
     user: 'test',
     device: 'moi',
   })
+  return sent
+}
+
+test('appli : une saison propose ses épisodes, et lance celui qu’on choisit', async ({ page }) => {
+  const sent = await linked(page, [item('v', 'TEST Série, saison 2', { media: 'video', genres: ['Série TV'], volume: 2 })])
   await page.goto('/#/cd/v')
   await page.getByRole('button', { name: 'Regarder en ligne' }).click()
   const home = page.getByRole('region', { name: 'Chez moi' })
@@ -124,6 +136,71 @@ test('appli : une saison propose ses épisodes, et lance celui qu’on choisit',
   await home.getByLabel('Épisode').selectOption('d')
   await home.getByRole('button', { name: 'Lire ici' }).click()
   await expect.poll(() => sent).toEqual(['d'])
+})
+
+test('appli : un épisode se lance depuis sa ligne, sur la fiche d’une saison et sur la page d’une saison de coffret', async ({ page }) => {
+  await page.route('https://api.tvmaze.com/**', (r) => {
+    const episode = (season: number, number: number) => ({ season, number, name: `TEST épisode ${season}-${number}` })
+    return r.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: {
+        name: 'TEST Série',
+        _embedded: {
+          seasons: [{ number: 1 }, { number: 2 }],
+          episodes: [episode(1, 1), episode(2, 1), episode(2, 2), episode(2, 3), episode(2, 4)],
+        },
+      },
+    })
+  })
+  const show = { media: 'video', genres: ['Série TV'], series: 'TEST Série' }
+  const sent = await linked(page, [
+    item('v', 'TEST Série, saison 2', { ...show, volume: 2 }),
+    item('b', 'TEST Série, saisons 1 et 2', { ...show, boxSet: true, seasons: [1, 2] }),
+  ])
+  const home = page.getByRole('region', { name: 'Chez moi' })
+  await page.goto('/#/cd/v')
+  await page.locator('summary', { hasText: 'Épisodes' }).click()
+  await page.getByRole('button', { name: 'Regarder « 3. TEST épisode 2-3 »' }).click()
+  await expect(home.getByLabel('Épisode')).toHaveValue('d')
+  await home.getByRole('button', { name: 'Lire ici' }).click()
+  await expect.poll(() => sent).toEqual(['d'])
+  await page.getByRole('button', { name: 'Fermer' }).click()
+  // Annoncé par TVmaze, mais pas dans Jellyfin : on le dit.
+  await page.getByRole('button', { name: 'Regarder « 4. TEST épisode 2-4 »' }).click()
+  await expect(home.getByText('L’épisode 4 n’est pas dans Jellyfin.')).toBeVisible()
+  await page.getByRole('button', { name: 'Fermer' }).click()
+
+  await page.goto('/#/cd/b')
+  await page.locator('.titles li').nth(0).getByRole('link').click()
+  await page.getByRole('button', { name: 'Regarder « 1. TEST épisode 1-1 »' }).click()
+  await expect(home.getByLabel('Épisode')).toHaveValue('a')
+})
+
+test('appli : un film d’un coffret se lance depuis la fiche, sa page et la page de la saga', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!localhost|192\.168)/, (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: {} }))
+  const box = { media: 'video', series: 'TEST Saga', boxSet: true, contents: ['TEST Film rouge', 'TEST Film bleu'] }
+  const sent = await linked(page, [item('b', 'TEST Coffret', box)])
+  const home = page.getByRole('region', { name: 'Chez moi' })
+  const playThis = async () => {
+    await expect(home.getByRole('button', { name: 'Lire ici' })).toBeVisible()
+    // Ce film seul : pas de menu à régler.
+    await expect(home.getByLabel('Film')).toHaveCount(0)
+    await home.getByRole('button', { name: 'Lire ici' }).click()
+  }
+  await page.goto('/#/cd/b')
+  await page.getByRole('button', { name: 'Regarder « TEST Film bleu »' }).click()
+  await playThis()
+  await expect.poll(() => sent).toEqual(['bleu'])
+  await page.getByRole('button', { name: 'Fermer' }).click()
+  await page.getByRole('link', { name: /TEST Film rouge/ }).click()
+  await page.getByRole('button', { name: 'Regarder en ligne' }).click()
+  await playThis()
+  await expect.poll(() => sent).toEqual(['bleu', 'rouge'])
+  await page.getByRole('button', { name: 'Fermer' }).click()
+  await page.getByRole('link', { name: 'TEST Saga' }).click()
+  await page.getByRole('button', { name: /Regarder « 2\. TEST Film bleu »/ }).click()
+  await playThis()
+  await expect.poll(() => sent).toEqual(['bleu', 'rouge', 'bleu'])
 })
 
 test('site : « Chez moi » n’est pas proposé (il ne peut pas joindre la maison)', async ({ page }) => {

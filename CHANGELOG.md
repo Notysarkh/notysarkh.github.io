@@ -31,7 +31,7 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 - **Thème** : un objet ajouté a tout de suite son thème (d'après ses genres ou son type), sans attendre le prochain rangement. Il se lit aussi sur la fiche.
 - **Jeux vidéo** : la console remplace le thème dans la Collection et sur la fiche. Le filtre propose chaque console que tu possèdes.
 - **Écouter, regarder ou lire en ligne** : sur la pochette d'une fiche, un bouton ouvre l'objet dans tes services (Qobuz, Deezer, Netflix, Kindle…), cochés une fois. L'album s'ouvre à sa page quand elle est connue ; pour un film, la clé TMDB montre dans quels abonnements il est annoncé ; sinon, le service cherche le titre. L'appli du service s'ouvre d'abord quand elle est installée ; Kindle ouvre ta bibliothèque, pas la boutique, avec le titre copié.
-- **Lire chez moi** (applis Android et iPhone) : reliée à ton serveur Jellyfin par un code, l'appli lance un film, une série ou un album sur ta télé ou ta chaîne depuis sa fiche, avec pause, titre suivant et arrêt. Le site ne peut pas le faire. Pour un coffret, tu choisis le film ; pour une série, la saison et l'épisode, en commençant par le premier pas encore vu.
+- **Lire chez moi** (applis Android et iPhone) : reliée à ton serveur Jellyfin par un code, l'appli lance un film, une série ou un album sur ta télé ou ta chaîne depuis sa fiche, avec pause, titre suivant et arrêt. Le site ne peut pas le faire. Pour un coffret, tu choisis le film ; pour une série, la saison et l'épisode, en commençant par le premier pas encore vu. Chaque film d'un coffret et chaque épisode a aussi son bouton de lecture, sur la fiche, sur sa page et sur celle de la saga.
 
 ## 26 décembre 2026
 

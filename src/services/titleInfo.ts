@@ -37,7 +37,7 @@ export type Found = Omit<TitleInfo, 'id' | 'query' | 'at' | 'withKey'>
 export const titleId = (cdId: string, key: string) => `${cdId}/${key}`
 
 /** Le nom de la série ou de la saga du coffret. */
-const groupName = (cd: Cd): string => seriesLabel(cd.series ?? '') || sagaFromBoxTitle(cd.title) || cd.title
+export const groupName = (cd: Cd): string => seriesLabel(cd.series ?? '') || sagaFromBoxTitle(cd.title) || cd.title
 
 const queryOf = (cd: Cd, x: BoxTitle): string =>
   JSON.stringify([groupName(cd), x.title, x.season ?? null, cd.releaseYear ?? cd.year ?? null, settings.country, settings.language])

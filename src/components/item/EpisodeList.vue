@@ -2,28 +2,35 @@
 import { ref } from 'vue'
 import { fmtMinutes } from '../../services/tonight'
 import type { Episode } from '../../services/titleDb'
+import { jellyfinAvailable } from '../../services/jellyfin'
 import Icon from '../Icon.vue'
+import PlayRow from '../PlayRow.vue'
 
 // Les épisodes d'une saison ; un appui déplie le résumé, quand il y en a un.
 
-defineProps<{ episodes: Episode[] }>()
+// Un épisode se lance chez soi seulement (les services en ligne n'ont pas de lien par épisode) : applis, et saison possédée.
+defineProps<{ episodes: Episode[]; playable?: boolean }>()
+defineEmits<{ play: [episode: number] }>()
 const open = ref<number>()
 </script>
 
 <template>
   <ol class="episodes">
     <li v-for="e in episodes" :key="e.number">
-      <component
-        :is="e.synopsis ? 'button' : 'div'"
-        class="line"
-        v-bind="e.synopsis ? { type: 'button', 'aria-expanded': open === e.number } : {}"
-        @click="open = open === e.number || !e.synopsis ? undefined : e.number"
-      >
-        <span class="muted">{{ e.number }}</span>
-        <strong>{{ e.title }}</strong>
-        <span v-if="e.minutes" class="small muted min">{{ fmtMinutes(e.minutes) }}</span>
-        <Icon v-if="e.synopsis" name="chevron-down" :class="{ up: open === e.number }" />
-      </component>
+      <div class="row-line">
+        <component
+          :is="e.synopsis ? 'button' : 'div'"
+          class="line"
+          v-bind="e.synopsis ? { type: 'button', 'aria-expanded': open === e.number } : {}"
+          @click="open = open === e.number || !e.synopsis ? undefined : e.number"
+        >
+          <span class="muted">{{ e.number }}</span>
+          <strong>{{ e.title }}</strong>
+          <span v-if="e.minutes" class="small muted min">{{ fmtMinutes(e.minutes) }}</span>
+          <Icon v-if="e.synopsis" name="chevron-down" :class="{ up: open === e.number }" />
+        </component>
+        <PlayRow v-if="playable && jellyfinAvailable()" :title="`${e.number}. ${e.title}`" @click="$emit('play', e.number)" />
+      </div>
       <p v-if="open === e.number" class="small">{{ e.synopsis }}</p>
     </li>
   </ol>
@@ -38,7 +45,14 @@ const open = ref<number>()
 li + li {
   border-top: 1px solid var(--line);
 }
+.row-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 .line {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;

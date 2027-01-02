@@ -12,6 +12,7 @@ import EpisodeList from './EpisodeList.vue'
 // Fiche d'une seule saison : ses épisodes, repliés (une saison peut en avoir vingt-quatre).
 
 const props = defineProps<{ cd: Cd }>()
+defineEmits<{ play: [episode: number] }>()
 const season = computed(() => singleSeason(props.cd))
 const infos = useLiveQuery(
   () => titleInfos(props.cd),
@@ -28,7 +29,7 @@ watch(info, (i) => i && season.value && void loadEpisodes(i, season.value.season
     <summary>
       <strong>{{ t('Épisodes') }}</strong><span class="small muted"> · {{ info.episodes.length }}</span>
     </summary>
-    <EpisodeList :episodes="info.episodes" />
+    <EpisodeList :episodes="info.episodes" playable @play="$emit('play', $event)" />
     <p class="small muted source">{{ t('Infos : {source}', { source: info.source! }) }}</p>
   </details>
 </template>

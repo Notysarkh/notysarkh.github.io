@@ -4,9 +4,13 @@ import { useRoute } from 'vue-router'
 import CoverImage from '../components/CoverImage.vue'
 import Icon from '../components/Icon.vue'
 import KeyPrompt from '../components/KeyPrompt.vue'
+import PlayRow from '../components/PlayRow.vue'
+import StreamSheet from '../components/StreamSheet.vue'
 import { useSeries } from '../composables/useSeries'
 import { useWishStars } from '../composables/useWishStars'
 import { plural, shown, t } from '../i18n'
+import { jellyfinAvailable } from '../services/jellyfin'
+import { titleItem } from '../services/titleItem'
 import { rowDone, rowPlace, toggleDone, type SeriesRow } from '../services/seriesPage'
 import { useScreenTitle } from '../services/screenTitle'
 import { hasTmdbKey } from '../services/tmdb'
@@ -43,6 +47,10 @@ function target(r: SeriesRow) {
   if (r.missing) return r.missing.opens ? { name: 'manque', params: { cle: group.value!.key, titre: r.missing.title } } : undefined
   return r.box ? { name: 'titre', params: { id: r.cd!.id, cle: r.box.key } } : `/cd/${r.cd!.id}`
 }
+/** Un film ou une saison que tu as se lance d'ici, comme depuis sa fiche. */
+const streamSheet = ref<InstanceType<typeof StreamSheet>>()
+const playable = (r: SeriesRow) => jellyfinAvailable() && page.value?.media === 'video' && !!r.cd
+const play = (r: SeriesRow) => streamSheet.value?.open(r.box ? titleItem(r.cd!, r.box, { year: r.year }) : r.cd!)
 const doneLabel = (r: SeriesRow) =>
   page.value?.media === 'livre' ? t('« {title} » : lu', { title: r.name }) : t('« {title} » : vu', { title: r.name })
 
@@ -97,7 +105,8 @@ const keyAsked = ref(false)
           >
             <Icon name="check" />
           </button>
-          <Icon name="chevron-right" class="chevron" :class="{ none: !target(r) }" />
+          <PlayRow v-if="playable(r)" :title="r.name" @click="play(r)" />
+          <Icon v-else name="chevron-right" class="chevron" :class="{ none: !target(r) }" />
         </li>
       </ol>
 
@@ -107,6 +116,7 @@ const keyAsked = ref(false)
           <Icon name="key" /> {{ t('Titres des films qui manquent') }}
         </button>
       </template>
+      <StreamSheet ref="streamSheet" />
     </template>
   </main>
 </template>

@@ -32,6 +32,8 @@ const device = deviceOf(navigator.userAgent, navigator.maxTouchPoints)
 const router = useRouter()
 const dialog = ref<HTMLDialogElement>()
 const cd = shallowRef<Cd>()
+/** Épisode touché dans la liste d'une saison. */
+const episode = ref<number>()
 const picking = ref(false)
 const opened = ref(false)
 const searching = ref(false)
@@ -59,8 +61,9 @@ const sections = computed(() => {
   ].filter((s) => s.links.length)
 })
 
-function open(item: Cd) {
+function open(item: Cd, n?: number) {
   cd.value = item
+  episode.value = n
   found.value = undefined
   picking.value = !chosen.value.length && !atHome.value
   opened.value = true
@@ -131,7 +134,7 @@ useMood(() => searching.value && 'search')
         <button type="button" class="btn btn-small" :aria-label="t('Fermer')" @click="close"><Icon name="close" /></button>
       </div>
 
-      <HomePlay v-if="opened && atHome && !picking" :key="cd.id" :cd="cd" />
+      <HomePlay v-if="opened && atHome && !picking" :key="`${cd.id} ${episode}`" :cd="cd" :episode="episode" />
 
       <div v-if="picking" class="links">
         <button

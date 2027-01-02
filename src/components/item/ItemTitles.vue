@@ -7,15 +7,19 @@ import { boxTitles, type BoxTitle } from '../../lib/boxTitles'
 import { setTitleStatus, titleStatusOf } from '../../services/pile'
 import type { TitleInfo } from '../../services/titleDb'
 import { refreshTitles, titleInfos } from '../../services/titleInfo'
+import { jellyfinAvailable } from '../../services/jellyfin'
+import { titleItem } from '../../services/titleItem'
 import { titleName } from '../../services/titleName'
 import { hasTmdbKey } from '../../services/tmdb'
 import { fmtMinutes } from '../../services/tonight'
 import CoverImage from '../CoverImage.vue'
 import Icon from '../Icon.vue'
+import PlayRow from '../PlayRow.vue'
 
 // Fiche d'un coffret : ses films ou ses saisons. Un appui ouvre la page du titre ; la coche note « Vu ».
 
 const props = defineProps<{ cd: Cd }>()
+defineEmits<{ play: [item: Cd] }>()
 const titles = computed(() => boxTitles(props.cd))
 const infos = useLiveQuery(
   () => titleInfos(props.cd),
@@ -76,7 +80,8 @@ const toggle = (x: BoxTitle) => void setTitleStatus(props.cd.id, x.key, seen(x) 
         >
           <Icon name="check" />
         </button>
-        <Icon name="chevron-right" class="chevron" />
+        <PlayRow v-if="jellyfinAvailable()" :title="titleName(x)" @click="$emit('play', titleItem(cd, x, infos.get(x.key)))" />
+        <Icon v-else name="chevron-right" class="chevron" />
       </li>
     </ol>
   </section>
