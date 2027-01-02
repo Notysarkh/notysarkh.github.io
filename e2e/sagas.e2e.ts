@@ -34,6 +34,13 @@ test('la fiche montre la saga ; un appui ouvre sa page, et Retour y revient', as
   await expect(page.getByRole('radio', { name: 'Vu' })).toBeChecked()
 })
 
+test('coffret de saisons : le lien porte le nom de la série, pas « saisons 1 à 2 »', async ({ page }) => {
+  await fill(page, [film('tv', 'TEST Halte, l’intégrale', undefined, { series: 'TEST Halte', seasons: [1, 2], genres: ['Série TV'] })])
+  await page.goto('/#/cd/TEST-tv')
+  await expect(page.locator('.titles li')).toHaveText([/Saison 1/, /Saison 2/])
+  await expect(page.locator('.series-link')).toHaveText('TEST Halte')
+})
+
 test('Mes manques : les vrais titres d’une saga, mis en envie sous le nom de la saga', async ({ page }) => {
   await fill(page, films)
   await setSetting(page, 'tmdbKey', 'local-test-placeholder')
