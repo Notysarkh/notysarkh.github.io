@@ -21,6 +21,8 @@ const choices = computed<{ key: string; label: string }[]>(() =>
     ? PLAY_ORDER.map((s) => ({ key: s, label: PLAY_LABELS[s] }))
     : pileStatusesFor(media.value).map((s) => ({ key: s, label: pileLabel(media.value, s) })),
 )
+/** Un jeu a quatre choix : deux paires, qui passent l'une sous l'autre quand la ligne est trop courte (anglais, grand texte). */
+const rows = computed(() => (isGame.value ? [choices.value.slice(0, 2), choices.value.slice(2)] : [choices.value]))
 const current = computed<string | undefined>(() => (isGame.value ? props.cd.playStatus : pileOf(props.cd)))
 
 function choose(key: string) {
@@ -37,17 +39,19 @@ function choose(key: string) {
 
 <template>
   <div v-if="choices.length" class="segmented pile-switch" :class="{ game: isGame }" role="radiogroup" :aria-label="t('Où j’en suis')">
-    <button
-      v-for="c in choices"
-      :key="c.key"
-      type="button"
-      role="radio"
-      :aria-checked="current === c.key"
-      :class="{ on: current === c.key }"
-      @click="choose(c.key)"
-    >
-      {{ c.label }}
-    </button>
+    <span v-for="(row, i) in rows" :key="i" class="choices" role="presentation">
+      <button
+        v-for="c in row"
+        :key="c.key"
+        type="button"
+        role="radio"
+        :aria-checked="current === c.key"
+        :class="{ on: current === c.key }"
+        @click="choose(c.key)"
+      >
+        {{ c.label }}
+      </button>
+    </span>
   </div>
 </template>
 
@@ -59,12 +63,20 @@ function choose(key: string) {
   padding: 0 10px;
   white-space: nowrap;
 }
-/* Quatre choix pour un jeu : plus serré pour tenir sur la largeur d'un téléphone. */
+.choices {
+  display: inline-flex;
+}
+/* Quatre choix pour un jeu : plus serré pour tenir sur la largeur d'un téléphone, sinon deux lignes de deux. */
 .pile-switch.game {
   max-width: 100%;
-  overflow-x: auto;
+  flex-wrap: wrap;
+}
+.pile-switch.game .choices {
+  flex: 1 1 auto;
 }
 .pile-switch.game button {
+  flex: 1 1 0;
+  justify-content: center;
   padding: 0 6px;
   font-size: 0.8rem;
 }

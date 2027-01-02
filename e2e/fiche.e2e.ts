@@ -169,3 +169,16 @@ test('film : sans clé, le synopsis invite à l’ajouter ; avec, il se déplie,
   await expect(page.getByText('TEST Autre film')).toBeVisible()
   await expect(page.getByText('TEST Sans elle')).toHaveCount(0)
 })
+
+test('jeu vidéo : les quatre choix tiennent à l’écran, sur un petit téléphone et en grand texte', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await fill(page, [item('TEST-jeu', 'TEST Jeu', { media: 'jeu', platform: 'ps2' })])
+  await setSetting(page, 'language', 'en')
+  await page.goto('/#/cd/TEST-jeu')
+  const choices = page.locator('.pile-switch')
+  const hidden = () => choices.evaluate((e) => e.scrollWidth - e.clientWidth)
+  await expect(choices.getByRole('radio')).toHaveCount(4)
+  expect(await hidden()).toBeLessThanOrEqual(0)
+  await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+  expect(await hidden()).toBeLessThanOrEqual(0)
+})
