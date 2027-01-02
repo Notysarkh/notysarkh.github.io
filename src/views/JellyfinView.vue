@@ -11,6 +11,7 @@ import type { Cd } from '../db/types'
 import { fmtTime, plural, t } from '../i18n'
 import { hasStore, isDigitalOnly } from '../lib/digital'
 import { cleanName, type JellyfinItem } from '../lib/jellyfin'
+import { compareBooks, homeBook } from '../lib/jellyfinBooks'
 import { COMPARED, compareWithJellyfin, JELLYFIN, type Comparison, type Part } from '../lib/jellyfinCompare'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
 import { seasonsLabel } from '../lib/seasons'
@@ -57,6 +58,12 @@ async function read(again = false) {
 }
 onMounted(() => read())
 
+/** « Le quai vide », ou « Halte Neuf, tome 3 » pour un tome sans titre. */
+function nameOf(i: JellyfinItem): string {
+  if (i.Type !== 'Book') return cleanName(i.Name)
+  const { title, series, volume } = homeBook(i)
+  return series ? [t('{series}, tome {n}', { series, n: volume! }), title].filter(Boolean).join(' · ') : title
+}
 /** Un univers absent du serveur n'est pas comparé : sans musique chez Jellyfin, mes disques n'ont rien à faire ici. */
 const compared = computed(() => COMPARED.filter((m) => library.value?.items[m]))
 const result = computed<Comparison & { mediaOfItem: Map<string, MediaKind> }>(() => {
@@ -66,12 +73,11 @@ const result = computed<Comparison & { mediaOfItem: Map<string, MediaKind> }>(()
     if (media.value !== 'any' && media.value !== m) continue
     const items = library.value!.items[m]!
     for (const i of items) mediaOfItem.set(i.Id, m)
-    const part = compareWithJellyfin(
-      all.value.filter((c) => mediaOf(c) === m),
-      items,
-      m === 'video' ? library.value!.seasons : [],
-      choices.value,
-    )
+    const mine = all.value.filter((c) => mediaOf(c) === m)
+    const part =
+      m === 'livre'
+        ? compareBooks(mine, items, choices.value)
+        : compareWithJellyfin(mine, items, m === 'video' ? library.value!.seasons : [], choices.value)
     out.both.push(...part.both)
     out.doubt.push(...part.doubt)
     out.mineOnly.push(...part.mineOnly)
@@ -82,7 +88,7 @@ const result = computed<Comparison & { mediaOfItem: Map<string, MediaKind> }>(()
   out.both.sort((a, b) => byTitle.compare(a.title, b.title))
   out.doubt.sort((a, b) => byTitle.compare(a.cd.title, b.cd.title))
   out.mineOnly.sort((a, b) => byTitle.compare(a.cd.title, b.cd.title))
-  out.serverOnly.sort((a, b) => byTitle.compare(a.item.Name ?? '', b.item.Name ?? ''))
+  out.serverOnly.sort((a, b) => byTitle.compare(nameOf(a.item), nameOf(b.item)))
   return { ...out, mediaOfItem }
 })
 /** Les « Vu » du serveur : films et séries seulement. */
@@ -109,14 +115,19 @@ function question(cd: Cd, candidates: JellyfinItem[]): string {
   const [first] = candidates
   if (candidates.length > 1) return t('{n} du même titre sur Jellyfin', { n: candidates.length })
   if (first.Type === 'BoxSet') return t('Une collection de ce nom sur Jellyfin')
+  if (first.Type === 'Book') return t('{name} sur Jellyfin', { name: nameOf(first) })
   if (mediaOf(cd) === 'cd') return t('{name} sur Jellyfin', { name: first.AlbumArtist || t('Artiste inconnu') })
   return t('{mine} ici, {theirs} sur Jellyfin', { mine: cd.year ?? '?', theirs: first.ProductionYear ?? '?' })
 }
 /** Réponse possible : ce qui distingue ce film de ma fiche, l'année d'abord. */
-const answer = (i: JellyfinItem) =>
+const answer = (i: JellyfinItem, alone: boolean) =>
   i.Type === 'BoxSet'
     ? t('La même')
-    : [i.Type === 'Series' ? t('Série') : '', i.ProductionYear ?? i.AlbumArtist ?? cleanName(i.Name)].filter(Boolean).join(' ')
+    : i.Type === 'Book'
+      ? alone
+        ? t('Le même')
+        : nameOf(i)
+      : [i.Type === 'Series' ? t('Série') : '', i.ProductionYear ?? i.AlbumArtist ?? cleanName(i.Name)].filter(Boolean).join(' ')
 async function mark() {
   const ids = await addStoreMany(toMark.value, JELLYFIN)
   if (!ids.length) return
@@ -137,8 +148,8 @@ function toggleAll() {
   ticked.value = picked.value.length ? new Set() : new Set(result.value.serverOnly.map((x) => x.item.Id))
 }
 const details = ({ item, seasons }: Comparison['serverOnly'][number]) =>
-  (item.Type === 'MusicAlbum'
-    ? [item.AlbumArtist, item.ProductionYear]
+  (item.Type === 'MusicAlbum' || item.Type === 'Book'
+    ? [item.Type === 'Book' ? homeBook(item).author : item.AlbumArtist, item.ProductionYear]
     : [item.ProductionYear, item.Type === 'Series' && t('Série'), seasons && seasonsLabel(seasons)]
   )
     .filter(Boolean)
@@ -170,7 +181,9 @@ async function add() {
 const partText = (p: Part) =>
   p.what === 'films'
     ? plural(p.found, '{n} film sur {total} est sur Jellyfin', '{n} films sur {total} sont sur Jellyfin', { total: p.total })
-    : plural(p.found, '{n} saison sur {total} est sur Jellyfin', '{n} saisons sur {total} sont sur Jellyfin', { total: p.total })
+    : p.what === 'tomes'
+      ? plural(p.found, '{n} tome sur {total} est sur Jellyfin', '{n} tomes sur {total} sont sur Jellyfin', { total: p.total })
+      : plural(p.found, '{n} saison sur {total} est sur Jellyfin', '{n} saisons sur {total} sont sur Jellyfin', { total: p.total })
 /** Une fiche qui n'existe que par Jellyfin garde sa marque : sans elle, ce serait un objet à ranger. */
 const removable = (cd: Cd) => marked(cd) && !(isDigitalOnly(cd) && cd.digital!.stores.length === 1)
 async function unmark(cd: Cd) {
@@ -214,7 +227,7 @@ useMood(() => (reading.value || !!importRun.value) && 'search')
       <p v-else-if="added" class="notice notice-ok small" role="status">
         {{ plural(added, '{n} fiche ajoutée.', '{n} fiches ajoutées.') }}
       </p>
-      <p v-if="library && !compared.length" class="notice">{{ t('Ni film, ni série, ni album sur ce serveur.') }}</p>
+      <p v-if="library && !compared.length" class="notice">{{ t('Ni film, ni série, ni album, ni livre sur ce serveur.') }}</p>
 
       <template v-if="compared.length">
         <div class="segmented sides" role="tablist">
@@ -239,7 +252,7 @@ useMood(() => (reading.value || !!importRun.value) && 'search')
                 <template #end>
                   <select v-model="choices[d.cd.id]" :aria-label="d.cd.title">
                     <option :value="undefined">{{ t('Un autre') }}</option>
-                    <option v-for="i in d.candidates" :key="i.Id" :value="i.Id">{{ answer(i) }}</option>
+                    <option v-for="i in d.candidates" :key="i.Id" :value="i.Id">{{ answer(i, d.candidates.length === 1) }}</option>
                   </select>
                 </template>
               </CompareRow>
@@ -272,9 +285,9 @@ useMood(() => (reading.value || !!importRun.value) && 'search')
               <li v-for="x in result.serverOnly.slice(0, drawn)" :key="x.item.Id">
                 <label class="compare-row">
                   <input type="checkbox" :checked="ticked.has(x.item.Id)" @change="toggle(x.item.Id)" />
-                  <HomePoster :id="x.item.Id" :label="cleanName(x.item.Name)" />
+                  <HomePoster :id="x.item.Id" :label="nameOf(x.item)" />
                   <span class="text">
-                    <strong>{{ cleanName(x.item.Name) }}</strong>
+                    <strong>{{ nameOf(x.item) }}</strong>
                     <span class="small muted">{{ details(x) }}</span>
                   </span>
                 </label>

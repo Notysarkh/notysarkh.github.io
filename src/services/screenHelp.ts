@@ -101,7 +101,7 @@ const HELP: Record<string, () => ScreenHelp> = {
       {
         icon: 'check',
         title: t('Dans les deux'),
-        text: t('La marque « Jellyfin » sert dans Ce soir, au filtre « Chez moi ». Un doute sur l’année se règle dans « À vérifier ».'),
+        text: t('La marque « Jellyfin » sert dans Ce soir, au filtre « Chez moi ». Un doute se règle dans « À vérifier ».'),
       },
       {
         icon: 'cloud',
@@ -117,6 +117,11 @@ const HELP: Record<string, () => ScreenHelp> = {
         icon: 'eye',
         title: t('Vus'),
         text: t('Ce que tu as vu sur Jellyfin. Décoche ce que tu ne veux pas noter. Rien n’est changé sur ton serveur.'),
+      },
+      {
+        icon: 'home',
+        title: t('Sur tes fiches'),
+        text: t('Texte, acteurs et image de ton serveur quand il en manque. Un bouton y note un film « Vu », si tu le veux.'),
       },
     ],
   }),

@@ -55,7 +55,7 @@ function authorization(to: Target): string {
   return to.token ? `${who}, Token="${to.token}"` : who
 }
 
-async function call<T>(to: Target, method: 'GET' | 'POST', path: string, body?: object): Promise<T> {
+async function call<T>(to: Target, method: 'GET' | 'POST' | 'DELETE', path: string, body?: object): Promise<T> {
   const r = await CapacitorHttp.request({
     method,
     url: to.url + path,
@@ -157,6 +157,7 @@ function account(): JellyfinAccount {
   return settings.jellyfin
 }
 
+const BOOKS = 'Book'
 /** La bibliothèque, gardée dix minutes : ouvrir plusieurs fiches de suite ne la relit pas. */
 const FRESH = 10 * 60_000
 const library = new Map<string, { at: number; items: Promise<JellyfinItem[]> }>()
@@ -169,7 +170,8 @@ function itemsOf(types: string): Promise<JellyfinItem[]> {
     userId: a.userId,
     recursive: 'true',
     includeItemTypes: types,
-    fields: 'ProviderIds,OriginalTitle',
+    // Un livre se reconnaît à son fichier et à son auteur.
+    fields: types === BOOKS ? 'ProviderIds,Path,People' : 'ProviderIds,OriginalTitle',
     enableImages: 'false',
   })
   const items = call<{ Items?: JellyfinItem[] }>(a, 'GET', `/Items?${query}`).then((r) => r?.Items ?? [])
@@ -185,13 +187,16 @@ export interface HomeLibrary {
   at: number
 }
 
+/** Ce que la bibliothèque a d'un univers. */
+export const homeItems = (media: MediaKind): Promise<JellyfinItem[]> => itemsOf(media === 'livre' ? BOOKS : jellyfinTypes({ media } as Cd))
+
 /** Toute la bibliothèque. `again` : relue, même si elle vient de l'être. */
-export async function readLibrary(again = false): Promise<HomeLibrary> {
+export async function readLibrary(again = false, universes: readonly MediaKind[] = COMPARED): Promise<HomeLibrary> {
   if (again) library.clear()
-  // L'une après l'autre : un petit serveur répond mieux qu'à trois demandes à la fois.
+  // L'une après l'autre : un petit serveur répond mieux qu'à plusieurs demandes à la fois.
   const items: HomeLibrary['items'] = {}
-  for (const media of COMPARED) {
-    const list = await itemsOf(jellyfinTypes({ media } as Cd))
+  for (const media of universes) {
+    const list = await homeItems(media)
     if (list.some((i) => i.Type !== 'BoxSet')) items[media] = list
   }
   const seasons = items.video?.some((i) => i.Type === 'Series') ? await itemsOf('Season') : []
@@ -205,10 +210,10 @@ export function seasonsNow(): Promise<JellyfinItem[]> {
 }
 
 /** L'affiche d'un film ou d'un album, en petit. Elle est montrée, jamais gardée. Aucune image : vide. */
-export async function posterOf(id: string): Promise<string> {
+export async function posterOf(id: string, height = 180): Promise<string> {
   const a = account()
   const r = await CapacitorHttp.get({
-    url: `${a.url}/Items/${encodeURIComponent(id)}/Images/Primary?maxHeight=180&quality=80&format=Jpg`,
+    url: `${a.url}/Items/${encodeURIComponent(id)}/Images/Primary?maxHeight=${height}&quality=80&format=Jpg`,
     headers: { Authorization: authorization(a) },
     responseType: 'blob',
     disableRedirects: true,
@@ -217,6 +222,30 @@ export async function posterOf(id: string): Promise<string> {
   }).catch(() => undefined)
   // (les applis rendent l'image en texte base64)
   return r?.status === 200 && typeof r.data === 'string' && r.data ? `data:image/jpeg;base64,${r.data}` : ''
+}
+
+/** Un film, une série, un album ou un livre, avec son texte et ses acteurs. */
+export const withTexts = async (id: string): Promise<JellyfinItem | undefined> =>
+  (await inside('/Items', { ids: id, fields: 'Overview,People' }))[0]
+/** Une saison : son propre texte, quand elle en a un. */
+export const seasonWithText = async (series: string, season: number): Promise<JellyfinItem | undefined> =>
+  (await inside(`/Shows/${encodeURIComponent(series)}/Seasons`, { fields: 'Overview' })).find((s) => s.IndexNumber === season)
+
+// --- « Vu » envoyé au serveur, seulement à la demande ---
+
+/** Ce que mon compte sait d'un film. */
+function myState(method: 'POST' | 'DELETE', id: string, state: object | string): Promise<void> {
+  const query = new URLSearchParams({ userId: account().userId, ...(typeof state === 'string' && state ? { datePlayed: state } : {}) })
+  const path = typeof state === 'string' ? `/UserPlayedItems/${encodeURIComponent(id)}` : `/UserItems/${encodeURIComponent(id)}/UserData`
+  return call(account(), method, `${path}?${query}`, typeof state === 'string' ? undefined : state)
+}
+/** `at` : quand. Sans date connue, aucune n'est envoyée : le geste habituel de Jellyfin noterait aujourd'hui. */
+export const sendPlayed = (id: string, at?: number): Promise<void> =>
+  myState('POST', id, at ? new Date(at).toISOString() : { Played: true, PlayCount: 1, PlaybackPositionTicks: 0 })
+/** Revient en arrière. Le serveur a oublié où le film en était : on le lui redit. */
+export async function takePlayedBack(id: string, position = 0): Promise<void> {
+  await myState('DELETE', id, '')
+  if (position) await myState('POST', id, { PlaybackPositionTicks: position })
 }
 
 export interface AtHome {

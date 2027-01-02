@@ -3107,12 +3107,11 @@ export const EN: Record<string, string> = {
   'Retirer la marque': 'Remove the mark',
   '« {title} » n’est plus marqué « Jellyfin »': '“{title}” is no longer marked “Jellyfin”',
   'Lu à {time}': 'Read at {time}',
-  'Ni film, ni série, ni album sur ce serveur.': 'No movie, series or album on this server.',
   'Chez moi (Jellyfin)': 'At home (Jellyfin)',
   'Jellyfin : mode d’emploi': 'Jellyfin: how it works',
   'Dans les deux': 'In both',
-  'La marque « Jellyfin » sert dans Ce soir, au filtre « Chez moi ». Un doute sur l’année se règle dans « À vérifier ».':
-    'The “Jellyfin” mark is used in Tonight, by the “At home” filter. A doubt about the year is settled in “To check”.',
+  'La marque « Jellyfin » sert dans Ce soir, au filtre « Chez moi ». Un doute se règle dans « À vérifier ».':
+    'The “Jellyfin” mark is used in Tonight, by the “At home” filter. A doubt is settled in “To check”.',
   'Seulement sur Jellyfin': 'Only on Jellyfin',
   'Coche ce que tu veux dans ta collection : une fiche sans objet, hors de tes meubles.':
     'Tick what you want in your collection: an item with no physical copy, kept off your shelves.',
@@ -3123,6 +3122,18 @@ export const EN: Record<string, string> = {
     'Mood, genre, time, players or rating, to narrow the choice. “At home”: what is on your Jellyfin server.',
   Lancer: 'Play',
   'Artiste inconnu': 'Unknown artist',
+  // Livres et BD de Jellyfin, ses textes et ses affiches, « Vu » à lui envoyer (02/01/2027)
+  '{series}, tome {n}': '{series}, volume {n}',
+  'Le même': 'The same',
+  '{n} tome sur {total} est sur Jellyfin': '{n} of {total} volumes is on Jellyfin',
+  '{n} tomes sur {total} sont sur Jellyfin': '{n} of {total} volumes are on Jellyfin',
+  'Ni film, ni série, ni album, ni livre sur ce serveur.': 'No movie, series, album or book on this server.',
+  'Image : {source}': 'Image: {source}',
+  'Noté « Vu » sur Jellyfin': 'Marked as watched on Jellyfin',
+  'Sur tes fiches': 'On your items',
+  'Texte, acteurs et image de ton serveur quand il en manque. Un bouton y note un film « Vu », si tu le veux.':
+    'Text, actors and image from your server when some are missing. A button marks a movie as watched there, if you want.',
+  'Noter « Vu » sur Jellyfin': 'Mark as watched on Jellyfin',
   // Épisodes, « Vu » de Jellyfin, à continuer, même veine (02/01/2027)
   'Arrêté à {time}': 'Stopped at {time}',
   'Saison {s}, épisode {n}': 'Season {s}, episode {n}',

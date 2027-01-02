@@ -9,6 +9,7 @@ import { canCompleteOnline, compareWith, type Applied } from '../services/comple
 import CdForm from '../components/CdForm.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
 import CoverImage from '../components/CoverImage.vue'
+import HomeCover from '../components/item/HomeCover.vue'
 import ItemAlike from '../components/item/ItemAlike.vue'
 import ItemDigital from '../components/item/ItemDigital.vue'
 import ItemFacts from '../components/item/ItemFacts.vue'
@@ -20,16 +21,20 @@ import ItemSynopsis from '../components/item/ItemSynopsis.vue'
 import ItemEpisodes from '../components/item/ItemEpisodes.vue'
 import ItemTitles from '../components/item/ItemTitles.vue'
 import ItemTags from '../components/item/ItemTags.vue'
+import SendSeen from '../components/item/SendSeen.vue'
 import PhotoCapture from '../components/PhotoCapture.vue'
 import StreamSheet from '../components/StreamSheet.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import PileSwitch from '../components/PileSwitch.vue'
+import { enjoymentsOf } from '../services/history'
+import { pileOf } from '../services/pile'
 import { fmtMinutes } from '../services/tonight'
 import { db } from '../db/database'
 import type { Cd } from '../db/types'
 import { confirmItem, deleteCd, restoreCd } from '../services/collection'
 import { saveItem } from '../services/itemEdit'
 import { offerUndo } from '../services/undo'
+import { useHomeDetails } from '../composables/useHomeDetails'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { useThemes } from '../composables/useThemes'
 import { hasDigital, digitalBadge, isDigitalOnly } from '../lib/digital'
@@ -123,6 +128,20 @@ const live = useLiveQuery(
   () => db.cds.get(props.id),
   undefined as Cd | undefined,
   () => props.id,
+)
+
+// --- Ce que Jellyfin sait d'elle : texte, acteurs et affiche s'il en manque, et « Vu » à lui envoyer ---
+const { home, reread: rereadHome } = useHomeDetails(
+  () => live.value,
+  () => live.value && JSON.stringify([live.value.id, live.value.title, live.value.series, live.value.volume, live.value.tmdbId]),
+)
+/** La dernière fois dont le jour est connu. */
+const lastSeen = computed(() =>
+  live.value
+    ? enjoymentsOf(live.value)
+        .filter((e) => e.kind === 'exact')
+        .at(-1)?.at
+    : undefined,
 )
 
 // --- Image de la fiche : ta propre photo remplace l'image trouvée automatiquement ---
@@ -294,38 +313,41 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
       <!-- En-tête : titre à côté de la photo ; le reste (statut de lecture, prix…) passe dessous, sur toute la largeur. -->
       <div class="head">
         <div class="stack cover-col">
-          <CoverImage
-            :urls="edited.coverUrls"
-            :photo="edited.coverPhoto"
-            :label="edited.title"
-            :size="coverWidth"
-            :class="`shape-${mediaOf(edited)}`"
-          >
-            <template #default="{ empty }">
-              <!-- Pas d'image : l'appareil photo au milieu du cadre ; sinon, un petit bouton dans le coin. -->
-              <button
-                v-if="!photoOpen"
-                type="button"
-                class="photo-btn"
-                :class="empty ? 'photo-empty' : 'photo-corner'"
-                :aria-label="edited.coverPhoto ? t('Changer ma photo') : t('Ajouter ma photo')"
-                :title="edited.coverPhoto ? t('Changer ma photo') : t('Ajouter ma photo')"
-                @click="photoOpen = true"
-              >
-                <Icon name="camera" />
-              </button>
-              <button
-                v-if="streamKind && !photoOpen && !editing"
-                type="button"
-                class="photo-btn photo-corner stream-btn"
-                :aria-label="t(STREAM_LABELS[streamKind])"
-                :title="t(STREAM_LABELS[streamKind])"
-                @click="openStream"
-              >
-                <Icon :name="streamKind === 'livre' ? 'book' : 'play'" />
-              </button>
-            </template>
-          </CoverImage>
+          <HomeCover v-slot="{ photo, missing }" :key="edited.id" :item="home?.id">
+            <CoverImage
+              :urls="edited.coverUrls"
+              :photo="edited.coverPhoto ?? photo"
+              :label="edited.title"
+              :size="coverWidth"
+              :class="`shape-${mediaOf(edited)}`"
+              @missing="missing"
+            >
+              <template #default="{ empty }">
+                <!-- Pas d'image : l'appareil photo au milieu du cadre ; sinon, un petit bouton dans le coin. -->
+                <button
+                  v-if="!photoOpen"
+                  type="button"
+                  class="photo-btn"
+                  :class="empty ? 'photo-empty' : 'photo-corner'"
+                  :aria-label="edited.coverPhoto ? t('Changer ma photo') : t('Ajouter ma photo')"
+                  :title="edited.coverPhoto ? t('Changer ma photo') : t('Ajouter ma photo')"
+                  @click="photoOpen = true"
+                >
+                  <Icon name="camera" />
+                </button>
+                <button
+                  v-if="streamKind && !photoOpen && !editing"
+                  type="button"
+                  class="photo-btn photo-corner stream-btn"
+                  :aria-label="t(STREAM_LABELS[streamKind])"
+                  :title="t(STREAM_LABELS[streamKind])"
+                  @click="openStream"
+                >
+                  <Icon :name="streamKind === 'livre' ? 'book' : 'play'" />
+                </button>
+              </template>
+            </CoverImage>
+          </HomeCover>
           <button v-if="edited.coverPhoto && !photoOpen && edited.coverUrls.length" class="linkish small" @click="setPhoto(undefined)">
             {{ t('Remettre l’image trouvée') }}
           </button>
@@ -345,7 +367,10 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
         </div>
         <!-- En modification, le formulaire suit le titre : ce qui se règle en lecture (pile, note, place) attend. -->
         <!-- Où j'en suis (À lire / À voir…) : juste sous la photo, sur toute la largeur pour ne pas serrer le titre. -->
-        <PileSwitch v-if="live && !editing" :cd="live" class="head-pile" />
+        <div v-if="live && !editing" class="head-pile">
+          <PileSwitch :cd="live" />
+          <SendSeen :id="live.id" :home="home" :seen="pileOf(live) === 'fini'" :at="lastSeen" @changed="rereadHome" />
+        </div>
         <!-- Lecture d'abord : le formulaire ne s'ouvre qu'avec « Modifier ». -->
         <div v-if="!editing" class="row read-actions head-more">
           <EnjoyButton v-if="live" :cd="live" part="mark" class="grow" />
@@ -401,10 +426,10 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
         </button>
       </div>
 
-      <ItemSynopsis v-if="live && !editing && mediaOf(live) === 'video'" :cd="live" />
-      <ItemSummary v-if="live && !editing && mediaOf(live) === 'livre'" :cd="live" />
+      <ItemSynopsis v-if="live && !editing && mediaOf(live) === 'video'" :cd="live" :from-home="home?.synopsis" />
+      <ItemSummary v-if="live && !editing && mediaOf(live) === 'livre'" :cd="live" :from-home="home?.synopsis" />
 
-      <dl v-if="!editing && (readInfo.length || live?.actors?.length)" class="card read-info">
+      <dl v-if="!editing && (readInfo.length || live?.actors?.length || home?.actors.length)" class="card read-info">
         <template v-if="live?.actors?.length">
           <dt>{{ t('Acteurs') }}</dt>
           <dd>
@@ -412,6 +437,12 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
               ><template v-if="i">, </template
               ><RouterLink :to="{ path: '/collection', query: { q: a } }" @click="showUniverse">{{ a }}</RouterLink></template
             >
+          </dd>
+        </template>
+        <template v-else-if="home?.actors.length">
+          <dt>{{ t('Acteurs') }}</dt>
+          <dd>
+            {{ home.actors.join(', ') }} <span class="small muted from-home">{{ t('Infos : {source}', { source: 'Jellyfin' }) }}</span>
           </dd>
         </template>
         <template v-for="r in readInfo" :key="r.label">
@@ -542,6 +573,10 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
   text-align: right;
   overflow-wrap: anywhere;
 }
+.from-home {
+  display: block;
+  font-weight: 400;
+}
 .read-info dd a {
   color: inherit;
   text-underline-offset: 3px;
@@ -603,7 +638,12 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 .head-pile {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
   justify-self: center;
+}
+.head-pile :deep(.pile-switch) {
   margin: 0;
 }
 .linkish {
@@ -692,6 +732,7 @@ h1 {
     text-align: left;
   }
   .head-pile {
+    justify-items: start;
     justify-self: start;
   }
   .cover-col {

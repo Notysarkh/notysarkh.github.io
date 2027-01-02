@@ -164,7 +164,7 @@ watch(homeUseful, (ok) => {
   if (!ok) filters.home = false
 })
 const streamSheet = ref<InstanceType<typeof StreamSheet>>()
-const canPlay = (cd: Cd) => jellyfinAvailable() && !!settings.jellyfin && onJellyfin(cd)
+const canPlay = (cd: Cd) => mediaOf(cd) !== 'livre' && jellyfinAvailable() && !!settings.jellyfin && onJellyfin(cd)
 /** Les filtres choisis, en clair (affichés à côté du bouton quand ils sont repliés). */
 const activeParts = computed(() => {
   const parts: string[] = []

@@ -63,12 +63,17 @@ export interface JellyfinItem {
   IndexNumberEnd?: number | null
   /** Épisode : le numéro de sa série. */
   SeriesId?: string | null
+  /** Livre : le dossier de sa série (ou de la bibliothèque), son fichier, ses auteurs. */
+  SeriesName?: string | null
+  Path?: string | null
+  People?: { Name?: string; Type?: string }[] | null
+  Overview?: string | null
   /** « Virtual » : épisode annoncé, mais sans fichier. */
   LocationType?: string
   UserData?: { Played?: boolean; PlaybackPositionTicks?: number; LastPlayedDate?: string | null } | null
 }
 
-/** Les types à demander pour un univers ; vide = rien à lire chez soi. */
+/** Les types à demander pour un univers ; vide = rien à lancer sur un lecteur de la maison. */
 export function jellyfinTypes(cd: Cd): string {
   const media = mediaOf(cd)
   return media === 'video' ? 'Movie,Series,BoxSet' : media === 'cd' ? 'MusicAlbum' : ''

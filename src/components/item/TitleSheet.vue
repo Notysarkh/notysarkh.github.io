@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { shown, t } from '../../i18n'
+import type { HomeDetails } from '../../services/homeDetails'
 import type { TitleInfo } from '../../services/titleDb'
 import { episodeCount } from '../../services/titleName'
 import { hasTmdbKey } from '../../services/tmdb'
@@ -10,6 +11,7 @@ import Icon from '../Icon.vue'
 import KeyPrompt from '../KeyPrompt.vue'
 import EpisodeList from './EpisodeList.vue'
 import FoldedText from './FoldedText.vue'
+import HomeCover from './HomeCover.vue'
 
 // La page d'un titre : dans un coffret (TitleView) ou manquant (MissingTitleView). Chacune pose ses gestes autour.
 // Emplacements : `under` (sous le nom), défaut (sous l'en-tête), `end` (en bas).
@@ -22,6 +24,8 @@ const props = defineProps<{
   /** Saison possédée : ses épisodes vus. */
   seen?: ReadonlySet<number>
   /** Possédé : il se regarde. */ playable?: boolean
+  /** Ce que dit le serveur Jellyfin : montré seulement là où il manque quelque chose. */
+  home?: HomeDetails
 }>()
 defineEmits<{ play: [episode?: number]; tick: [episodes: number[], on: boolean] }>()
 
@@ -46,18 +50,21 @@ watch(
 
 <template>
   <div class="head">
-    <div class="cover">
-      <CoverImage :key="name" :urls="covers" :label="name" class="poster" />
-      <button v-if="playable" type="button" class="play" :aria-label="t('Regarder en ligne')" @click="$emit('play')">
-        <Icon name="play" />
-      </button>
-    </div>
+    <HomeCover v-slot="{ photo, missing }" :key="name" :item="home?.id">
+      <div class="cover">
+        <CoverImage :urls="covers" :photo="photo" :label="name" class="poster" @missing="missing" />
+        <button v-if="playable" type="button" class="play" :aria-label="t('Regarder en ligne')" @click="$emit('play')">
+          <Icon name="play" />
+        </button>
+      </div>
+    </HomeCover>
     <h1>{{ name }}</h1>
     <p v-if="line" class="muted">{{ line }}</p>
     <slot name="under"></slot>
   </div>
   <slot></slot>
   <FoldedText v-if="info?.synopsis" :title="isBook ? t('Résumé') : t('Synopsis')" :text="info.synopsis" />
+  <FoldedText v-else-if="home?.synopsis" :title="t('Synopsis')" :text="home.synopsis" source="Jellyfin" />
   <template v-else-if="!isBook && !hasTmdbKey()">
     <KeyPrompt
       v-if="keyAsked"
@@ -82,12 +89,18 @@ watch(
     />
   </section>
 
-  <dl v-if="info?.actors?.length || info?.genres?.length" class="card facts">
-    <template v-if="info.actors?.length">
+  <dl v-if="info?.actors?.length || home?.actors.length || info?.genres?.length" class="card facts">
+    <template v-if="info?.actors?.length">
       <dt>{{ t('Acteurs') }}</dt>
       <dd>{{ info.actors.join(', ') }}</dd>
     </template>
-    <template v-if="info.genres?.length">
+    <template v-else-if="home?.actors.length">
+      <dt>{{ t('Acteurs') }}</dt>
+      <dd>
+        {{ home.actors.join(', ') }} <span class="small muted from">{{ t('Infos : {source}', { source: 'Jellyfin' }) }}</span>
+      </dd>
+    </template>
+    <template v-if="info?.genres?.length">
       <dt>{{ t('Genres') }}</dt>
       <dd>{{ info.genres.join(', ') }}</dd>
     </template>
@@ -168,6 +181,10 @@ section h2 {
 .facts dd ~ dt,
 .facts dd ~ dd {
   border-top: 1px solid var(--line);
+}
+.from {
+  display: block;
+  font-weight: 400;
 }
 .source {
   margin: 0;
