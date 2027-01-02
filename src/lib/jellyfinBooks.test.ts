@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Cd } from '../db/types'
 import type { JellyfinItem } from './jellyfin'
-import { compareBooks, homeBook, readName } from './jellyfinBooks'
+import { bookFileName, bookTypes, compareBooks, homeBook, readName } from './jellyfinBooks'
 
 // Réponses copiées d'un vrai serveur Jellyfin 12.4, avec des fichiers inventés.
 const B = '/media/bd/'
@@ -94,5 +94,20 @@ describe('ma collection et les livres du serveur', () => {
       contents: ['La digue, volume 1', 'Le phare, volume 2'],
     })
     expect(compareBooks([cd], items).mineOnly).toEqual([{ cd, part: { found: 1, total: 2, what: 'tomes' } }])
+  })
+})
+
+describe('ouvrir un livre dans une liseuse', () => {
+  const named = (Path: string) => bookFileName({ Id: 'x', Path })
+  it('garde l’extension et un nom accepté par Android', () => {
+    expect(named('/bd/Koro/Koro T07.CBZ')).toBe('Koro T07.cbz')
+    expect(named('C:\\BD\\Où ça ? : tome 1.epub')).toBe('Où ça     tome 1.epub')
+    expect(named('/bd/.epub')).toBe('livre.epub')
+    expect(named(`/bd/${'a'.repeat(300)}.pdf`)).toHaveLength(84)
+  })
+  it('essaie le type exact, puis le plus large', () => {
+    expect(bookTypes('a.epub')).toEqual(['application/epub+zip', 'application/octet-stream'])
+    expect(bookTypes('a.cbz')[0]).toBe('application/vnd.comicbook+zip')
+    expect(bookTypes('sans')).toEqual(['application/octet-stream'])
   })
 })

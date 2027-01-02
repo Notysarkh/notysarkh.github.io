@@ -12,16 +12,27 @@ const nativeApp = (page: Page) =>
       const r = await fetch(o.url, { method: o.method, headers: o.headers, body: o.data ? JSON.stringify(o.data) : undefined })
       return { status: r.status, data: await r.text(), headers: {}, url: o.url }
     }
+    const opened: object[] = []
     const methods = (names: string[], rtype: string) => names.map((name) => ({ name, rtype }))
     Object.assign(window, {
+      opened,
       CapacitorCustomPlatform: { name: 'android' },
       Capacitor: {
         PluginHeaders: [
           { name: 'CapacitorHttp', methods: methods(['request'], 'promise') },
+          {
+            name: 'OpenMedia',
+            methods: [...methods(['video', 'book', 'cancelBook', 'removeListener'], 'promise'), ...methods(['addListener'], 'callback')],
+          },
           { name: 'IncomingFile', methods: [...methods(['take'], 'promise'), ...methods(['addListener'], 'callback')] },
         ],
-        nativePromise: async (plugin: string, _method: string, options: Parameters<typeof request>[0]) =>
-          plugin === 'CapacitorHttp' ? request(options) : {},
+        nativePromise: async (plugin: string, method: string, options: Parameters<typeof request>[0]) => {
+          if (plugin === 'CapacitorHttp') return request(options)
+          if (plugin !== 'OpenMedia') return {}
+          opened.push({ method, ...options })
+          // L'appli vidéo se referme à 10 minutes.
+          return method === 'video' ? { ...options, position: 600_000, ended: false } : {}
+        },
         nativeCallback: async () => 'TEST',
       },
     })
@@ -352,9 +363,10 @@ test('appli : reprendre un film commencé, et noter les « Vu » du serveur apr�
   await expect(page.locator('.pick', { hasText: 'bleu' })).toHaveCount(0)
   await started.getByRole('button', { name: 'Regarder « TEST Film bleu »' }).click()
   const home = page.getByRole('region', { name: 'Chez moi' })
-  await home.getByRole('button', { name: 'Reprendre à 52 min' }).click()
+  const tv = home.getByRole('listitem').filter({ hasText: 'Salon TEST' })
+  await tv.getByRole('button', { name: 'Reprendre à 52 min' }).click()
   await expect.poll(() => played).toEqual([String(52 * 60 * 1e7)])
-  await home.getByRole('button', { name: 'Depuis le début' }).click()
+  await tv.getByRole('button', { name: 'Depuis le début' }).click()
   await expect.poll(() => played.at(-1)).toBe('0')
   await page.getByRole('button', { name: 'Fermer' }).click()
 
@@ -418,4 +430,48 @@ test('appli : texte, acteurs et affiche du serveur à défaut, et « Vu » envoy
       }),
   )
   expect(kept).not.toMatch(/texte du serveur|Actrice/)
+})
+
+interface Opened {
+  method: string
+  url?: string
+  position?: number
+  name?: string
+  authorization?: string
+}
+const openedOn = (page: Page) => page.evaluate(() => (window as unknown as { opened: Opened[] }).opened)
+
+test('Android : un film s’ouvre dans une appli du téléphone, sans le jeton, et Jellyfin sait où il s’est arrêté', async ({ page }) => {
+  await linked(page, [item('v', 'TEST Film bleu', { media: 'video' })])
+  const stopped: unknown[] = []
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+  await page.route(`${HOME}/Videos/**`, (r) => r.fulfill({ status: 200, headers: cors }))
+  await page.route(`${HOME}/Sessions/Playing/Stopped`, (r) => {
+    if (r.request().method() === 'POST') stopped.push(r.request().postDataJSON())
+    return r.fulfill({ status: 204, headers: cors })
+  })
+  await page.goto('/#/cd/v')
+  await page.getByRole('button', { name: 'Regarder en ligne' }).click()
+  const phone = page.getByRole('region', { name: 'Chez moi' }).getByRole('listitem').filter({ hasText: 'Ce téléphone' })
+  await phone.getByRole('button', { name: 'Ouvrir' }).click()
+  await expect.poll(() => stopped).toEqual([{ ItemId: 'bleu', PositionTicks: 600 * 1e7 }])
+  const [video] = await openedOn(page)
+  expect(video).toMatchObject({ method: 'video', position: 0 })
+  expect(video.url).toContain(`${HOME}/Videos/bleu/stream?static=true`)
+  expect(JSON.stringify(video)).not.toContain('local-test-placeholder')
+})
+
+test('Android : une BD du serveur s’ouvre dans la liseuse', async ({ page }) => {
+  await linked(page, [item('b', 'TEST La digue', { media: 'livre', artist: 'TEST', series: 'TEST Koro', volume: 7 })])
+  await page.route(`${HOME}/Items?**`, (r) =>
+    r.fulfill({
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      json: { Items: [{ Id: 'k', Type: 'Book', Name: 'TEST Koro T07', Path: '/bd/TEST Koro/TEST Koro T07.cbz' }] },
+    }),
+  )
+  await page.goto('/#/cd/b')
+  await page.getByRole('button', { name: 'Lire en ligne' }).click()
+  await page.getByRole('region', { name: 'Chez moi' }).getByRole('button', { name: 'Ouvrir' }).click()
+  await expect.poll(async () => (await openedOn(page)).find((o) => o.method === 'book')?.name).toBe('TEST Koro T07.cbz')
+  expect((await openedOn(page)).find((o) => o.method === 'book')?.url).toBe(`${HOME}/Items/k/Download`)
 })

@@ -7,6 +7,7 @@ import { mediaOf } from '../lib/media'
 import { episodeChoice, seasonsOfItem, TICKS, type Player } from '../lib/jellyfin'
 import { command, findAtHome, listPlayers, playOn, type AtHome } from '../services/jellyfin'
 import { played, seePlayers } from '../services/nowPlaying'
+import { opensHere, watchHere } from '../services/openMedia'
 import { fmtMinutes } from '../services/tonight'
 import Icon from './Icon.vue'
 import PlayerTuning from './PlayerTuning.vue'
@@ -112,6 +113,30 @@ const play = (p: Player, at?: number) =>
     await playOn(p.id, choice.id, at)
     void played(p, choice, props.cd, route.fullPath)
   })
+/** Ce téléphone : le film ou l'épisode s'ouvre dans une appli vidéo déjà installée. Un album y perdrait ses autres titres. */
+const PHONE = 'phone'
+const here = computed(() => opensHere() && mediaOf(props.cd) === 'video' && !!choices.value.length)
+const resumeLabel = (at: number) => t('Reprendre à {time}', { time: fmtMinutes(Math.floor(at / TICKS / 60)) })
+async function open(at = 0) {
+  const choice = choices.value.find((c) => c.id === picked.value)!
+  busy.value = PHONE
+  error.value = ''
+  refused = false
+  try {
+    // Un épisode porte aussi le nom de sa série.
+    const title = choice.season === undefined ? choice.label : `${props.cd.title} · ${choice.label}`
+    // De retour de l'appli vidéo : « Reprendre à » dit le nouvel endroit.
+    if ((await watchHere(choice.id, title, at, choice.length)) && !closed) {
+      const again = await findAtHome(props.cd)
+      if (again) found.value = again
+    }
+  } catch (e) {
+    refused = true
+    say(e)
+  } finally {
+    busy.value = ''
+  }
+}
 const send = (p: Player, what: Parameters<typeof command>[1]) => run(p, () => command(p.id, what))
 
 onMounted(look)
@@ -146,15 +171,26 @@ onBeforeUnmount(() => {
         <option v-for="c in listed" :key="c.id" :value="c.id">{{ c.seen ? `✓ ${c.label}` : c.label }}</option>
       </select>
     </div>
-    <ul v-if="found && players.length">
+    <ul v-if="found && (players.length || here)">
+      <li v-if="here" class="player">
+        <div class="name" :class="{ alone: startedAt }">
+          <strong>{{ t('Ce téléphone') }}</strong>
+        </div>
+        <button v-if="startedAt" type="button" class="btn btn-small btn-primary" :disabled="!!busy" @click="open(startedAt)">
+          <Icon name="play" /> {{ resumeLabel(startedAt) }}
+        </button>
+        <button type="button" class="btn btn-small" :class="{ 'btn-primary': !startedAt }" :disabled="!!busy" @click="open()">
+          <Icon v-if="!startedAt" name="play" /> {{ startedAt ? t('Depuis le début') : t('Ouvrir') }}
+        </button>
+      </li>
       <li v-for="p in players" :key="p.id" class="player">
-        <div class="name">
+        <div class="name" :class="{ alone: startedAt && !p.ids.includes(picked) }">
           <strong>{{ p.name }}</strong>
           <span v-if="p.playing" class="small muted now">{{ p.playing }}</span>
         </div>
         <template v-if="!p.ids.includes(picked)">
           <button v-if="startedAt" type="button" class="btn btn-small btn-primary" :disabled="!!busy" @click="play(p, startedAt)">
-            <Icon name="play" /> {{ t('Reprendre à {time}', { time: fmtMinutes(Math.floor(startedAt / TICKS / 60)) }) }}
+            <Icon name="play" /> {{ resumeLabel(startedAt) }}
           </button>
           <button
             type="button"
@@ -256,6 +292,10 @@ ul {
   flex: 1;
   flex-direction: column;
   min-width: 0;
+}
+/* Deux boutons larges : le nom passe au-dessus, sinon il serait coupé (« Ce té… »). */
+.name.alone {
+  flex-basis: 100%;
 }
 .name > * {
   overflow: hidden;

@@ -540,7 +540,9 @@ const HELP: Record<string, () => ScreenHelp> = {
       {
         icon: 'home',
         title: t('Lire chez moi (Jellyfin)'),
-        text: t('Relie l’appli à ton serveur Jellyfin : le bouton de lecture d’une fiche lance alors le film ou l’album sur ta télé.'),
+        text: t(
+          'Relie l’appli à ton serveur Jellyfin : une fiche lance alors son film ou son album sur ta télé. Sur Android, films et livres s’ouvrent aussi dans une appli du téléphone.',
+        ),
       },
       { icon: 'scan', title: t('Scan et photos'), text: t('Le son de chaque code lu, et qui lit tes photos : le téléphone ou Claude.') },
       {

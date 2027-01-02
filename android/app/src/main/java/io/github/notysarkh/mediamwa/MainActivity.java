@@ -22,6 +22,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OpenServicePlugin.class);
         // Lecture chez soi : la télé se commande depuis une notification.
         registerPlugin(PlayerNoticePlugin.class);
+        // Film ou livre du serveur de la maison, ouvert dans une appli du téléphone.
+        registerPlugin(OpenMediaPlugin.class);
         super.onCreate(savedInstanceState);
         keepPhoneUpright(getResources().getConfiguration());
         IncomingFilePlugin.keep(this, getIntent());

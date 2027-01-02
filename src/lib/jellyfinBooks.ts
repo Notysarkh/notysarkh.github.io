@@ -233,3 +233,32 @@ export function compareBooks(
   out.serverOnly = items.filter((i) => !used.has(i.Id)).map((item) => ({ item }))
   return out
 }
+
+/** Le nom du fichier, sûr pour Android : la liseuse l'affiche, et reconnaît le livre à son extension. */
+export function bookFileName(item: JellyfinItem): string {
+  const raw = (item.Path ?? '').split(/[\\/]/).at(-1) || item.Name || 'livre'
+  const [, name, ext] = /^(.*?)(\.[a-z\d]{2,5})?$/is.exec(raw)!
+
+  const safe = name
+    .replace(/[\p{Cc}:*?"<>|]/gu, ' ')
+    .replace(/^[.\s]+/, '')
+    .slice(0, 80)
+    .trim()
+  return `${safe || 'livre'}${(ext ?? '').toLowerCase()}`
+}
+
+/** Types à essayer, du plus précis au plus large : d'une liseuse à l'autre, une BD ne porte pas le même. */
+export function bookTypes(file: string): string[] {
+  const ext = /\.([a-z\d]+)$/i.exec(file)?.[1].toLowerCase() ?? ''
+  const exact: Record<string, string[]> = {
+    epub: ['application/epub+zip'],
+    pdf: ['application/pdf'],
+    cbz: ['application/vnd.comicbook+zip', 'application/x-cbz', 'application/zip'],
+    cbr: ['application/vnd.comicbook-rar', 'application/x-cbr', 'application/x-rar-compressed'],
+    cb7: ['application/x-cb7'],
+    cbt: ['application/x-cbt'],
+    mobi: ['application/x-mobipocket-ebook'],
+    azw3: ['application/vnd.amazon.ebook', 'application/x-mobi8-ebook'],
+  }
+  return [...(exact[ext] ?? []), 'application/octet-stream']
+}
