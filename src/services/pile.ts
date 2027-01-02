@@ -1,6 +1,7 @@
 import { db } from '../db/database'
 import type { Cd, PileStatus } from '../db/types'
 import { mediaOf, type MediaKind } from '../lib/media'
+import { isTv } from '../lib/seriesKind'
 import { normalizeText } from '../lib/text'
 import { t } from '../i18n'
 import { enjoyCount } from './history'
@@ -15,9 +16,9 @@ const PILE_MEDIA: MediaKind[] = ['livre', 'video']
 
 export const hasPile = (media: MediaKind): boolean => PILE_MEDIA.includes(media)
 
-/** Les choix proposés : trois pour un livre, deux pour un film (pas d'« en cours »). */
-export function pileStatusesFor(media: MediaKind): PileStatus[] {
-  return media === 'livre' ? ['a_faire', 'en_cours', 'fini'] : media === 'video' ? ['a_faire', 'fini'] : []
+/** Les choix proposés : trois pour un livre ou une série TV, deux pour un film (pas d'« en cours »). */
+export function pileStatusesFor(media: MediaKind, tv = false): PileStatus[] {
+  return media === 'livre' || (media === 'video' && tv) ? ['a_faire', 'en_cours', 'fini'] : media === 'video' ? ['a_faire', 'fini'] : []
 }
 
 /** « À lire », « En cours », « Lu » ; « À voir », « Vu » pour un film. */
@@ -63,6 +64,8 @@ export async function setTitleStatus(id: string, key: string, status: PileStatus
 
 /** Après « Lu / Vu ce soir » : un objet de la pile passe à « lu » / « vu ». Rien à changer sinon. */
 export function finishedChanges(cd: Cd): Partial<Cd> {
+  // Une saison commencée : un épisode vu ce soir ne la finit pas.
+  if (cd.pileStatus === 'en_cours' && isTv(cd)) return {}
   return inPile(cd) ? { pileStatus: 'fini' } : {}
 }
 

@@ -126,9 +126,10 @@ describe('saga et série', () => {
     expect(episodeChoice(list, 2, 2)?.id).toBe('2-2')
     expect(episodeChoice(list, 2, 3)).toBeUndefined()
     expect(firstChoice(list, [2])?.id).toBe('2-2')
-    expect(firstChoice(list)?.id).toBe('1-1')
+    // Après le dernier vu, comme Jellyfin : le 1-1 a été sauté.
+    expect(firstChoice(list)?.id).toBe('2-2')
     // Saison absente de Jellyfin : la série reste lisible.
-    expect(firstChoice(list, [7])?.id).toBe('1-1')
+    expect(firstChoice(list, [7])?.id).toBe('2-2')
   })
 })
 

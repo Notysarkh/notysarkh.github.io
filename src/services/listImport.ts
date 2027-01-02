@@ -7,6 +7,7 @@ import { discogsFormatFields } from './discogsFormat'
 import { cleanStore, hasStore, OWN_FILES } from '../lib/digital'
 import { platformFromText, PLATFORMS } from '../lib/platforms'
 import type { MediaKind } from '../lib/media'
+import { isTv } from '../lib/seriesKind'
 import { normalizeText } from '../lib/text'
 import { musicSize } from '../lib/musicFormats'
 import { guessSortName } from '../lib/sortName'
@@ -898,7 +899,7 @@ export function rowsToDrafts(rows: string[][], mapping: Mapping, media: MediaKin
     const shelf = mapping.shelf !== undefined ? cell(row, 'shelf') : undefined
     // Ma pile (lot E) : l'étagère de l'appli d'origine dit où j'en suis (« read » → Lu, « watchlist » → À voir…).
     const pile = shelf ? pileCell(shelf.replace(/[-_]/g, ' ')) : undefined
-    if (pile && pileStatusesFor(media).includes(pile)) draft.pileStatus = pile
+    if (pile && pileStatusesFor(media, isTv(draft)).includes(pile)) draft.pileStatus = pile
     out.push({
       line: i + 1,
       draft,

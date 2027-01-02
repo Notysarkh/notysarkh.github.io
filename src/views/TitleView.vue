@@ -10,6 +10,7 @@ import type { Cd, PileStatus } from '../db/types'
 import { t } from '../i18n'
 import { boxTitles } from '../lib/boxTitles'
 import { seriesText } from '../lib/seriesKind'
+import { seenIn, tickEpisodes } from '../services/episodes'
 import { pileLabel, pileStatusesFor, setTitleStatus, titleStatusOf } from '../services/pile'
 import { seriesLink } from '../services/seriesPage'
 import { useScreenTitle } from '../services/screenTitle'
@@ -56,6 +57,10 @@ const status = computed(() => (cd.value && title.value ? titleStatusOf(cd.value,
 function choose(s: PileStatus) {
   void setTitleStatus(props.id, props.cle, status.value === s ? undefined : s)
 }
+/** Une saison : ses épisodes vus. */
+const numbers = computed(() => info.value?.episodes?.map((e) => e.number) ?? [])
+const seen = computed(() => (cd.value && isSeason.value ? seenIn(cd.value, props.cle, numbers.value) : undefined))
+const tick = (episodes: number[], on: boolean) => void tickEpisodes(props.id, props.cle, episodes, on, numbers.value)
 /** Ce film seul, ou cette saison, et l'épisode touché. */
 const streamSheet = ref<InstanceType<typeof StreamSheet>>()
 function play(episode?: number) {
@@ -71,14 +76,14 @@ function go(key: string) {
   <main class="page stack title-page">
     <p v-if="cd !== undefined && !title" class="notice notice-danger">{{ t('Ce titre n’est plus dans le coffret.') }}</p>
     <template v-if="cd && title">
-      <TitleSheet :name="name" :info="info" :is-season="isSeason" playable @play="play">
+      <TitleSheet :name="name" :info="info" :is-season="isSeason" :seen="seen" playable @play="play" @tick="tick">
         <template #under>
           <RouterLink v-if="series" :to="seriesLink(cd)" class="series-link">
             {{ series }}
           </RouterLink>
           <div class="segmented" role="radiogroup" :aria-label="t('Où j’en suis')">
             <button
-              v-for="s in pileStatusesFor('video')"
+              v-for="s in pileStatusesFor('video', isSeason)"
               :key="s"
               type="button"
               role="radio"

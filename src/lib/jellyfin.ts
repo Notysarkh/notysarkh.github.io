@@ -65,7 +65,7 @@ export interface JellyfinItem {
   SeriesId?: string | null
   /** « Virtual » : épisode annoncé, mais sans fichier. */
   LocationType?: string
-  UserData?: { Played?: boolean } | null
+  UserData?: { Played?: boolean; PlaybackPositionTicks?: number; LastPlayedDate?: string | null } | null
 }
 
 /** Les types à demander pour un univers ; vide = rien à lire chez soi. */
@@ -198,7 +198,13 @@ export interface Choice {
   /** Épisode : le numéro de sa série dans Jellyfin. */
   series?: string
   seen: boolean
+  /** Commencé : où on en est, en unités Jellyfin (voir TICKS). */
+  at?: number
 }
+
+/** Jellyfin compte le temps en dix-millionièmes de seconde. */
+export const TICKS = 10_000_000
+const startedAt = (i: JellyfinItem) => (i.UserData?.PlaybackPositionTicks ? { at: i.UserData.PlaybackPositionTicks } : {})
 
 export const filmChoice = (i: JellyfinItem): Choice => ({
   id: i.Id,
@@ -206,6 +212,7 @@ export const filmChoice = (i: JellyfinItem): Choice => ({
     .filter(Boolean)
     .join(' '),
   seen: !!i.UserData?.Played,
+  ...startedAt(i),
 })
 
 export function episodeChoices(episodes: readonly JellyfinItem[]): Choice[] {
@@ -220,6 +227,7 @@ export function episodeChoices(episodes: readonly JellyfinItem[]): Choice[] {
         ...(e.IndexNumber == null ? {} : { from: e.IndexNumber, to: e.IndexNumberEnd ?? e.IndexNumber }),
         ...(e.SeriesId ? { series: e.SeriesId } : {}),
         seen: !!e.UserData?.Played,
+        ...startedAt(e),
       }
     })
 }
@@ -228,13 +236,14 @@ export function episodeChoices(episodes: readonly JellyfinItem[]): Choice[] {
 export const episodeChoice = (choices: readonly Choice[], season: number, episode: number): Choice | undefined =>
   choices.find((c) => c.season === season && c.from !== undefined && c.from <= episode && episode <= c.to!)
 
-/** Le choix proposé d'abord : le premier pas encore vu, dans les saisons de la fiche si Jellyfin les a. */
+/** Le choix proposé d'abord : celui qui est commencé, sinon le suivant du dernier vu, sinon le premier pas encore vu ; dans les saisons de la fiche si Jellyfin les a. */
 export function firstChoice(choices: readonly Choice[], seasons: readonly number[] = []): Choice | undefined {
   const mine = choices.filter((c) => c.season !== undefined && seasons.includes(c.season))
   // Sans saison précise, les épisodes spéciaux (saison 0) passent après.
   const regular = choices.filter((c) => c.season !== 0)
   const list = mine.length ? mine : regular.length ? regular : choices
-  return list.find((c) => !c.seen) ?? list[0]
+  const last = list.map((c) => c.seen).lastIndexOf(true)
+  return list.find((c) => c.at) ?? list.slice(last + 1).find((c) => !c.seen) ?? list.find((c) => !c.seen) ?? list[0]
 }
 
 /** Un appareil où Jellyfin est ouvert, tel que le serveur le décrit. */
@@ -257,6 +266,7 @@ export interface JellyfinSession {
   } | null
   PlayState?: {
     IsPaused?: boolean
+    CanSeek?: boolean
     PositionTicks?: number
     VolumeLevel?: number | null
     AudioStreamIndex?: number | null
@@ -313,7 +323,15 @@ export interface Player {
   paused: boolean
   /** Où en est la lecture, de 0 à 1 (absent : durée inconnue). */
   done?: number
+  /** De quoi avancer et reculer ; absent : le lecteur ne le permet pas, ou ne dit pas où il en est. */
+  time?: { at: number; length: number }
   tuning: Tuning
+}
+
+/** (Entre deux nouvelles du lecteur, le serveur fait avancer la position tout seul : vérifié sur un vrai 12.4.) */
+function timeOf(s: JellyfinSession): Player['time'] {
+  const [at, length] = [s.PlayState?.PositionTicks, s.NowPlayingItem?.RunTimeTicks]
+  return at === undefined || !length || s.PlayState?.CanSeek === false ? undefined : { at: Math.min(length, at), length }
 }
 
 /** Les lecteurs qui acceptent une commande pour cet univers, sans cet appareil-ci. */
@@ -325,6 +343,7 @@ export function playersOf(sessions: readonly JellyfinSession[], media: 'Audio' |
     .map((s) => {
       const now = s.NowPlayingItem
       const [at, length] = [s.PlayState?.PositionTicks, now?.RunTimeTicks]
+      const time = timeOf(s)
       const device = s.DeviceName || s.Client || 'Jellyfin'
       // Deux lecteurs du même nom (deux onglets « Chrome ») : le nom de l'appli les distingue.
       const twin = usable.some((o) => o !== s && o.DeviceName === s.DeviceName)
@@ -335,6 +354,7 @@ export function playersOf(sessions: readonly JellyfinSession[], media: 'Audio' |
         ids: [now?.Id, now?.AlbumId, now?.SeriesId].filter((x): x is string => !!x),
         paused: !!s.PlayState?.IsPaused,
         tuning: tuningOf(s),
+        ...(time ? { time } : {}),
         ...(at !== undefined && length ? { done: Math.min(1, at / length) } : {}),
       }
     })

@@ -87,6 +87,8 @@ const ICONS = {
   torch: 'flashlight',
   trash: 'trash',
   tv: 'television-simple',
+  back: 'arrow-counter-clockwise',
+  ahead: 'arrow-clockwise',
   undo: 'arrow-u-up-left',
   upload: 'upload-simple',
   user: 'user',

@@ -78,6 +78,8 @@ async function start() {
       void keepMissingCovers()
       retryAdditions()
     })
+    // « Vu » de Jellyfin, si la personne a choisi de les reprendre tout seuls.
+    void import('./services/jellyfinSeen').then((m) => m.startJellyfinSeen())
     // Sauvegarde auto (fichier choisi une fois, Drive…) et copie pour la sauvegarde Google du téléphone.
     void import('./services/autoBackup').then((m) => m.startAutoBackup())
   }

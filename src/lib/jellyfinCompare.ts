@@ -1,4 +1,5 @@
 import type { Cd } from '../db/types'
+import { boxTitles } from './boxTitles'
 import { hasStore } from './digital'
 import { boxFilms, filmsOfTitles, idOf, isFilmBox, matchItem, names, plain, seasonsOfItem, showName, type JellyfinItem } from './jellyfin'
 import { mediaOf, type MediaKind } from './media'
@@ -24,6 +25,8 @@ export interface Comparison {
   doubt: { cd: Cd; candidates: JellyfinItem[] }[]
   mineOnly: { cd: Cd; part?: Part }[]
   /** `seasons` : les saisons que je n'ai pas (série). */
+  /** Chaque fiche et ce qu'elle est sur le serveur ; `title` : ce film du coffret (repère de lib/boxTitles.ts). */
+  links: { cd: Cd; item: JellyfinItem; title?: string }[]
   serverOnly: { item: JellyfinItem; seasons?: number[] }[]
 }
 
@@ -103,7 +106,7 @@ export function compareWithJellyfin(
   seasons: readonly JellyfinItem[] = [],
   choices: Readonly<Record<string, string>> = {},
 ): Comparison {
-  const out: Comparison = { both: [], doubt: [], mineOnly: [], serverOnly: [] }
+  const out: Comparison = { both: [], doubt: [], mineOnly: [], links: [], serverOnly: [] }
   const onServer = seasonsBySeries(seasons)
   const closeTo = shortlist(items)
   const movies = items.filter((i) => i.Type === 'Movie')
@@ -111,7 +114,9 @@ export function compareWithJellyfin(
   const used = new Set<string>()
   const mySeasons = new Map<string, Set<number>>()
 
-  function use(cd: Cd, i: JellyfinItem): Part | undefined {
+  /** `sure` : faux quand on ne sait plus lequel de plusieurs films du même titre est le bon. */
+  function use(cd: Cd, i: JellyfinItem, sure = true): Part | undefined {
+    if (sure) out.links.push({ cd, item: i })
     const there = onServer.get(i.Id)
     const wanted = seasonsOfItem(cd).filter((n) => n > 0)
     if (i.Type !== 'Series' || !there || !wanted.length) {
@@ -135,6 +140,9 @@ export function compareWithJellyfin(
       const found = titles.filter((t) => t.length)
       for (const i of found.flat()) used.add(i.Id)
       if (found.length) {
+        // (filmsOfTitles et boxTitles sautent les mêmes lignes vides)
+        const keys = boxTitles(cd)
+        titles.forEach((list, n) => list.forEach((item) => out.links.push({ cd, item, title: keys[n].key })))
         place(cd, found.length < titles.length ? { found: found.length, total: titles.length, what: 'films' } : undefined)
         continue
       }
@@ -170,7 +178,7 @@ export function compareWithJellyfin(
     const closest = [...close].sort((a, b) => gap(cd, a) - gap(cd, b))
     // Déjà marquée : la question a eu sa réponse.
     if (hasStore(cd.digital, JELLYFIN)) {
-      use(cd, closest[0])
+      use(cd, closest[0], closest.length === 1)
       out.both.push(cd)
       continue
     }

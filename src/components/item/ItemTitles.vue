@@ -2,14 +2,14 @@
 import { computed, watch } from 'vue'
 import { useLiveQuery } from '../../composables/useLiveQuery'
 import type { Cd } from '../../db/types'
-import { plural, t } from '../../i18n'
+import { t } from '../../i18n'
 import { boxTitles, type BoxTitle } from '../../lib/boxTitles'
 import { setTitleStatus, titleStatusOf } from '../../services/pile'
 import type { TitleInfo } from '../../services/titleDb'
 import { refreshTitles, titleInfos } from '../../services/titleInfo'
 import { jellyfinAvailable } from '../../services/jellyfin'
 import { titleItem } from '../../services/titleItem'
-import { titleName } from '../../services/titleName'
+import { episodeCount, titleName } from '../../services/titleName'
 import { hasTmdbKey } from '../../services/tmdb'
 import { fmtMinutes } from '../../services/tonight'
 import CoverImage from '../CoverImage.vue'
@@ -43,7 +43,7 @@ function details(x: BoxTitle): string {
   const parts =
     x.season === undefined
       ? [i.year, i.director, i.durationMin && fmtMinutes(i.durationMin)]
-      : [i.year, i.episodeCount && plural(i.episodeCount, '{n} épisode', '{n} épisodes')]
+      : [i.year, i.episodeCount && episodeCount(i.episodeCount, props.cd.episodesSeen?.[x.key]?.length)]
   return parts.filter(Boolean).join(' · ')
 }
 const seen = (x: BoxTitle) => titleStatusOf(props.cd, x.key) === 'fini'

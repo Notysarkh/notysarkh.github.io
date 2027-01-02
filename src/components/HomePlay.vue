@@ -4,9 +4,10 @@ import { useRoute } from 'vue-router'
 import type { Cd } from '../db/types'
 import { t } from '../i18n'
 import { mediaOf } from '../lib/media'
-import { episodeChoice, seasonsOfItem, type Player } from '../lib/jellyfin'
+import { episodeChoice, seasonsOfItem, TICKS, type Player } from '../lib/jellyfin'
 import { command, findAtHome, listPlayers, playOn, type AtHome } from '../services/jellyfin'
 import { played, seePlayers } from '../services/nowPlaying'
+import { fmtMinutes } from '../services/tonight'
 import Icon from './Icon.vue'
 import PlayerTuning from './PlayerTuning.vue'
 
@@ -103,10 +104,12 @@ async function run(player: Player, action: () => Promise<void>) {
   }
 }
 const route = useRoute()
-const play = (p: Player) =>
+/** Film ou épisode commencé : reprendre là, ou du début. */
+const startedAt = computed(() => choices.value.find((c) => c.id === picked.value)?.at)
+const play = (p: Player, at?: number) =>
   run(p, async () => {
     const choice = choices.value.find((c) => c.id === picked.value)!
-    await playOn(p.id, choice.id)
+    await playOn(p.id, choice.id, at)
     void played(p, choice, props.cd, route.fullPath)
   })
 const send = (p: Player, what: Parameters<typeof command>[1]) => run(p, () => command(p.id, what))
@@ -149,9 +152,20 @@ onBeforeUnmount(() => {
           <strong>{{ p.name }}</strong>
           <span v-if="p.playing" class="small muted now">{{ p.playing }}</span>
         </div>
-        <button v-if="!p.ids.includes(picked)" type="button" class="btn btn-small btn-primary" :disabled="!!busy" @click="play(p)">
-          <Icon name="play" /> {{ t('Lire ici') }}
-        </button>
+        <template v-if="!p.ids.includes(picked)">
+          <button v-if="startedAt" type="button" class="btn btn-small btn-primary" :disabled="!!busy" @click="play(p, startedAt)">
+            <Icon name="play" /> {{ t('Reprendre à {time}', { time: fmtMinutes(Math.floor(startedAt / TICKS / 60)) }) }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-small"
+            :class="{ 'btn-primary': !startedAt }"
+            :disabled="!!busy"
+            @click="play(p, startedAt && 0)"
+          >
+            <Icon v-if="!startedAt" name="play" /> {{ startedAt ? t('Depuis le début') : t('Lire ici') }}
+          </button>
+        </template>
         <template v-if="p.playing">
           <button
             type="button"

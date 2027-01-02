@@ -113,6 +113,11 @@ const HELP: Record<string, () => ScreenHelp> = {
         title: t('Seulement dans ta collection'),
         text: t('Ce qui reste à copier sur ton serveur. « Retirer la marque » si un film n’y est plus.'),
       },
+      {
+        icon: 'eye',
+        title: t('Vus'),
+        text: t('Ce que tu as vu sur Jellyfin. Décoche ce que tu ne veux pas noter. Rien n’est changé sur ton serveur.'),
+      },
     ],
   }),
   collection: () => ({
@@ -176,6 +181,11 @@ const HELP: Record<string, () => ScreenHelp> = {
     title: t('Un titre du coffret : mode d’emploi'),
     steps: [
       { icon: 'check', title: t('Où j’en suis'), text: t('« À voir » ou « Vu » se note titre par titre. Le coffret garde le sien.') },
+      {
+        icon: 'tv',
+        title: t('Épisode par épisode'),
+        text: t('Une saison montre ses épisodes, chacun avec sa coche. Tous cochés, elle passe « Vu » toute seule.'),
+      },
       { icon: 'box', title: t('Le coffret'), text: t('« Dans le coffret » ramène à sa fiche : place, prêt et valeur y restent.') },
       { icon: 'arrow-right', title: t('D’un titre à l’autre'), text: t('Les deux boutons du bas ouvrent le précédent et le suivant.') },
     ],
@@ -599,6 +609,11 @@ const HELP: Record<string, () => ScreenHelp> = {
         icon: 'dice',
         title: t('Trois idées'),
         text: t('Tirées de ta collection, sans les objets prêtés. « Autre chose » en propose trois autres.'),
+      },
+      {
+        icon: 'tv',
+        title: t('À continuer'),
+        text: t('Ta série et le film commencé, au bon endroit. La coche passe à l’épisode suivant.'),
       },
       {
         icon: 'sliders',

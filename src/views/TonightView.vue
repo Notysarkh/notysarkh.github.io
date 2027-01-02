@@ -7,6 +7,7 @@ import { settings } from '../services/settings'
 import { digitalBadge, hasStore, isDigitalOnly } from '../lib/digital'
 import { computed, onMounted, ref, watch } from 'vue'
 import CoverImage from '../components/CoverImage.vue'
+import ContinueList from '../components/ContinueList.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
 import Icon from '../components/Icon.vue'
 import { allItemsNow, useAllItems } from '../services/allItems'
@@ -28,6 +29,7 @@ import {
   type TonightFilters,
 } from '../services/tonight'
 import { plural, shown as shownName, t } from '../i18n'
+import { toContinue } from '../services/episodes'
 import { kept } from '../services/screenState'
 
 /** Les univers, du plus rempli au moins rempli. */
@@ -60,7 +62,24 @@ const genres = computed(() => genresOf(all.value, filters.media))
 const timeUseful = computed(() => filters.media !== 'jeu')
 /** Jeux de société : combien de joueurs ce soir ? */
 const PLAYER_CHOICES = [1, 2, 3, 4, 5, 6, 8]
-const found = computed(() => candidates(all.value, filters))
+/** « À continuer » répond à « Peu importe » et à « Dans ma pile » ; un autre filtre cherche autre chose. */
+const continuing = computed(
+  () =>
+    (filters.media === 'any' || filters.media === 'video') &&
+    (filters.mood === 'any' || filters.mood === 'pile') &&
+    !filters.genre &&
+    filters.time === 'any' &&
+    !filters.minRating,
+)
+const started = computed(() => (continuing.value ? toContinue(all.value).filter((n) => !filters.home || onJellyfin(n.cd)) : []))
+/** Films commencés sur Jellyfin : la réponse du serveur arrive après le premier tirage. */
+const startedFilms = ref<string[]>([])
+const found = computed(() => {
+  const f = candidates(all.value, filters)
+  // Une série ou un film à continuer est déjà en haut : pas deux fois.
+  const above = new Set([...started.value.map((n) => n.cd.id), ...startedFilms.value])
+  return above.size ? { ...f, items: f.items.filter((c) => !above.has(c.id)) } : f
+})
 
 // Les suggestions : des identifiants, lus dans la collection à jour (le bouton « Vu ce soir » les modifie).
 const pickedIds = kept('pickedIds', ref<string[]>([]))
@@ -75,6 +94,16 @@ function another() {
   for (const c of d.picks) shownIds.add(c.id)
   pickedIds.value = d.picks.map((c) => c.id)
   restarted.value = d.restarted
+}
+/** Un film arrivé dans « À continuer » laisse sa place à une autre idée ; les deux autres ne bougent pas. */
+function filmsStarted(ids: string[]) {
+  startedFilms.value = ids
+  const left = pickedIds.value.filter((id) => !ids.includes(id))
+  if (left.length === pickedIds.value.length) return
+  const fresh = found.value.items.filter((c) => !shownIds.has(c.id))
+  const more = draw(fresh, shownIds, pickedIds.value.length - left.length, Math.random, Date.now(), found.value.affinity).picks
+  for (const c of more) shownIds.add(c.id)
+  pickedIds.value = [...left, ...more.map((c) => c.id)]
 }
 function restart() {
   shownIds.clear()
@@ -245,6 +274,8 @@ useMood(() => !picks.value.length && (loaded.value || !!all.value.length || read
         <Icon name="close" /> {{ t('Effacer les filtres') }}
       </button>
     </div>
+
+    <ContinueList v-if="continuing" :all="all" :episodes="started" @films="filmsStarted" @play="(cd, n) => streamSheet?.open(cd, n)" />
 
     <!-- Ce qui explique un résultat vide ou étonnant reste visible, même filtres repliés. -->
     <p v-if="found.unknownLength" class="small muted">

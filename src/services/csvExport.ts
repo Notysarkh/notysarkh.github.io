@@ -23,6 +23,7 @@ import { placementOf } from './classification'
 import { toList } from '../lib/formInput'
 import { BOOK_KIND_LABELS, FORMAT_LABELS } from '../lib/formats'
 import { MEDIA, mediaOf, type MediaKind } from '../lib/media'
+import { isTv } from '../lib/seriesKind'
 import { BOARD_BOX, BOARD_CONDITION_LABELS } from '../lib/boardGames'
 import { PLATFORMS, platformInfo } from '../lib/platforms'
 import { VIDEO_FORMAT_LABELS, videoSize } from './films'
@@ -392,7 +393,7 @@ const COLUMNS: Column[] = [
     set: (d, v, media) => {
       if (hasPile(media)) {
         const p = pileCell(v)
-        if (p && pileStatusesFor(media).includes(p)) d.pileStatus = p
+        if (p && pileStatusesFor(media, isTv(d)).includes(p)) d.pileStatus = p
         return
       }
       const k = media === 'jeu' ? (findKey<PlayStatus>(PLAY_LABELS, v) ?? playCell(v)) : undefined

@@ -144,6 +144,8 @@ export async function finishLink(p: PendingLink): Promise<boolean> {
 export async function unlink(): Promise<void> {
   const account = settings.jellyfin
   await saveSetting('jellyfin', null)
+  // Un autre compte aura d'autres « Vu ».
+  await saveSetting('jellyfinSeen', null)
   library.clear()
   if (account) await call(account, 'POST', '/Sessions/Logout').catch(() => {})
 }
@@ -196,6 +198,12 @@ export async function readLibrary(again = false): Promise<HomeLibrary> {
   return { items, seasons, at: Math.min(...[...library.values()].map((x) => x.at)) }
 }
 
+/** Les saisons, relues : « toute vue » change avec chaque épisode. */
+export function seasonsNow(): Promise<JellyfinItem[]> {
+  library.delete('Season')
+  return itemsOf('Season')
+}
+
 /** L'affiche d'un film ou d'un album, en petit. Elle est montrée, jamais gardée. Aucune image : vide. */
 export async function posterOf(id: string): Promise<string> {
   const a = account()
@@ -224,16 +232,25 @@ async function inside(path: string, query: Record<string, string> = {}): Promise
   return (await call<{ Items?: JellyfinItem[] }>(a, 'GET', `${path}?${q}`))?.Items ?? []
 }
 
+/** Les mêmes films, avec où on en est maintenant : la bibliothèque gardée dix minutes ne le sait plus. */
+async function fresh(films: JellyfinItem[]): Promise<JellyfinItem[]> {
+  if (!films.some((f) => f.Type === 'Movie')) return films
+  const now = await inside('/Items', { ids: films.map((f) => f.Id).join(',') }).catch(() => [])
+  return films.map((f) => now.find((n) => n.Id === f.Id) ?? f)
+}
+
 async function choicesFrom(cd: Cd, items: JellyfinItem[]): Promise<Choice[]> {
   if (isFilmBox(cd)) {
     const { films, collection } = boxFilms(cd, items)
     const listed = collection ? (await inside('/Items', { parentId: collection.Id })).filter((i) => i.Type === 'Movie') : []
     const list = listed.length ? listed : films
-    if (list.length) return list.map(filmChoice)
+    if (list.length) return (await fresh(list)).map(filmChoice)
   }
   const item = matchItem(cd, items)
   if (!item) return []
-  return item.Type === 'Series' ? episodeChoices(await inside(`/Shows/${encodeURIComponent(item.Id)}/Episodes`)) : [filmChoice(item)]
+  return item.Type === 'Series'
+    ? episodeChoices(await inside(`/Shows/${encodeURIComponent(item.Id)}/Episodes`))
+    : (await fresh([item])).map(filmChoice)
 }
 
 /** Ce que Jellyfin a de cette fiche. Absent, la bibliothèque est relue une fois : le film vient peut-être d'y être ajouté. */
@@ -250,6 +267,21 @@ export async function findAtHome(cd: Cd): Promise<AtHome | undefined> {
   return first && { choices, first }
 }
 
+/** Les films et épisodes vus, le dernier vu d'abord. */
+export const playedAtHome = (limit?: number): Promise<JellyfinItem[]> =>
+  inside('/Items', {
+    recursive: 'true',
+    includeItemTypes: 'Movie,Episode',
+    isPlayed: 'true',
+    sortBy: 'DatePlayed',
+    sortOrder: 'Descending',
+    ...(limit ? { limit: String(limit) } : {}),
+  })
+
+/** Les films commencés et pas finis, le dernier regardé d'abord. */
+export const startedAtHome = (): Promise<JellyfinItem[]> =>
+  inside('/UserItems/Resume', { mediaTypes: 'Video', includeItemTypes: 'Movie', fields: 'ProviderIds,OriginalTitle', limit: '12' })
+
 export async function listPlayers(cd: Pick<Cd, 'media'>): Promise<Player[]> {
   const a = account()
   const sessions = await call<JellyfinSession[]>(a, 'GET', `/Sessions?controllableByUserId=${encodeURIComponent(a.userId)}`)
@@ -262,14 +294,24 @@ export function directAccess(): { url: string; authorization: string; user: stri
   return { url: a.url, authorization: authorization(a), user: a.userId }
 }
 
-/** Lance un film, un épisode ou un album entier sur un lecteur. */
-export function playOn(player: string, itemId: string): Promise<void> {
+/**
+ * Lance un film, un épisode ou un album entier sur un lecteur. `at` : d'où le prendre (0 : du début).
+ * Sans lui, chaque appli fait à sa façon : celle de la télé reprend seule, celle du navigateur repart du début.
+ */
+export function playOn(player: string, itemId: string, at?: number): Promise<void> {
   const query = new URLSearchParams({ playCommand: 'PlayNow', itemIds: itemId })
+  if (at !== undefined) query.set('startPositionTicks', String(Math.round(at)))
   return call(account(), 'POST', `/Sessions/${encodeURIComponent(player)}/Playing?${query}`)
 }
 
 export function command(player: string, what: 'PlayPause' | 'Stop' | 'NextTrack' | 'PreviousTrack'): Promise<void> {
   return call(account(), 'POST', `/Sessions/${encodeURIComponent(player)}/Playing/${what}`)
+}
+
+/** Va à cet endroit du film. */
+export function seek(player: string, at: number): Promise<void> {
+  const query = new URLSearchParams({ seekPositionTicks: String(Math.round(at)) })
+  return call(account(), 'POST', `/Sessions/${encodeURIComponent(player)}/Playing/Seek?${query}`)
 }
 
 /** Volume, langue, sous-titres. (La forme « /Command/SetVolume » de Jellyfin ne prend pas de valeur : tout va dans le corps.) */

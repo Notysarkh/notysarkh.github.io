@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { plural, shown, t } from '../../i18n'
+import { shown, t } from '../../i18n'
 import type { TitleInfo } from '../../services/titleDb'
+import { episodeCount } from '../../services/titleName'
 import { hasTmdbKey } from '../../services/tmdb'
 import { fmtMinutes } from '../../services/tonight'
 import CoverImage from '../CoverImage.vue'
@@ -18,9 +19,11 @@ const props = defineProps<{
   info?: TitleInfo
   isSeason?: boolean
   isBook?: boolean
+  /** Saison possédée : ses épisodes vus. */
+  seen?: ReadonlySet<number>
   /** Possédé : il se regarde. */ playable?: boolean
 }>()
-defineEmits<{ play: [episode?: number] }>()
+defineEmits<{ play: [episode?: number]; tick: [episodes: number[], on: boolean] }>()
 
 const covers = computed(() => props.info?.coverUrls ?? (props.info?.posterUrl ? [props.info.posterUrl] : []))
 const line = computed(() => {
@@ -29,7 +32,7 @@ const line = computed(() => {
     i?.director && shown(i.director),
     i?.year,
     i?.durationMin && fmtMinutes(i.durationMin),
-    i?.episodeCount && plural(i.episodeCount, '{n} épisode', '{n} épisodes'),
+    i?.episodeCount && episodeCount(i.episodeCount, props.seen?.size),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -69,7 +72,14 @@ watch(
 
   <section v-if="info?.episodes?.length" class="card">
     <h2>{{ t('Épisodes') }}</h2>
-    <EpisodeList :key="name" :episodes="info.episodes" :playable="playable" @play="$emit('play', $event)" />
+    <EpisodeList
+      :key="name"
+      :episodes="info.episodes"
+      :seen="seen"
+      :playable="playable"
+      @play="$emit('play', $event)"
+      @tick="(episodes, on) => $emit('tick', episodes, on)"
+    />
   </section>
 
   <dl v-if="info?.actors?.length || info?.genres?.length" class="card facts">
