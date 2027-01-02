@@ -14,7 +14,7 @@ import { inShelfOrder, type ShelfEntry } from '../services/layout'
 import { layoutAppliedAtFor, rulesFor } from '../services/settings'
 import { useMedia } from '../composables/useMedia'
 import { platformLabel } from '../lib/platforms'
-import { t } from '../i18n'
+import { shown as dataText, t } from '../i18n'
 import { kept } from '../services/screenState'
 
 // CD sans code-barres : méthode de la « pile triée ».
@@ -52,7 +52,7 @@ const sub = (cd: Cd) =>
     ? cd.personalCompilation || cd.isCompilation
       ? ''
       : cd.title
-    : [cd.platform ? platformLabel(cd.platform) : '', cd.artist].filter(Boolean).join(' · ')
+    : [cd.platform ? platformLabel(cd.platform) : '', dataText(cd.artist)].filter(Boolean).join(' · ')
 
 const noBarcode = computed(() => all.value.filter(withoutBarcode))
 const toShelve = computed(() => noBarcode.value.filter((c) => !c.shelvedAt).length)

@@ -38,7 +38,7 @@ test('import en cours : l’écran quitté puis rouvert le montre, au lieu d’e
   await page.getByRole('button', { name: 'Lire le texte collé' }).click()
   await page.getByRole('button', { name: 'Ajouter 2 fiches' }).click()
   await expect(universe(page, 'main')).toBeDisabled()
-  await page.getByRole('link', { name: 'Accueil' }).click()
+  await page.getByRole('link', { name: 'Accueil', exact: true }).click()
   await page.goto('/#/importer')
   await expect(page.getByRole('heading', { name: 'Import en cours' })).toBeVisible()
   await expect(page.getByLabel('Cellules collées')).toHaveCount(0)

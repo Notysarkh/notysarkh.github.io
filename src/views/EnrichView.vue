@@ -9,7 +9,7 @@ import { useUniverseFilter } from '../services/universeFilter'
 import { useUniverseOrder } from '../services/universeOrder'
 import type { IconName } from '../lib/icons'
 import { MISSING_KEYS, summarizeMissing, type MissingKey } from '../services/missingInfo'
-import { plural, t } from '../i18n'
+import { plural, shown, t } from '../i18n'
 import { kept } from '../services/screenState'
 
 /** Les univers, du plus rempli au moins rempli. */
@@ -101,7 +101,7 @@ useMood(() => !all.value.length && 'asleep')
           <ul class="plain list">
             <li v-for="c in r.items.slice(0, SHOWN)" :key="c.id">
               <RouterLink :to="`/cd/${c.id}`" class="grow"
-                >{{ c.title }}<span class="muted small"> · {{ c.artist }}</span></RouterLink
+                >{{ c.title }}<span class="muted small"> · {{ shown(c.artist) }}</span></RouterLink
               >
               <RouterLink
                 v-if="r.key === 'barcode'"
