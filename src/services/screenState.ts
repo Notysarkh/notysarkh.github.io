@@ -112,8 +112,8 @@ export function stepsBackTo(path: string, skip: (path: string) => boolean = () =
   }
 }
 
-/** Une fiche, ou sa correction : on y entre depuis une liste, on en ressort vers cette liste. */
-export const isItemScreen = (path: string): boolean => path.startsWith('/cd/') || path === '/ajouter'
+/** Une fiche, sa série, ou sa correction : on y entre depuis une liste, on en ressort vers cette liste. */
+export const isItemScreen = (path: string): boolean => path.startsWith('/cd/') || path.startsWith('/serie/') || path === '/ajouter'
 
 /** Revient sur la liste `path` telle qu'on l'avait laissée si la fiche a été ouverte depuis elle ; sinon l'ouvre à neuf. */
 export async function leaveItemTo(router: Router, path: string): Promise<void> {

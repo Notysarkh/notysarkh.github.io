@@ -9,9 +9,10 @@ import { mediaInfo, type MediaKind } from '../lib/media'
 import { useUniverseFilter } from '../services/universeFilter'
 import { useUniverseOrder } from '../services/universeOrder'
 import { seasonsText } from '../lib/seasons'
-import { collectSeries, groupSeries, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
+import { collectSeries, groupSeries, numberWish, setSeriesTotal, unitsOf, type SeriesGaps } from '../services/gaps'
 import { gapsJob, ignoreOnlineEntry, refreshOnlineGaps, stopOnlineGaps, type Lane } from '../services/gapsOnline'
 import { filmSagasOf, sagaGaps, withoutSagas } from '../services/sagas'
+import { seriesLink } from '../services/seriesPage'
 import { hasTmdbKey } from '../services/tmdb'
 import { syncAge } from '../services/household'
 import { myPlatforms, saveSetting, settings } from '../services/settings'
@@ -176,13 +177,6 @@ async function toggleWish(g: OnlineGaps, e: OnlineEntry) {
 }
 /** Tomes, saisons, films numérotés (22/12/2026) : l'étoile de la carte ouvre les numéros, chacun avec la sienne. */
 const picking = kept('picking', ref(new Set<string>()))
-const numberWish = (s: SeriesGaps, n: number) => ({
-  media: s.media,
-  title: `${s.name}, ${unitsOf(s).one} ${n}`,
-  series: s.name,
-  volume: n,
-  ...(s.media === 'livre' && s.creator ? { creator: s.creator } : {}),
-})
 const wishedNumbers = computed(() => {
   const out = new Map<string, Map<number, Wish>>()
   const list = activeWishes(toRaw(settings.wishlist)).filter((w) => w.media === 'livre' || w.media === 'video')
@@ -407,7 +401,7 @@ useMood(() => (job.running ? 'search' : !allSeries.value.length && !allOnline.va
       <article v-for="s in g.series" :key="s.key" class="card serie">
         <span class="title-row">
           <span class="line grow"
-            ><strong>{{ s.name }}</strong
+            ><RouterLink :to="seriesLink(s.items[0])" class="serie-link">{{ s.name }}</RouterLink
             ><span v-if="s.creator" class="small muted"> · {{ s.creator }}</span></span
           >
           <button
@@ -466,7 +460,10 @@ useMood(() => (job.running ? 'search' : !allSeries.value.length && !allOnline.va
       <article v-for="l in g.lists" :key="l.key" class="card serie">
         <span class="title-row">
           <span class="line grow"
-            ><strong>{{ l.name }}</strong
+            ><RouterLink v-if="l.media === 'video'" :to="{ name: 'serie', params: { cle: l.key } }" class="serie-link">{{
+              l.name
+            }}</RouterLink
+            ><strong v-else>{{ l.name }}</strong
             ><span class="small muted"> · {{ t('{owned} sur {total}', { owned: l.owned, total: l.total }) }}</span></span
           >
           <button
@@ -513,7 +510,7 @@ useMood(() => (job.running ? 'search' : !allSeries.value.length && !allOnline.va
       <template v-if="showComplete">
         <article v-for="s in complete" :key="s.key" class="card row serie-ok">
           <span class="grow">
-            <Icon :name="mediaInfo(s.media).icon" /> <strong>{{ s.name }}</strong>
+            <Icon :name="mediaInfo(s.media).icon" /> <RouterLink :to="seriesLink(s.items[0])" class="serie-link">{{ s.name }}</RouterLink>
             <span class="small muted"> · {{ unitsOf(s).many }} {{ seasonsText(s.owned) }}</span>
           </span>
           <label class="row small total">
@@ -650,7 +647,16 @@ useMood(() => (job.running ? 'search' : !allSeries.value.length && !allOnline.va
   align-items: center;
   gap: 6px;
 }
-.title-row .line {
+.title-row /* Assez haut pour le pouce, sans écarter les lignes de la carte. */
+.serie-link {
+  display: inline-block;
+  margin: -6px 0;
+  padding: 6px 0;
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+.line {
   min-width: 0;
   flex-shrink: 1;
 }

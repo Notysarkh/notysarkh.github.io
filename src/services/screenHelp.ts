@@ -159,6 +159,23 @@ const HELP: Record<string, () => ScreenHelp> = {
       { icon: 'arrow-right', title: t('D’un titre à l’autre'), text: t('Les deux boutons du bas ouvrent le précédent et le suivant.') },
     ],
   }),
+  serie: () => ({
+    icon: 'layers',
+    title: t('Saga ou série : mode d’emploi'),
+    steps: [
+      { icon: 'check', title: t('Ce que tu as'), text: t('Seul ou en coffret, chaque titre s’ouvre. La coche note « Vu » ou « Lu ».') },
+      { icon: 'star', title: t('Ce qui manque'), text: t('L’étoile l’ajoute à tes envies, un second appui le retire.') },
+      { icon: 'globe', title: t('D’où ça vient'), text: t('Les titres manquants viennent de TMDB, de TVmaze ou de la BnF.') },
+    ],
+  }),
+  manque: () => ({
+    icon: 'star',
+    title: t('Un titre qui manque : mode d’emploi'),
+    steps: [
+      { icon: 'star', title: t('Mes envies'), text: t('L’étoile l’ajoute à tes envies, un second appui le retire.') },
+      { icon: 'globe', title: t('D’où ça vient'), text: t('Les titres manquants viennent de TMDB, de TVmaze ou de la BnF.') },
+    ],
+  }),
   rangement: () => ({
     icon: 'box',
     title: t('Rangement : mode d’emploi'),

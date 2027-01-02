@@ -12,15 +12,26 @@ const films = [
   item('TEST-n', 'TEST Nuit', { media: 'video', videoFormat: 'dvd' }),
 ]
 
-test('la fiche montre la saga ; un appui la donne entière, dans l’ordre, même depuis un autre univers', async ({ page }) => {
+test('la fiche montre la saga ; un appui ouvre sa page, et Retour y revient', async ({ page }) => {
   await fill(page, films)
   await page.goto('/#/cd/TEST-box')
   await expect(page.locator('.titles li')).toHaveText([/1\. TEST Film rouge/, /2\. TEST Film bleu/])
+  await page.getByRole('link', { name: 'TEST Autre saga' }).click()
+  const rows = page.locator('.rows li')
+  await expect(rows).toHaveText([/1\. TEST Film rouge.*Dans le coffret/, /2\. TEST Film bleu.*Dans le coffret/])
+  await rows.nth(1).getByRole('link').click()
+  await expect(page.getByRole('heading', { name: 'TEST Film bleu' })).toBeVisible()
+  await page.getByRole('link', { name: 'Retour' }).click()
+  await expect(rows).toHaveCount(2)
   await page.goto('/#/cd/TEST-f3')
   await page.getByRole('link', { name: 'TEST Mages · n° 3' }).click()
-  await expect(titles(page).first()).toHaveText('TEST Zoulou')
-  await expect(titles(page).nth(1)).toHaveText('TEST Alpha')
-  await expect(page.locator('.cd-list .artist').first()).toContainText('TEST Mages n° 1')
+  await expect(rows).toHaveText([/1\. TEST Zoulou/, /Film 2.*Manque/, /3\. TEST Alpha/])
+  await expect(page.getByText('2 sur 3')).toBeVisible()
+  const seen = page.getByRole('button', { name: '« 1. TEST Zoulou » : vu' })
+  await seen.click()
+  await expect(seen).toHaveAttribute('aria-pressed', 'true')
+  await rows.nth(0).getByRole('link').click()
+  await expect(page.getByRole('radio', { name: 'Vu' })).toBeChecked()
 })
 
 test('Mes manques : les vrais titres d’une saga, mis en envie sous le nom de la saga', async ({ page }) => {
@@ -46,6 +57,12 @@ test('Mes manques : les vrais titres d’une saga, mis en envie sous le nom de l
   const star = page.getByRole('button', { name: 'Mes envies : TEST Milieu', exact: true })
   await star.click()
   await expect(star).toHaveAttribute('aria-pressed', 'true')
+  // La page de la saga : la même étoile, et le film qui manque s'ouvre.
+  await card.getByRole('link', { name: 'TEST Mages' }).click()
+  await expect(page.locator('.rows li')).toHaveCount(3)
+  await expect(page.getByRole('button', { name: 'Mes envies : 2. TEST Milieu' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('link', { name: /TEST Milieu/ }).click()
+  await expect(page.getByRole('button', { name: 'Retirer de mes envies' })).toBeVisible()
   await page.goto('/#/envies')
   await expect(page.getByText('TEST Milieu')).toBeVisible()
 })

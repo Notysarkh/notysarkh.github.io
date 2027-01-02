@@ -39,7 +39,7 @@ export function byTitle(title: string, entries: OnlineEntry[]): OnlineEntry | un
 
 type Film = Partial<Pick<CdDraft, 'title' | 'year' | 'tmdbId'>>
 /** Le film de la saga que décrit cette fiche : identifiant TMDB, puis titre, puis année si un seul film est sorti cette année-là. */
-function entryOf(film: Film, entries: OnlineEntry[]): OnlineEntry | undefined {
+export function entryOf(film: Film, entries: OnlineEntry[]): OnlineEntry | undefined {
   const id = /^movie:(\d+)$/.exec(film.tmdbId ?? '')?.[1]
   const hit = entries.find((e) => e.id === id) ?? byTitle(film.title ?? '', entries)
   if (hit || !film.year) return hit
@@ -48,7 +48,7 @@ function entryOf(film: Film, entries: OnlineEntry[]): OnlineEntry | undefined {
 }
 
 /** Les films de la saga que tu as, seuls ou dans un coffret. */
-function ownedIn(items: Cd[], entries: OnlineEntry[]): Set<string> {
+export function ownedIn(items: Cd[], entries: OnlineEntry[]): Set<string> {
   const owned = new Set<string>()
   const left: Cd[] = []
   // Les numéros de tes fiches suivent-ils l'ordre de sortie ? (« Star Wars 4 » est sorti en premier.)

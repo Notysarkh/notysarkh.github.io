@@ -277,8 +277,16 @@
 
 ## Films et saisons d'un coffret (02/01/2027)
 
-- **Choix de l'utilisateur** : option C, une page de la saga qui réunit titres seuls, en coffret et manquants, en deux étapes. Étape 1 (faite) : chaque film ou saison d'un coffret a sa page, ouverte depuis la fiche. Étape 2 : la page de la saga, ouverte par son nom (fiche, page d'un titre, Mes manques), sans bouton de plus sur l'accueil ni dans la Collection. Écartés : tout déplier dans la fiche (A), les liens seuls (B), une vraie fiche par film (comptes, rangement et valeur faussés).
+- **Choix de l'utilisateur** : option C, une page de la saga qui réunit titres seuls, en coffret et manquants, en deux étapes. Étape 1 (faite) : chaque film ou saison d'un coffret a sa page, ouverte depuis la fiche. Étape 2 (faite) : la page de la saga, ouverte par son nom (fiche, page d'un titre, Mes manques), sans bouton de plus sur l'accueil ni dans la Collection. Écartés : tout déplier dans la fiche (A), les liens seuls (B), une vraie fiche par film (comptes, rangement et valeur faussés).
 - Un coffret reste un seul objet. `lib/boxTitles.ts` lit ses titres dans `contents` ou `seasons` : rien à ressaisir.
 - « Vu » par titre : `titleStatus` sur la fiche (sauvegarde et foyer compris). Rien de noté : comme le coffret. Cocher un titre ne change jamais le coffret.
 - Infos trouvées : base à part `mediamwa-titres` (`services/titleDb.ts`), hors sauvegarde, redemandées à 5 mois et effacées à 6 (TMDB). Cherchées à l'ouverture de la fiche ; les épisodes TMDB, à l'ouverture de la saison.
 - Sans clé : Wikidata pour les films, TVmaze pour les épisodes (résumés en anglais). Deux films du même nom : aucun n'est pris au hasard.
+
+## Page d'une saga ou d'une série (02/01/2027)
+
+- `/serie/<clé>` (`services/seriesPage.ts`) : une ligne par titre, seul, en coffret ou manquant. Les manques sont comptés comme dans Mes manques (titres écartés et total indiqué compris). `?fiche=` départage deux séries du même nom.
+- Un titre manquant s'ouvre (`/serie/<clé>/manque/<titre>`) dès qu'on en sait quelque chose ; ce n'est jamais une fiche, et rien n'entre dans la collection.
+- `services/seriesInfo.ts` cherche à l'ouverture de la page, dans la base `mediamwa-titres` : films (TMDB, clé), saisons (TMDB ou TVmaze), tomes manquants (BnF, sans clé).
+- Tomes à la BnF : sous un même nom se cachent plusieurs numérotations (mangas et livres d'images « One Piece », romans et BD « Largo Winch »). Seules comptent celles (champ 461 `$0`) où un tome de la collection se retrouve au même numéro. Au moindre doute, « Tome 4 » reste seul. Pas d'année : c'est souvent celle d'une réédition.
+- Résumé d'un livre (champ 330) : sur sa fiche, dans la même base à part, donc ni modifiable ni sauvegardé. La BnF n'en a pas pour tous (121 notices sur 320 mesurées le 02/01/2027).

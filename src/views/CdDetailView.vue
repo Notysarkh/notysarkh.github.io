@@ -14,6 +14,7 @@ import ItemFacts from '../components/item/ItemFacts.vue'
 import ItemLinks from '../components/item/ItemLinks.vue'
 import ItemLoan from '../components/item/ItemLoan.vue'
 import ItemPlace from '../components/item/ItemPlace.vue'
+import ItemSummary from '../components/item/ItemSummary.vue'
 import ItemSynopsis from '../components/item/ItemSynopsis.vue'
 import ItemEpisodes from '../components/item/ItemEpisodes.vue'
 import ItemTitles from '../components/item/ItemTitles.vue'
@@ -36,6 +37,7 @@ import { platformLabel } from '../lib/platforms'
 import { seriesText } from '../lib/seriesKind'
 import { streamMedia } from '../lib/streaming'
 import { shown, plural, t } from '../i18n'
+import { seriesLink } from '../services/seriesPage'
 import { leaveItemTo } from '../services/screenState'
 import { saveSetting } from '../services/settings'
 import { tooOldForCode } from '../services/missingInfo'
@@ -330,8 +332,8 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
             {{ shown(edited.artist) }}<template v-if="edited.year"> · {{ edited.year }}</template
             ><template v-if="live?.durationMin"> · {{ fmtMinutes(live.durationMin) }}</template>
           </p>
-          <!-- Sa série ou sa saga : un appui la montre entière, dans l'ordre. -->
-          <RouterLink v-if="series" :to="{ path: '/collection', query: { q: series.name } }" class="series-link" @click="showUniverse">
+          <!-- Sa série ou sa saga : un appui ouvre sa page, avec ce qui manque. -->
+          <RouterLink v-if="series" :to="seriesLink(edited)" class="series-link">
             {{ series.name }}<template v-if="series.number"> · {{ series.number }}</template>
           </RouterLink>
           <StatusBadge :status="edited.status" />
@@ -396,6 +398,7 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
       </div>
 
       <ItemSynopsis v-if="live && !editing && mediaOf(live) === 'video'" :cd="live" />
+      <ItemSummary v-if="live && !editing && mediaOf(live) === 'livre'" :cd="live" />
 
       <dl v-if="!editing && (readInfo.length || live?.actors?.length)" class="card read-info">
         <template v-if="live?.actors?.length">
