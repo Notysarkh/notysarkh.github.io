@@ -98,6 +98,10 @@ async function linked(page: Page, items: object[]): Promise<string[]> {
         return r.fulfill({ status: 204, headers: cors })
       }
       const order = url.pathname.split('/Playing/')[1]
+      if (order === 'Seek') {
+        sent.push(`Seek ${Math.round(Number(url.searchParams.get('seekPositionTicks')) / 1e7)}`)
+        return r.fulfill({ status: 204, headers: cors })
+      }
       now = order === 'Stop' ? '' : (url.searchParams.get('itemIds') ?? now)
       paused = order === 'PlayPause' && !paused
       sent.push(order ?? now)
@@ -114,10 +118,10 @@ async function linked(page: Page, items: object[]): Promise<string[]> {
       { Type: 'Audio', Index: 2, Language: 'eng' },
       { Type: 'Subtitle', Index: 3, Language: 'fra' },
     ]
-    const PlayState = { IsPaused: paused, PositionTicks: 40, VolumeLevel: 50, AudioStreamIndex: 1, SubtitleStreamIndex: 3 }
+    const PlayState = { IsPaused: paused, PositionTicks: 400 * 1e7, VolumeLevel: 50, AudioStreamIndex: 1, SubtitleStreamIndex: 3 }
     const SupportedCommands = ['SetVolume', 'SetAudioStreamIndex', 'SetSubtitleStreamIndex']
     const playing = now
-      ? { NowPlayingItem: { Id: now, Name: `TEST ${now}`, RunTimeTicks: 100, MediaStreams }, PlayState, SupportedCommands }
+      ? { NowPlayingItem: { Id: now, Name: `TEST ${now}`, RunTimeTicks: 6000 * 1e7, MediaStreams }, PlayState, SupportedCommands }
       : {}
     const json = {
       '/Items': {
@@ -250,6 +254,11 @@ test('appli : le mini lecteur de l’accueil commande la lecture et ramène à s
   await expect.poll(() => sent.slice(2)).toEqual(['SetVolume 20', 'SetAudioStreamIndex 2', 'SetSubtitleStreamIndex -1'])
   await page.waitForTimeout(3500)
   await expect(mini.getByLabel('Langue audio')).toHaveValue('2')
+  // Deux appuis de suite : un seul saut.
+  const forward = mini.getByRole('button', { name: 'Avancer de 30 secondes' })
+  await forward.click()
+  await forward.click()
+  await expect.poll(() => sent.at(-1)).toMatch(/^Seek 4(6|7)\d$/)
   await mini.getByRole('link').click()
   await expect(page).toHaveURL(/#\/cd\/v$/)
   await page.goto('/#/')
@@ -312,4 +321,54 @@ test('appli : comparer la collection à Jellyfin, marquer, ajouter, puis « Chez
   await expect(page.locator('.pick', { hasText: 'vert' })).toHaveCount(0)
   await page.locator('.pick', { hasText: 'bleu' }).getByRole('button', { name: 'Lancer' }).click()
   await expect(page.getByRole('region', { name: 'Chez moi' }).getByText('Salon TEST')).toBeVisible()
+})
+
+test('appli : reprendre un film commencé, et noter les « Vu » du serveur après les avoir montrés', async ({ page }) => {
+  const film = (id: string, title: string) => item(id, title, { media: 'video', year: 2001 })
+  await linked(page, [film('a', 'TEST Film bleu'), film('b', 'TEST Film rouge'), film('c', 'TEST Film vert')])
+  const on = (Id: string, UserData: object) => ({ Id, Type: 'Movie', Name: `TEST Film ${Id}`, ProductionYear: 2001, UserData })
+  const bleu = on('bleu', { Played: false, PlaybackPositionTicks: 52 * 60 * 1e7 })
+  const Items = [
+    bleu,
+    on('rouge', { Played: true, LastPlayedDate: '2026-12-12T20:00:00Z' }),
+    on('vert', { Played: true, LastPlayedDate: '2026-12-13T20:00:00Z' }),
+  ]
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+  const played: (string | null)[] = []
+  await page.route(/192\.168\.1\.20:8096\/(Items|UserItems\/Resume)\?/, (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors })
+    const url = new URL(r.request().url())
+    if (url.pathname === '/UserItems/Resume') return r.fulfill({ headers: cors, json: { Items: [bleu] } })
+    return r.fulfill({ headers: cors, json: { Items: url.searchParams.get('isPlayed') ? Items.slice(1) : Items } })
+  })
+  await page.route(`${HOME}/Sessions/tv/Playing?**`, (r) => {
+    if (r.request().method() === 'POST') played.push(new URL(r.request().url()).searchParams.get('startPositionTicks'))
+    return r.fulfill({ status: 204, headers: cors })
+  })
+
+  await page.goto('/#/ce-soir')
+  const started = page.locator('.continue li')
+  await expect(started).toContainText('Arrêté à 52 min')
+  await expect(page.locator('.pick', { hasText: 'bleu' })).toHaveCount(0)
+  await started.getByRole('button', { name: 'Regarder « TEST Film bleu »' }).click()
+  const home = page.getByRole('region', { name: 'Chez moi' })
+  await home.getByRole('button', { name: 'Reprendre à 52 min' }).click()
+  await expect.poll(() => played).toEqual([String(52 * 60 * 1e7)])
+  await home.getByRole('button', { name: 'Depuis le début' }).click()
+  await expect.poll(() => played.at(-1)).toBe('0')
+  await page.getByRole('button', { name: 'Fermer' }).click()
+
+  await page.goto('/#/jellyfin')
+  const tab = page.getByRole('tab', { name: 'Vus' })
+  await expect(tab).toContainText('2')
+  await tab.click()
+  await page.getByRole('checkbox', { name: 'TEST Film vert' }).uncheck()
+  await page.getByRole('button', { name: 'Noter 1 « Vu »' }).click()
+  await expect(tab).toContainText('0')
+  // Le réglage ne vient qu'après une première liste validée.
+  await expect(page.getByRole('checkbox', { name: 'Les noter tout seul à l’ouverture' })).not.toBeChecked()
+  const state = (id: string) => page.goto(`/#/cd/${id}`).then(() => page.getByRole('radio', { name: 'Vu', exact: true }))
+  await expect(await state('b')).toBeChecked()
+  await expect(page.getByText('12/12/2026')).toBeVisible()
+  await expect(await state('c')).not.toBeChecked()
 })

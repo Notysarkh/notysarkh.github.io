@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import Icon from '../components/Icon.vue'
 import RunProgress from '../components/importlist/RunProgress.vue'
 import CompareRow from '../components/jellyfin/CompareRow.vue'
 import HomePoster from '../components/jellyfin/HomePoster.vue'
+import SeenList from '../components/jellyfin/SeenList.vue'
 import JellyfinLink from '../components/JellyfinLink.vue'
 import { useDrawn } from '../composables/useDrawn'
 import type { Cd } from '../db/types'
@@ -28,7 +29,7 @@ import { useUniverseFilter, type UniverseChoice } from '../services/universeFilt
 // « Jellyfin » (option B du 02/01/2027, étape 1) : ma collection et le serveur de la maison, côte à côte.
 // Ce que j'ai des deux côtés se marque « Jellyfin » d'un coup ; ce qui n'est que là-bas se coche avant d'être ajouté.
 
-type Tab = 'both' | 'server' | 'mine'
+type Tab = 'both' | 'server' | 'mine' | 'seen'
 
 const all = useAllItems()
 const tab = kept('tab', ref<Tab>('both'))
@@ -59,7 +60,7 @@ onMounted(() => read())
 /** Un univers absent du serveur n'est pas comparé : sans musique chez Jellyfin, mes disques n'ont rien à faire ici. */
 const compared = computed(() => COMPARED.filter((m) => library.value?.items[m]))
 const result = computed<Comparison & { mediaOfItem: Map<string, MediaKind> }>(() => {
-  const out: Comparison = { both: [], doubt: [], mineOnly: [], serverOnly: [] }
+  const out: Comparison = { both: [], doubt: [], mineOnly: [], links: [], serverOnly: [] }
   const mediaOfItem = new Map<string, MediaKind>()
   for (const m of compared.value) {
     if (media.value !== 'any' && media.value !== m) continue
@@ -74,6 +75,7 @@ const result = computed<Comparison & { mediaOfItem: Map<string, MediaKind> }>(()
     out.both.push(...part.both)
     out.doubt.push(...part.doubt)
     out.mineOnly.push(...part.mineOnly)
+    out.links.push(...part.links)
     out.serverOnly.push(...part.serverOnly)
   }
   const byTitle = new Intl.Collator('fr', { numeric: true })
@@ -83,10 +85,17 @@ const result = computed<Comparison & { mediaOfItem: Map<string, MediaKind> }>(()
   out.serverOnly.sort((a, b) => byTitle.compare(a.item.Name ?? '', b.item.Name ?? ''))
   return { ...out, mediaOfItem }
 })
-const tabs = computed<{ id: Tab; label: string; n: number }[]>(() => [
+/** Les « Vu » du serveur : films et séries seulement. */
+const watchable = computed(() => compared.value.includes('video') && (media.value === 'any' || media.value === 'video'))
+const seenCount = ref<number>()
+watch(watchable, (ok) => {
+  if (!ok && library.value && tab.value === 'seen') tab.value = 'both'
+})
+const tabs = computed<{ id: Tab; label: string; n: number | string }[]>(() => [
   { id: 'both', label: t('Les deux'), n: result.value.both.length + result.value.doubt.length },
   { id: 'server', label: t('Jellyfin seul'), n: result.value.serverOnly.length },
   { id: 'mine', label: t('Collection seule'), n: result.value.mineOnly.length },
+  ...(watchable.value ? [{ id: 'seen' as const, label: t('Vus'), n: seenCount.value ?? '…' }] : []),
 ])
 const drawn = useDrawn(() => Math.max(result.value.both.length, result.value.serverOnly.length, result.value.mineOnly.length))
 
@@ -277,7 +286,7 @@ useMood(() => (reading.value || !!importRun.value) && 'search')
           </button>
         </template>
 
-        <section v-else-if="result.mineOnly.length" class="card">
+        <section v-else-if="tab === 'mine' && result.mineOnly.length" class="card">
           <ul class="rows">
             <CompareRow v-for="x in result.mineOnly.slice(0, drawn)" :key="x.cd.id" :cd="x.cd">
               <span v-if="x.part" class="small muted">{{ partText(x.part) }}</span>
@@ -287,6 +296,10 @@ useMood(() => (reading.value || !!importRun.value) && 'search')
             </CompareRow>
           </ul>
         </section>
+        <!-- Lu d'office, pour que son nombre soit dans l'onglet. -->
+        <div v-if="watchable" v-show="tab === 'seen'" class="stack">
+          <SeenList :all="all" :read-at="library!.at" @count="(n) => (seenCount = n)" />
+        </div>
       </template>
     </template>
   </main>
@@ -318,10 +331,13 @@ useMood(() => (reading.value || !!importRun.value) && 'search')
 }
 .sides {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 }
 .sides button {
   flex-direction: column;
+  /* Un nom sur deux lignes : les nombres restent alignés. */
+  justify-content: space-between;
   gap: 0;
   padding: 7px 2px;
   line-height: 1.25;
@@ -329,28 +345,29 @@ useMood(() => (reading.value || !!importRun.value) && 'search')
 .sides strong {
   font-size: 1.05rem;
 }
-.card:has(.rows) {
+/* Mêmes lignes dans l'onglet « Vus » (SeenList.vue). */
+.page :deep(.card:has(.rows)) {
   padding-block: 4px;
 }
 h2 {
   margin: 10px 0 2px;
   font-size: 1rem;
 }
-.rows {
+.page :deep(.rows) {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.rows > :deep(li + li) {
+.page :deep(.rows > li + li) {
   border-top: 1px solid var(--border);
 }
-.rows :deep(.compare-row) {
+.page :deep(.rows .compare-row) {
   display: flex;
   align-items: center;
   gap: 10px;
   padding-block: 9px;
 }
-.rows :deep(.text) {
+.page :deep(.rows .text) {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -368,7 +385,7 @@ input {
   flex: none;
 }
 /* Toujours sous le pouce, comme « Ajouter » sur les photos. */
-.act {
+.page :deep(.act) {
   position: sticky;
   bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 8px);
   z-index: 5;

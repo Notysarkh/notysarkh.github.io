@@ -9,6 +9,7 @@ import { canCompleteOnline, compareWith, type Applied } from '../services/comple
 import CdForm from '../components/CdForm.vue'
 import EnjoyButton from '../components/EnjoyButton.vue'
 import CoverImage from '../components/CoverImage.vue'
+import ItemAlike from '../components/item/ItemAlike.vue'
 import ItemDigital from '../components/item/ItemDigital.vue'
 import ItemFacts from '../components/item/ItemFacts.vue'
 import ItemLinks from '../components/item/ItemLinks.vue'
@@ -461,6 +462,8 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
       <ItemDigital v-if="live && hasDigital(mediaOf(live))" :key="`digital-${live.id}`" :cd="live" @changed="readDigital" />
       <ItemTags v-if="live" :key="`tags-${live.id}`" :cd="live" />
       <ItemLoan v-if="live" ref="loanBox" :key="`loan-${live.id}`" :cd="live" :before-sell="saveIfDirty" />
+
+      <ItemAlike v-if="live && !editing" :cd="live" />
 
       <div v-if="editing" class="row edit-bar">
         <button class="btn" @click="cancelEdit">{{ t('Annuler') }}</button>

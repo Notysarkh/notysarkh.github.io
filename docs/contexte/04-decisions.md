@@ -311,8 +311,18 @@
 
 ## Comparer la collection et Jellyfin (02/01/2027)
 
-- **Choix de l'utilisateur** (option B, « Comparer et suivre ») : 1. comparer ; 2. « Vu » repris de Jellyfin, dans un seul sens ; 3. reprise et épisode suivant. Seule l'étape 1 est faite (`views/JellyfinView.vue`, `lib/jellyfinCompare.ts`, `services/jellyfinAdd.ts`).
+- **Choix de l'utilisateur** (option B, « Comparer et suivre ») : 1. comparer ; 2. « Vu » repris de Jellyfin, dans un seul sens ; 3. reprise et épisode suivant. Étape 1 : `views/JellyfinView.vue`, `lib/jellyfinCompare.ts`, `services/jellyfinAdd.ts` ; étapes 2 et 3 : section suivante.
 - Être sur le serveur se note comme les autres services, « En numérique : Jellyfin » : rien de nouveau dans la base, la sauvegarde ou la synchro du foyer. L'adresse et le jeton restent sur l'appareil.
 - **Au moindre doute, une question** : même titre mais une autre année ou un autre artiste. Un numéro TMDB ou MusicBrainz différent n'en pose pas : c'est une autre œuvre. Un coffret ou une série n'est « des deux côtés » que si tous ses films ou saisons y sont.
 - **Ajouter depuis Jellyfin** : rien n'est coché d'avance. Du serveur, la fiche ne garde que le titre, l'année, l'artiste et les numéros ; l'affiche, les genres et les acteurs viennent des sources habituelles, car Jellyfin ne dit pas d'où il tient les siens. Ses affiches sont montrées, jamais gardées.
 - Un univers absent du serveur n'est pas comparé. Les livres ne le sont pas.
+
+## Suivre ses séries et ses films (02/01/2027)
+
+- **Choix de l'utilisateur** : coches sur la page de la saison seulement (pas de carte sur l'accueil) ; cocher un épisode propose les précédents, sans les cocher d'office ; tous cochés, la saison passe « Vu » toute seule et redevient « En cours » si on en décoche un ; la suite en premier dans Ce soir. « Dans la même veine » : tous les univers, seulement ce qui est possédé, et un autre univers seulement pour la même saga. Mini lecteur : deux boutons (10 s en arrière, 30 en avant), pas de barre à glisser. Mix musical écarté.
+- **Épisodes** (`services/episodes.ts`) : `episodesSeen` sur la fiche (sauvegarde et foyer compris), seulement pour une saison commencée. Une saison « Vu » n'a pas de liste. Le coffret ne change jamais. Une saison finie fait proposer la suivante, même sur une autre fiche.
+- **« Vu » de Jellyfin** (`services/jellyfinSeen.ts`), dans un seul sens : il ajoute, n'efface jamais et n'écrit rien sur le serveur. Première liste à valider, puis case « Les noter tout seul ». Ce qui a été repris ou écarté est retenu avec sa date (`jellyfinSeen`, propre à l'appareil) : décoché ici, un film ne revient que s'il est regardé de nouveau. Un seul téléphone du foyer devrait les reprendre.
+- Une saison n'est « vue » que si la liste des épisodes de MediaMwa, quand elle est connue, est complète : le serveur n'en a parfois qu'une partie.
+- **Reprise** : la position est toujours envoyée, 0 compris. Sans elle, l'appli Android TV reprend seule et le navigateur repart du début.
+- **Avancer, reculer** : plusieurs appuis font un seul saut, 0,6 s après le dernier. Le serveur fait avancer lui-même la position entre deux nouvelles du lecteur : ne rien y ajouter.
+- Prévus ensuite, chacun avec l'accord de l'utilisateur : textes et affiches du serveur quand il en manque (jamais gardés), livres et BD numériques (souvent sans ISBN : par titre et tome), « Vu » envoyé vers Jellyfin par un bouton, film par film.

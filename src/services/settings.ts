@@ -16,6 +16,7 @@ import { DEFAULT_THICKNESS, type ThicknessTable } from '../lib/formats'
 import type { MediaKind } from '../lib/media'
 import type { Platform, SoldItem, ValuePoint } from '../db/types'
 import type { JellyfinAccount } from './jellyfin'
+import type { SeenState } from './jellyfinSeen'
 import type { Launched } from './nowPlaying'
 import type { Wish } from './wishlist'
 import type { GapsOnline } from '../lib/gapsOnline'
@@ -158,6 +159,8 @@ export interface Settings {
   streamServices: string[]
   /** Serveur Jellyfin de la maison, avec son jeton : comme une clé, reste sur l'appareil (ni sauvegarde, ni foyer). */
   jellyfin: JellyfinAccount | null
+  /** « Vu » repris de Jellyfin : ce qui a déjà été traité. Propre à l'appareil : un seul téléphone du foyer les reprend. */
+  jellyfinSeen: SeenState | null
   /** Dernière lecture lancée chez soi, tant qu'elle dure (mini lecteur de l'accueil). Propre à l'appareil. */
   launched: Launched | null
   /** Nouveautés de tes séries (20/12/2026) : dernières vérifications et nouveautés trouvées. Propres à l'appareil. */
@@ -257,6 +260,7 @@ const DEFAULTS: Settings = {
   gapsIgnored: [],
   streamServices: [],
   jellyfin: null,
+  jellyfinSeen: null,
   launched: null,
   releases: { checked: {}, found: [] },
   releasesIgnored: [],

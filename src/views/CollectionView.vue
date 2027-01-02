@@ -19,7 +19,7 @@ import { fuzzyFilter } from '../lib/fuzzy'
 import { useDrawn } from '../composables/useDrawn'
 import { useThemes } from '../composables/useThemes'
 import { useDebounced } from '../composables/useDebounced'
-import { seriesText } from '../lib/seriesKind'
+import { isTv, seriesText } from '../lib/seriesKind'
 import { normalizeText } from '../lib/text'
 import { shelvedDate, withoutBarcode } from '../services/collection'
 import { defaultSort, filterItems, sortItems, type CollectionFilter, type CollectionSort } from '../services/collectionList'
@@ -118,7 +118,7 @@ const counts = computed(() => {
   return { ...c, play, pile }
 })
 /** Livres et films : où j'en suis (« Ma pile »). */
-const pileKeys = computed(() => pileStatusesFor(currentMedia()))
+const pileKeys = computed(() => pileStatusesFor(currentMedia(), cds.value.some(isTv)))
 const playKeys = Object.keys(PLAY_LABELS) as PlayStatus[]
 /** Étiquettes de cet univers, avec leur nombre d'objets (groupe « Étiquettes » du filtre). */
 const tagList = computed(() => tagCounts(cds.value))

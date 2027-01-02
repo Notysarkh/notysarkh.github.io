@@ -2,10 +2,10 @@ import { shallowRef } from 'vue'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { Cd } from '../db/types'
 import { t } from '../i18n'
-import type { Choice, Player } from '../lib/jellyfin'
+import { TICKS, type Choice, type Player } from '../lib/jellyfin'
 import { mediaOf, type MediaKind } from '../lib/media'
 import { askNotifications } from './backgroundWork'
-import { command, directAccess, listPlayers } from './jellyfin'
+import { command, directAccess, listPlayers, seek } from './jellyfin'
 import { saveSetting, settings } from './settings'
 
 // La lecture lancée depuis MediaMwa, tant qu'elle dure (02/01/2027) : le mini lecteur de l'accueil, et la notification Android.
@@ -48,6 +48,7 @@ let shown = ''
 export async function played(player: Player, choice: Choice, cd: Cd, path: string): Promise<void> {
   empty = 0
   shown = ''
+  jump = undefined
   nowPlaying.value = undefined
   await saveSetting('launched', {
     player: player.id,
@@ -86,7 +87,7 @@ export function seePlayers(players: readonly Player[]): void {
   const p = players.find((x) => x.id === l.player)
   if (p?.playing) {
     empty = 0
-    nowPlaying.value = p
+    nowPlaying.value = withJump(p)
     const state = `${p.playing} ${p.paused}`
     if (shown && shown !== state) notice(() => PlayerNotice.refresh())
     shown = state
@@ -103,6 +104,51 @@ export async function lookPlaying(): Promise<void> {
   const players = await listPlayers({ media: l.media })
   // Une autre lecture a été lancée pendant la réponse.
   if (settings.launched?.at === l.at) seePlayers(players)
+}
+
+// --- Avancer, reculer ---
+
+/** Plusieurs appuis de suite font un seul saut, une fois le doigt arrêté : la télé coupe un saut pas encore fini. */
+const SETTLE = 600
+/** Le lecteur met jusqu'à dix secondes à dire sa nouvelle position : d'ici là, on part de celle demandée. */
+const TRUST = 12_000
+let jump: { player: string; at: number; asked: number } | undefined
+let settle: ReturnType<typeof setTimeout> | undefined
+let waiting: (() => void) | undefined
+
+/** Avance (ou recule) de tant de secondes dans le film lancé d'ici. */
+export async function skip(seconds: number, now = Date.now()): Promise<void> {
+  const p = nowPlaying.value
+  const l = settings.launched
+  if (!p?.time || !l) return
+  const { length } = p.time
+  const from =
+    jump?.player === p.id && now - jump.asked < TRUST ? jump.at + (p.paused ? 0 : (now - jump.asked) * (TICKS / 1000)) : p.time.at
+  // Jamais tout au bout : le film serait fini, et « vu ».
+  const at = Math.max(0, Math.min(from + seconds * TICKS, Math.max(from, length - 10 * TICKS)))
+  const mine = { player: p.id, at, asked: now }
+  jump = mine
+  nowPlaying.value = { ...p, time: { at, length }, done: at / length }
+  clearTimeout(settle)
+  waiting?.()
+  await new Promise<void>((done) => {
+    waiting = done
+    settle = setTimeout(done, SETTLE)
+  })
+  if (jump !== mine) return
+  try {
+    await seek(l.player, at)
+    notice(() => PlayerNotice.refresh())
+  } catch (e) {
+    jump = undefined
+    throw e
+  }
+}
+/** La position demandée, tant que le lecteur n'a pas dit la sienne. */
+function withJump(p: Player, now = Date.now()): Player {
+  if (!p.time || jump?.player !== p.id || now - jump.asked >= TRUST) return p
+  const at = Math.min(p.time.length, jump.at + (p.paused ? 0 : (now - jump.asked) * (TICKS / 1000)))
+  return { ...p, time: { ...p.time, at }, done: at / p.time.length }
 }
 
 export async function commandPlaying(what: Parameters<typeof command>[1]): Promise<void> {

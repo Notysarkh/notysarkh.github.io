@@ -375,6 +375,8 @@ const OWN_FIELDS = [
   'loan',
   'playStatus',
   'pileStatus',
+  'titleStatus',
+  'episodesSeen',
   'owner',
   'missingPieces',
   'boardCondition',

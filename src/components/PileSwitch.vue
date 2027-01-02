@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { db } from '../db/database'
 import type { Cd, PileStatus, PlayStatus } from '../db/types'
 import { mediaOf } from '../lib/media'
+import { isTv } from '../lib/seriesKind'
 import { PLAY_LABELS } from '../lib/gameInfo'
 import { pileLabel, pileOf, pileStatusesFor, setPileStatus } from '../services/pile'
 import { t } from '../i18n'
@@ -19,7 +20,7 @@ const PLAY_ORDER: PlayStatus[] = ['jamais', 'en_cours', 'termine', 'cent']
 const choices = computed<{ key: string; label: string }[]>(() =>
   isGame.value
     ? PLAY_ORDER.map((s) => ({ key: s, label: PLAY_LABELS[s] }))
-    : pileStatusesFor(media.value).map((s) => ({ key: s, label: pileLabel(media.value, s) })),
+    : pileStatusesFor(media.value, isTv(props.cd)).map((s) => ({ key: s, label: pileLabel(media.value, s) })),
 )
 /** Un jeu a quatre choix : deux paires, qui passent l'une sous l'autre quand la ligne est trop courte (anglais, grand texte). */
 const rows = computed(() => (isGame.value ? [choices.value.slice(0, 2), choices.value.slice(2)] : [choices.value]))

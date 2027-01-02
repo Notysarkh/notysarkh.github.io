@@ -4,7 +4,7 @@ import type { Cd } from '../db/types'
 import { t } from '../i18n'
 import { isAppHidden, onAppVisibility } from '../lib/appVisible'
 import { canTune } from '../lib/jellyfin'
-import { commandPlaying, lookPlaying, nowPlaying } from '../services/nowPlaying'
+import { commandPlaying, lookPlaying, nowPlaying, skip } from '../services/nowPlaying'
 import { settings } from '../services/settings'
 import CoverImage from './CoverImage.vue'
 import Icon from './Icon.vue'
@@ -48,6 +48,13 @@ async function send(what: Parameters<typeof commandPlaying>[0]) {
     busy.value = false
   }
 }
+/** Un film ou un épisode, si le lecteur le permet : reculer et avancer, autour de la pause. */
+const jumps = computed(() => launched.value?.media === 'video' && !!nowPlaying.value?.time)
+/** Sans attendre la réponse du précédent : plusieurs appuis s'ajoutent. */
+async function move(seconds: number) {
+  error.value = ''
+  await skip(seconds).catch((e: unknown) => (error.value = e instanceof Error ? e.message : String(e)))
+}
 
 const unwatch = onAppVisibility(() => void refresh())
 onMounted(refresh)
@@ -79,6 +86,7 @@ onBeforeUnmount(() => {
         <Icon name="sliders" />
       </button>
       <button
+        v-if="!jumps"
         type="button"
         class="key"
         :disabled="busy"
@@ -98,6 +106,19 @@ onBeforeUnmount(() => {
         <Icon name="next" />
       </button>
       <button type="button" class="key" :disabled="busy" :aria-label="t('Arrêter')" @click="send('Stop')"><Icon name="stop" /></button>
+    </div>
+    <div v-if="jumps" class="line jumps">
+      <button type="button" class="key" :aria-label="t('Reculer de 10 secondes')" @click="move(-10)"><Icon name="back" /> 10</button>
+      <button
+        type="button"
+        class="key main"
+        :disabled="busy"
+        :aria-label="nowPlaying.paused ? t('Reprendre') : t('Pause')"
+        @click="send('PlayPause')"
+      >
+        <Icon :name="nowPlaying.paused ? 'play' : 'pause'" />
+      </button>
+      <button type="button" class="key" :aria-label="t('Avancer de 30 secondes')" @click="move(30)">30 <Icon name="ahead" /></button>
     </div>
     <PlayerTuning v-if="tuning" :player="nowPlaying" class="tuning" />
     <p v-if="error" class="small error" role="alert">{{ error }}</p>
@@ -168,6 +189,26 @@ onBeforeUnmount(() => {
 }
 .key:disabled {
   opacity: 0.45;
+}
+.jumps {
+  justify-content: center;
+  gap: 18px;
+  padding: 0 8px 8px;
+}
+.jumps .key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 72px;
+  font: inherit;
+  font-weight: 600;
+}
+.jumps .key :deep(svg) {
+  font-size: 1.35rem;
+}
+.jumps .main {
+  background: var(--surface);
 }
 /* Mêmes menus que dans le volet, sur un fond plus clair : ils gardent leur contour. */
 .tuning {

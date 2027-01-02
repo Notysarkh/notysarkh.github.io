@@ -36,6 +36,10 @@ Le numéro de version se lit en bas des Réglages (forme 2.AAMMJJ.hhmm, heure de
 - **À remplir** : quand la recherche est partie toute seule à l'ouverture, « Tout compléter » reste disponible. Un appui la fait continuer appli réduite, avec sa notification.
 - **Lecture chez moi, sous la main** (applis) : un mini lecteur sur l'accueil montre ce qui passe, avec pause, titre suivant et arrêt ; un appui ramène à la fiche. Le volume, la langue et les sous-titres se règlent pendant la lecture, sur l'accueil et dans la fiche, si la télé l'accepte. Sur Android, une notification commande aussi la lecture, même écran verrouillé ou appli fermée.
 - **Comparer ma collection et Jellyfin** (applis) : un écran montre ce qui est des deux côtés, sur Jellyfin seulement, ou dans la collection seulement (films, séries par saison, coffrets, albums). Un bouton marque « Jellyfin » tout ce qui est reconnu ; un doute se règle au cas par cas. Ce que tu coches sur le serveur entre dans ta collection en numérique. Dans Ce soir, le filtre « Chez moi » et le bouton « Lancer » s'en servent.
+- **Épisodes vus** : sur la page d'une saison, chaque épisode a sa coche, et « Cocher aussi les précédents » rattrape le retard d'un appui. Tous cochés, la saison passe « Vu » toute seule ; une série peut aussi être « En cours ». Dans Ce soir, « À continuer » propose l'épisode suivant en premier.
+- **« Vu » repris de Jellyfin** (applis) : l'onglet « Vus » de l'écran Jellyfin montre les films et épisodes vus sur le serveur, à valider avant d'être notés avec leur date. Ensuite, une case permet de les noter tout seul à l'ouverture. Rien n'est jamais changé sur le serveur.
+- **Reprendre un film** (applis) : un film commencé sur Jellyfin apparaît dans « À continuer », et se relance où il en était ou depuis le début. Le mini lecteur recule de 10 secondes et avance de 30.
+- **Dans la même veine** : en bas d'une fiche, ce que tu as qui lui ressemble (même auteur, même genre), et le livre, le film ou le jeu de la même saga.
 
 ## 26 décembre 2026
 

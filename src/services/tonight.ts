@@ -194,7 +194,7 @@ export function affinities(all: Cd[], seeds: Cd[]): Map<string, Affinity> {
   const rarity = (g: string) => Math.max(0, Math.log(n / (df.get(g) ?? 1)) / Math.log(n))
   for (const cd of all) {
     if (seedIds.has(cd.id)) continue
-    const creator = cd.isCompilation ? '' : norm(cd.artist)
+    const creator = cd.isCompilation || /\binconnue?\b/.test(norm(cd.artist)) ? '' : norm(cd.artist)
     const genres = new Set(cd.genres.map((x) => x.toLowerCase()))
     let best: Affinity | undefined
     seeds.forEach((seed, i) => {
@@ -222,20 +222,22 @@ export function affinities(all: Cd[], seeds: Cd[]): Map<string, Affinity> {
   return result
 }
 
-/** « Comme « Dune » : même auteur », « Comme « Alien » : Science-fiction ». */
-export function affinityReason(cd: Cd, a: Affinity): string {
-  const title = a.seed.title
-  if (a.why === 'series') return t('Comme « {title} » : même série', { title })
-  if (a.why === 'genre') return t('Comme « {title} » : {genre}', { title, genre: a.genre ?? '' })
-  const word = {
+/** « même auteur », « même série », « Science-fiction ». */
+export function affinityWord(cd: Cd, a: Affinity): string {
+  if (a.why === 'series') return t('même série')
+  if (a.why === 'genre') return a.genre ?? ''
+  return {
     cd: t('même artiste'),
     livre: t('même auteur'),
     video: t('même réalisateur'),
     jeu: t('même éditeur'),
     societe: t('même éditeur'),
   }[mediaOf(cd)]
-  return t('Comme « {title} » : {why}', { title, why: word })
 }
+
+/** « Comme « Dune » : même auteur », « Comme « Alien » : Science-fiction ». */
+export const affinityReason = (cd: Cd, a: Affinity): string =>
+  t('Comme « {title} » : {why}', { title: a.seed.title, why: affinityWord(cd, a) })
 
 /** Genres proposés dans le filtre : les plus fréquents d'abord. */
 export function genresOf(all: Cd[], media: MediaKind | 'any', max = 30): string[] {
