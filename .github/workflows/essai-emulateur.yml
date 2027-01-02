@@ -1,0 +1,48 @@
+# TEMPORAIRE : retiré avant la fusion. Films et livres d'un vrai serveur Jellyfin, ouverts dans VLC et une liseuse, sur un Android simulé.
+name: Essai émulateur
+on:
+  push:
+    branches: [claude/project-thread-w5fb3v]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Appli
+        run: npm ci && npm run build:native && npx cap sync android && cd android && ./gradlew -q assembleDebug
+      - name: Serveur et fichiers inventés
+        run: bash scripts/essai/serveur.sh
+      - name: VLC et liseuse
+        run: |
+          mkdir -p /tmp/apk && cd /tmp/apk
+          V=$(curl -s --retry 5 --retry-all-errors https://get.videolan.org/vlc-android/ | grep -oE '3\.[0-9]+\.[0-9]+/' | sort -Vu | tail -1 | tr -d /)
+          F=$(curl -s --retry 5 --retry-all-errors "https://get.videolan.org/vlc-android/$V/" | grep -oE 'VLC-Android-[0-9.]+-x86_64\.apk' | head -1)
+          echo "VLC $V $F"; curl -s --retry 5 --retry-all-errorsL -o vlc.apk "https://get.videolan.org/vlc-android/$V/$F"
+          curl -s --retry 5 --retry-all-errors https://f-droid.org/api/v1/packages/com.artifex.mupdf.viewer.app | tee mu.json
+          for C in $(node -p "require('/tmp/apk/mu.json').packages.map(p=>p.versionCode).join(' ')"); do
+            curl -s --retry 5 --retry-all-errorsfL -o "mu-$C.apk" "https://f-droid.org/repo/com.artifex.mupdf.viewer.app_$C.apk" || true
+          done
+          ls -l
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: timeout 720 node scripts/essai/essai.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: essai, path: /tmp/essai, retention-days: 3 }
