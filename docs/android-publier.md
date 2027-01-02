@@ -41,12 +41,13 @@ La clé et son mot de passe ne se collent jamais dans une discussion, un mail ou
 1. [Actions → Signer l'appli Android](https://github.com/Notysarkh/notysarkh.github.io/actions/workflows/android-signer.yml) → **Run workflow**
    (branche `main`). Sans numéro, c'est la dernière construction réussie de « Appli Android » qui est signée.
 2. [Releases](https://github.com/Notysarkh/notysarkh.github.io/releases) → le brouillon « Appli Android …, signée » → télécharge le `.aab`.
+   Sur le téléphone, l'appli GitHub affiche à tort un brouillon vide : ouvre l'adresse dans Chrome, connecté à GitHub.
    **Ne touche pas à « Publish release »** : en brouillon, toi seul le vois. Le brouillon d'avant s'efface à chaque signature.
 3. Console Play → **Tests → Test interne** → Créer une version → envoie le .aab → installe-la sur ton téléphone.
 4. Si tout va bien : **Test fermé** → Promouvoir la version (pas besoin de renvoyer le fichier).
 
 L'action vérifie que la clé est bien celle que Google Play connaît, puis relit le fichier signé. À chaque PR, `scripts/ci/android-signing-dry-run.sh`
-essaie la signature avec de fausses clés. **Jamais essayé avec la vraie clé**, ni l'envoi à la console Play depuis un téléphone.
+essaie la signature avec de fausses clés. Essayé avec la vraie clé les 27 et 28/12/2026. L'envoi à la console Play depuis un téléphone reste à confirmer.
 
 ## Secours : signer sur le PC
 
@@ -61,7 +62,7 @@ Le fichier est signé sur place.
 
 ## À vérifier dans la console Play (une seule fois)
 
-- **Sécurité des données** : l'appli utilise la **caméra** (scan, photos). La lecture sans clé se fait **sur le
+- **Sécurité des données** : réponses à jour dans [FICHE-PLAY.md](google-play/FICHE-PLAY.md), partie 5. L'appli utilise la **caméra** (scan, photos). La lecture sans clé se fait **sur le
   téléphone** (ML Kit) : rien n'est envoyé pour ça.
 - **Services de premier plan** (Contenu de l'application, avant le premier envoi qui contient la notification de
   recherche) : Google demande de déclarer le type « Synchronisation des données » (`dataSync`).
