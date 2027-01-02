@@ -32,6 +32,7 @@ import { offerUndo } from '../services/undo'
 import { useLiveQuery } from '../composables/useLiveQuery'
 import { useThemes } from '../composables/useThemes'
 import { hasDigital, digitalBadge, isDigitalOnly } from '../lib/digital'
+import { boxTitles } from '../lib/boxTitles'
 import { mediaOf } from '../lib/media'
 import { platformLabel } from '../lib/platforms'
 import { seriesText } from '../lib/seriesKind'
@@ -247,6 +248,8 @@ function showUniverse() {
 }
 /** La série de la fiche affichée (le formulaire la montre pendant une modification). */
 const series = computed(() => (edited.value && !editing.value ? seriesText(edited.value) : undefined))
+/** Coffret : le lien nomme la série entière, pas les saisons du coffret (listées dessous, « Dans le coffret »). */
+const inBox = computed(() => !!edited.value && boxTitles(edited.value).length > 0)
 /** Infos utiles en lecture (le formulaire complet reste derrière « Modifier »). */
 const readInfo = computed(() => {
   const cd = live.value
@@ -334,7 +337,7 @@ const coverWidth = computed(() => (edited.value && ['cd', 'societe'].includes(me
           </p>
           <!-- Sa série ou sa saga : un appui ouvre sa page, avec ce qui manque. -->
           <RouterLink v-if="series" :to="seriesLink(edited)" class="series-link">
-            {{ series.name }}<template v-if="series.number"> · {{ series.number }}</template>
+            {{ series.name }}<template v-if="series.number && !inBox"> · {{ series.number }}</template>
           </RouterLink>
           <StatusBadge :status="edited.status" />
           <span v-if="live?.digital" class="badge badge-info digital-badge"><Icon name="cloud" /> {{ digitalBadge(live) }}</span>
