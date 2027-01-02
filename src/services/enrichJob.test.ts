@@ -145,6 +145,27 @@ describe('Remplissage à l’ouverture', () => {
     await vi.advanceTimersByTimeAsync(10)
     expect(job.running).toBe(false)
   })
+  it('demandée ensuite par la personne : elle devient la sienne (notification, reprise), sans repartir de zéro', async () => {
+    world.items = [{ missing: true }]
+    const job = await open()
+    const { startEnrich } = await import('./enrichJob')
+    await startEnrich(false)
+    expect(job).toMatchObject({ running: true, auto: false })
+    expect(store.size).toBe(1)
+    expect(infoMedia).toHaveLength(1)
+    // « Tout remettre à jour » prend la suite d'une recherche lancée par l'appli.
+    job.auto = true
+    void startEnrich(true)
+    releasePrices()
+    releaseInfo()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(job).toMatchObject({ running: true, auto: false, everything: true })
+    expect(infoMedia).toHaveLength(2)
+    releasePrices()
+    releaseInfo()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(job.running).toBe(false)
+  })
   it('tout est rempli ou déjà cherché : rien ne part', async () => {
     world.items = [{ missing: false }]
     await open()

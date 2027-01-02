@@ -1,4 +1,4 @@
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
 import { t } from '../i18n'
 import { onMeteredNetwork } from '../lib/metered'
 import { keepScreenOn } from '../lib/wakeLock'
@@ -70,10 +70,40 @@ function saved(): Saved | null {
 }
 
 let stop = false
+/** Rend l'écran libre de s'éteindre. */
+let release = () => {}
+
+/** La personne demande ce que l'appli faisait déjà toute seule : le travail devient le sien, sans repartir de zéro. */
+async function takeOver(everything: boolean, media?: MediaKind): Promise<void> {
+  if (!everything) {
+    save({ everything, startedAt: Date.now() })
+    release = keepScreenOn()
+    enrichJob.auto = false
+    return
+  }
+  // « Tout remettre à jour » est un autre travail : il prend la suite.
+  stop = true
+  await new Promise<void>((done) => {
+    const unwatch = watch(
+      () => enrichJob.running,
+      (on) => {
+        if (on) return
+        unwatch()
+        done()
+      },
+      { flush: 'sync' },
+    )
+  })
+  await startEnrich(everything, media)
+}
 
 /** Lance le travail, sur un univers ou sur tous. `resume` : reprise d'un travail interrompu (commencé à cette date) ; `auto` : lancé par l'appli à l'ouverture. */
 export async function startEnrich(everything: boolean, media?: MediaKind, resume?: Saved, auto = false): Promise<void> {
-  if (enrichJob.running) return
+  if (enrichJob.running) {
+    // Lancé par l'appli à l'ouverture, puis demandé ici : sans ça, pas de notification, et il s'arrêterait appli réduite.
+    if (enrichJob.auto && !auto) await takeOver(everything, media)
+    return
+  }
   stop = false
   const startedAt = resume?.startedAt ?? Date.now()
   // Une reprise d'un « tout remettre à jour » saute ce qui a déjà été relu depuis le début.
@@ -93,10 +123,10 @@ export async function startEnrich(everything: boolean, media?: MediaKind, resume
     info: { step: '', progress: null },
     prices: { step: '', progress: null },
   })
-  const release = auto ? () => {} : keepScreenOn()
+  release = auto ? () => {} : keepScreenOn()
   const found = { infos: 0, scores: 0, prices: 0, durations: 0 }
   // Lancé par l'appli : jamais sur le réseau mobile, même si le Wi-Fi a été quitté en route.
-  const shouldStop = () => stop || (auto && onMeteredNetwork())
+  const shouldStop = () => stop || (enrichJob.auto && onMeteredNetwork())
 
   const infoLane = async () => {
     const lane = enrichJob.info
@@ -151,7 +181,7 @@ export async function startEnrich(everything: boolean, media?: MediaKind, resume
       pricesLane().finally(() => (enrichJob.prices.step = '')),
     ])
     // À l'ouverture, sans rien de trouvé : pas de bilan pour un travail que personne n'a demandé.
-    const silent = auto && !Object.values(found).some(Boolean)
+    const silent = enrichJob.auto && !Object.values(found).some(Boolean)
     enrichJob.result = silent
       ? ''
       : shouldStop()
